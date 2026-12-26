@@ -17,7 +17,7 @@ the rules that must not drift. `Docs/VOXELS.md` has the rest of how every voxel 
 The user asked (2026-10-27) to "start exploring glowing voxels, such as street lights, lamps, etc.",
 with an analysis like the one done for glass: MagicaVoxel's options and Godot's. The research
 (MagicaVoxel's Emit material read as a glow, nine ways of lighting the voxels round a lamp prototyped
-on TestMap and BoundaryMap and timed on the Vega 8 that stands in for the Steam Deck) left the user
+on TestMap and BoundaryMap, since removed, and timed on the Vega 8 that stands in for the Steam Deck) left the user
 torn between an omni light casting hard shadows and an area light; a comparison of the two showed the
 omni's "hard shadows that don't seem to come from anywhere" to be the lantern's own four corner
 posts, one voxel thick and right beside the bulb. The user then decided, in their words:
@@ -27,7 +27,7 @@ posts, one voxel thick and right beside the bulb. The user then decided, in thei
   including the one from the large post that holds up the light. 2. Area light."
 - "Make omni hard shadows the default, and make this setting togglable from the pause menu just like
   blood. Also like blood, only allow changing this setting from the world map. Once in battle, this
-  setting should be disabled."
+  setting should be disabled." (The world map has since been removed: it reads as between battles.)
 - "Give every battle a 50% chance of happening during the day, a 25% chance of happening at dusk,
   and a 25% chance of happening at night. We will eventually be expanding-on this, but for now this
   should be randomly picked at the start of any combat."
@@ -51,11 +51,10 @@ picks the battle's time of day, `TimeOfDay.Period`: `DAY` half the time, `DUSK` 
 a quarter (`TimeOfDay.ODDS`, in `pick(roll)`). It rolls on a `RandomNumberGenerator` of its own,
 seeded at random, never the global generator, so a seeded fight replays the same whatever the time
 of day. `TimeOfDay.forced` (static, -1) makes every battle one time of day, for probes and
-harnesses; nothing in play sets it. Nothing else decides it yet: the campaign's clock
-(`MapClock`) does not lead to it, and nothing on the world map says what time a battle will be.
+harnesses; nothing in play sets it, and nothing else decides it yet.
 
 By day the map is exactly as it was made: its `WorldEnvironment`, sky and sun (style 05, Colour
-Bounce, `Styles/`). At dusk and at night `apply()` lights it otherwise, on copies of its environment
+Bounce, of VCOM's visual styles). At dusk and at night `apply()` lights it otherwise, on copies of its environment
 and sky (`duplicate(true)`), since the map's own resources are shared by every battle fought on it:
 the next battle on the same map by day finds them untouched. The looks are the research's example
 images':
@@ -225,8 +224,8 @@ of two kinds, as `Lamps.area_lights` says:
 
 **The pause menu's System tab switches between them**: **Lamp Lights: Omni** / **Area**
 (`SystemTab`), beside **Blood**, and like it only between battles: greyed out while
-`Campaign.in_mission`, the note under them saying "Blood and lamp lights can only be changed on the
-world map". `Lamps.area_lights` is static, as `Blood.enabled` is; each map's `Lamps` reads it once,
+`Campaign.in_mission`, the note under them saying "Blood and lamp lights can only be changed
+between battles." There is nothing between battles yet, so for now it is always locked. `Lamps.area_lights` is static, as `Blood.enabled` is; each map's `Lamps` reads it once,
 as it loads, so a battle keeps what it began with, and nothing saves it: every launch starts with
 omni lights. `Lamps` must not name `Campaign` (no probe could name it); the lock is the menu's.
 
@@ -415,8 +414,7 @@ differ (with the house cut away, `cut_away(5)`, the same for a lamp outside). GP
 - An area light lights nothing above its own plane: a wall above a lamp is dark in its light.
 - An area light lets some soft light round a thin wall it stands in line with, and can leave a faint
   speckle at the foot of a wall near it (PCSS); the omni light does neither.
-- The time of day is not the campaign's: it is rolled afresh for every battle, the world map never
-  says it, and nothing saves it.
+- The time of day is rolled afresh for every battle, and nothing saves it.
 - Dusk's sun is always 14 degrees up on the map's heading, and night's moon is where the sun was; a
   map has no dusk or night of its own, nor weather.
 - Glow blooms whatever shines past white at dusk and at night; nothing else in a map does now, but a
@@ -446,5 +444,4 @@ differ (with the house cut away, `cut_away(5)`, the same for a lamp outside). GP
 - **The street lamp's palette places (185 to 189), its materials and destruction** (as the fence's,
   40 kg).
 - **TestMap's lamps stand off the house's front corners**, a cell out from the front wall.
-- **The `Styles/` harness renders by day** (`TimeOfDay.forced`), as every style is a day look.
 - **The level editor's palette notes a lamp** ("corner, lamp"), as it notes a window.

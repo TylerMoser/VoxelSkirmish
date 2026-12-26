@@ -9,10 +9,6 @@ extends Control
 
 ## Who the page is showing. Null when the roster is empty.
 var character: Character
-## Whether the page only shows the character, without the means to change
-## them: for someone not on the roster, such as a character for hire. Set
-## before the first character is shown.
-var read_only := false
 
 
 func _init(title: String) -> void:

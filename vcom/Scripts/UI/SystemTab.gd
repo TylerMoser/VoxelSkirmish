@@ -3,9 +3,10 @@
 ## Load are shown but disabled until there is anything to save.
 ##
 ## Blood, and whether lamps cast hard or soft shadows, can only be changed
-## between battles, on the world map: a battle keeps what it began with
+## between battles: a battle keeps what it began with
 ## ([member Blood.enabled], [member Lamps.area_lights]), so during one their
-## buttons are greyed out, with a note saying where they can be changed.
+## buttons are greyed out, with a note saying so. The game is all one battle for
+## now, so that is always.
 class_name SystemTab
 extends VBoxContainer
 
@@ -38,16 +39,16 @@ func _init() -> void:
 	show_grid_state()
 
 	_blood_button = _add_button("")
-	_blood_button.tooltip_text = "Wounds, blood spray and pools in combat. Off, battles are fought clean. Only changes on the world map."
+	_blood_button.tooltip_text = "Wounds, blood spray and pools in combat. Off, battles are fought clean. Only changes between battles."
 	_blood_button.pressed.connect(_on_blood_pressed)
 	_lamps_button = _add_button("")
 	_lamps_button.tooltip_text = (
 		"How lamps light battles at dusk and at night: Omni casts hard shadows; Area casts soft ones,"
-		+ " and asks far more of the graphics card. Only changes on the world map."
+		+ " and asks far more of the graphics card. Only changes between battles."
 	)
 	_lamps_button.pressed.connect(_on_lamps_pressed)
 	_blood_note = Label.new()
-	_blood_note.text = "Blood and lamp lights can only be changed on the world map."
+	_blood_note.text = "Blood and lamp lights can only be changed between battles."
 	_blood_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_blood_note.add_theme_font_size_override(&"font_size", 15)
 	_blood_note.add_theme_color_override(&"font_color", MUTED_COLOR)

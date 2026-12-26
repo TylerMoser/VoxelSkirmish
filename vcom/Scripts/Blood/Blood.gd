@@ -121,7 +121,7 @@ const FACES := BloodFlow.FACES
 
 ## Whether there is blood at all. Off, battles are fought clean: no wounds,
 ## drops, stains or pools, on anything. Set from the pause menu's System tab
-## ([SystemTab]), which only lets it change between battles, on the world map;
+## ([SystemTab]), which only lets it change between battles;
 ## each combat map reads it once, as it loads, so a battle keeps what it began
 ## with. Kept here, as [member TileGrid.shown] is, so it holds from battle to
 ## battle until the game closes; nothing saves it.

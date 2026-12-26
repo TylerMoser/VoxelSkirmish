@@ -36,7 +36,7 @@ extends Node3D
 const REGION_SHIFT := 3
 
 ## Where each level of detail is drawn, in rows out from the battlefield's
-## edge (a row is a cell; BoundaryMap's ring is 75 deep): every piece to
+## edge (a row is a cell; TestMap's ring is 75 deep): every piece to
 ## FULL_DETAIL_TO_ROW in full detail, then the copies twice as coarse to
 ## COARSE_2X_TO_ROW, and those four times as coarse beyond it. Zoomed out and
 ## looking inward from an edge, the camera stands over about row 13; past row

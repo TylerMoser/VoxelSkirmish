@@ -13,5 +13,4 @@ description = "Bandages, splints and salves for patching up a comrade under fire
 Allies standing next to you can use it too, even without a Medkit of their own: each use they make is one of yours.
 
 Each Medkit can be used once per mission, and is never used up: it is ready again for the next. Equip two for two uses."
-price = 10
 tags = Array[StringName]([&"medkit"])

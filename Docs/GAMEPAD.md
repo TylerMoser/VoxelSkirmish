@@ -1,6 +1,6 @@
 # Gamepad
 
-The gamepad in full: `InputDevice`, every binding, the `TileCursor`, `MapReticle`, and the prompts
+The gamepad in full: `InputDevice`, every binding, the `TileCursor`, and the prompts
 (`ControlHints`, `ButtonGlyph`). It was split out of `CLAUDE.md`, which keeps a summary and the
 convention that the game must stay playable with the pad alone (Conventions). A section named here
 that is not in this file (Gotchas, Verification, Known gaps, another subsystem's notes) is
@@ -20,8 +20,7 @@ it never sees an event another `_input` handled, so new gamepad handling goes in
 The layout is an Xbox controller's (a Steam Deck's), bound in `project.godot` beside the keys: most
 actions gained a button (A `confirm_action` and `ui_accept`, B `cancel_action`, `ui_cancel` and
 `reaction_continue`, Menu `pause_menu`, View `end_turn`, LB / RB the squad and the targets, LT
-`show_shot_details`, R3 `toggle_grid` in combat and `toggle_borders` on the new map (`BorderSwitch`,
-whose state `MapReticle._rows()` words as "Hide borders" or "Show borders"), the right stick's x `camera_rotate_*`, the d-pad's up / down
+`show_shot_details`, R3 `toggle_grid`, the right stick's x `camera_rotate_*`, the d-pad's up / down
 `floor_up` / `floor_down` as PageUp / PageDown, and nothing else: the user's choice, so they change the floor on a
 combat map with floors (`FloorSelector`, `Docs/CUTAWAY.md`) and do nothing anywhere else; the zoom actions,
 `camera_zoom_*`, had them until the user had them taken off), and the pad has actions of its own: `cursor_*` (the left stick), `next_action` /
@@ -45,16 +44,11 @@ which is how Move previews and walks and Throw Grenade aims; `cursor_moved()` te
 it moved, which is how Shoot and Strike line up the target the cursor reaches, and they snap the
 cursor to each target `LB` / `RB` line up. A, being `confirm_action`, already fired, struck, threw,
 went on overwatch, hunkered or reloaded; on Move it walks to the cursor, or selects the squad member standing
-there. Switching device begins the active action again, so it starts from the new pointer. On the
-world map it is the middle of the screen, where `MapReticle` draws a ring:
-`InputDevice.pointer_position()` / `pointer_on_canvas()` give it, or the mouse, so `Destination`'s
-hover, `Party`'s sending and `VillageMenu`'s opening take one path for both, and the map's camera
-slides under it on the left stick and zooms toward it.
+there. Switching device begins the active action again, so it starts from the new pointer.
 
 The prompts are `ControlHints` panels of rows, a `ButtonGlyph` or two and the words: down the right in
 combat (`ActionController._show_hints()`, A's words from the active action's `confirm_hint()`, and a
-"Floor" row for the d-pad's up / down on a map with floors) and on
-the map (`MapReticle._rows()`), along the bottom of every `TabbedMenu` (`_gamepad_hints()`), shown only
+"Floor" row for the d-pad's up / down on a map with floors) and along the bottom of every `TabbedMenu` (`_gamepad_hints()`), shown only
 with the gamepad. A menu's row is compact (`ControlHints.new(false, true)`), as its frame leaves it a
 strip only 3.8% of the window high under it (`TabbedMenu.MARGIN`), 27 px at the least, a window 720
 high: its glyphs are drawn 20 px high rather than 24 (`ButtonGlyph`'s height scales its pills, its
@@ -66,18 +60,14 @@ outline and dropping the box were not asked about.
 
 A menu's A words come from the focused control: its own `gamepad_hint(focused)` if it
 has one (a `SkillButton`: "Hold: Learn" while learnable, else nothing), else the first ancestor's that
-says something (`ItemBrowser`'s action, the shops' "Choose", `SquadTab`'s "Tick" / "Untick"), else
-"Hold" and the caption on a `HoldButton`, the text on any other button A presses, and nothing on a
+says something (`ItemBrowser`'s action), else the text on a button A presses, and nothing on a
 toggle the focus alone selects. Elsewhere the HUD swaps a key for a glyph: the target panel's tick
 becomes an A, the action bar gains d-pad arrows at its ends, and a reaction window picks out one
 prompt with an A (`Reactions._focus`, first in squad order, moved by LB / RB) instead of numbering
-them all. In the shops A on an item or a character goes on to the buy or hire button
-(`PurchaseBar.focus_offer()`), to be held there. Decided without asking the user: the Xbox layout and
+them all. Decided without asking the user: the Xbox layout and
 its labels; the d-pad choosing actions rather than moving the cursor (its up / down, which zoomed,
 are the floor selector's alone since, at the user's asking); A on a squad member
-with Move up selecting them; LB / RB, not the d-pad, moving a reaction's pick; `Menu` going to Start
-on the squad menu; R3 switching the new map's borders, as it switches the tile grid in combat (the
-user asked for `B` on the keyboard); and the cursor's marker, a pyramid bobbing over the tile, over a unit's head when
+with Move up selecting them; LB / RB, not the d-pad, moving a reaction's pick; and the cursor's marker, a pyramid bobbing over the tile, over a unit's head when
 one stands there.
 
 ## Probing it
@@ -87,9 +77,9 @@ a frame or two, release) or an `InputEventJoypadMotion` (an axis value, then 0 t
 game, the menus' focus included, as a key does, and switches `InputDevice.gamepad` on as a real pad
 would; `InputDevice.use_gamepad(true)` switches it without an event. A stick held for a while steps
 the tile cursor (`ActionController.cursor`, `current()`) on its repeat; `cursor.snap_to(tile)` puts
-it anywhere. Read the prompts off the `ControlHints` panels (`ctrl.hints`, `MapReticle._hints`, a
+it anywhere. Read the prompts off the `ControlHints` panels (`ctrl.hints`, a
 menu's `_hints`): each row is an `HBoxContainer` whose last child is the words' `Label`. Hold a
-`HoldButton` by pressing A on it and waiting past 2 s before letting go. To see the glyphs and the
+`SkillButton` by pressing A on it and waiting past 2 s before letting go. To see the glyphs and the
 cursor, render in a window as for any frame.
 
 ## Known gaps
@@ -100,12 +90,12 @@ cursor, render in a window as for any frame.
   only been driven by simulated input (`Input.parse_input_event()`), never a real pad or a Deck.
 - The tile cursor steps whole tiles, and never on to one more than `HIGHEST_STEP` (4) cells above the
   one it is on: a tile atop a taller stack than that, which no map has, would be the mouse's alone.
-  The world map's reticle does not snap to a village: it has to be put on the icon. The move path is
+  The move path is
   drawn only a shade bluer than the range round it, with the pad as with the mouse.
 - With the gamepad a reaction window's prompts lose their numbers (one has an A, the others none), so
   the numbers' order is not shown, and the combat prompts' ten rows (eleven on a map with floors) are
   a tall column: a player who knows the pad has no way to hide them.
-- The d-pad's up / down do nothing on the world map nor on a combat map without floors; the camera
+- The d-pad's up / down do nothing on a combat map without floors; the camera
   zooms on the right stick alone, smoothly, with no step at a time on the pad.
 - A menu's row of prompts is small, its glyphs' letters 11 px and Menu's and View's 9, and it fits
   under the frame only while `TabbedMenu.MARGIN.y` leaves 20 px or more there: a frame grown further,

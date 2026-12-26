@@ -5,8 +5,7 @@ each becomes a unit for a battle and what the battle writes back, experience and
 pays, the six equipment slots, and items and the inventory: `Campaign.roster` and `inventory`,
 `PlayerSquad`, and the Roster tab. It was split out of `CLAUDE.md`, which keeps a summary and the
 rules a change must keep (the rules read the unit, never the character; every item in the inventory
-or in one slot). The skills a character learns are `Docs/SKILLS.md`'s, and the hiring boards and
-markets `Docs/CAMPAIGN.md`'s. A section named here that is not in this file (Gotchas, Verification,
+or in one slot). The skills a character learns are `Docs/SKILLS.md`'s. A section named here that is not in this file (Gotchas, Verification,
 Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 
 ## How it works
@@ -18,8 +17,8 @@ Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 `Resources/StartingRoster.tres` whose list is its own but whose characters are the loaded `.tres`. A
 combat map has no squad of its own: it has `SquadStart` markers under a `SquadStarts` node, and
 `PlayerSquad` (its `starts_path`) spawns a `Scenes/SquadUnit.tscn` (a `Unit` in `players` with a
-`Model`) on the tile under each, for each character `Campaign.squad(markers.size())` sends: those
-chosen on the `SquadMenu`, in roster order. It sets `Unit.character` before adding the unit, then
+`Model`) on the tile under each, for each character `Campaign.squad(markers.size())` sends: the
+first that many of the roster, in its order. It sets `Unit.character` before adding the unit, then
 gathers `players`, so the squad panel, the reaction keys and everything else reading
 `PlayerSquad.members` follow roster order. It does this in its own `_ready`, which runs after
 `CombatGrid`'s (for `tile_at`) and before anything that reads the members. A marker's order among its
@@ -53,10 +52,8 @@ starts at its character's `health`. A grenade a member throws is gone for good: 
 puts nothing back in the inventory. A member who dies is taken off the roster by `Campaign.lose()`,
 which returns everything they still had equipped to the inventory. Those two are the only ways gear
 leaves a character mid-battle. The gear a dying member is seen to drop on the map (`Docs/ANIMATIONS.md`,
-9.8) is only for show: it is in the inventory already. Wounds mend on the road: every step the party
-travels (`Party.step_length`, the same step the encounters are rolled on) calls
-`Campaign.heal(heal_per_step)` (1), which takes that off every roster character's `wounds`, down to
-none, before that step's roll. Unlike an `Item`, a character is state and changes in play; nothing
+9.8) is only for show: it is in the inventory already. Nothing mends wounds between battles yet.
+Unlike an `Item`, a character is state and changes in play; nothing
 writes it back to disk, and save/load will need to store it. Enemies and `LineOfSightTest`'s units
 have no character and keep the scene's name and tint; the harness has no `SquadStarts` (`starts_path`
 is empty), so its eight fixed units are its squad and spawn nothing.
@@ -73,8 +70,7 @@ that carries its `heal`) `medkit`. A new gun is a `Weapon` `.tres` tagged `gun`,
 Overwatch with no code. How many the party holds lives in `ItemStack`s in an `Inventory`, and the live
 one is `Campaign.inventory`, a `duplicate_deep()` of `Resources/StartingInventory.tres` (its stacks
 are copied, its items are not). Change that copy, never the `.tres`. A new kind of item is an `Item`
-subclass plus an `ItemBrowser` sub-tab over `inventory.stacks_of(ThatKind)` in `InventoryTab`, which
-gives it a sub-tab on both sides of every market too.
+subclass plus an `ItemBrowser` sub-tab over `inventory.stacks_of(ThatKind)` in `InventoryTab`.
 
 ### Equipment
 
@@ -94,7 +90,8 @@ a use a battle for each, and is never used up. Armor adds its `Armor.defense` to
 refreshes as it comes into view, since the Equipment page may have changed the armor. During a battle
 `Campaign.in_mission` is true (the `TurnManager` sets it while in the tree) and both calls refuse,
 since a unit took its gear when the map loaded; the Equipment page greys its buttons and says why.
-This is the menu's first read-only-in-combat rule; the System tab's **Blood** button is the second
+With nothing between battles yet, that is always, so for now a character's gear is what their `.tres`
+gives them. This is the menu's first read-only-in-combat rule; the System tab's **Blood** button is the second
 (`Docs/BLOOD.md`), and learning a skill the third (`Docs/SKILLS.md`). `Campaign.use_up()` and `lose()`
 do not refuse: they follow what the battle did.
 
@@ -102,8 +99,7 @@ The Roster tab is a `CharacterBrowser`, whose sub-tabs are `CharacterPage`s. Whe
 the strip changes, every page (not just the open one) gets `show_character(character)`, so a page is
 never left showing someone else; a page with content overrides `_refresh()`, and `focus_selection()`
 if Down from the sub-tabs should land somewhere in it. Changing character keeps the open page; opening
-the menu goes back to Details. A page that can change the character hides the means when `read_only`
-is set, as it is for characters not on the roster.
+the menu goes back to Details.
 
 ## Its scripts
 
@@ -117,7 +113,7 @@ tab's widgets are listed there in full already.
                        times_learned() / can_learn() / learn(), skill_effects(), its own stats and total(stat)
                        (with its skills' bonuses, and armor for defense), combat_gold() (what its skills find
                        after a battle), wounds / health, total_defense,
-                       experience, skill_points, gain_experience(), equipment slots, hire_cost
+                       experience, skill_points, gain_experience(), equipment slots
     Roster.gd          characters in display order
     Species.gd         SkillSource: what someone is born (Human)
     SubSpecies.gd      SkillSource: a kind of one Species (Minor Noble), its species
@@ -138,8 +134,10 @@ a window (`CLAUDE.md`'s Gotchas, "Headless quirks").
 
 ## Known gaps
 
-- The only experience is for surviving a battle. There are no classes, and Rich Blood, the Minor
-  Noble tree's last skill, can be learned but does nothing. Grenades are the only items used up in
+- Nothing comes between battles: no equipping, learning, healing, hiring or choosing who fights. A roster
+  of more than four would send its first four, and one wiped out stays empty until the game is opened
+  again. Nothing spends gold.
+- The only experience is for surviving a battle. There are no classes. Grenades are the only items used up in
   battle.
 - Dropped gear is only for show: it cannot be picked up, and a squad member's is back in the
   inventory already.

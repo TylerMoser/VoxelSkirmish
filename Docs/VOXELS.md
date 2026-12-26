@@ -169,7 +169,7 @@ Notes on each:
 
 ## What it looks like
 
-Rendered on BoundaryMap from the same cameras on the same frame, the tree paused, each model drawn
+Rendered on BoundaryMap (VCOM's battlefield, since removed: TestMap's without the house) from the same cameras on the same frame, the tree paused, each model drawn
 by the voxel shader and then the old way (a figure's body in a flat `StandardMaterial3D` of its
 colour, as `body_material` drew it; each prop and board by the mesh the importer made of its `.vox`):
 a figure and its rifle close up differ in 0.01-0.08% of pixels, a heap of a crate's boards in 0.29%,

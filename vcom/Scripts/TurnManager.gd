@@ -22,14 +22,13 @@
 ##
 ## The battle is decided the moment one side is gone, whoever's turn it is:
 ## won when the last enemy dies, lost when the last squad member does. The
-## turns stop, "Victory" or "Defeat" is announced, and either way the game
-## goes back to the world map the battle was started from (see
-## [method Campaign.end_battle]). Whoever of the squad still stands earns
+## turns stop, "Victory" or "Defeat" is announced, and the battlefield is left
+## as it stands, with nothing more to do on it. Whoever of the squad still stands earns
 ## their experience then, and whatever gold their skills find, called over
 ## their heads ([method PlayerSquad.award_survivors]), and a win
 ## earns the party [member victory_gold] and every coin still lying on the map
 ## ([method Coins.sweep]). The side left standing cheers while the banner is
-## up. A battle opened on its own stays open, over.
+## up.
 ##
 ##   End turn - hold Shift, or View on the gamepad. Letting go, or pressing
 ##              any other key or button, cancels.
@@ -342,8 +341,8 @@ func _on_unit_died() -> void:
 	_end_if_decided.call_deferred()
 
 
-## Ends the battle once either side is gone: stops the turns, announces how
-## it went, then goes back to the world map the battle was started from.
+## Ends the battle once either side is gone: stops the turns, pays out, and
+## announces how it went.
 func _end_if_decided() -> void:
 	if is_over():
 		return
@@ -364,8 +363,7 @@ func _end_if_decided() -> void:
 			winner.celebrate()
 	_set_hold(0.0)
 	_controller.enabled = false
-	await _banner.announce("Victory" if outcome == Outcome.WON else "Defeat")
-	Campaign.end_battle()
+	_banner.announce("Victory" if outcome == Outcome.WON else "Defeat")
 
 
 ## Calls the gold a survivor's skills found over its head, as a coin it had

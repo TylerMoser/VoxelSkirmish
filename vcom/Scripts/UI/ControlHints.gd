@@ -4,8 +4,8 @@
 ## hides, and the controls are as the README has them.
 ##
 ## Whoever owns it says what is on offer with [method show_hints], as often as
-## it likes; it only rebuilds when that changes. A column, as combat and the
-## world map have down the right of the screen, or a row, as the menus have
+## it likes; it only rebuilds when that changes. A column, as combat
+## has down the right of the screen, or a row, as the menus have
 ## along the bottom. Compact, it is smaller and has no box round it: the
 ## menus' row, which has to fit the strip their frame leaves under it.
 class_name ControlHints

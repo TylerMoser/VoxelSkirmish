@@ -293,7 +293,7 @@ does nothing in 4. Now `VoxMaterial` reads each key with its underscore (falling
 emissive one glows in its voxels' colour as bright as its emission and power, the greedy mesh
 generator meshes glass as a second, see-through surface by `ChunkMesher`'s face rule (a model without
 glass meshes exactly as it did), and the culled one draws a palette entry with no material as diffuse
-rather than failing. `MagicaVoxel/Shapes/README.md` said the importer already read glass; it did not.
+rather than failing.
 
 ## What it costs
 

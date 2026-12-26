@@ -28,7 +28,7 @@ uniform float voxels_per_unit = 16.0;
 // of a pixel wide, a sparkle of whatever is behind, which is the sky once the
 // hidden faces are gone. A fiftieth of a pixel, at every distance, closes
 // those gaps (they are at most about a 128th) and is too little to see; it
-// never moves a face along its normal. Measured on BoundaryMap: the sparkles
+// never moves a face along its normal. Measured on a forest-ringed map: the sparkles
 // the merged faces brought are gone, and a convex edge stands out a fiftieth of
 // a pixel further, which darkens a sample of a few edge pixels. On a mesh
 // skinned to a skeleton the growth is along the face's axes as it rests, so on

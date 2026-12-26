@@ -1,6 +1,6 @@
 ## A row of tabs across most of the window, over the game and pausing it while
-## it is up: the frame the pause menu and the [VillageMenu] share, so the two
-## look and handle alike.
+## it is up: the pause menu's frame, kept apart from what is in it so that any
+## other menu can share it and look and handle alike.
 ##
 ## A tab is a [Control] added to [member tabs]; its node name is its title
 ## unless [method TabContainer.set_tab_title] gives it another. The first tab is
@@ -20,7 +20,7 @@ extends CanvasLayer
 signal opened
 signal closed
 
-## Over every HUD in either scene.
+## Over every HUD.
 const LAYER := 100
 ## How much of the window the menu leaves clear on each side: it takes 96.8%
 ## of it across and 92.4% down, a tenth more each way than the 88% by 84% it
@@ -134,8 +134,8 @@ func close() -> void:
 
 
 ## The gamepad's prompts: what moves the focus, what A does on what has it,
-## the tab and sub-tab buttons where there is more than one, and how the menu
-## closes ([method _close_hints]). Each row is [code][[buttons...], words][/code].
+## the tab and sub-tab buttons where there is more than one, and B to close.
+## Each row is [code][[buttons...], words][/code].
 func _gamepad_hints() -> Array:
 	var rows := [[[&"dpad"], "Move"]]
 	var focused := get_viewport().gui_get_focus_owner()
@@ -147,21 +147,14 @@ func _gamepad_hints() -> Array:
 		rows.append([[&"LB", &"RB"], "Tab"])
 	if _sub_tabs() != null:
 		rows.append([[&"LT", &"RT"], "Sub-tab"])
-	rows.append_array(_close_hints())
+	rows.append([[&"B"], "Close"])
 	return rows
-
-
-## How the menu closes, as rows of prompts: B, unless a subclass says
-## otherwise.
-func _close_hints() -> Array:
-	return [[[&"B"], "Close"]]
 
 
 ## What A does with [param focused]: what it says with a
 ## [code]gamepad_hint(focused)[/code] method returning a row, or an empty one
 ## for nothing (a skill that cannot be learned); else what the first control
-## it is in with such a method says; else "Hold" and its caption
-## on a [HoldButton], its text on any other button A presses ("Select" with
+## it is in with such a method says; else the text of a button A presses ("Select" with
 ## none), and nothing on a button that the focus alone selects (a toggle: a
 ## character, a slot, an item) or on a tab row.
 func _accept_hint(focused: Control) -> Array:
@@ -177,8 +170,6 @@ func _accept_hint(focused: Control) -> Array:
 	var button := focused as BaseButton
 	if button == null or button.disabled or button.toggle_mode:
 		return []
-	if button is HoldButton:
-		return [[&"A"], "Hold: %s" % (button as HoldButton).caption]
 	if button is Button and not (button as Button).text.is_empty():
 		return [[&"A"], (button as Button).text]
 	return [[&"A"], "Select"]

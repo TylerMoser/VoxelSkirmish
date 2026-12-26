@@ -7,7 +7,7 @@
 ##
 ##   Pan    - WASD, push the mouse against a screen edge, or drag
 ##            with the middle mouse button, which takes hold of the ground
-##            under the cursor and slides it, as it does the world map.
+##            under the cursor and slides it.
 ##   Rotate - hold Q / E, or the right stick left and right.
 ##   Zoom   - mouse wheel, or the right stick up and down. The camera slides
 ##            in and out along its line of sight, looking down at

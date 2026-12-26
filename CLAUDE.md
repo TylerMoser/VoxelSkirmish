@@ -4,36 +4,35 @@ Working notes for VoxelSkirmish, a turn-based tactics prototype (XCOM / Star War
 4.7 on a voxel grid. `README.md` has the player-facing rules and controls; this file is about
 working in the code.
 
+It is a fork of VCOM (git remote `upstream`, fetch only: never push there), being turned into a
+different game, and was first cut back to its combat (2026-12-26): VCOM's world map went, with its travel,
+encounters, settlements, shops, hiring, quests and squad picker, and its older combat maps,
+`BoundaryMap` and `CombatMap`. The game is one battle, `Scenes/TestMap.tscn`, which is the main scene.
+Git keeps what went, at 1340af70. `BoundaryMap` still turns up in `Docs/` where something was measured
+or checked on it: it was the same field and ring of forest as TestMap's, without the house and lamps.
+
 ## Layout
 
 The git root is `VoxelSkirmish/`; the Godot project is `vcom/`, which is where commands are run from.
-`MagicaVoxel/` holds source `.vox` art outside the project; `MagicaVoxel/Shapes/` holds basic
-block-sized models (ladder, stairs, fences, ground blocks, walls, props, plants), made by its
-`make_shapes.py` (`Shapes/README.md`), three of them in the game (`vcom/Blocks/`: the fence, the stone
-wall, tall grass); `MagicaVoxel/Buildings/` the building pieces, all four in the game (`SimpleWall1`,
+`MagicaVoxel/` holds source `.vox` art outside the project: `Blocks/`, `Plants/` and `Items/` the
+crate, ground, trees and props; `Buildings/` the building pieces, all four in the game (`SimpleWall1`,
 `SimpleTruss1`, `SimpleRoof1`, drawn by hand, and `SimpleWindow1`, made from the wall by its
-`make_windows.py`: `Docs/LEVELS.md` has their offset and turn); `MagicaVoxel/Lamps/` the street lamp,
+`make_windows.py`: `Docs/LEVELS.md` has their offset and turn); `Lamps/` the street lamp,
 drawn whole and cut into the game's three pieces by its `make_street_lamp.py` (`Lamps/README.md`);
-`MagicaVoxel/Characters/` the figure every unit wears, `Character_Bigger.vox`, and the first one it
-replaced, `BaseCharacter.vox`, no longer in the game.
-`Images/EndOfFirstWeek/` holds the first-week screenshots of the game
-(the old world map and the new, the menus, battles just begun and long fought, clean and with blood, the level
-editor), two of them shown in `README.md`, one in `Docs/LEVEL_EDITOR.md`; outside `vcom/`, so Godot does not import them. `Styles/` holds candidate visual styles
-(screenshots, exact settings, a render harness); `Styles/APPLYING.md` explains how to apply one.
-Style 05, Colour Bounce, is applied: in every combat map's Environment, sky and sun (sun from the
-camera's left, blue procedural sky, SSAO and SSIL), plus 4x MSAA in `project.godot`. It is the look
-by day; at dusk and at night `TimeOfDay` lights copies of them otherwise (`Docs/LIGHTS.md`).
-`Styles/REVERT.md` restores the original look. `MapStyles/` holds 28 proposals for the
-new world map's look, 02, 04, 05 and 10's forests applied, and of 10, 14 and 19 revisited on that look 10b, 14b and 19a
-(`Docs/MAP.md`, "Its look"): the harness that renders them from `Map.tscn`, `MapStyles/README.md` on what each changes and
-how to apply it, and pictures of the look as it is (`render.sh 0 91` draws them again); 12 (biome ground colours), whose
-12b is applied, and 20 (fog of war), still open, are explored there in sub-folders, 25 and 24 variants written up. `Docs/ANIMATIONS.md` documents the characters' rig and animations in full: where they came
+`Characters/` the figure every unit wears, `Character_Bigger.vox`, and the first one it
+replaced, `BaseCharacter.vox`, no longer in the game. The fence, the stone wall and the tall grass have
+their only copies in `vcom/Blocks/`. `Icons/` holds placeholder icons for the UI, none in the game yet.
+`todo.txt` is the user's own plan for the game.
+
+The look is style 05 of VCOM's visual styles, Colour Bounce: in every combat map's Environment, sky and
+sun (sun from the camera's left, blue procedural sky, SSAO and SSIL), plus 4x MSAA in `project.godot`.
+It is the look by day; at dusk and at night `TimeOfDay` lights copies of them otherwise
+(`Docs/LIGHTS.md`). `Docs/ANIMATIONS.md` documents the characters' rig and animations in full: where they came
 from, every clip, every decision and gap, and recipes for adding more. Read it before touching them.
 
 `Docs/` holds what was split out of this file to keep it under its 150,000-character limit, a
 subsystem a file, each with how it works in full, how to probe it and its known gaps: `AMMO.md` (a
-gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the combat camera moves), `CAMPAIGN.md`
-(the world map's party, encounters, the squad menu, villages and shops), `CUTAWAY.md` (seeing inside
+gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the combat camera moves), `CUTAWAY.md` (seeing inside
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
 breakable block, voxel wear, loose models, the physics of debris), `GAMEPAD.md`, `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
@@ -42,7 +41,7 @@ shards, the window piece, the importer's part), `GRENADES.md`,
 `LEVEL_EDITOR.md` (the level editor that paints them: every control, making a map, adding pieces),
 `LIGHTS.md` (glowing voxels, lamps and the light they cast, the time of day: making a lamp in
 MagicaVoxel and overriding it, omni and area lights, broken lamps going dark),
-`MAP.md` (the new map: its scene, look, forests and level of detail), `MEDKIT.md`, `ROSTER.md`
+`MEDKIT.md`, `ROSTER.md`
 (characters and the units they become, equipment, items and the inventory), `SHOOTING.md` (sight and
 leaning out, lining up, confirming and settling shots and strikes), `SKILLS.md` and `VOXELS.md` (every
 voxel model: how it is drawn and recoloured, and adding one). `Docs/ANIMATIONS.md` is
@@ -81,15 +80,11 @@ vcom/Scripts/
                        release_frame() (reactions, an enemy's shot); is_in_view() / will_be_in_view();
                        pan_to() (the cursor's stick steps); the right stick
   InputDevice.gd       autoload InputDevices (first of them): static gamepad, the device touched last, and changed;
-                       use_gamepad() (hides the mouse), watch(), pointer_position() / pointer_on_canvas() (the
-                       mouse, or the middle of the screen with the gamepad)
+                       use_gamepad() (hides the mouse), watch()
   Campaign.gd          autoload: state that outlives a scene; roster, inventory, gold, equip() / unequip(), learn()
                        (a skill, as Character.learn() but refused in battle), in_mission,
-                       for_hire() / hire() (who is still on each HiringBoard), stock_of() / buy() (each Market), sell(),
-                       start_battle(map, chosen) / end_battle() (the world map parked out of the tree meanwhile),
-                       squad(count) (who fights: the chosen still alive), SQUAD_SIZE, lose() (killed in battle),
-                       use_up(character, item) (a thrown grenade, off them for good), heal(amount) (the whole
-                       roster's wounds)
+                       squad(count) (who fights: the first of the roster), SQUAD_SIZE, lose() (killed in battle),
+                       use_up(character, item) (a thrown grenade, off them for good)
   Combat/
     CombatGrid.gd      tiles and pathfinding over the level's LevelRules (level), on a walking graph kept from load
                        (redone round what breaks: Docs/LEVELS.md); edges: has_edge(), stepped over a level high
@@ -170,12 +165,12 @@ vcom/Scripts/
     GlassShards.gd         every shard of broken glass: MultiMesh instances, no bodies, falling and lying for good
                            (Docs/GLASS.md); VoxelGlass / VoxelGlassShine.gdshader a pane's two passes, GlassShard /
                            GlassShardShine.gdshader a shard's, Voxels.gdshaderinc what the voxel shaders share
-    SceneryGround.gd       BoundaryMap's scenery ground plane (Docs/LEVELS.md)
+    SceneryGround.gd       TestMap's scenery ground plane (Docs/LEVELS.md)
   Blood/               wounds, drops, stains and pools, all for show (Docs/BLOOD.md, its scripts in full)
     Blood.gd           map node: on every Unit.hurt wounds the figure and sprays drops; static enabled
     BloodFlow.gd       blood running over voxel faces, cheapest first
   Items/
-    Item.gd            Resource base: display_name, description, icon, price, sale_price() (half, rounded down),
+    Item.gd            Resource base: display_name, description, icon,
                        tags / has_tag() (GUN, GRENADE, MELEE, MEDKIT), model (its prop scene); Weapon, Armor,
                        BattleItem extend it
     Armor.gd           the Armor slot's kind: defense, added to the wearer's
@@ -196,7 +191,7 @@ vcom/Scripts/
     PreviewAnimations.gd   tool: renders clips to images, and a contact sheet of them
   Roster/              who the characters are (Docs/ROSTER.md, its scripts in full; their trees, Docs/SKILLS.md)
     Character.gd       Resource: who someone is: name, colour, stats and total(stat), skills learned, wounds,
-                       experience, equipment slots, hire_cost
+                       experience, equipment slots
     Roster.gd          characters in display order
     Species.gd         SkillSource: what someone is born (Human)
     SubSpecies.gd      SkillSource: a kind of one Species (Minor Noble), its species
@@ -224,7 +219,7 @@ vcom/Scripts/
   UI/                  every HUD widget, built in code
     TabbedMenu.gd      base CanvasLayer for full-window tab menus: dim, styled tabs, open() / close() pause the tree;
                        LB / RB tabs, LT / RT sub-tabs (_sub_tabs()), the gamepad's prompts in the strip under
-                       the frame (_gamepad_hints(), _accept_hint() over gamepad_hint(focused), _close_hints())
+                       the frame (_gamepad_hints(), _accept_hint() over gamepad_hint(focused))
     AmmoIndicator.gd   HUD node, bottom-right: the selected squad member's magazine (Docs/AMMO.md)
     FloorSelector.gd   HUD node, left edge: the map's floors as a stack of sheets (UI/floor_top.svg,
                        UI/floor_level.svg); a click, PageUp / PageDown or the d-pad cuts the level away (Docs/CUTAWAY.md)
@@ -232,18 +227,9 @@ vcom/Scripts/
                        L3 / R3, View, Menu, the d-pad's arms; draw_glyph() on any canvas; any height (24 unless said)
     ControlHints.gd    a panel of [buttons, words] rows, a column or a row, shown only with the gamepad; compact
                        (smaller, no box) for the menus' row
-    PauseMenu.gd       autoload TabbedMenu: the one menu for both scenes (Campaign, Roster, Inventory, System)
-    VillageMenu.gd     TabbedMenu in Map.tscn: a tab per location of the settlement the party is in (Docs/CAMPAIGN.md)
-    SquadMenu.gd       TabbedMenu in Map.tscn, opened by Party.encountered, cannot be closed: one SquadTab
-    SquadTab.gd        its Roster tab: a CharacterBrowser with ticks and a Start HoldButton
-    LocationTab.gd     placeholder tab for one Location
-    HiringBoardTab.gd  a HiringBoard's tab: who is for hire, a PurchaseBar
-    MarketTab.gd       a Market's tab: Buy / Sell, its stock and the party's; a PurchaseBar
-    PurchaseBar.gd     the shop tabs' bottom row: the party's gold, a HoldButton to buy (or sell) the offer
-    HoldButton.gd      a button that acts only once held for hold_time (2 s), filling left to right
+    PauseMenu.gd       autoload TabbedMenu, the one menu (Campaign, Roster, Inventory, System)
     CampaignTab.gd     the tab it opens on: a placeholder line, the party's gold bottom-right
-    CharacterBrowser.gd strip of CharacterButtons across the top; under it SubTabs of CharacterPages;
-                       optionally read_only; show_ticks(), character_activated
+    CharacterBrowser.gd strip of CharacterButtons across the top; under it SubTabs of CharacterPages
     RosterTab.gd       the pause menu's CharacterBrowser of Campaign.roster
     CharacterPage.gd   base for Details / Equipment / Skills: show_character() -> _refresh()
     DetailsPage.gd     the character's stats as one name / value list (HP as left / most); experience bar
@@ -255,47 +241,15 @@ vcom/Scripts/
     SkillTreeView.gd   one SkillSource's tree: a SkillButton on each node's cell, elbow links to what each requires
     SkillButton.gd     a node: a circle styled locked / available / learned, a ring for each take left
     SkillTooltip.gd    the panel beside a node: the skill's name, flavor, the level taken and the next
-    CharacterButton.gd portrait (or colour swatch) with the name under it; ticked (UI/black_tick.png);
-                       activated on a double-click or Enter / Space
+    CharacterButton.gd portrait (or colour swatch) with the name under it
     SubTabs.gd         the underlined second-level tab row both tabs above use
-    InventoryTab.gd    SubTabs: Weapons, Armor, Battle Items, each an ItemBrowser; follows inventory.changed;
-                       selected_stack() + selection_changed
+    InventoryTab.gd    SubTabs: Weapons, Armor, Battle Items, each an ItemBrowser; follows inventory.changed
     ItemBrowser.gd     split view: grid of ItemSquares left, selected item's name + description right;
                        optional action button (Equip), also Enter / double-click on a square; item_activated
     ItemSquare.gd      icon (or name without one), count badge above 1; selected when focused
     FocusChain.gd      left / right through a run of buttons, stopping at the ends
     SystemTab.gd       its last tab: Return to Game, Tile Grid on / off, Blood on / off and Lamp Lights omni / area
                        (both greyed out in battle, with a note), Save / Load (not yet), Exit to Desktop
-  WorldMap/            the campaign map, Scenes/Map.tscn (2D; Docs/CAMPAIGN.md, Docs/MAP.md), and the old
-                       map's, Scenes/WorldMap.tscn, kept as a reference (WorldMapTerrain, BakeLand)
-    WorldMapCamera.gd  pan / zoom with the combat camera's input actions and the sticks; limits MapCamera overrides
-    MapCamera.gd       WorldMapCamera for Scenes/Map.tscn: the land just fits all the way out, 25 miles all the way in
-    MapDetail.gd       Map.tscn's level of detail (its Detail node): four tiers by the view's height in miles
-    MapLine.gdshader   Map.tscn's lines as map symbols (casings, dashes, dots, bands); materials in Resources/MapLines/
-    MapGround.gdshader Map.tscn's land tinted by its biome (Resources/MapGround.tres; a county's biome on the county)
-    BorderSwitch.gd    Map.tscn's BorderSwitch: B / R3 (toggle_borders) fade the borders out and back
-    MapClock.gd        CanvasLayer in Map.tscn: the campaign's time, counted down; advance() while the Party moves
-    MapReticle.gd      CanvasLayer in Map.tscn: the gamepad's reticle in the middle of the screen, its prompts
-    WorldMapTerrain.gd is_land() on the baked collider, routes: straight rays, else navmesh pulled straight
-    BakeLand.gd        tool: traces WorldMap/<map>LandMask.png into <map>Land.tscn (collider + navmesh)
-    MapNavigation.gd   @tool, Map.tscn's Navigation node: the speeds (constants), the Bake Navigation button,
-                       the stale warning; is_passable(), request_route() (a worker thread), find_route()
-    MapNavigationBaker.gd  the bake: the layers into a 100 m grid, entrances and links by 16 km blocks (threads),
-                       the settlements checked, the report; signature() for the stale check
-    MapNavigationData.gd   Resource, WorldMap/MapNavigation.res: the grid by blocks, the network, the speeds
-    MapRouter.gd       a route over the data: A* over the network, the links' cells, pulled straight, legs
-    MapRoute.gd        a route: points, miles_per_day a leg, days
-    MapWater.gd        on every node of water in Map.tscn: navigable (off)
-    BakeMapNavigation.gd   SceneTree script: bakes Map.tscn headless (-- --check: stale?); the hook for baking
-    Party.gd           the party dot: sent by a right click or A, travels a route; every step_length heals the
-                       roster and rolls a forest's encounter chance; encountered(map)
-    Forest.gd          Polygon2D (Scenes/Forest.tscn, and the new map's four kinds): outline, encounter_chance per
-                       step, encounter_map; find_at()
-    GameOver.gd        CanvasLayer: once the roster is empty, pauses, shows "Game Over" in a TurnBanner, quits
-    Destination.gd     a place to send the party (Village, City, Town and Hamlet.tscn): icon, tooltip of locations
-    Location.gd        Resource: something to use in a village (Resources/Locations/): make_tab()
-    HiringBoard.gd     Location: the characters for hire at one village; one .tres per village
-    Market.gd          Location: an Inventory of stock for sale at one village; one .tres per village
 ```
 
 Art beside the scripts: `vcom/Characters/` holds the figure's `.vox` (`Character_Bigger.vox`, a copy
@@ -417,21 +371,19 @@ owns a layer, last set draws on top. Current layers: `selected`, `move`, `move_p
 `on_top` so it stays over every layer set after it. A colour's alpha dims a square's fill and
 border together, which is how `throw_range` stays faint.
 
-**The tile grid is drawn by the level's shader, and off until the player turns it on.** Style 19's
-grid lines alone (Styles/): a faint darkening along every block boundary on the ground, tops and
+**The tile grid is drawn by the level's shader, and off until the player turns it on.** A faint darkening along every block boundary on the ground, tops and
 walls, drawn by `Voxels.gdshader` on the voxels of each kind with `PieceKind.tile_grid` (the
 grass), worn or not. The lines answer to the global shader uniform `tile_grid` (`project.godot`'s
 `[shader_globals]`), which only `TileGrid.set_shown()` / `toggle()` set; `TileGrid.shown` is static,
 so the choice holds from battle to battle until the game closes, and is never read back from the
 RenderingServer. `G` (`toggle_grid`) toggles it in combat, as does **Tile Grid** on the System tab
 anywhere, which the pause menu relabels as it opens. A style that changes the level's look has to
-carry the grid with it (Styles/APPLYING.md section 3).
+carry the grid with it.
 
 **The HUD is written in code, not scenes.** Widgets build their children in `_init()` and style
 themselves with `StyleBoxFlat` overrides. Follow that rather than adding `.tscn` files for UI.
 
-**The pause menu is an autoload, `PauseMenu`**, so the world map and combat share one menu and any
-future scene gets it free. Being ahead of the scene in the tree, it sees `_unhandled_input` last:
+**The pause menu is an autoload, `PauseMenu`**, so any scene gets it free. Being ahead of the scene in the tree, it sees `_unhandled_input` last:
 Esc (`pause_menu`, bound to the same key as `cancel_action`) opens it only once nothing in the
 scene has taken Esc to cancel something. Anything that cancels on Esc must mark the event handled,
 or the menu opens on the same press. On the gamepad the two are apart: `Menu` is `pause_menu`, `B`
@@ -439,11 +391,10 @@ is `cancel_action`, and the open menu closes on either. Opening sets `get_tree()
 `PROCESS_MODE_ALWAYS`. A tab is any `Control` added to `PauseMenu.tabs`, titled by its node name.
 The menu refills its tabs from `Campaign` each time it opens (`_refresh()`), so it never holds state of its own.
 
-Its frame is `TabbedMenu`, which the world map's `VillageMenu` and `SquadMenu` share
-(`Docs/CAMPAIGN.md`). Being in the scene, they see Esc (`cancel_action`) and the gamepad's `Menu`
-before the pause menu does, and take them; being `PROCESS_MODE_ALWAYS` like every menu, the village
-menu opens on nothing while the tree is paused, or A on the pause menu's tab row would open it
-underneath. Down from a menu's tabs goes to the open tab's `focus_selection()` when it has one.
+Its frame is `TabbedMenu`, a base for any full-window tab menu, of which it is the only one for now.
+Down from a menu's tabs goes to the open tab's `focus_selection()` when it has one. A menu that lives in
+a scene would see Esc (`cancel_action`) and the gamepad's `Menu` before the pause menu does, and must
+take them; being `PROCESS_MODE_ALWAYS`, it must also open on nothing while the tree is paused.
 
 **The gamepad plays everything, and the screen says how.** `InputDevice` (the autoload
 `InputDevices`, first of the three so it is there when the pause menu's widgets ready) watches every
@@ -454,8 +405,7 @@ touched last; it hides the mouse while the gamepad is in use and emits `changed`
 controller's, bound in `project.godot` beside the keys. Where the mouse points, the gamepad has a
 pointer of its own: in combat the `TileCursor` the left stick steps, which actions read through
 `ActionController.pointed_tile()` (the mouse's tile without the pad) and hear of through
-`cursor_moved()`; on the world map the middle of the screen (`InputDevice.pointer_position()` /
-`pointer_on_canvas()`, where `MapReticle` draws a ring). Switching device begins the active action
+`cursor_moved()`. Switching device begins the active action
 again, so it starts from the new pointer. The prompts are `ControlHints` panels of `ButtonGlyph`s and
 words, shown only with the gamepad: A's words come from the active action's `confirm_hint()` in
 combat, and from the focused control's `gamepad_hint(focused)`, or the first ancestor's that says
@@ -463,60 +413,15 @@ something, in a menu. `Docs/GAMEPAD.md` has the rest: every binding, how the cur
 each prompt's words come from, what the HUD swaps for a glyph, how to probe the pad headless, its
 gaps and what was decided without asking the user. Read it before touching input.
 
-**The world map is a scene of Godot's own nodes, written once by program and changed by hand from
-then on.** `Scenes/Map.tscn` is the island the campaign is played on, and the main scene (nine
-kingdoms, 44 duchies, 220 counties; `MapCreation/` holds the pictures and data it was made from). The
-old map, `WorldMap.tscn`, is kept only as a reference: nothing leads to it. A unit is 100 m. Its
-tree is its drawing order; its settlements are `Destination`s, its party the old map's, and its
-forests 2,459 `Forest` pieces, each an instance of its kind's scene, which inherits `Forest.tscn`. `Detail`, a `MapDetail`, is its level
-of detail: four tiers by the view's height in miles, the user's. A layer of lines or polygons that
-comes and goes by the zoom (`MapDetail.SHOWN_FROM`) is only ever faded, never hidden, since a `Line2D`
-shown again is built again and a `Polygon2D` cut into triangles again. Things that share an edge have
-the same points, each its own copy, so a hand edit moves the copies too. The villages and the forests
-are made by `MapCreation/Scripts/villages/` and `forests/` and spliced in by their `..._splice.py`;
-spliced again they are made afresh, and a hand edit to one is lost.
-`MapCreation/Scripts/scene/m2_scene.gd` now writes only those, its whole-scene part, which would write
-the scene afresh in the old look, having been taken out (git keeps it, at d8b5ec7). `Docs/MAP.md` has
-all of it (settlements, party, clock, camera, look, forests, level of detail, navigation, its scripts,
-how to probe it, its gaps) and why; read it before touching the map. `README.md`, "The new world map",
-has the decisions and what each node holds.
-
-**The new map's party keeps off the water and takes the fastest way, over a bake of the map's own
-layers.** The scene's `Navigation` node (`MapNavigation`, `@tool`) is the party's terrain: the sea,
-lakes, rivers and channels stop it but for the lines under `Bridges`, unless that water's `MapWater`
-(a script on every node of water) is navigable, off on all of it for now; it goes
-`MapNavigation.ROAD_MILES_PER_DAY` (25), `OPEN_` (20) and `FOREST_MILES_PER_DAY` (15), the user's,
-constants to tweak; a click on water or on land it cannot reach is ignored; a town on a river is no
-crossing, so every settlement stands off the water, on one bank. Nothing is kept up by hand:
-`MapNavigationBaker` draws the layers into a grid of 100 m cells and finds a network of entrances
-between 16 km blocks, written to `vcom/WorldMap/MapNavigation.res`, which `MapRouter` searches (A*
-over the network, the blocks' own paths, pulled straight, cut into legs by ground) on a worker thread
-while the party waits. **After any change to the land, forests, roads, bridges or water, bake again**:
-the **Bake Navigation** button on the `Navigation` node, or headless
-`--script res://Scripts/WorldMap/BakeMapNavigation.gd` (`-- --check` says whether it is stale, exit 1).
-A stale bake is warned of in the editor and as the game opens, and still used. Read
-`Docs/MAP.md`, "Navigation", before touching it.
-
-**The campaign is a world map the party travels, set upon in its forests and fighting on a battle
-scene.** The party counts its travel in steps of `Party.step_length` map pixels; each step heals the
-roster (`Campaign.heal(heal_per_step)`) and rolls the `encounter_chance` of the `Forest` it is in
-(`Forest.find_at()`; a forest is a `Polygon2D`, its kind's scene, which inherits
-`Scenes/Forest.tscn`). On a success it emits `encountered(encounter_map)`, which opens the
-`SquadMenu`, a `TabbedMenu` that cannot be closed, over the paused map: the player ticks up to
-`Campaign.SQUAD_SIZE` (4) of the roster, and holding Start calls `Campaign.start_battle(map, chosen)`.
-That takes the world map's scene out of the tree without freeing it and makes a fresh battle scene
-current, the swap deferred to the end of the frame; as `TurnManager` decides the battle, won or lost,
-`Campaign.end_battle()` frees it and puts the same map node back, and the map's `GameOver` ends the
-game if the roster is empty. Nothing on the map is saved or restored: its `_ready`s do not run again,
-so anything on it that must notice a battle has passed sees only `_exit_tree` / `_enter_tree`. A
-battle opened on its own (F6, the harness) has nothing to go back to. A left click on the
-`Destination` the party stands on opens its `VillageMenu`, a tab per `Location` (only county 115's
-capital has any: `Resources/Locations/County115*.tres`). A `Location` is a
-stateless `.tres` like an `Item`, whose `make_tab()` gives its tab (`HiringBoard`, `Market`); what
-changes in play lives in `Campaign`, keyed by the resource, and the resource is never changed.
-`Docs/CAMPAIGN.md` has the rest: travel and encounters, the squad menu, the defeat and Game Over, the
-village menu, the hiring boards, markets and selling, the old map's land and its traps, how to probe
-it and its gaps. Read it before touching the campaign's flow, the world map's menus or a location.
+**The game is one battle for now, and it ends where it stands.** `project.godot` opens
+`Scenes/TestMap.tscn`. As `TurnManager` decides the battle, won or lost, it pays out (experience, gold),
+announces it and stops: nothing loads after it, nothing restarts it, and nothing is saved. `Campaign`
+still holds what is meant to outlive a battle (the roster, the inventory, the gold), and
+`Campaign.in_mission` is true while a `TurnManager` is in the tree, so everything that may only change
+between battles (equipment, skills, **Blood**, **Lamp Lights**) is locked for as long as the game runs.
+Those locks are kept on purpose, for whatever comes between battles next: do not lift them to make the
+menus work in a battle, since a unit copies its gear and stats as the map loads. Until then what a
+character fights with is set in their `.tres`.
 
 **Squad units are roster characters, spawned for each battle; items are shared resources and the
 inventory is state.** A `Character` (`Resources/Characters/*.tres`) is who someone is between battles,
@@ -524,7 +429,7 @@ and `Campaign.roster` is a copy of `Resources/StartingRoster.tres` whose list is
 characters are the loaded `.tres`. Unlike an `Item`, a character is state and changes in play: nothing
 writes it back to disk, and save/load will need to store it. A combat map has no squad of its own:
 `PlayerSquad` spawns a `Scenes/SquadUnit.tscn` on each of its `SquadStart` markers for the characters
-`Campaign.squad()` sends, in roster order, setting `Unit.character` before it adds the unit. The unit
+`Campaign.squad()` sends (the first of the roster, one a marker), in roster order, setting `Unit.character` before it adds the unit. The unit
 takes its character's name, colour and stats once, as it enters the map, each through
 `Character.total(stat)` (their own, plus what their skills add and, for defense, their armor's): the
 rules read the unit, never the character. What happens in battle goes back as it happens, through
@@ -631,8 +536,8 @@ where a block stood, the edge between two cells side by side, where a fence or a
 corner where four cells meet, where a post stands, only decoration to the fight. As
 the map loads, the level stamps every piece into one grid of voxels (`VoxelVolume`, 32³ chunks, a
 later piece winning voxel by voxel), draws it a chunk at a time with every hidden face left out,
-across chunks too, its colours from a texture (`LevelRenderer`: BoundaryMap's battlefield is 269k
-triangles, the GridMap's 924k), gives it collision over the frames after (whatever puts debris
+across chunks too, its colours from a texture (`LevelRenderer`: TestMap's battlefield is 269k
+triangles), gives it collision over the frames after (whatever puts debris
 somewhere asks `ensure_collision()` first), and gives the rules `LevelRules`: the solid pieces
 standing in each cell and across each edge, whole until they break, which `CombatGrid` reads
 (`level_path`). Nothing in the rules reads a voxel but a round's trace. The editor is a Godot editor
@@ -823,7 +728,7 @@ Jolt's raised limits, its traps); read it before touching debris's bodies.
 
 **Scenery around a combat map is a second level, only drawn.** The rules, the camera and the
 destruction read only the `Level`: the battlefield and the ring of trees walling it in.
-`BoundaryMap.tscn` places the forest beyond that ring in a sibling `VoxelLevel`, `Scenery`
+`TestMap.tscn` places the forest beyond that ring in a sibling `VoxelLevel`, `Scenery`
 (`scenery` ticked), out to 75 tiles past the battlefield: no rules, no collision, nothing breaks or
 stains it, and `CameraRig`'s pan bounds stop at the battlefield. Put scenery there, never in
 `Level`. 75 tiles is the standard depth for a ring: anything that lets the camera see further (zoom,
@@ -846,8 +751,7 @@ kept under it `SHADOWS_ONLY`, so every shadow falls as before; the collision sta
 pieces, falling blocks, coins, debris through `VoxelDebris.hides` and shards of glass through
 `GlassShards.hides`); `CombatGrid.pick_tile()` and
 the camera's drag pass the cut pieces by (`cast_seen()`), and the tile highlights and the gamepad's
-cursor skip tiles over them. The d-pad's up / down are the selector's alone: nothing zooms on them,
-the world map included. Every combat map has both nodes, hidden without heights. The game changes
+cursor skip tiles over them. The d-pad's up / down are the selector's alone: nothing zooms on them. Every combat map has both nodes, hidden without heights. The game changes
 the floor as it gives a unit its focus, through `CombatGrid.show_floor_of(feet)` (the selector
 follows): it cuts away less for one hidden with the cut (`VoxelLevel.reveal()`, the lowest listed
 height above the cut that shows it), and down to their floor for one inside a house the camera's view
@@ -870,8 +774,8 @@ decided without asking. Read it before touching the floor selector or anything a
 - Nullable returns use `Variant` with a `null` check (`find_shot`, `current_shot`, `pick_tile`), so
   callers need an explicit type annotation to unpack them.
 - Units are in group `units` plus `players` or `enemies`.
-- Every key, click and hold the player can use is in `README.md`'s Controls, under World map (its
-  Menus covering every `TabbedMenu`) or Combat, and every gamepad button under Gamepad. A new input
+- Every key, click and hold the player can use is in `README.md`'s Controls, under Menus (every
+  `TabbedMenu`) or Combat, and every gamepad button under Gamepad. A new input
   action, a new use of an existing one, or a widget that reads keys or clicks itself gets a row
   there, and a gamepad binding: the game must stay playable with the pad alone, with what each button
   does on screen (a `confirm_hint()`, a `gamepad_hint()`, or a row in the prompts that list the rest).
@@ -1073,17 +977,6 @@ says how many have been taken on, `voxels._loose` maps each body to its `VoxelBo
 
 How to probe a subsystem split out into `Docs/` is in its file, under "Probing it", where it has one.
 
-The new map's navigation is baked, and checked, headless (a few seconds; a minute on one thread):
-
-```bash
-"$G" --headless --path . --script res://Scripts/WorldMap/BakeMapNavigation.gd             # bake; prints the report
-"$G" --headless --path . --script res://Scripts/WorldMap/BakeMapNavigation.gd -- --check  # exit 1 when stale
-```
-
-Bake after changing the map's land, forests, roads, bridges or water, and read the report: a
-"PROBLEM:" line names a settlement on water or cut off, or water cutting a road. The command reads
-`Map.tscn` as saved, so it bakes for the user only once their changes are saved.
-
 A death is probed headless too, with or without its unit dying: how, and how to read its lumps and
 dropped gear, is `Docs/ANIMATIONS.md`'s (14.5).
 
@@ -1116,7 +1009,7 @@ leaves it out of the global class cache, and every script referencing it fails w
 `Could not find type "X"`. Run `--headless --path . --import` once after adding one.
 
 **`_unhandled_input` runs in reverse tree order.** `ActionController` sits after `PlayerSquad` in
-`CombatMap.tscn`, which is the only reason the active action can swallow `Tab` before the squad
+`TestMap.tscn`, which is the only reason the active action can swallow `Tab` before the squad
 cycles. Do not reorder those nodes.
 
 **`get_tree().create_timer()` ignores the pause unless told not to.** Its `process_always` defaults
@@ -1222,11 +1115,6 @@ later, and the next run logs none.
 **Probe runs in parallel can log `Jolt Physics job system exceeded the maximum number of jobs`.**
 That is several Godot processes fighting over the CPU, not the scene; it does not appear run alone.
 
-**The old world map's land met two of Godot's limits**: `Geometry2D.is_point_in_polygon` misjudges
-points near the vertices of a big outline, and the 2D navigation server cannot handle long sliver
-polygons. `Docs/CAMPAIGN.md`, "Traps", has both and what `WorldMapTerrain` and `BakeLand.gd` do
-instead: do not use the built-in for land tests.
-
 **The game's font has no arrows and no shapes.** Open Sans SemiBold, the default, draws `←`, `▲` or
 `⏵` as nothing at all, so a gamepad button is drawn from shapes and its letters (`ButtonGlyph`), and
 anything else that wants a symbol has to draw it too.
@@ -1309,6 +1197,14 @@ passes `[]` to `CharacterModel.equip()`'s `Array[Item]`, or a literal list of po
 `Unit.walk()`, fails at run time; declare the array typed (`var points: Array[Vector3] = [...]`) first.
 
 ## Known gaps
+
+- Nothing comes before or after the battle: no way to choose a squad, start another battle, heal, save or
+  load. So equipment, skills, **Blood** and **Lamp Lights** can never be changed in play, the experience
+  and gold a battle pays buy nothing, and a squad wiped out just leaves the field empty.
+- Nobody starts with a Shortsword or a Medkit, nor is one in the starting inventory, so Strike and Use
+  Medkit are only seen by giving a character one (their `.tres`, or a probe).
+- With all eight actions on it (a gun, a sword, a grenade and a medkit carried), the action bar runs over
+  the squad panel's third and fourth cards at 1280x720.
 
 The gaps of each subsystem split out into `Docs/` are in its file, under "Known gaps", voxel wear's and
 loose models' among them, and the figure's are `Docs/ANIMATIONS.md`'s (section 15); the rest are here.

@@ -743,8 +743,7 @@ holds the rifle should be checked from the side and the front for this.
 
 ## 7. The bake script
 
-`vcom/Scripts/Characters/BakeCharacter.gd`, a `SceneTree` script run with `--script`, like
-`BakeLand.gd`.
+`vcom/Scripts/Characters/BakeCharacter.gd`, a `SceneTree` script run with `--script`.
 
 ### Why it exists
 
@@ -1153,7 +1152,7 @@ the dead to break apart as the blocks do (section 12, decision 31). Git history 
 
 ### 9.9 Postures
 
-`Scripts/Characters/Postures.gd`, a `Node` in each combat map (`CombatMap.tscn`, `BoundaryMap.tscn`,
+`Scripts/Characters/Postures.gd`, a `Node` in each combat map (`TestMap.tscn`,
 `LineOfSightTest.tscn`), after `Reactions`. Every `interval` (0.2 s), for every living unit in
 `player_group` and `enemy_group` whose figure `is_idle()`:
 
@@ -1887,7 +1886,7 @@ Every significant choice, why it was made, and what it costs.
    - *Cons:* a new model needs someone to read its voxels and type numbers; editing it is not
      visual.
 7. **A bake script run by hand** rather than an import plugin that rigs on re-import.
-   - *Pros:* consistent with `BakeLand.gd`; no addon to maintain; explicit.
+   - *Pros:* consistent with VCOM's other bakes; no addon to maintain; explicit.
    - *Cons:* forgetting to bake after editing the `.vox` leaves the old rig in play.
 
 ### Animations
@@ -2446,8 +2445,7 @@ The pattern every existing animation follows:
 - Bake (if a baked script, the model or the rifle's foregrip changed).
 - Preview the clips you touched from the side and three-quarters.
 - Run the scenes headless for errors:
-  `--headless --path . res://Scenes/BoundaryMap.tscn --quit-after 150` (and `LineOfSightTest.tscn`,
-  `CombatMap.tscn`, `Map.tscn`).
+  `--headless --path . res://Scenes/TestMap.tscn --quit-after 150` (and `LineOfSightTest.tscn`).
 - Drive the action in a map and look (section 14).
 - If the Godot editor is open, reload `Character_Bigger.tscn` and any open map.
 - For anything near the head, the body or the cover, measure it (14.6).
@@ -2565,7 +2563,7 @@ deterministic and faster than real time.
 
 A headless probe that plays whole battles: each squad member shoots if it can, sometimes throws or
 overwatches, else advances; the turn ends; reactions are fired as windows open; until one side is gone.
-With seeds 7, 21 and 99 on `BoundaryMap.tscn` every battle was won in 3-4 turns with no script errors
+With seeds 7, 21 and 99 on `BoundaryMap.tscn` (since removed: TestMap's field without the house) every battle was won in 3-4 turns with no script errors
 (4, 5 and 4 bodies on the ground). Seeding the global generator replays a battle exactly, so a change
 that breaks something shows up as a different result or an error.
 
@@ -2840,7 +2838,7 @@ each):
 | `vcom/Characters/BaseCharacterBody.res` (`Character_BiggerBody.res` since 2026-11-04) | **generated**: the skinned mesh, each corner carrying its voxel |
 | `vcom/Characters/BaseCharacterAnimations.res` (`Character_BiggerAnimations.res` since 2026-11-04) | **generated**: the animation library |
 | `vcom/Items/Rifle2.vox`, `Shortsword2.vox`, `StickGrenade.vox` (+ `.import`) | the props, imported at 0.063 (they replaced the placeholders `Rifle.vox`, `Shortsword.vox`, `FragGrenade.vox`) |
-| `MagicaVoxel/Rifle2.vox`, `Shortsword2.vox`, `StickGrenade.vox` | the props' source copies |
+| `MagicaVoxel/Items/Rifle2.vox`, `Shortsword2.vox`, `StickGrenade.vox` | the props' source copies |
 | `vcom/Scenes/Props/Rifle.tscn`, `Shortsword.tscn`, `FragGrenade.tscn` | the prop scenes and markers |
 | `Docs/ANIMATIONS.md` | this file |
 
@@ -2888,7 +2886,7 @@ each):
 | `vcom/Scripts/Characters/CharacterModel.gd` | `voxel_model`'s default; no look at the foe while hunkered (9.7) |
 | `vcom/Scripts/Characters/PreviewAnimations.gd` | the default scene |
 | `vcom/Scenes/SquadUnit.tscn`, `BoundaryMap.tscn`, `CombatMap.tscn`, `LineOfSightTest.tscn`, `TestMap.tscn` | instance `Scenes/Character_Bigger.tscn` |
-| `CLAUDE.md`, `README.md`, `Docs/BLOOD.md`, `Docs/HUNKER.md`, `Docs/VOXELS.md`, `Styles/APPLYING.md`, `Styles/REVERT.md`, this file | documentation |
+| `CLAUDE.md`, `README.md`, `Docs/BLOOD.md`, `Docs/HUNKER.md`, `Docs/VOXELS.md`, this file | documentation |
 
 ---
 
@@ -3110,7 +3108,7 @@ the scenes with units; the generated `Scenes/BaseCharacter.tscn` and `Characters
 ### Later: the bigger figure (2026-11-04)
 
 The user drew `Character_Bigger.vox`, so that the figures stand out in a busy battle, and asked for
-comparison screenshots (`Images/CharacterBigger/`: the same seeded battle on `BoundaryMap.tscn` by
+comparison screenshots (no longer in the repo: the same seeded battle on `BoundaryMap.tscn` by
 day and at night, with each figure, side by side). Then: *"Fully adopt the bigger character in the
 game, updating all animations and documentation accordingly."* The model is the first one with a
 9x8x8 head (7x7x6 before), a torso, arms and legs three voxels deep (two before), feet five long

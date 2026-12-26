@@ -17,7 +17,7 @@ there; there are no targets to Tab through. A left click on a squad member's fig
 it never sees: `ActionController` hands it to `PlayerSquad`, which selects them, as during any action,
 so a throw at a tile a squad member stands on is a right click or the keys. `begin()` works out every
 throw the unit can make (`Throwing.throws_for()`: tiles within `Throwing.RANGE` whose arc is clear,
-about 16 ms on BoundaryMap) and tints them (`throw_range`); the tile under the cursor gets the
+about 16 ms on a map of TestMap's size) and tints them (`throw_range`); the tile under the cursor gets the
 `throw_blast` layer and `ShotOverlay.show_throw()`: the arc's points, a cross where a blocked arc
 stops, and an outlined bracket with the damage (`Unit.damage_from()`) on everyone `Throwing.caught()`
 names, gold on the squad. A `Throwing.Throw` is a parabola from `RELEASE_HEIGHT` over the thrower's
@@ -84,4 +84,4 @@ and at the tile right behind full cover, which must stay out of reach.
   inside a blast shelter nobody. Only the player sees the throw: no reaction or camera move follows
   it.
 - `Throwing.throws_for()` plans every tile in range each time Throw Grenade begins, about 16 ms on
-  BoundaryMap; a bigger range or map may want it spread over frames.
+  a map of TestMap's size; a bigger range or map may want it spread over frames.

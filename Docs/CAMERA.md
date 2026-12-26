@@ -123,7 +123,8 @@ camera stays over the shot, since whatever it shows next would only undo a glide
 reaction shots are inside the reaction view already, and their shots on their own turn are the player's
 to look at, so neither is framed.
 
-**Measured** on BoundaryMap's first enemy turn, all four enemies, nobody on overwatch, at the starting
+**Measured** on the first enemy turn of BoundaryMap (VCOM's battlefield, since removed: TestMap's field
+without the house), all four enemies, nobody on overwatch, at the starting
 zoom: before the glide, 15 camera moves in 16.6 s (one per enemy, one per hop of each walk, one back to
 the squad), the long ones at up to 428 tiles/s in their first frame (the middle of the view 242 px in
 that one frame, 724 zoomed all the way in), every move 90% done in 12 frames whatever its length, and

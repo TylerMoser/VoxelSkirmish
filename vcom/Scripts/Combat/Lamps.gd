@@ -26,7 +26,7 @@ extends Node3D
 
 ## Whether lamps are area lights, casting soft shadows, rather than omni
 ## lights casting hard ones, the default. Set from the pause menu's System tab
-## ([SystemTab]), which only lets it change between battles, on the world map;
+## ([SystemTab]), which only lets it change between battles;
 ## each combat map reads it once, as it loads, so a battle keeps what it began
 ## with. Kept here, as [member Blood.enabled] is, until the game closes;
 ## nothing saves it.

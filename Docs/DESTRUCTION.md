@@ -209,7 +209,7 @@ drops.
   global one, so tearing boards never changes what a seeded fight rolls next. Blocks still take one
   global number per round or blast.
 
-A crate breaks in about 9 ms (7.2 to 9.5 over twelve on BoundaryMap, headless; 2.2 ms on a GridMap,
+A crate breaks in about 9 ms (7.2 to 9.5 over twelve on BoundaryMap, since removed, headless; 2.2 ms on a GridMap,
 before its voxels were the level's); a round
 through boards costs 1 to 3 ms, taking on those it hits, and
 a blast among a crate's boards 14-20 ms more than the blast alone, about 2 ms of it taking on the

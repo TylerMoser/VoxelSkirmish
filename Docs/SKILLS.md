@@ -57,15 +57,11 @@ effects, +1 `move_range` and +5 `evasion`) its third, `dexterity`, which require
 `Adaptability.tres` (one level, a `SkillPointGrant` of 5) its last, `adaptability`. That is the whole
 Human tree. The Minor Noble tree starts with `MoneyGrubbing.tres` (five levels, each a `CombatGold`:
 1, 1, 3, 5 and 5, 15 in all), `money_grubbing`, then `BallisticsSkill.tres` (one level, +10 `aim`),
-`ballistics_skill`, which requires it, then `WeaponSkill.tres` (two levels, so one ring: +10
+`ballistics_skill`, which requires it, and `WeaponSkill.tres` (two levels, so one ring: +10
 `melee_accuracy`, then +1 `strength`, a level giving a different stat from the one before it),
-`weapon_skill`, and last `RichBlood.tres`, `rich_blood`: one level with its words and no effects,
-so it shows, and can be learned for a skill point, but does nothing. Its logic was left out at the
-user's request until there are more items: it is to unlock rare goods at markets, at twice their
-usual price, while a character with it is in the party, which will want a new question on
-`SkillEffect` for `Campaign.stock_of()` / `buy()` and the Market tab to ask, and a way to mark an item
-rare. Hardiness, Dexterity, Ballistics Skill and Weapon Skill took no code: a skill of a kind of
-effect that exists is its `.tres` and its node in the tree. With every node a real skill, the
+`weapon_skill`, its last. (VCOM's had one more, Rich Blood, for its markets' rare goods: it did nothing
+yet and went with the markets.) Hardiness, Dexterity, Ballistics Skill and Weapon Skill took no code: a
+skill of a kind of effect that exists is its `.tres` and its node in the tree. With every node a real skill, the
 `Placeholder.tres` they started as is gone.
 
 **What a skill gives is its levels' effects, and a character has those of every level taken.** An
@@ -93,8 +89,8 @@ refused during a mission.
 The second question is `gold_after_combat()`, which `CombatGold` answers with its `amount` and
 `Character.combat_gold()` adds up. `PlayerSquad.award_survivors()` asks it of each member's character
 as the battle is decided, beside their experience, and pays it into `Campaign.gold` at once. Who it
-asks is the whole rule, decided with the user: only the squad's members, so a character left on the
-roster finds nothing however many levels they have, and only those still in `members`, which the
+asks is the whole rule, decided with the user: only the squad's members, so a character left out of
+the battle finds nothing however many levels they have, and only those still in `members`, which the
 fallen have left, so the character must come through the battle. A defeat leaves nobody standing, so
 it only ever pays on a win, and it is on top of `victory_gold` and the coins. It reads the character
 as the battle ends rather than a copy on the unit: nothing can be learned in between.
@@ -134,11 +130,10 @@ dimmed while locked, or its rank (its row, from 1). The arrow keys are pointed f
 it takes focus, once the trees are laid out, at the nearest button that way (`_nearest()`): up and
 down within its own tree, left and right on across the trees. With none to the left or right it stays
 put; with none above or below, the key is left to Godot, which takes up back to the sub-tabs and down
-to whatever lies under the page: the squad menu's Start, a hiring board's Hire (as Down from the
-sub-tabs of the Details page reaches them), and nowhere in the pause menu, which has nothing there.
-Up from those buttons goes to the sub-tabs, and Down from the sub-tabs back to the selected node.
+to whatever lies under the page, which in the pause menu is nothing.
+Down from the sub-tabs goes back to the selected node.
 
-**The trees scroll under their headings** (asked for by the user, as the squad menu's footer left
+**The trees scroll under their headings** (asked for by the user, for VCOM's squad menu, whose footer left
 them too little room). The headings are a row of their own (`_headings`), and the trees another
 (`_columns`) in a `ScrollContainer` (`_scroll`) under it, which scrolls once they run past the
 bottom of the page: with the mouse wheel over them, by the bar beside them, and, being
@@ -152,8 +147,8 @@ from the headings down through the trees. A new character's trees start at the t
 asking the user: the headings staying put rather than scrolling away, and the bar's look, Godot's
 own.
 
-A node is learned by holding it down, with the mouse or Enter / Space, as a `HoldButton` is held
-(its `HOLD_TIME`, 2 s, its `DRAIN_SPEED` and its fill colour, decided with the user): it fills like a
+A node is learned by holding it down, with the mouse or Enter / Space
+(`SkillButton.HOLD_TIME`, 2 s, decided with the user): it fills like a
 clock's face, from the top round clockwise, a sector drawn under its face. That is the first time it
 is taken. A skill that can be taken again has a ring round the circle for each further time, drawn
 dim from the start, and once it is taken a hold draws the innermost ring not yet lit round instead,
@@ -162,7 +157,7 @@ the inside out); `SkillButton.taken`, which `show_learned()` sets, says which. T
 the button, so a press on them counts. Let go early it drains;
 full, it emits `held`, empties and stays empty until let go, so a press learns one skill at most. It
 fills only while the page has set it `learnable`, which `_show_progress()` sets for every node from
-`can_learn()`, and never in a mission or read only; any other node can still be pressed and selected,
+`can_learn()`, and never in a mission; any other node can still be pressed and selected,
 and nothing happens. On `held` the page calls `Campaign.learn()` and `_show_progress()` again, which
 restyles every tree (`SkillTreeView.show_learned()`: learned, open or locked, links lit) in place,
 rather than rebuilding, so the selection and the keyboard stay where they were. Nothing on the page
@@ -245,11 +240,10 @@ Skills page's.
 
 ## Known gaps
 
-- The Human tree's four skills and the Minor Noble tree's first three are the only ones that do
-  anything, and a stat bonus, gold after a combat and a grant of skill points the only kinds of
-  effect; every take costs one skill point, and nothing unlearns one. Rich Blood, the Minor Noble
-  tree's last, can be learned but does nothing: no market has rare goods, no item is marked rare, and
-  no price is doubled. There are no classes.
+- Nothing can be learned in play for now: learning is refused during a battle, and the game is one
+  battle. A character's `learned` and `skill_points` can be set in their `.tres`.
+- The Human tree's four skills and the Minor Noble tree's three are the only ones there are, and a stat bonus, gold after a combat and a grant of skill points the only kinds of
+  effect; every take costs one skill point, and nothing unlearns one. There are no classes.
 - Nothing shows where a stat's total comes from: the Details page gives the total alone. A level's
   words and its effects are written separately, so nothing keeps them agreeing.
 - A pie's straight edges are not antialiased. A skill's tooltip lies over whatever is beside its

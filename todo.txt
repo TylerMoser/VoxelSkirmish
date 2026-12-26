@@ -1,36 +1,50 @@
---TODO CAMPAIGN:
-Start adding actual stuff/campaign
-
---TODO TACTICAL:
-Water
-Maps: Buildings, Trees, Ground, Ladders, Stairs, Difficult/Impassible Ground, etc.
-
---DEFECTS:
-
---LOW PRIORITY:
+--FOR INITIAL RELEASE
+Remove all of VoxelXCOM world map
+Multiplayer architecture
+Menus & Campaign Management
+  Initial list building
+  Roster management
+  Store
+Post-battle UI
+Code-based matchmaking
+3 factions: costs/datasheets, character models, abilities, upgrade trees
+4 classes w/ skills
+Plot and parcel battle map generation, with several of each for a single biome
+Fog of war in tactical combat for multi-player. Maybe make it sections of the map, and obvious.
+Deathmatch mission-type
+Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
+Magic the Gathering Arena-style turn timers
 Give experience for more things than just participation
-Character models
-Drop weapons/items on death: Enemy loot drops
-More Items, Weapon Types, Armors, Shields, Medicines, Stat Buff Equipment, etc
-Classes/Skills
-Battle map generation
-Add pre-scripted destruction to more terrain (+ create tool for this)
-Team/faction abilities. Command-point-like structure? Simple 1CP per turn? Maybe buff AND debuff for each faction, and different way of gaining CP for each one based on what that faction incentivizes?  
 Action cam
-Fog of war in tactical combat? Maybe make it sections of the map, and obvious.
-Replace GenAI: Animations (Mixamo? Blender?), UI
 Music/Ambiance, Sound Effects
 Enemy AI
-Noble: Rich Blood skill (new tier of market goods)
-Encounters/Quest items on the map, instead of just random encounters
-Story/Tutorials/In-game documentation for player/etc.
-Saving/Loading, Main Menu
 Controls page in pause menu
-Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
-Status conditions
-Damage types: Resistances/Weaknesses
-Map: Hand-crafted changes, terrain, background art & styling
-Map: fog of war on unvisited areas
+Icons for actions instead of full words
+
+--FACTIONS
+Freemen
+Dark Ones (Chaos)
+Dwarven Guilds
+
+--MINIMUM BASIC ITEM SET
+Shields: Steel, Tower
+Guns: Shotgun, Sniper Rifle, Light Machine Gun, Heavy Machine Gun, Pistol
+Swords: Shortword, Longsword, Greatsword
+Axes: Handaxe, Battleaxe, Great Axe
+Hammers: Light Hammer, Warhammer, Great Hammer
+Armor: Leather, Chainmail, Half-Plate, Full-Plate
+
+--POST RELEASE
+Additional Biomes
+Additional factions, classes, items, etc.
+Mission Types: Capture the flag, all from XCOM, all from Burrows & Badgers
+3 and 4 player games
+Public matchmaking & user accounts
+Way of balancing players that are not equally-matched. Free CP? 
+Team/faction abilities. Command-point-like structure? Simple 1CP per turn or per turn hit target? Maybe buff AND debuff for each faction, and different way of gaining CP for each one based on what that faction incentivizes?
+Many, many additional items
+Player mod tooling: Voxel modeling, character creation, plot and parcel creation, item creation, skill trees, 
 
 --ARCHITECTURAL IMPROVEMENT:
 C++ via GDExtension for more-demanding operations, especially terrain manipulation and destruction. Also identify other areas that could benefit from C++, and optimize them too.
+Draw Voxels per-pixel instead of using triangles: Should give a quite-substantial speedup

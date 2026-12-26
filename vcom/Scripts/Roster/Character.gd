@@ -94,8 +94,7 @@ const TREES := [
 ## Health lost in battle and not yet healed. Kept as what is missing rather
 ## than what is left, so a character is whole by default and stays as hurt if
 ## [member max_health] ever grows. Written by the squad as its unit is hit
-## (see [PlayerSquad]), and brought down as the party travels
-## ([method Campaign.heal]).
+## (see [PlayerSquad]); nothing mends them between battles yet.
 @export var wounds := 0
 
 ## What is left of the most health they can have ([member max_health] in
@@ -109,11 +108,6 @@ var health: int:
 var total_defense: int:
 	get:
 		return total(&"defense")
-
-@export_group("Hiring")
-## Gold the party pays to take the character on from a [HiringBoard].
-## Nothing once they are on the roster.
-@export var hire_cost := 0
 
 @export_group("Equipment")
 ## Changed only through [method Campaign.equip] and [method Campaign.unequip]

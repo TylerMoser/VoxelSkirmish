@@ -1,7 +1,6 @@
 ## Which the player is using, a gamepad or the keyboard and mouse: whichever
 ## they touched last. The game plays with either, and whatever shows a control
-## (the button prompts, the tile cursor, the world map's reticle) asks this
-## which to show.
+## (the button prompts, the tile cursor) asks this which to show.
 ##
 ## An autoload ([code]InputDevices[/code]) watches every input event, even
 ## while the game is paused behind a menu, and flips [member gamepad] on a
@@ -76,18 +75,3 @@ static func use_gamepad(on: bool) -> void:
 static func watch(callable: Callable) -> void:
 	if instance != null and not instance.changed.is_connected(callable):
 		instance.changed.connect(callable)
-
-
-## Where the player is pointing on [param viewport]'s screen: the mouse, or
-## with the gamepad the middle of the screen, where a reticle is drawn.
-static func pointer_position(viewport: Viewport) -> Vector2:
-	if gamepad:
-		return viewport.get_visible_rect().size * 0.5
-	return viewport.get_mouse_position()
-
-
-## Where the player is pointing in [param item]'s canvas, as
-## [method CanvasItem.get_global_mouse_position] gives the mouse: the world
-## map's own coordinates, for anything on it.
-static func pointer_on_canvas(item: CanvasItem) -> Vector2:
-	return item.get_canvas_transform().affine_inverse() * pointer_position(item.get_viewport())

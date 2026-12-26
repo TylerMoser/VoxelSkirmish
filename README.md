@@ -1,8 +1,5 @@
 # VoxelSkirmish
 
-A fork of [VCOM](https://github.com/TylerMoser/VCOM), taken as the groundwork for a different style of game. What follows
-still describes VCOM as it stood at the fork.
-
 A turn-based tactics prototype in the vein of XCOM and Star Wars: Zero Company, built in Godot 4.7
 on a voxel grid.
 
@@ -10,11 +7,9 @@ Squad members take on a map of enemies, a tile at a time: spend action points to
 cover behind terrain, lean out around it to find a firing angle, and roll against a percentage
 chance to hit.
 
-![A battlefield strewn with broken crates, debris and dropped coins](Images/EndOfFirstMonth/combat-clean-01-heavy-destruction.png)
-
-*A heavy-destruction combat demonstration: broken crates, scattered debris and the coins they left.
-More screenshots are in [`Images/EndOfFirstMonth/`](Images/EndOfFirstMonth): the world map and navigation,
-all menu tabs, fresh and busy combat, and day, dusk and night lighting. Browse the [screenshot gallery](Images/EndOfFirstMonth/index.html).*
+It is a fork of [VCOM](https://github.com/TylerMoser/VCOM), taken as the groundwork for a different
+style of game, and cut back to its combat to begin with: VCOM's world map, and everything that hung
+off it (travel, settlements, shops, hiring, quests), is gone. The game opens straight into a battle.
 
 ## Controls
 
@@ -22,49 +17,29 @@ The game plays with the keyboard and mouse or with a gamepad, whichever was touc
 [Gamepad](#gamepad)). Letter keys go by where they sit on the keyboard, not what is printed on them,
 so `WASD` is `ZQSD` on an AZERTY keyboard. `Enter` and the number keys work on the number pad too.
 
-`Esc` backs out one step at a time, on the world map and in combat alike: a path being previewed,
-then the action that is up, then a settlement's menu. Only once there is nothing left to back out of
-does it open the pause menu, and pressed again it closes it.
+`Esc` backs out one step at a time: a path being previewed, then the action that is up. Only once
+there is nothing left to back out of does it open the pause menu, and pressed again it closes it.
 
-### World map
+### Menus
 
-| | |
-|---|---|
-| Pan the map | `WASD`, push the cursor to a screen edge, or drag with the middle mouse button |
-| Zoom | Mouse wheel, toward the point under the cursor |
-| Send the party | Right-click anywhere on land. Right-click again on the way to send it somewhere else instead |
-| Go to a settlement | Right-click its icon (a city, town, village or hamlet). The party goes to the settlement itself, wherever on the icon was clicked |
-| See what is in a settlement | Hover over its icon |
-| Use a settlement | Left-click its icon once the party is there, to open its menu. Only the town nearest where the party starts has anything in it yet |
-| Show or hide the borders | `B`: every border, the kingdoms', the duchies' and the counties'. They start shown |
-| Open the pause menu | `Esc` |
-
-The party is the only thing on the map that moves, so there is nothing to select first. A right-click
-on water, or on land the party cannot reach, does nothing. The party has only arrived at a settlement
-when it was sent there by a right-click on the icon, not somewhere near it.
-
-#### Menus
-
-The pause menu (its Campaign, Quests, Roster, Inventory and System tabs), a settlement's menu (a tab for each
-place in it, such as the Hiring Board and the Market) and the roster that comes up before a battle
-all pause the game behind them, and all work the same way.
+The pause menu (its Campaign, Roster, Inventory and System tabs) pauses the game behind it. The game
+is all one battle for now, so what can only be changed between battles, as the table says, cannot be
+changed in play yet.
 
 | | |
 |---|---|
 | Change tab | Click it, or `←` / `→` while its row of tabs has the keyboard |
 | Move between rows | `↓` / `↑`: from the tabs to any sub-tabs under them, to what is selected under those, and back |
-| Move within a row or a grid | Arrow keys. Characters, items, slots and skills are selected as the keyboard reaches them. On the Skills page, `↑` / `↓` follow a skill tree and `←` / `→` cross to the trees beside it; the selected skill's circle is filled a shade lighter. `↓` past a tree's last skill goes on to the button under the page, where there is one (**Start**, **Hire**) |
+| Move within a row or a grid | Arrow keys. Characters, items, slots and skills are selected as the keyboard reaches them. On the Skills page, `↑` / `↓` follow a skill tree and `←` / `→` cross to the trees beside it; the selected skill's circle is filled a shade lighter |
 | See what a skill is | On the Roster's Skills page, hover over it, or move the keyboard on to it: a panel beside it gives its name, a line about it, what the level the character has gives (**Current**) and what the next would (**Next**). It follows whichever of the mouse and the keyboard was used last |
 | Scroll the skill trees | On the Roster's Skills page, once the trees run past the bottom of the page: the mouse wheel over them, or drag the bar beside them. They also scroll to keep the skill the keyboard moves on to in sight. Their headings stay put |
 | Press a button | Click it, or `Enter` / `Space` |
-| Buy, sell, hire, or start a battle | Hold the button for 2 seconds, with the mouse or `Enter` / `Space`. One per press: let go and hold again for the next |
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
-| Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds |
-| Choose who fights | Before a battle, double-click a character, or press `Enter` / `Space` on one, to tick or untick them (up to four), then hold **Start**. A single click only shows their pages |
-| Close | `Esc`, or **Return to Game** on the pause menu's System tab. The roster before a battle cannot be closed: only **Start** leaves it |
+| Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds. Neither can be done during a battle |
+| Close | `Esc`, or **Return to Game** on the System tab |
 | Show or hide the tile grid | **Tile Grid** on the pause menu's System tab. The lines show in combat, and stay as set until the game closes |
-| Turn blood on or off | **Blood** on the pause menu's System tab, just below **Tile Grid**: off, battles are fought clean. It can only be changed on the world map, and is greyed out during a battle. It stays as set until the game closes |
-| Choose how lamps light a battle | **Lamp Lights** on the pause menu's System tab, just below **Blood**: **Omni**, the default, whose shadows are sharp, or **Area**, whose shadows are soft and which asks far more of the graphics card (see [Time of day and lamps](#time-of-day-and-lamps)). Like Blood, it can only be changed on the world map, is greyed out during a battle, and stays as set until the game closes |
+| Turn blood on or off | **Blood** on the pause menu's System tab, just below **Tile Grid**: off, battles are fought clean. It can only be changed between battles, and is greyed out during one. It stays as set until the game closes |
+| Choose how lamps light a battle | **Lamp Lights** on the pause menu's System tab, just below **Blood**: **Omni**, the default, whose shadows are sharp, or **Area**, whose shadows are soft and which asks far more of the graphics card (see [Time of day and lamps](#time-of-day-and-lamps)). Like Blood, it can only be changed between battles, is greyed out during one, and stays as set until the game closes |
 | Quit the game | **Exit to Desktop** on the pause menu's System tab |
 
 ### Combat
@@ -94,32 +69,18 @@ While Shoot, Strike or Use Medkit is up, `Tab` cycles targets rather than squad 
 turn only the camera, the reaction keys and the pause menu answer. The camera moves itself then: to
 each enemy as it acts, unless it is in view already, after any walk that would leave the view, and to
 show both ends of a shot, pulling back if it must; panning it yourself takes it over until it next has
-something to show. The pause menu works as on the world map, but equipment cannot be changed, nor skills learned,
-until the battle is over.
+something to show.
 
 ### Gamepad
 
 Everything plays with a gamepad laid out as an Xbox controller's; a Steam Deck's buttons are the
 same. Pressing a button or pushing a stick switches to it: the mouse pointer hides, and prompts show
 what each button does right now, drawn as the buttons on the pad, in a column down the right of the
-screen (on the world map and in combat) or a row along the bottom (in a menu). A key, a click or a
+screen (in combat) or a row along the bottom (in a menu). A key, a click or a
 move of the mouse switches back.
 
 `B` backs out as `Esc` does, a step at a time, but never opens the pause menu: `Menu` does that, and
 closes it again.
-
-**World map**
-
-| | |
-|---|---|
-| Move the map | Left stick: the map slides under the reticle in the middle of the screen |
-| Zoom | Right stick up / down, toward the reticle |
-| Send the party | `A` with the reticle on land, or on a settlement's icon to go to the settlement. The prompt says which, and there is none over water |
-| See what is in a settlement | Put the reticle on its icon |
-| Use a settlement | `A` with the reticle on the settlement the party is in |
-| Find the party | `L3` (press the left stick) brings it back to the middle of the screen |
-| Show or hide the borders | `R3` (press the right stick), as `B` on the keyboard |
-| Open the pause menu | `Menu` |
 
 **Menus**
 
@@ -129,9 +90,8 @@ closes it again.
 | Change tab | `LB` / `RB` |
 | Change sub-tab | `LT` / `RT`: the sub-tabs the selection is in (a character's pages, the kinds of item), or the first under the tabs |
 | Press a button | `A` |
-| Buy, sell, hire, learn a skill | Hold `A` on the button or the skill for 2 seconds. In a shop, `A` on an item or a character goes to the button that buys or hires it, to be held there |
-| Choose who fights | `A` on a character ticks or unticks them. `Menu` goes to **Start**; hold `A` on it |
-| Close | `B` or `Menu`. The roster before a battle cannot be closed |
+| Learn a skill | Hold `A` on it for 2 seconds |
+| Close | `B` or `Menu` |
 
 **Combat**
 
@@ -175,40 +135,22 @@ adding pieces.
 | Undo or redo a stroke | `Ctrl` + `Z` / `Ctrl` + `Shift` + `Z` |
 | Save the level's pieces | `Ctrl` + `S`, with the scene, or the panel's Save |
 
-## The campaign
+## The squad
 
-The game opens on the world map, an island of nine kingdoms (see [The new world
-map](#the-new-world-map)), with the whole land in view. Zoom in, send the party anywhere on land, by
-road where it can (it takes the fastest way, keeping off the water but for the bridges), and open
-the settlement it is standing in to use it (see [Controls](#world-map)). For now only one has
-anything in it: the town 9 km from where the party starts, the capital of its county, whose Hiring
-Board has fighters for hire, who join the end of the roster, and whose Market sells its stock and,
-on its Sell tab, buys anything in the inventory (not equipped) for half its price, rounded down.
-Every hire, purchase and sale takes holding its button for two seconds, so a stray click never
-spends anything. Travelling through a forest (the green areas) risks an ambush: every short
-stretch of the way has a chance to start a battle. The clock in the top left corner counts the
-days left, and runs only while the party travels; nothing happens yet when it runs out.
+The game opens on a battle: `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by
+forest, with the four characters of the roster at one end and four enemies about the rest. The
+battle ends when either side is wiped out, **Victory** or **Defeat**, and the field is left as it
+stands: nothing follows it yet, so **Exit to Desktop** on the pause menu is the way out, and the next
+launch starts afresh. Nothing is saved.
 
-![The world map: the party travelling along a planned route to a nearby hamlet](Images/EndOfFirstMonth/worldmap-04-travelling.png)
+What happens to a character in battle is written on them as it happens: their wounds, a grenade
+thrown, and a death, which takes them off the roster and puts their gear back in the inventory (what
+they are seen to drop on the battlefield is only for show). Everyone still standing at the end earns
+50 experience, and a victory earns the party 10 gold, plus a gold for every coin still lying on the
+field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
+head as "+5 Gold". Nothing spends the gold yet. Every 100 experience becomes a skill point (the rest
+carries over), shown on the Roster's Skills tab as "Skills (1)".
 
-*The world map: the party, the red dot, travelling from County 115's capital toward a nearby
-hamlet. The dashed red line shows the remaining route, with the destination marked at its end.*
-
-Before it starts, the roster comes up to choose who fights: tick up to four, then hold **Start** for
-two seconds (see [Menus](#menus)). It opens with the last battle's squad ticked, less anyone who
-fell, and it cannot be closed any other way.
-What happens to them in the battle lasts. Wounds carry into the next battle unless they heal first:
-everyone on the roster heals a little (1 HP) for every short stretch the party travels, and a
-character who dies is gone from the roster for good, their gear back in the inventory (what they
-are seen to drop on the battlefield is only for show). The battle
-ends when either side is wiped out: **Victory** or **Defeat**, then back to the world map where the
-party was, still on its way. If a defeat took the last character on the roster, the campaign is
-lost: **Game Over** comes up on the world map and the game closes.
-
-Everyone still standing at the end of a battle earns 50 experience, and a victory earns the party 10
-gold, plus a gold for every coin still lying on the field (see Coins, below), plus whatever gold the
-survivors' skills find, called over each one's head as "+5 Gold". Every 100 experience
-becomes a skill point (the rest carries over), shown on the Roster's Skills tab as "Skills (1)".
 That tab lays out a skill tree for each of the character's Species, Sub-Species, Main Class and
 Multi-Class, headed by its name. A skill point learns any skill once every skill linked above it is
 learned (see [Menus](#menus)). Some skills can be taken more than once, up to four more times, a
@@ -216,6 +158,12 @@ skill point each: such a skill has a ring round it for every further time, lit f
 out as it is taken, and taking it once is enough to open the skills below it. What a skill gives, it
 gives from the moment it is learned: a bonus to a stat shows on the Details page at once, and goes
 into the next battle.
+
+Equipment and skills hold still during a battle, so until there is something between battles, what a
+character starts with is set in the project: their file in `vcom/Resources/Characters/` (gear, skill
+points and stats), `StartingRoster.tres` and `StartingInventory.tres`. Everyone starts with a Rifle,
+and the inventory with four sets of Light Armor and two Frag Grenades. The Shortsword and the Medkit
+are in the game, but nobody starts with either.
 
 Everyone is a Human Minor Noble for now, and nobody has a class yet. The Human tree starts with
 **Ambition**: +1 HP, and taken again +1, +1, +2 and +5 more, +10 HP in all. It raises the most health
@@ -227,15 +175,11 @@ and then, once. It costs the one it takes to learn, so it leaves a character fou
 spend on anything open to them.
 
 The Minor Noble tree starts with **Money Grubbing**: +1 Gold for the party after a combat the
-character fights in, and taken again +1, +3, +5 and +5 more, +15 Gold in all. Only for a battle they
-were chosen for, and only if they are still standing at the end of it: one left on the roster finds
-nothing, and neither does one who falls. Under it is **Ballistics Skill**: +10 Aim, taken once, on
+character fights in, and taken again +1, +3, +5 and +5 more, +15 Gold in all, and only if they are
+still standing at the end of it. Under it is **Ballistics Skill**: +10 Aim, taken once, on
 every shot the character takes, reactions included (not on a melee strike, which goes by Melee
-Accuracy). Then **Weapon Skill**: +10 Melee Accuracy, on every strike, and taken again +1 Strength as
-well, a point more damage on every strike that lands. Last is **Rich Blood**, which is to unlock
-rare goods at markets, at twice their usual price, while a character with it is in the party. It can
-be learned, for a skill point like any other, but does nothing yet: the markets have no rare goods
-to sell.
+Accuracy). Last is **Weapon Skill**: +10 Melee Accuracy, on every strike, and taken again +1 Strength as
+well, a point more damage on every strike that lands.
 
 ## Combat rules
 
@@ -245,8 +189,7 @@ Which actions a squad member has depends on what they have equipped. Everyone ca
 **Hunker Down**. **Shoot**, **Overwatch** and **Reload** need a gun (the Rifle) in a weapon slot. **Strike**
 needs a melee weapon (the Shortsword) in a weapon slot, and is greyed out until an enemy stands next
 to the squad member. A squad member with neither can only move and hunker down. **Throw Grenade**
-needs a grenade (the Frag Grenade) in an item slot. A thrown grenade is gone for good: its slot is
-empty after the battle, and the Market sells more. **Use Medkit** needs a Medkit in an item slot, or
+needs a grenade (the Frag Grenade) in an item slot. A thrown grenade is gone for good. **Use Medkit** needs a Medkit in an item slot, or
 a squad member with a Medkit use left standing next to them (it comes and goes as they move). It is
 greyed out until the squad member is wounded or a wounded ally stands next to them, and once there is
 no Medkit use left to draw on, theirs or a neighbour's (see [Medkits](#medkits)).
@@ -523,15 +466,15 @@ throw at a tile one of them stands on, right-click it or use the keys.
   [Destructible terrain](#destructible-terrain)), and throws the debris there about. Crates stacked
   above the blast fall, and anyone left standing on nothing drops. Every pane of glass within 3
   tiles of it shatters, walls between or not.
-- **It is gone for good.** A thrown grenade is used up for the rest of the campaign; the Market
-  sells more. With none left, the button leaves the action bar.
+- **It is gone for good.** A thrown grenade is gone from the character, not only for the battle.
+  With none left, the button leaves the action bar.
 
 The throw range is the same for every squad member and every grenade (`Throwing.RANGE` in
 `Scripts/Combat/Throwing.gd`); each kind of grenade sets its own blast size and damage.
 
 ### Medkits
 
-A **Medkit** costs 10 gold; the town's Market has one. Equipped in an item slot, it gives the
+Nobody starts with a **Medkit** yet (see [The squad](#the-squad)). Equipped in an item slot, it gives the
 squad member **Use Medkit**: for one action, heal themselves, or a wounded ally standing on one of the
 eight tiles around them, up to a level above or below (a strike's reach), by **4 HP**, never above
 the most. Lined up as a strike is, it draws a green line and reticle to the ally, and the panel over
@@ -791,459 +734,12 @@ shoot that — and the turn manager carries it out and charges for it. Walking, 
 and the camera are the same code for every kind of enemy, so a new enemy type is a new decision
 routine and nothing else.
 
-## The new world map
-
-`vcom/Scenes/Map.tscn` is the island the campaign is played on: nine kingdoms, 44 duchies and 220
-counties, with their coast, lakes, rivers, roads, bridges and settlements, down to some 2,000
-villages and hamlets and the lanes and channels that reach them, and forests over half the land.
-It is drawn with shapes
-and not as a picture, so it stays sharp however far the view goes in, and every part of it can be
-reshaped by hand in the Godot editor. It is the main scene, where the game opens, since 2026-10-22.
-The old world map, `vcom/Scenes/WorldMap.tscn` (a painted picture with one village and one forest),
-is kept only as a reference: nothing leads to it, though it still runs by itself (F6), and its
-village has nothing in it any more. The new map pans and zooms with the world map's controls (see
-[Controls](#world-map)), within limits of its own, given below, and its party is sent as the old
-map's was.
-
-It was made from the pictures and data in [`MapCreation/`](MapCreation), which
-[`MapCreation/Features.md`](MapCreation/Features.md) describes, by the programs in
-[`MapCreation/Scripts/scene/`](MapCreation/Scripts). These are the decisions it rests on.
-
-**A unit is 100 metres.** The island is about the size of Texas: 695,800 km² of land. The pictures
-it was drawn on are 3100 by 4000 pixels at 335 m a pixel, so a pixel is 3.35 units, the whole sheet
-is 10,385 by 13,400 units (1,038.5 by 1,340 km), and ten units are a kilometre. The sheet's top
-left corner is the origin, with x running east and y south, so the place at pixel (x, y) of any of
-the pictures is at ((x + 0.5) × 3.35, (y + 0.5) × 3.35) in the scene. A hundred metres works well:
-at that size Godot still holds a position to a thousandth of a unit, the scene file keeps every
-point to the hundredth (a metre), and the whole island draws in two or three milliseconds.
-
-**Areas are Polygon2D nodes and lines are Line2D nodes**, Godot's own, so the editor's point tools
-work on all of them. The scene's tree is the order they are drawn in:
-
-| Node | Holds |
-|---|---|
-| `Sea` | One polygon: the sheet, and 3,000 km more on every side, so that the view never runs off it |
-| `Coast` | The coast's line, a thin shoreline of the water's darker blue, in 84 stretches, each along one county's shore and named for it (`CoastOfCounty163`) |
-| `Land` | The land, a polygon for each of the 220 counties and for each island off a county's shore, grouped by kingdom and duchy (`Land/Kingdom7/Duchy33/County163`). A kingdom is also a biome, named in its node's description and metadata. Every polygon has the ground's material, `Resources/MapGround.tres`, and names its biome, its kingdom's, as an instance parameter (below) |
-| `Forests` | The forests, drawn over the land and under everything else: 2,459 pieces, each a `Forest` of its kind (below), cut along the counties' borders and the coast and named for its county (`County125Forest3`), grouped by the size of the whole forest they are part of and by kingdom (`Forests/Great/Kingdom8`) |
-| `Borders` | Borders as lines, the counties' first and the kingdoms' last, so that a greater is drawn over a lesser: 299, 54 and 15 of them, named for what they part (`Kingdoms3And6`) |
-| `Lakes` | The 700 lakes, numbered by size (lake 432 in two pieces), and on lake 1 an island of land, `Lake001Island1`, with its county's ground |
-| `Rivers` | The 291 rivers, numbered by the water they carry |
-| `Channels` | 26 channels dug from the Swamp's villages to its rivers, lakes and the sea, each named for its village (`County149Village2Channel`) |
-| `BordersOverLakes` | The parts of borders that cross a broad lake, drawn again over the water, and the borders along lakes' shores |
-| `Roads` | 549 stretches of road, from one settlement or fork to the next, the highways apart; and first, so drawn under them, `Lanes`: the villages' 741 lanes, each named for its village (`County176Village2Lane`) |
-| `Bridges` | 146 bridges, each along its road from bank to bank; and under `Lanes` the 34 on the villages' lanes |
-| `Settlements` | The settlements, an icon each: the 220 capitals, by rank nine kingdoms' and 35 duchies', which are cities, and 176 counties', which are towns; and ahead of them, so drawn under them, the 1,102 hamlets in `Hamlets` and the 898 villages in `Villages`, each named for its county and numbered in it (`County103Village2`) |
-| `Party` | The player's party, the red dot, where it starts: near the middle of county 115 |
-| `Camera` | The map's camera, so that the scene can be run by itself |
-| `MapReticle` | The gamepad's pointer, as on the old map: a ring in the middle of the screen and the buttons' prompts, shown only with the gamepad |
-| `VillageMenu` | The menu of the settlement the party is in, as on the old map: it draws nothing until it opens |
-| `SquadMenu` | Who fights, chosen as a battle starts, as on the old map: it draws nothing until the party is set upon |
-| `GameOver` | The game's end, as on the old map: "Game Over" once nobody is left on the roster |
-| `BorderSwitch` | The borders' switch: it draws nothing, and while the game runs hides every border and shows it again on `B` (`R3` on the gamepad) |
-| `Detail` | The map's level of detail: it draws nothing, and while the game runs shows and hides the layers above, and sets their lines' widths, by how far the view is zoomed |
-
-The land is cut into counties, not left as one piece, for two reasons. The counties, duchies and
-kingdoms are then areas of their own, there to be coloured or asked "which is the party in?". And
-Godot cuts a polygon into triangles again whenever one of its points moves, which for the mainland
-as one outline of 25,000 points took two seconds a time, where a county's few hundred points take
-a few thousandths.
-
-**Lines have a point wherever they bend.** No line or outline turns by more than 6° at any one
-point, so a curve stays a curve at any zoom; where one runs straight it has few. A forest's
-outline is kept instead within 50 m of the smooth edge traced for it. There are 635,000 points
-in all, 23,000 of them the villages' lanes and channels and 210,000 the forests', and the scene
-file is 13.6 MB.
-
-**Lines have a width in units, which is their width when the view is 220 miles tall.** Closer in
-or further out the `Detail` node scales them all, as given under "The map shows more the closer
-the view" below. They were the pictures', to the whole unit, until the map's look was chosen on
-2026-10-18 (below), and the roads and lanes were widened a little on 2026-10-19 (from 14 and 7):
-
-| | Width in units | Before 2026-10-18 | In the pictures |
-|---|---|---|---|
-| Coast | 4 outside the land (a line of 8, half of it under the land) | 23 (a line of 46) | 7 px |
-| Kingdom, duchy and county borders | 12, 8 and 6 | 17, 10 and 7 | 5, 3 and 2 px |
-| Rivers | 6.7 at the least to 24.8 at the mouth of the largest | The same | 2 to 7.4 px, by the water they carry |
-| Highways and other roads | 20 and 16 | 10 and 7 | 3 and 2 px |
-| Bridges | Half as wide again as their road: 29 and 23.2 | 7 wider than their road | 2 px wider |
-| Villages' lanes; the Swamp's channels | 8; 4 | 4; 4 | 1.2 px |
-| Bridges on the lanes | 11.6 | 9 | 2.7 px |
-
-Left at those widths, with the whole island on a window 720 pixels high the thinnest lines would
-be under half a pixel wide and faint, and far in they would be thick, which is what the `Detail`
-node is for. Lines are still thin far out, so 2D anti-aliasing is on for the whole game (4x MSAA,
-`rendering/anti_aliasing/quality/msaa_2d` in `project.godot`): in Godot 4.7 nothing else smooths
-the edge of a line or a polygon, and without it a line near a pixel wide breaks into dashes.
-
-**Each kind of line looks like what it is.** Chosen by the user on 2026-10-18 from the proposals in
-[`MapStyles/`](MapStyles/README.md): 02's patterned borders, 04's cased roads, 05's one water in a
-brighter blue, and 10's paler forests. On 2026-10-19 three more, from 10, 14 and 19 revisited on
-that look: 10b's roads, cased with half their width from 3 px across so that they never grow
-lighter closing in; 14b's borders, which lead far out and give way close in (below); and 19a's
-county borders, with the County tier. A line's look is a material of its kind in
-`vcom/Resources/MapLines/`, drawn by `Scripts/WorldMap/MapLine.gdshader`, so it is changed for every
-line of the kind in one place. Each line has its kind's material, `texture_mode` Tile (which gives
-the shader its place along and across the line) and its colour, and the editor shows it as the game
-does; a new line is best made by duplicating one of its kind. [`Docs/MAP.md`](Docs/MAP.md), "Its
-look", has the rest.
-
-| Kind | Drawn as | Colours |
-|---|---|---|
-| Kingdom, duchy and county borders | One ink, the rank told by its pattern: a long dash and a dot, rounded dashes, dots; each rank's groups see-through, at 0.85, 0.7 and 0.5, the kingdoms' and duchies' fading to 0.55 and 0.7 of that closing in | Ink (0.25, 0.2, 0.31) |
-| A border along a river or a road | A band under it, wider than it by a border, the pattern along both banks | The border's |
-| A border along a lake's shore | The plain border over the shore, in `BordersOverLakes` | The border's |
-| Highways, roads and lanes | A light fill between two darker edges; solid in a darker tone where too narrow on the screen for that | Amber #ffc451 edged #b5761a; cream #fffaf0 edged #9c8f7d; white edged #b5aa9a |
-| Bridges | Their road's fill between dark parapets | Parapets #4b4038 |
-| Sea and lakes | One light blue | #a4ddfd |
-| Rivers and channels | A deeper blue | #6dc2f3 |
-| Coast | A thin shoreline, 4 units outside the land | #68aad7 |
-| Forests | Their kinds' greens, see-through at 0.38 (0.5 before) | As before |
-| The land | Each kingdom's open land in its biome's pale colour, 40% of the way from white | Proposal 12's nine, on `MapGround.tres` |
-
-**The land takes its biome's colour.** Chosen by the user on 2026-10-19, from the variants of
-proposal 12 in [`MapStyles/12-biome-ground-colours/`](MapStyles/12-biome-ground-colours/README.md):
-12b, the whisper, which tints each kingdom's open land with its biome's colour, faintly enough that
-every line keeps its contrast. Every county shares one material, `vcom/Resources/MapGround.tres`,
-which holds each biome's colour and intensity, so a biome is recoloured, or made stronger or
-fainter, in one place in the inspector, and the editor shows the change at once; each county names
-its biome, its kingdom's, under Instance Shader Parameters. [`Docs/MAP.md`](Docs/MAP.md), "Its
-look", has the colours and the rest.
-
-**A settlement is an icon of one size on the screen.** Each is an instance of `Scenes/City.tscn`
-(a kingdom's or a duchy's capital) or `Scenes/Town.tscn` (a county's), and both are what the old
-map's village is, a `Destination`, so they behave as it does. The two lesser kinds,
-`Scenes/Village.tscn` and `Scenes/Hamlet.tscn`, are too (below). For all four: the icon is drawn with its middle on
-the node, at a height in screen pixels that the zoom does not change, and while the mouse is on it
-(or the gamepad's pointer, the middle of the screen) its name shows in a tooltip above it.
-
-- **Size.** A city is 26 pixels high, a town 20, a village 16 and a hamlet 12, where the old
-  map's one village is 32: with the whole island in view there are 220 cities and towns on a
-  window 720 pixels high, and at 32 they hide the map and each other. It is `icon_height` on the
-  root of each of the four scenes, so one number changes every settlement of a kind. The old map's
-  village is the same `Village.tscn`, and keeps its 32 by setting `icon_height` on its own node in
-  `WorldMap.tscn`.
-- **Adding a village or a hamlet.** Instance `Scenes/Village.tscn` under `Settlements/Villages`, or
-  `Scenes/Hamlet.tscn` under `Settlements/Hamlets` (drag the scene on to the group in the editor's
-  scene tree), move it to its place and give it a `display_name`. The two groups come before the
-  capitals', so a town or a city is drawn over a village, and a village over a hamlet. One added
-  by hand is lost if the villages are ever placed again by program (below).
-- **Names.** Nothing on the map has a name yet, so each says what it is the capital of ("Capital
-  of Kingdom 5", "Capital of County 103"), or what it is and where ("Village in County 103",
-  "Hamlet in County 103"). It is `display_name` on the settlement's own node, beside its
-  county's, duchy's and kingdom's numbers in its metadata.
-- **Art.** The icon pack's Castle for a city, its Town for a town and its Village for a village,
-  and for a hamlet three small cottages drawn in the pack's manner, as chosen:
-  `WorldMapResources/MWM Icons/City.png`, `Town.png`, `Village.png` and `Hamlet2.png`, each cropped
-  to what is drawn with four pixels round it into `vcom/WorldMap/` (the hamlet's as `Hamlet.png`).
-- **In the editor a settlement has no picture.** A `Destination` draws itself only while the game
-  runs, as the old map's village does, so in the editor a settlement is a node to pick from the
-  scene tree, shown by its cross once picked. Run the scene (F6) to see the icons.
-- A kingdom's capital and a duchy's look alike for now. A settlement can be travelled to, and the
-  one that has something in it entered (both below).
-
-**Villages and hamlets are where people would have settled, about 2,000 of them.** They were
-placed by program, `MapCreation/Scripts/villages/` ([its step](MapCreation/Scripts/README.md)),
-into `MapCreation/SourceData/Villages.json`, from which their nodes are made. What was decided
-with the user (2026-10-17):
-
-- **A density for play, about 9 a county**: 2,000 in all, 898 villages and 1,102 hamlets, a place
-  every 11 km or so in the best country. A real medieval kingdom of this size had some 30,000;
-  what Google Maps names at the closest zoom would be about 6,000.
-- **Shared out by what each kingdom's country can feed**, by the weights in the table below,
-  the Deciduous Forest's farmland most. Within a kingdom they are split into villages and
-  hamlets by how people settle that kind of country, my split, put to the user before it was
-  built: open plains and oases gather them into villages; mountains, wet forest and tundra
-  scatter them into hamlets.
-- **Villages show from 100 miles, hamlets from 50** (below).
-- **Every village is joined to the rest.** 116 stand on a road, which runs through them. 741
-  have a lane, a narrow white road, to the nearest road, lane, joined village or capital, laid by the
-  roads' own rules (slope, rivers, bridges): 7,000 km of them, 8 km at the median, crossing a
-  river on 34 bridges. In the Swamp's own country a village joins by water instead: 15 stand at
-  a river, a lake or the sea, and 26 have a channel, a thin blue line, dug to one (98 km).
-  Hamlets have no road.
-
-| Kingdom | Weight | Villages | Hamlets |
-|---|---:|---:|---:|
-| 8 Deciduous Forest | 1 | 335 | 335 |
-| 5 Grassland | 0.5 | 217 | 117 |
-| 3 Temperate Mountains | 0.35 | 70 | 164 |
-| 6 Evergreen Temperate Rainforest | 0.3 | 60 | 141 |
-| 7 Swamp | 0.25 | 67 | 101 |
-| 9 Tropical Rainforest | 0.25 | 67 | 100 |
-| 2 Volcanic Mountains / Ruins | 0.2 | 47 | 86 |
-| 1 Tundra Mountains | 0.08 | 11 | 42 |
-| 4 Desert | 0.06 | 24 | 16 |
-
-What makes a site, which the user left to me: fresh water first, a river or a lake most and a
-stream of the drainage (one not drawn) less, then how high and how steep, in the mountains how
-low in its valley, in the Swamp how far above the wet ground round it, the sea for fishing, the
-roads, a market town a morning's walk off. Villages are choosier than hamlets: a quarter of them
-stand within 1 km of a river or lake the map draws (7% of the land does) and nine in ten within
-1 km of a stream (half the land). No two places are closer than 6 km for two villages (6.5 km to a capital) and
-3.5 km for a hamlet (4.5 km to a capital), so that no icons touch where they first show. 21
-counties have neither, all in the Desert (12), the Tundra (8) and the Volcanic Mountains (1).
-
-**Forests cover about half the land, each kingdom's share by its biome.** They were grown by
-program, `MapCreation/Scripts/forests/` ([its step](MapCreation/Scripts/README.md)), into
-`MapCreation/SourceData/Forests.json`, from which their nodes are made: 1,101 forests, 336,575 km²
-with the lakes inside them, cut into 2,459 pieces. What was decided with the user (2026-10-17),
-each out of three choices put to them:
-
-- **Wild forests, about half the land**: little cleared, and that round the settlements the map
-  shows, at the shares in the table below (against a settled 35% and a sparse 20%).
-- **A colour for each kind of forest**, see-through over the land (below).
-- **The smaller come in as the view closes in, as the lakes do**: forests of 250 km² and more show
-  all the way out, those of 50 to 250 from 480 miles, 10 to 50 from 240, and woods under 10 from
-  100.
-- **A battle may be met in any of them, as in the old map's forest**: 10% a step (below).
-
-| Kingdom | Under forest | Its kind |
-|---|---:|---|
-| 9 Tropical Rainforest | 92% | Tropical |
-| 6 Evergreen Temperate Rainforest | 88% | Conifer |
-| 8 Deciduous Forest | 80% | Broadleaf, conifer over 1,100 m |
-| 7 Swamp | 60% | Swamp forest in its own low country, broadleaf on drier ground, conifer over 600 m |
-| 3 Temperate Mountains | 60% | Broadleaf, conifer over 1,000 m |
-| 2 Volcanic Mountains / Ruins | 30% | Conifer |
-| 1 Tundra Mountains | 20% | Conifer |
-| 5 Grassland | 9% | Broadleaf, conifer over 900 m |
-| 4 Desert | 1.5% | Broadleaf, conifer over 900 m |
-
-The shares are of each kingdom's land, its lakes left out: 48.7% of all of it.
-
-Where the trees grow, which the user left to me, is the terrain's: under each kingdom's tree line,
-higher on a south face and along water (560 m in the Tundra, 1,700 in the Temperate Mountains,
-over every top in the Tropical Rainforest); in the Desert and the Grassland only by water, as
-ribbons along the rivers and streams and round the lakes, or high enough on the mountains to
-catch the rain; in the Tundra and the Volcanic Mountains in the sheltered valleys; and not on
-cliffs, on coasts the wind keeps bare, on the high ridges, on the wet floors of the great rivers'
-valleys, in the Swamp's open marsh round its lakes and along its shore, or on the volcanoes and
-the young lava round them. People have cleared round every settlement, from a hamlet's 1.5 km to
-a kingdom's capital's 6 km, the clearing reaching farther along a flat valley floor or a road and
-stopping at a slope, so that the open land runs along the valleys and the forest keeps the hills.
-
-- **Pieces.** Each forest is cut by the counties, so that a piece belongs to one county and stops
-  exactly on the coast, and by kind. A piece is named for its county and numbered in it, the
-  largest first (`County125Forest3`), and holds in its metadata the forest it is a piece of and
-  that forest's size. They are in `Forests/Great`, `Large`, `Small` and `Woods`, by the size of the
-  whole forest, and under those by kingdom.
-- **Colours.** Each kind is a scene of its own, and every piece an instance of its kind's:
-  `Scenes/ConiferForest.tscn` a cool blue-green, `BroadleafForest.tscn` a soft yellow-green,
-  `SwampForest.tscn` an olive green and `TropicalForest.tscn` a deep green, each see-through at 0.38
-  alpha (0.5 until the look of 2026-10-18). A colour changed on its
-  scene's root changes every piece of that kind. The four inherit `Scenes/Forest.tscn`, the old
-  map's forest.
-- **Clearings.** A Polygon2D draws no holes, so a clearing in a piece is joined to the piece's
-  outline by a cut of no width, there and back: in the editor the outline runs in to the
-  clearing, round it and out again along the same line. Drawn, the cut does not show.
-- **Changing them by hand.** A piece's points move with the editor's polygon tools. Its points
-  along a county's border or the coast are the county's, each its own copy (below). Made again by
-  program, the forests are taken out and put in afresh, and any change made to them by hand is
-  lost, but nothing else.
-
-**The party is on the map, and takes the fastest way, off the water.** The `Party` node is the old
-map's party, the red dot, drawn over the settlements. It starts near the middle of county 115, at
-(7302, 7381): the middle of the county's area, 9 km from its capital. It is sent as on the old map
-(see [Controls](#world-map)): a right-click anywhere, or on a settlement's icon to go to the
-settlement itself, and with the gamepad `A` for what is under the reticle and `L3` to bring the
-view back to it. The old map keeps a party of its own.
-
-- **It keeps off the water.** The sea, the lakes, the rivers and the channels stop it, and it
-  crosses water only by a bridge. A click on water, or on land it cannot reach, is ignored, as on
-  the old map. Every piece of water has a **Navigable** box (its `MapWater` script), off on all of
-  it for now, which lets the party cross it at a forest's pace. A town on a river is no crossing: it
-  stands on one bank, and is reached from that side only.
-- **It takes the fastest way.** It goes 25 miles a day on a road (any road, highway or lane), 20
-  over open ground and 15 through a forest (constants in `MapNavigation.gd`), and the way it takes
-  is the quickest, a few in a hundred at most from the best there is: along the roads, and off them
-  where that is quicker. Its dashed line shows the way, which it works out as it is sent, waiting
-  where it is meanwhile, a fifth of a second at the most.
-- **The way is baked from the map.** The scene's `Navigation` node reads the map's own land,
-  forests, roads, bridges and water and bakes them into `vcom/WorldMap/MapNavigation.res`. After
-  changing any of those, press **Bake Navigation** in that node's inspector (some 11 seconds), or run
-  `Scripts/WorldMap/BakeMapNavigation.gd` from the command line; until then the node carries a
-  warning, and so does the game as the map opens. The bake's report, in the Output, names anything
-  to mend: a settlement standing on water or cut off, or a road crossing water with no bridge. See
-  `Docs/MAP.md`, "Navigation".
-- **Speed and time.** A day takes 30 seconds of real time (`seconds_per_day` on the `Clock` node),
-  so on a road it goes about 13.4 units a second and the sheet's 833 miles from north to south take
-  some 33 days, 17 minutes. Time passes only while the party is moving, at whatever pace its ground
-  allows. The `Clock` counts down from 90 days (`starting_days`) in the top left corner, as
-  days:hours:minutes; nothing happens yet when it runs out. A step is still every 50 units, which is
-  5 km, each healing the roster as on the old map. The old map has no clock and keeps its own speed.
-- A step that ends in a forest may meet a battle there (below). The dot and the dashed line to
-  where it is going are red, which since 2026-10-18 nothing else on the map is.
-
-**Every settlement opens on Details**, currently showing placeholder general information,
-even when it has no other locations.
-
-**Every capital has a court after Details.** County capitals have Court of Count, duchy capitals
-Court of Duke, and kingdom capitals Court of King. Each court shows the ruler's
-title as a placeholder name, neutral favor, and placeholder information and favor lists
-(see [Courts](Docs/COURTS.md)).
-
-**One town also has a quest board, a hiring board, and a market.** The capital of county 115, the town 9 km from where
-the party starts, has these after Court of Count (see [Controls](#world-map)): its tooltip lists
-the locations under its name, and once the party is in the town, sent there by a right-click on its icon,
-a left-click on the icon opens its menu, a tab for each. With the gamepad both are `A` with the
-reticle on the town. The menu is the scene's `VillageMenu` node, the old map's, and opens for any
-settlement, including ordinary settlements with only the Details tab.
-
-- **They were the old map's village's**, moved here for good as the game moved to this map:
-  `County115HiringBoard.tres` and `County115Market.tres` in `vcom/Resources/Locations/`, on the
-  node's `locations`, the old village left with none. A fighter belongs on one board only, and a
-  second board with the same name on it would let them be hired twice. Who is still for hire and
-  what is still in stock are kept for each board and market; another settlement with a board or a
-  market of its own needs its own files there, named for it.
-- **The town has to be in view.** A county's capital shows once the view is under 240 miles tall
-  (six steps of the wheel in from all the way out), and one that does not show cannot be pointed
-  at: further out, the town can be neither sent to nor entered.
-
-**The gamepad has its reticle.** The `MapReticle` node is the old map's (see
-[Gamepad](#gamepad)): while the gamepad is in use, a ring in the middle of the screen, which the
-left stick moves the map under, and in the bottom right corner what each button does. The first of
-those says what `A` does with the ring where it is: "Enter" the settlement the party is in, "Go to"
-a settlement, or "Go here". It is hidden while a menu is up, and with the mouse.
-
-- There is no prompt for `A` over water, where the party cannot be sent, here as on the old map.
-- The ring is white with a dark edge, made for the old map's art. On this map's pale land it
-  shows by its edge alone, and is faint.
-
-**The party is set upon in the forests, and a battle can be fought from here and the game end here.**
-The `SquadMenu` and `GameOver` nodes are the old map's (see [The campaign](#the-campaign)). When
-the party is set upon, the squad menu opens over the stopped map, with whoever fought last
-already ticked, and cannot be closed; holding its Start begins the battle. The map waits as it
-stands, and once the battle is over the party is back where it was set upon, still on its way,
-with the view where it was. And once nobody is left on the roster the map stops, "Game Over"
-comes up in the battles' banner, over any menu that is open, and the game quits as the banner
-starts to fade.
-
-- **In a forest, 10% a step**, the old map's forest's odds, which every forest here inherits
-  (`Scenes/Forest.tscn`). A step is 5 km, eight a day on a road and about five in a forest, at 15
-  miles a day, so a day's travel through forest meets a battle two times in five (40%), and a step
-  in a clearing or on open land meets nothing: the rainforests are the most dangerous, the Desert
-  and the Grassland the least.
-
-**The camera keeps to the land.** It is the world map's camera with three limits of its own
-(`Scripts/WorldMap/MapCamera.gd`):
-
-- Zoomed all the way out, the whole land just fits the window, its coast's line touching the
-  window's top and bottom, and nothing can be panned.
-- Zoomed all the way in, the view is 25 miles tall (40.2 km), whatever the window's size, and as
-  wide as the window's shape then makes it. That is `closest_view_miles` on the scene's `Camera`
-  node, there to be changed.
-- In between, the view never leaves what is seen all the way out: its edges stop at that view's
-  edges.
-
-In a window of 1280 by 720 that is from 1,860 m to a pixel of the screen, the view 2,380 by
-1,339 km, down to 56 m to a pixel, the view 44.4 by 25 miles (71.5 by 40.2 km): 33 times closer.
-A window wider than the land, as that one is, shows sea either side of it all the
-way out, and once zoomed in the view can be slid out over that sea, as far as it showed and no
-further. The land's extent is read off the `Land` and `Coast` nodes as the scene opens, and the
-limits are worked out for the window's size, so the far limit and the panning follow the land as
-it is reshaped by hand.
-
-**The map shows more the closer the view.** While the game runs, the `Detail` node
-(`Scripts/WorldMap/MapDetail.gd`) puts the view in one of four tiers by how tall it is in miles,
-each named for what about fills the window then, and each adding to the one before:
-
-| Tier | The view's height | Wheel steps from all the way out | Brings |
-|---|---|---|---|
-| Realm | over 480 miles | 0 to 2 | The coast, the kingdoms' borders and their nine capitals, the 42 greatest rivers and the 79 greatest lakes, the 34 forests of 250 km² and more |
-| Kingdom | 480 to 240 miles | 3 to 5 | The duchies' borders and their 35 capitals, the highways, 92 more rivers and 179 more lakes, the 58 forests of 50 to 250 km² |
-| Duchy | 240 to 100 miles | 6 to 9 | The counties' 176 capitals, the other roads, the bridges, every river and lake, the 203 forests of 10 to 50 km² |
-| County | under 100 miles | 10 to 16 | The counties' borders, the villages, their lanes (with the bridges on them) and the Swamp's channels, the 806 woods under 10 km²; and in a second step, under 50 miles (steps 13 to 16), the hamlets |
-
-What a tier brings fades in over a fifth of a second as the view crosses into it, and out as it
-leaves. A settlement out of its tier cannot be pointed at, and one far from the view does no work
-a frame: of the 2,220, only those in and round the view do.
-
-The node also holds the lines near a width on the screen. Each is as wide as its node says when
-the view is 220 miles tall, and from there follows only about a third of the zoom: a lesser road
-is 3.2 pixels wide where it first shows and 7 all the way in, not 29. Every line is scaled alike,
-since some are sized to others, except that the borders follow the zoom less again, so that they
-lead far out, where the map is about the realm, and give way close in, where it is about the road
-ahead: a kingdom's border is 2.3 pixels wide all the way out and 2.8 all the way in, where it
-would be 0.6 and 21 left alone, and the kingdoms' and duchies' borders grow fainter closing in. A
-border's band along a river or a road thins its border's part alone, and is drawn as a plain
-border while that river or road is out of its tier.
-
-All of it is set on the `Detail` node: the four heights, the least width of a river and the
-least distance across a lake for the Realm and the Kingdom tiers, the fade's time, the height at
-which lines have their own width, how much of the zoom they follow, and how much less the
-borders do and how faint each rank may grow. It works only while the
-game runs: in the editor every node shows, at the width it was given.
-[`Docs/MAP.md`](Docs/MAP.md) has how it works and what it costs.
-
-**The borders can be switched off.** `B` (`R3` on the gamepad) hides every border, the kingdoms',
-the duchies' and the counties', with their bands along rivers and roads and their lines along
-lakes' shores, and shows them again; they start shown, at the user's request. It is the `BorderSwitch`
-node (`Scripts/WorldMap/BorderSwitch.gd`), which fades the `Borders` and `BordersOverLakes`
-groups as a whole, so the tiers above go on underneath it: shown again at any zoom, the borders
-are those of the tier the view is in, at its width. Nothing else on the map takes `B`, and it
-does nothing while a menu is up. The gamepad's prompts say "Hide borders" or "Show borders".
-
-**No line hides another.** Water and roads are drawn over the borders, so a border that crosses a
-river passes under it. Where a border runs *along* a river or a road it would be lost, so a
-second line lies under that river or road, wider than it by a border, which shows the border's
-pattern along both banks: these are the lines named `...AlongRiver088` and `...AlongRoad093`
-beside the borders. A border along a lake's shore is drawn over the water instead, as
-`...AlongLake215` in `BordersOverLakes`, and so is the part of a border that crosses a lake broad
-enough to show on both sides of it.
-
-**Things that share an edge have the same points for it, each its own copy.** Two counties that
-touch have the very same points along their border, and so has the border's line. Godot has no
-node that is both an area and its outline, so moving something by hand means moving its copies too:
-
-| To move | Move as well |
-|---|---|
-| A border | The two counties' polygons either side; its `Along...` and `OverLake...` lines, if it has them there; the pieces of forest either side, which have its points |
-| The coast | The county's polygon (`County163`) and its stretch of `Coast` (`CoastOfCounty163`), which have the same points. The coast's line is twice its width and centred on the land's edge, and the land covers its inner half. The pieces of forest along it have its points too |
-| A river | Any border and `Along...` line that runs on it; the bridges over it |
-| A road | Its bridges, which lie along it; the settlement at its end |
-| A settlement | Its icon is one node, moved as a whole. The roads that end at its middle |
-
-**What was put right on the way.** The pictures were drawn in pixels a third of a kilometre across,
-which hid some things that shapes would show:
-
-- Borders that follow a river were drawn a pixel or two off it, the river swinging from side to
-  side of its bed. They are now on the river's own line: 193 stretches, an eighth of all the
-  borders' length, moved by at most 2.9 pixels (under a kilometre).
-- Where three counties meet, one was often left a tongue a pixel wide between the other two, and
-  borders had single pixels standing out of them. 347 such tongues, 447 pixels of the land's six
-  million, went to the county beside them, as did eight pixels that left a hook in a duchy's
-  border where the coast had been mended.
-- Every edge was a staircase of pixels. Each is now the smoothest line that keeps within 0.6 of a
-  pixel of its staircase, so a long gentle slope is straight and a bend keeps its shape. Lakes and
-  small islands were then put back to exactly the area their pixels had, which smoothing a small
-  ring takes a little from.
-- 48 single pixels joined to a lake only by a corner were left out.
-
-The areas still agree: no county's differs from its pixels by more than half a percent, and no
-kingdom's by more than a twentieth of one, so the kingdoms are as equal as they were. Drawn by
-Godot at the pictures' own scale and set beside `MapCreation/AllSimple.png` pixel by pixel, the
-scene has the same colour at the same pixel over 98.5% of the sheet, and for every colour at least
-99.2% of the picture's pixels have that colour within a pixel of them in the scene. What differs
-beyond that is the border colour beside rivers, which the scene puts along both banks evenly.
-(Measured while the settlements were still the pictures' dots, the icons that replaced them not
-being in the pictures, and before the look of 2026-10-18 changed the lines' colours and widths.)
-
-**The scene is the map now.** It was written once by program and is changed by hand from here on.
-The part of `MapCreation/Scripts/scene/m2_scene.gd` that wrote it was taken out on 2026-10-18, when the map was given its look: run again, it would have written the scene afresh in the old look, over every change made by hand (git keeps it,
-at commit d8b5ec7); what is left of it writes the villages and the forests alone, for their
-splices, in the map's look. The villages and hamlets came later and were spliced into it as it
-was, nothing else touched (`MapCreation/Scripts/villages/v3_splice.py`); placed again, they and
-their lanes and channels are taken out and put in afresh, and any change made to them by hand is
-lost, but nothing else. So were the forests, after them, and so it is with them
-(`MapCreation/Scripts/forests/f3_splice.py`).
-
 ## Layout
 
 ```
 vcom/                     the Godot project
   Scripts/
-    Campaign.gd           what outlives a battle: roster, inventory, gold, villages' stock, starting battles
+    Campaign.gd           what outlives a battle: roster, inventory, gold
     Unit.gd               health, actions, reaction, movement, taking a shot, striking, throwing a grenade
     PlayerSquad.gd        the squad spawned from the roster, and which member is selected
     TurnManager.gd        turn order, carrying out what enemy AI decides, victory and defeat
@@ -1269,60 +765,35 @@ vcom/                     the Godot project
     Characters/           the rigged voxel figure every unit wears: its rig, animations and how it is baked
     Items/                items: weapons, armor, grenades, and the inventory
     Roster/               characters and the roster
-    WorldMap/             the campaign maps: their cameras, land, party, forests and villages, the
-                          gamepad's reticle; the new map's level of detail, clock and border switch,
-                          the shaders of its look (its lines, its ground), and its navigation (the
-                          bake, the routes, the water's navigable flag)
     UI/                   HUD and menus, built in code rather than scenes, and the gamepad's prompts
-  Resources/              shared resources: weapons and items, characters and their skills, AI,
-                          villages' locations, the new map's look (MapLines/, MapGround.tres)
+  Resources/              shared resources: weapons and items, characters and their skills, AI
     Destruction/          what breaks and how: one resource per breakable kind of block
   Blocks/                 the level's pieces: their .vox models, and Pieces.tres, every kind and brush
   Levels/                 each combat map's pieces, as the level editor leaves them
   addons/level_editor/    the level editor, a plugin for Godot's own editor
   Scenes/
-    Map.tscn              the campaign's world map, drawn with shapes, where the game opens
-    WorldMap.tscn         the old world map, a painted picture, kept only as a reference
-    City.tscn, Town.tscn, Village.tscn, Hamlet.tscn
-                          its settlements' icons, each a destination; Village.tscn is the old
-                          map's village too
-    ConiferForest.tscn, BroadleafForest.tscn, TropicalForest.tscn, SwampForest.tscn
-                          its forests' four kinds, each the old map's Forest.tscn in a colour
-                          of its own
-    BoundaryMap.tscn      the map random encounters are fought on, in a ring of forest
-    CombatMap.tscn        the same battlefield without the forest, and one enemy
+    TestMap.tscn          the battle the game opens on: a field and a house in a ring of forest
     LineOfSightTest.tscn  harness for the sight and shot rules
     Character_Bigger.tscn the figure every unit wears, baked from Characters/Character_Bigger.vox
     Destruct_*.tscn       the pieces a breakable block breaks into
-MapCreation/              the new world map as it was drawn: its pictures, the data under them
-                          (SourceData/), Features.md, which describes them, and the programs that
-                          made them and Map.tscn (Scripts/)
 MagicaVoxel/              source .vox art
-  Shapes/                 basic 16x16x16 models (terrain, walls, props, plants), the script that
-                          makes them, and a preview of them all; three are in the game (the fence,
-                          the stone wall, tall grass)
+  Blocks/, Plants/, Items/
+                          the crate, the ground, the tree, and what units carry
   Buildings/              the building pieces: a wall, a truss and a roof drawn by hand, and a window
                           made from the wall by make_windows.py
   Lamps/                  the street lamp, drawn whole, and the script that cuts it into the game's
                           three pieces
   Characters/             the figure every unit wears, Character_Bigger.vox, and the first one,
                           BaseCharacter.vox, which it replaced
-Images/EndOfFirstMonth/    screenshots: the world map and navigation, menus, fresh and busy battles,
-                          clean and with blood, day/dusk/night lighting, and the level editor
-Styles/                   visual styles (05 is applied, the rest are candidates), and how to apply or revert one
-MapStyles/                proposals for the new world map's look (02, 04, 05, 10's forests, 10b, 14b,
-                          19a and 12b are applied), pictures of the look as it is, 12 and 20 explored
-                          with variants, the harness that renders them, and how to apply one
-Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the campaign,
-                          the combat camera, destruction, the gamepad, glass and windows, grenades,
-                          hunkering down, levels, the level editor, lights and the time of day, the
-                          new world map, medkits, the roster, shooting, skills and voxel models
+Icons/                    placeholder icons, black and white, for the UI to draw on
+Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the combat
+                          camera, destruction, the gamepad, glass and windows, grenades, hunkering
+                          down, levels, the level editor, lights and the time of day, medkits, the
+                          roster, seeing inside buildings, shooting, skills and voxel models
 Docs/ANIMATIONS.md        the figure's rig and animations, in full
 ```
 
 ## Credits
-
-Map assets by Penflower Ink, 2025, www.penflower-ink.com
 
 Voxel models are imported with [MagicaVoxel Importer with Extensions](vcom/addons/MagicaVoxel_Importer_with_Extensions).
 

@@ -7,16 +7,11 @@
 ## the inventory. A browser given an action ([method set_action], such as the
 ## Equipment page's Equip) shows a button for it under the description, and
 ## asks for it on the selected stack with [signal action_requested]; Enter,
-## Space, A or a double-click on a square asks too, and is passed on as
-## [signal item_activated] whether there is an action or not.
+## Space, A or a double-click on a square asks too.
 class_name ItemBrowser
 extends HBoxContainer
 
 signal action_requested(stack: ItemStack)
-## Enter, Space, A or a double-click on [param stack]'s square.
-signal item_activated(stack: ItemStack)
-## Another stack was selected, or [param stack] is null with none left to.
-signal selection_changed(stack: ItemStack)
 
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const TEXT_COLOR := Color(0.85, 0.86, 0.9)
@@ -97,7 +92,6 @@ func show_stacks(stacks: Array[ItemStack]) -> void:
 			if on:
 				_show(stack))
 		square.activated.connect(func() -> void:
-			item_activated.emit(stack)
 			if _action.visible and not _action.disabled:
 				action_requested.emit(stack))
 		_grid.add_child(square)
@@ -161,7 +155,6 @@ func _show(stack: ItemStack) -> void:
 		_name_label.text = stack.item.display_name
 		_description_label.text = stack.item.description
 		_description_label.add_theme_color_override(&"font_color", TEXT_COLOR)
-	selection_changed.emit(stack)
 
 
 func _action_button() -> Button:

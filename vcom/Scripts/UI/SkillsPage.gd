@@ -9,7 +9,7 @@
 ##
 ## A node open to be learned is learned by holding it down (see
 ## [SkillButton]), for a skill point, through [code]Campaign.learn()[/code]:
-## not during a mission, and never for someone not on the roster (read only).
+## not during a mission.
 ## One that can be taken again is held again, once for each ring round it.
 ##
 ## A [SkillTooltip] beside a node says what its skill is: the node the mouse
@@ -170,7 +170,7 @@ func _show_progress() -> void:
 		_show_tooltip()
 		return
 
-	var locked := read_only or Campaign.in_mission
+	var locked := Campaign.in_mission
 	for view in _trees:
 		view.show_learned(character.learned_of(view.source))
 		for button: SkillButton in view.buttons.values():
@@ -281,8 +281,8 @@ func _on_held(button: SkillButton, view: SkillTreeView) -> void:
 ## however they are shaped: up and down within its own tree, left and right on
 ## into the trees beside it. With none to the left or right it stays put. With
 ## none above or below it, the key is left to leave the trees: up for the
-## sub-tabs, down for whatever lies under the page (the squad menu's Start, a
-## hiring board's Hire), and nowhere when nothing does.
+## sub-tabs, down for whatever lies under the page, and nowhere when nothing
+## does.
 func _aim_arrows(button: SkillButton, view: SkillTreeView) -> void:
 	var everyone: Array = []
 	for tree in _trees:

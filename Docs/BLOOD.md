@@ -17,8 +17,9 @@ the first hit does not catch on them.
 
 **The player can play clean.** **Blood** on the pause menu's System tab, just under **Tile Grid**,
 turns it all off: `Blood.enabled`, a static like `TileGrid.shown`, so it holds from battle to battle
-until the game closes and is never saved. It only changes between battles, on the world map: while
-`Campaign.in_mission` the menu greys the button out and shows a note under it saying so
+until the game closes and is never saved. It only changes between battles, and there is nothing
+between battles yet, so for now it is always locked: while `Campaign.in_mission` the menu greys
+the button out and shows a note under it saying so
 (`SystemTab.show_blood_state()`, called as the menu opens, since the menu is made before `Campaign`
 is), and each map's `Blood` reads `enabled` once, in `_ready`, so a battle keeps what it began with
 and nothing has to be cleaned off or added mid-fight. Off, every figure still reads its rig, since
@@ -179,7 +180,7 @@ Adding things blood should stain:
   turned crate's hand-off turns voxels back to its model (`carry_blood()`), and no map has one yet, so
   probe the first.
 
-Headless on BoundaryMap a hit costs 0.2-0.4 ms; a shot's 50-odd drops about 1-2 ms a physics step in
+Headless on BoundaryMap, VCOM's battlefield (TestMap's field and forest without the house, since removed), a hit costs 0.2-0.4 ms; a shot's 50-odd drops about 1-2 ms a physics step in
 flight; landing them is held to the 2 ms budget, and a wound's flow on a figure (24 faces) takes
 about 1 ms of it; the level's colours upload in under 0.2 ms a frame, and a model's whole texture, a
 few kilobytes at most, at the end of the frame it changed in. A death with blood costs about 4.2 ms on

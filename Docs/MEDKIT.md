@@ -10,7 +10,7 @@ notes) is `CLAUDE.md`'s.
 
 **A medkit heals an ally next to the unit, or the unit itself, once a battle for each one carried,
 and the squad members beside its carrier can draw on its uses.** `Medkit.tres` is a
-`Medkit` (`BattleItem`, tagged `medkit`, `heal` 4, price 10, one in `County115Market.tres`'s stock), so it
+`Medkit` (`BattleItem`, tagged `medkit`, `heal` 4), so it
 goes in an item slot and gives `UseMedkitAction`. It is never used up, unlike a grenade: what a battle
 spends is `Unit.medkits`, the `Medkit`s the unit can still use, filled from its equipment as it enters
 the map (one per medkit carried, so two give two uses) and popped by `Unit.use_medkit()`; the item stays
@@ -70,8 +70,8 @@ usages first" reads.
 ## Probing it
 
 A medkit is probed headless, as the rest is (`CLAUDE.md`'s Verification).
-Buy and equip one before the map loads (`Campaign.buy(market, item)`,
-`Campaign.equip(character, &"item_1", item)`), or give a unit uses directly (`unit.medkits.append()`,
+Nobody starts with one, so put one in the inventory and equip it before the map loads
+(`Campaign.inventory.add(item)`, `Campaign.equip(character, &"item_1", item)`), or give a unit uses directly (`unit.medkits.append()`,
 with the item in `unit.equipment` too). Wound an ally by setting its `health` (its character's `wounds`
 follow), stand it next to the medic, activate `UseMedkit` and send Enter, A, LB / RB, or call
 `_click(unit)`; wound the medic too and it is offered last, or alone; stand a squad member with no
@@ -85,7 +85,8 @@ does; which one a figure plays is `model._tree.get(&"parameters/left_pick/curren
 
 ## Known gaps
 
-- A medkit heals a fixed 4 HP, its user or an ally beside it; nothing heals out of battle but the road.
+- A medkit heals a fixed 4 HP, its user or an ally beside it; nothing heals out of battle, and
+  nobody starts with one.
   A borrower cannot choose whose medkit to draw on (the first lender in the squad's order lends), the
   lender's figure takes no part, and the borrower's hand reaches to its own belt for a kit that is not
   there and appears in its hand; the button's count includes uses that walking away would lose.

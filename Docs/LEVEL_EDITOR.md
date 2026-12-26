@@ -10,12 +10,6 @@ voxels they add up to, how it is drawn, what the rules see of it, how it wears) 
 `Docs/LEVELS.md`'s; `CLAUDE.md` keeps a summary of both. Written 2026-10-20, as the levels and the
 editor were built (2026-10-19/20).
 
-![The level editor on BoundaryMap](../Images/EndOfFirstWeek/level-editor-boundary-map.png)
-
-*BoundaryMap in Godot's editor, its `Level` node selected: the **Level** panel on the right of the 3D
-view, its palette below; four lengths of fence just painted along an edge, the slot for the next
-boxed in blue under the mouse, and the grid of the floor being painted round it.*
-
 ## In short
 
 - Select a map's `Level` node in the Scene dock: the **Level** panel opens beside the 3D view.
@@ -30,9 +24,9 @@ boxed in blue under the mouse, and the grid of the floor being painted round it.
 1. **The plugin is on.** `project.godot` enables it (`res://addons/level_editor/plugin.cfg`) beside
    the MagicaVoxel importer; Project > Project Settings > Plugins lists it as **Level Editor**. An
    editor opened before the plugin existed needs the project reopened to load it.
-2. **Open a combat map:** `Scenes/BoundaryMap.tscn` (the battlefield is its `Level`, the forest round
-   it `Scenery`), `Scenes/CombatMap.tscn` or `Scenes/LineOfSightTest.tscn`. A level is built as its
-   scene opens, as it is in the game: BoundaryMap takes about a second.
+2. **Open a combat map:** `Scenes/TestMap.tscn`, the battle the game opens on (the battlefield is its
+   `Level`, the forest round it `Scenery`), or `Scenes/LineOfSightTest.tscn`. A level is built as its
+   scene opens, as it is in the game: TestMap takes about a second.
 3. **Select the `Level` node** in the Scene dock. The **Level** panel opens on the right of the 3D
    view (in the 3D view's own side container, never a tab behind the Inspector), headed by the
    level's name, how many pieces it has and its file.
@@ -172,7 +166,7 @@ Top to bottom:
 | Control | What it does |
 |---|---|
 | Title | The selected level's node name, "(scenery)" after a scenery level's |
-| Count | How many pieces the level has, and its file (`BoundaryMap.tres`); "No level data" when it has none, and what to do |
+| Count | How many pieces the level has, and its file (`TestMap.tres`); "No level data" when it has none, and what to do |
 | **Paint** / **Erase** | What the left button does. In Erase the left button erases too; the right always erases |
 | **Middle** / **Edge** / **Corner** | Where a click goes: the middle of the cell under the cursor, the edge of it nearest the cursor, or the corner nearest the cursor (`T` goes from one to the next) |
 | **Floor (Q / E)** | The floor painted, -8 to 32 |
@@ -219,12 +213,12 @@ Top to bottom:
   or Erase mode), a red box round each slot it would take a piece from. It belongs to no scene and is
   never saved.
 - **The level is drawn again as it is painted:** only the chunks the changed pieces reach, the whole
-  click at once, about 37 ms a click on BoundaryMap's battlefield.
+  click at once, about 37 ms a click on TestMap's battlefield.
 - **Saving.** Painting marks the scene unsaved. Saving the scene saves every level edited since to its
   own file; the panel's **Save** does it at once. A `LevelData` built into the scene rather than kept
   in a file of its own is saved with the scene. Closing without saving loses the strokes, as any
   unsaved edit in Godot.
-- **The scenery** (BoundaryMap's `Scenery`, a `VoxelLevel` with **Scenery** ticked) is painted the same
+- **The scenery** (TestMap's `Scenery`, a `VoxelLevel` with **Scenery** ticked) is painted the same
   way: select it instead of `Level`. It is only drawn, by kind, level of detail and region, and a click
   draws again the 8 x 8-cell regions it reaches, each piece in the copy its rows out from the
   battlefield call for: painted far out, a piece shows twice or four times as coarse, as it will in
@@ -268,13 +262,15 @@ Top to bottom:
 
 ## Making a new combat map
 
-1. **Copy a map.** Duplicate `Scenes/CombatMap.tscn` in the FileSystem dock (it has the battlefield,
-   the HUD, the camera, the lights, four squad starts and one enemy) and open the copy.
+1. **Copy a map.** Duplicate `Scenes/TestMap.tscn` in the FileSystem dock (it has the battlefield and
+   its ring of forest, the HUD, the camera, the lights, four squad starts and four enemies) and open the
+   copy.
 2. **Give it pieces of its own, before painting anything.** The copy's `Level` still uses
-   CombatMap's pieces: painted now, the strokes would go into `Levels/CombatMap.tres`. Select the
+   TestMap's pieces: painted now, the strokes would go into `Levels/TestMap.tres`. Select the
    level, and in the Inspector, on **Data**, choose **New LevelData** (an empty level) or **Make
-   Unique** (a copy of CombatMap's), then **Save As** `vcom/Levels/<Map>.tres`. The level is built
-   again as its data changes. A level shares its pieces with nothing else.
+   Unique** (a copy of TestMap's), then **Save As** `vcom/Levels/<Map>.tres`. The level is built
+   again as its data changes. A level shares its pieces with nothing else. Do the same for `Scenery`
+   before painting it, or delete it for a map with no ring.
 3. **Paint it:** the ground on floor 0, then everything that stands on it.
 4. **Place the squad's starts:** move the four markers under `SquadStarts` on to tiles (each
    `SquadStart` draws the tile it stands over and its number in the editor). The squad spawns on them
@@ -282,13 +278,16 @@ Top to bottom:
 5. **Place the enemies** under `Units`: duplicate `Enemy1` (a `Unit` with a weapon, an AI and a
    `Model` tinted slate grey) and move each copy on to a tile: a tile's middle, at its floor, is
    (x + 0.5, 1, z + 0.5) on the ground.
-6. **Play it** on its own with F6 (Run Current Scene): the first four of the roster fight it, and
-   after "Victory" it stays idle, with no world map to go back to.
-7. **To fight it from the world map,** make it a forest's `encounter_map`: every forest has
-   `Scenes/Forest.tscn`'s, which is `BoundaryMap.tscn`.
-8. **A ring of scenery** round it, as BoundaryMap has, is a second `VoxelLevel` with **Scenery**
+6. **Set the floors:** `Level`'s **Cutaway Heights** came with the copy (5, for TestMap's house). Empty
+   it on a map with no building, or list the new buildings' floors (`Docs/CUTAWAY.md`).
+7. **Play it** with F6 (Run Current Scene): the first four of the roster fight it, and after "Victory"
+   or "Defeat" it stays as it stands. The game itself opens on `run/main_scene` (Project Settings >
+   Application > Run > Main Scene), `TestMap.tscn`; nothing in the game chooses between maps yet.
+8. **A ring of scenery** round it, as TestMap has, is a second `VoxelLevel` with **Scenery**
    ticked and a `LevelData` of its own, over a ground plane; `Docs/LEVELS.md`, "Scenery", has how deep
-   it must be and why. Its **Battlefield Path** names the battlefield whose edge its level of detail
+   it must be and why. TestMap's fits a battlefield of its size and place alone: one that is bigger or
+   elsewhere needs its ring repainted and its `Ground` resized. Its **Battlefield Path** names the
+   battlefield whose edge its level of detail
    counts rows from (`../Level` by default, so a sibling of a level named `Level` needs nothing set):
    further out, its pieces are drawn twice or four times as coarse.
 
@@ -346,11 +345,11 @@ from elsewhere.
   the cells either side, where the turned fence's ends are.
 - **The palette shows them once the editor is restarted**, or the plugin turned off and on (Project
   Settings > Plugins): the panel fills its palette once for each library it is shown.
-- **Models to start from:** `MagicaVoxel/Shapes/` holds basic block-sized models made by a script
-  (`make_shapes.py`; its `README.md` has each and how to bring one in), of which the fence, the stone
-  wall and the tall grass are in the game; `MagicaVoxel/Buildings/` the building pieces, the window
+- **Models to start from:** `MagicaVoxel/Blocks/` and `Plants/` hold the crate, the ground and the tree;
+  `MagicaVoxel/Buildings/` the building pieces, the window
   made from the wall by `make_windows.py`; `MagicaVoxel/Lamps/` the street lamp, drawn whole and cut
-  into its three pieces by `make_street_lamp.py`.
+  into its three pieces by `make_street_lamp.py`. The fence, the stone wall and the tall grass are in
+  `vcom/Blocks/`.
 
 ## How it works
 
@@ -407,7 +406,7 @@ the whole texture again.
 `PackedStringArray`; pieces name a kind by its place here, so the library can grow or be reordered
 under it), and `pieces`, a `PackedInt32Array` of five numbers a piece, in the order placed: the kind's
 place, the slot's x, y and z (x and z in half cells: both even, a cell's middle; one odd, an edge;
-both odd, a corner), and the turn, 0 to 3. BoundaryMap's 2,084 pieces are 37 KB of text, its forest's 37,118 about 700 KB.
+both odd, a corner), and the turn, 0 to 3. TestMap's 2,158 pieces are 38 KB of text, its forest's 37,118 about 700 KB.
 Nothing in a battle changes it: what breaks is the battle's to keep.
 
 ## Why a plugin
@@ -426,7 +425,7 @@ Godot editor, or a standalone application. Consider both options."), and the plu
 
 It reuses everything already in use, its levels are exactly what the game loads, and nothing is
 built twice. A level is one node and one resource, so it avoids what makes the editor slow on
-`Map.tscn` (thousands of nodes). Nothing stops a standalone editor later: `LevelEditing` holds what a
+a scene of thousands of nodes. Nothing stops a standalone editor later: `LevelEditing` holds what a
 click does apart from the editor, and `LevelData` is a plain resource.
 
 ## Extending it
@@ -446,7 +445,8 @@ click does apart from the editor, and `LevelData` is a plain resource.
 ## Probing it
 
 - **What a click does** is `LevelEditing`'s, which a `--script` probe calls headless exactly as a
-  click does. The probe made with it applies random edits to a copy of BoundaryMap's level, undoes
+  click does. The probe made with it applies random edits to a copy of BoundaryMap's level (VCOM's battlefield, since removed: TestMap's
+  without the house), undoes
   and redoes some, then compares every chunk's colours, owners and rows with a level built afresh from
   the same `LevelData`: 96 edits, none differing, about 37 ms an edit (`Docs/LEVELS.md`, "Probing it").
   Another checks what this file says of painting: a new empty level, the same piece again doing
@@ -510,9 +510,9 @@ click does apart from the editor, and `LevelData` is a plain resource.
 
 ## Performance
 
-- Opening BoundaryMap in the editor takes about 1.1 s (1,145 ms measured): the battlefield's voxels
+- Opening a map of TestMap's size in the editor takes about 1.1 s (1,145 ms measured on BoundaryMap): the battlefield's voxels
   0.26 s and drawing them 0.55 s, the forest 0.1 s.
-- A click costs about 37 ms on BoundaryMap's battlefield: only the chunks its pieces reach are built
+- A click costs about 37 ms on such a battlefield: only the chunks its pieces reach are built
   and drawn again, the whole click at once.
 - In the editor a level makes no collision, which the game streams in over its first seconds.
 
@@ -539,7 +539,7 @@ click does apart from the editor, and `LevelData` is a plain resource.
 - Auto-tile: a fence's or a wall's ends, corners and joints are placed piece by piece, and so is a
   post on the corner where two lengths meet.
 - Offer a kind drawn for corners: none is yet (the user's choice, 2026-10-27), so Corner is chosen by
-  hand; `MagicaVoxel/Shapes/`' `FenceCorner`, `FenceT` and `FenceCross` would suit one.
+  hand.
 - Place anything but a whole piece in a cell's middle, on an edge or on a corner: no free placement,
   no half levels, no tilting.
 - Fill, draw lines, select a box, copy and paste, move pieces, replace in place, or pick a piece's

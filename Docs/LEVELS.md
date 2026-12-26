@@ -5,7 +5,11 @@ and the parts of `CombatGrid`, `LineOfSight`, `Ballistics`, `VoxelTerrain`, `Ter
 `Blood` and `CameraRig` that read a level. The level editor that paints them (`addons/level_editor/`)
 is `Docs/LEVEL_EDITOR.md`'s. It was written as levels replaced the GridMaps (2026-10-19/20);
 `CLAUDE.md` keeps a summary ("A combat map is a level of voxel pieces") and the rules that must not
-drift. A section named here that is not in this file (Gotchas, Verification, Known gaps, another
+drift. Much here was measured or checked on BoundaryMap, the battlefield of VCOM, which this game was
+forked from, and some on its smaller CombatMap; both maps have since been removed (git keeps them, at
+1340af70). TestMap, the game's one battle, was made from BoundaryMap: the same field, 18 of its pieces
+gone, with a house and two street lamps added, in the same forest. So BoundaryMap's figures stand for
+TestMap's within a few per cent; TestMap's own are given where they are known. A section named here that is not in this file (Gotchas, Verification, Known gaps, another
 subsystem's notes) is `CLAUDE.md`'s.
 
 ## Why levels
@@ -57,7 +61,7 @@ default); and `cutaway_heights`, the tile heights (cell y) the view may be cut a
 buildings (`PieceKind.cutaway`), each a floor on the floor selector: only `TestMap.tscn`'s `Level` has
 any (5). `cut_away()` cuts the view away from one of them, only for show (`Docs/CUTAWAY.md`). It builds itself afresh every time it enters the tree, in the editor as in the game:
 `LevelRules` (what the rules see), `VoxelVolume` (every voxel) and a `LevelRenderer` (what draws it),
-both renderers as internal children so they are never saved. BoundaryMap's forest is a second level,
+both renderers as internal children so they are never saved. TestMap's forest is a second level,
 `Scenery`, with `scenery` ticked: drawn by a `SceneryRenderer`, coarser further from the battlefield,
 seen by nothing else (see Scenery).
 Its space is the grid's: cell (x, y, z) runs from (x, y, z) to (x + 1, y + 1, z + 1), 16 voxels a
@@ -106,7 +110,8 @@ cells across, cells up) and a turn, placed together in one click and turned toge
 
 and three brushes: **SkinnyTree1** (trunk at (0, 0, 0), crown at (0, 1, 0)), **StoneWall2** (two
 courses, one over the other) and **SimpleWall2** (the same of `SimpleWall1`: full cover). `FenceStraight`,
-`StoneWall` and `TallGrass` are copies of `MagicaVoxel/Shapes/`' models in `vcom/Blocks/`, imported at
+`StoneWall` and `TallGrass` were made by a script of VCOM's (`make_shapes.py`, in git at 1340af70 under
+`MagicaVoxel/Generated/Shapes/`) and live in `vcom/Blocks/` alone, imported at
 0.0625; the three `Simple...1` kinds (added 2026-10-22) are copies of `MagicaVoxel/Buildings/`' the same
 way.
 
@@ -122,10 +127,9 @@ a row of roofs at turn 0 on the near cells and at 180° on the far ones, and a t
 floor 3, turned with the roof beside it. The roof is a voxel thick on the diagonal, so its rows of
 voxels along x touch only edge to edge: what holds a worn roof up is its rows' ends meeting a truss.
 
-`Levels/` holds `BoundaryMap.tres` (2,084 pieces), `BoundaryMapScenery.tres` (37,118),
-`CombatMap.tres` (562) and `LineOfSightTest.tres` (634, 30 of them on edges: the edge lanes, see
-Probing it). They are text resources holding packed arrays: BoundaryMap.tscn went from 666,729 bytes to
-12,868, its pieces now in their own file.
+`Levels/` holds `TestMap.tres` (2,158 pieces, 66 of them on edges), `TestMapScenery.tres` (37,118) and
+`LineOfSightTest.tres` (790, 58 on edges: the edge lanes, see Probing it, among them). They are text
+resources holding packed arrays, apart from their scenes.
 
 ## The volume
 
@@ -137,8 +141,8 @@ the chunk's `owners` (the pieces with voxels there); and the same voxels as rows
 with glass keeps which of its voxels are glass as rows of their own too (`glass_x`, `glass_z`, made the
 first time it has any: `Docs/GLASS.md`), and a chunk with voxels that cast no lamp's shadow (a lamp's
 bulb, and its kind's `shadowless_colors`) those as rows too (`shadowless_x`, `shadowless_z`:
-`Docs/LIGHTS.md`), stamped a voxel at a time as glass is. That is 80 KB a chunk: BoundaryMap's 470 chunks are 36.7 MB, CombatMap's 109 8.5 MB, LineOfSightTest's 162
-12.7 MB.
+`Docs/LIGHTS.md`), stamped a voxel at a time as glass is. That is 80 KB a chunk: TestMap's 490 chunks are 38 MB, LineOfSightTest's 206
+16 MB.
 
 **Pieces are stamped as images.** Each kind is read once (`VoxelShape.read()`) and turned into a
 `Stamp` for each turn it is placed at: its colours laid out as a 16 x 256 image and a mask, so a piece
@@ -198,8 +202,8 @@ own place, rather than the chunk's origin once for the whole chunk, so the one s
 whose corners move, a figure skinned to its skeleton (`Docs/VOXELS.md`): it costs 0.35 ms a chunk
 against 0.27, about 40 ms on BoundaryMap's 520 ms build.
 
-BoundaryMap's battlefield is 268,772 triangles, 71% fewer than the GridMap's 924k (CombatMap 5,668,
-LineOfSightTest 19,362).
+BoundaryMap's battlefield was 268,772 triangles, 71% fewer than the GridMap's 924k. TestMap's is
+268,788, LineOfSightTest's 20,922.
 
 **Glass is meshed and drawn apart** (`ChunkMesher.faces()`, for a chunk with glass): a face of
 anything else shows against glass as against air, and a face of glass shows only against nothing, so
@@ -249,7 +253,7 @@ by a fixed 2 mm instead thickened edges a fifth of a pixel up close, and splitti
 T-junction would add triangles.
 
 **Chunks are drawn in sections** of 2 x 2 x 2 (`SECTION_SHIFT` 1): one `ArrayMesh` and one draw call
-a section, BoundaryMap 99, CombatMap 25, LineOfSightTest 36. A redraw meshes the chunks again, then
+a section, TestMap 104, LineOfSightTest 44. A redraw meshes the chunks again, then
 merges their sections again (`refresh(budget)`): 0.62 ms to find a chunk's quads, 0.28 to make its
 arrays, 0.45 to merge its section. Recolouring uploads only the chunks' layers, once a frame. The
 editor keeps `SPARE_LAYERS` (32) layers free so painting into new chunks does not remake the
@@ -293,7 +297,7 @@ drawn by one `MultiMesh` for each kind, level of detail and 8 x 8-cell region (`
 the view culls a region at a time, with shadows off, as the scenery's GridMap library had them
 (drawn into the sun's shadow map, the forest cost more than the rest of a frame). Further from the
 battlefield each piece is drawn with a coarser copy of its kind
-([Level of detail](#level-of-detail)). BoundaryMap's forest: 4.87M triangles (22.8M in full detail,
+([Level of detail](#level-of-detail)). The forest, the same on TestMap as it was on BoundaryMap: 4.87M triangles (22.8M in full detail,
 29.6M as a GridMap) in 821 multimeshes, built in about 160 ms.
 
 It is built to be cheap because it is most of what is drawn. Painted like the battlefield, as a
@@ -369,7 +373,7 @@ eye catches. So before a piece's copy is chosen its row is moved, by up to `RAGG
 way at the first edge and up to `RAGGED_4X_ROWS` at the second, by a number its slot always gives (a
 hash of the slot, `_ragged()`): each edge wanders across a band twice as wide. The same slot always
 moves the same way, so a piece takes the same copy at every load and wherever the editor draws it
-again. On BoundaryMap, full detail reaches out to row 19 and twice-as-coarse copies in to row 12;
+again. Round TestMap, full detail reaches out to row 19 and twice-as-coarse copies in to row 12;
 those reach out to row 34 and the four-times-as-coarse in to row 27. Its 37,118 pieces are 5,410 in
 full detail, 5,272 twice as coarse and 26,436 four times.
 
@@ -725,7 +729,7 @@ scenery's ground plane.
                        still cast); SceneryRenderer.gd (a MultiMesh a kind, coarseness and region)
     LevelImport.gd     a GridMap as a LevelData; LevelEditing.gd (what an editor click does: apply(), undo())
   Terrain/
-    SceneryGround.gd       BoundaryMap's scenery ground plane, with the battlefield's floor cut out of it
+    SceneryGround.gd       TestMap's scenery ground plane, with the battlefield's floor cut out of it
 ```
 
 ## Probing it
@@ -735,7 +739,7 @@ Everything here runs headless unless it renders (Verification).
 - **A level's numbers:** `level.data.count()`, `level.volume.chunks.size()`,
   `level.renderer.section_count()`, `level.renderer.triangles`, `level.build_times` (voxels, drawing,
   in microseconds), `level.renderer.is_collided()`, `level.scenery_renderer.region_count()`.
-- **The scenery's level of detail:** `level.scenery_renderer.triangles` (4,870,862 on BoundaryMap; with
+- **The scenery's level of detail:** `level.scenery_renderer.triangles` (4,870,862 on TestMap; with
   `FULL_DETAIL_TO_ROW` past 75, the full detail's 22,840,654), its `battlefield`, `_region_of(i)` (the
   kind, coarseness, region x and z piece `i` is drawn with), `_meshes[coarseness][kind]` (its mesh and
   triangles) and the constants (`get_script().get_script_constant_map()`). Placing a piece far out
@@ -822,7 +826,7 @@ or the shader:
   head height stops the step under it and the eye line, and is no cover; one course of wall is stepped
   over and is half cover. The hop over the lanes' fence rises to 1.35 and ends on the far tile.
 - **Laid bare:** set a crater off at a corner where four chunks meet (cell (16, 1, -28)'s least corner
-  on BoundaryMap) and look at its floor from close, and break a ledge block and look into the hole
+  on TestMap) and look at its floor from close, and break a ledge block and look into the hole
   from in front: no lines where blocks met. `flush_bare()` returns how many it recoloured.
 
 ## Known gaps
@@ -834,8 +838,7 @@ Glass's and windows' are `Docs/GLASS.md`'s.
 - No auto-tiling: a fence's or a wall's ends, corners and joints are placed piece by piece; a post
   can stand on the corner where two lengths meet, but nothing places it.
 - No post is made for corners yet, by the user's choice (2026-10-27: the slot alone, they model the
-  posts); `MagicaVoxel/Shapes/`' `FenceCorner`, `FenceT` and `FenceCross`, a post with rails half a cell
-  each way, would suit one. The street lamp's three pieces (`Docs/LIGHTS.md`) are the only kinds with
+  posts). The street lamp's three pieces (`Docs/LIGHTS.md`) are the only kinds with
   `corner_piece` so far; for anything else the editor's Corner is chosen by hand.
 - A piece on a corner is decoration to the fight however big it is: a stone pillar a cell across
   stops no sight line, round or throw, gives no cover and is walked through, and a shot that hits
@@ -848,11 +851,11 @@ Glass's and windows' are `Docs/GLASS.md`'s.
 - A piece stands a whole level; nothing is half a level. The rules know only where a piece stands,
   never its shape: a fence is low cover however open its rails, and a wall worn through is still a
   wall until it breaks.
-- The level is built in full every time a map loads (about 0.75 s for BoundaryMap's battlefield,
+- The level is built in full every time a map loads (about a second for TestMap's battlefield,
   collision after), in GDScript; nothing is cached between loads, and an exported build will need the
   `.vox` files (Known gaps).
 - The volume keeps 80 KB a chunk in memory whether a chunk is full or nearly empty; a level many
-  times BoundaryMap's will want sparse chunks or a smaller palette byte.
+  times TestMap's will want sparse chunks or a smaller palette byte.
 - Collision streams in over the first seconds; what lands before a chunk has it is given it first,
   but a physics query on the terrain layer from anything else (none today) would miss it.
 - The editor's gaps are `Docs/LEVEL_EDITOR.md`'s ("Known gaps: what it does not do").
@@ -914,8 +917,7 @@ The user's decisions are listed under "Why levels". Made along the way without a
   `TallGrass`, their destructions' numbers, and the brushes; LineOfSightTest's edge lanes.
 - `TileGrid.gdshader`, `BlockLibrary.tres`, `SceneryLibrary.tres`, `Catalog.tres`, `WornBlock` and
   `DestructionCatalog` are gone: the level's shader draws the grid, `Pieces.tres` is the one library,
-  and a kind holds its own destruction. The style harness (`Styles/harness/`) warns rather than
-  previews a block material on a level.
+  and a kind holds its own destruction.
 - The camera's drag takes hold of the ground through the grid rather than the physics.
 - Faces grown a fiftieth of a pixel past their edges in the shader, to close the T-junctions' cracks,
   rather than split at every T-junction (more triangles) or grown a fixed size in the mesh.

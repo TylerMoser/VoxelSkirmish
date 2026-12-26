@@ -28,8 +28,7 @@ file (Gotchas, Verification, another subsystem's notes) is `CLAUDE.md`'s.
    player tries to target a hidden enemy, ranged or melee, the floor becomes the one that enemy is on,
    so it is seen.
 9. The same for squad members: one selected, however, or targeted, is shown on the floor they are on.
-10. The d-pad's up / down control the floors and nothing else: they zoom nowhere, the world map
-    included.
+10. The d-pad's up / down control the floors and nothing else: they zoom nowhere.
 11. Whenever an enemy or a squad member is given the focus (all of the above), and they cannot be
     seen because they are inside a house, and changing the floor would show them, the floor changes
     to theirs.
@@ -160,7 +159,7 @@ below. `_sheet_at()` tells a sheet by bands as deep as `STEP` sloping as the she
 whole band clicks, not just its thin edge. A left click chooses; any click on it is taken, so none
 reaches the map. `floor_up` / `floor_down` (`PageUp` / `PageDown`, the d-pad's up / down) are read in
 `_unhandled_input` and marked handled, at the ends too; nothing else is bound to the d-pad's up and
-down, so on a map without floors, and on the world map, they do nothing.
+down, so on a map without floors they do nothing.
 `choose(sheet)` cuts the level (`UNCUT` for the top); it follows a cut made from elsewhere through
 `cut_changed`. `ActionController._show_hints()` adds a "Floor" row for the d-pad's up and down on such
 a map.
