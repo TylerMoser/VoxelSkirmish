@@ -1,4 +1,7 @@
-# VCOM
+# VoxelSkirmish
+
+A fork of [VCOM](https://github.com/TylerMoser/VCOM), taken as the groundwork for a different style of game. What follows
+still describes VCOM as it stood at the fork.
 
 A turn-based tactics prototype in the vein of XCOM and Star Wars: Zero Company, built in Godot 4.7
 on a voxel grid.

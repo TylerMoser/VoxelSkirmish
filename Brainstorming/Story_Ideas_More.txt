@@ -1,0 +1,220 @@
+More story ideas, written to go with Story_Ideas.txt (December 2026). Same headings; each line ends with its themes
+in braces. Send them to Voxel Map with:  python send_notes.py --ideas ..\..\VoxelXCOM\Brainstorming\Story_Ideas_More.txt
+
+# Main Story
+Day 30: a smaller second eruption buries one of the counties up for vote. Do its electors still get a say? {disaster, intrigue}
+Day 60: one of the rival contenders is found murdered, and the evidence points at you {intrigue, mystery}
+A rival contender is buying votes with grain shipments to starving counties. Outbid him, expose him, or ally with him? {intrigue, economy}
+A count who promised you his vote has been assassinated. His heir has never heard of you. {intrigue}
+A surviving child of the dead emperor turns up among the refugees, which could void the whole election {intrigue, rescue}
+The ledger of vacant seats was kept in the buried capital. Dig it out before a rival forges a new one. {ruins, intrigue}
+Two kings have formed a voting bloc, and every noble beneath them votes as one. Break it, or join it. {intrigue}
+A foreign power offers to fund your rebuilding in return for a port once you are seated {economy, intrigue}
+One serious rival is a beast-folk noble, and half the electors won't say whether they'd ever seat one {peoples, intrigue}
+Day 60: the rivals' armies arrive to 'protect' the voting hall. Whoever holds it decides who gets in to vote. {war, intrigue}
+Rumours say the eruption was triggered by a ritual. Find out who gained from it before the vote. {mystery, faith}
+Escort a remote kingdom's electors across a dangerous pass so they can cast their votes in time {rescue, war}
+A rival spent everything to prove he could fund rebuilding. Now he's broke, desperate, and paying bandits to raid your supporters. {economy, war}
+
+# Kingdom-level storylines
+King is secretly dying, and his heirs are already courting your favor against each other {intrigue}
+Royal treasury was kept in the imperial capital and now lies under the ash. The army hasn't been paid in weeks. {economy, ruins}
+The kingdom's mage college has split over the eruption, and both halves threaten to leave with the spellbooks {unrest, intrigue}
+King orders every duchy to send troops to the border of the ruins, and the dukes suspect a power grab {war, intrigue}
+A beast-folk people promised a royal seat a century ago demand it now, while every seat is in play {peoples, unrest}
+The kingdom's only powder mill exploded. Accident or sabotage, every regiment is now short on gunpowder. {war, mystery}
+The king's war fleet was in the imperial harbor during the eruption. Three ships came back, and their captains won't say what they saw. {mystery, war}
+King has outlawed necromancy and burns suspects. One of your own squad would be next. {faith, unrest}
+The court won't back the king's chosen heir until he proves himself in battle. Keep him alive through his first fight. {war, rescue}
+A monster-hunting order sworn to the dead emperor no longer knows whom to serve, and sells its swords to the highest bidder {monsters, war}
+The imperial mint was buried, and the kingdom's coin is suddenly worth half what it was {economy}
+The royal regalia vanished on the night of the eruption. No new king can be crowned without it. {intrigue, mystery}
+The court seer predicted the eruption. Now she predicts something worse, and the king wants it stopped. {faith, mystery}
+A colossal beast woken by the tremors is migrating across the kingdom, flattening towns in its path {monsters, disaster}
+An allied kingdom calls in an old debt: lend them troops for their war, or lose their votes {war, intrigue}
+The kingdom's church has split over whether the eruption was divine punishment, and the heretics are arming {faith, unrest}
+King orders all ratfolk expelled after a plague, but they are a fifth of the kingdom's labor {peoples, unrest}
+The king's champion was killed in a duel by a stranger, who now claims the champion's lands and votes {intrigue, war}
+The queen rules in the king's name, but no one has actually seen the king in a month {intrigue, mystery}
+
+# Duchy-level storylines
+Duke's soldiers were fed an experimental battle potion, and now a whole garrison won't stop fighting {war, monsters}
+The duchy's great dam is cracking, and the town below refuses to leave before the harvest is in {disaster, rescue}
+Two dukes claim the same border town, and whichever one you don't back will vote against you {intrigue, war}
+A legendary sharpshooter sits in the duke's prison. Break her out, or earn her release? {rescue, intrigue}
+An unpaid mercenary company has seized the duchy's second city as payment {war, economy}
+A fire cult in the refugee camps blames the empire for the eruption, and is recruiting {faith, unrest}
+The duke's war-beast kennels were breached, and trained battle beasts now roam the hills {monsters}
+The duchy's foundry makes the empire's best rifle barrels, and its workers have barricaded it until they get a share {economy, unrest}
+The duke's new spouse is a necromancer, and the castle staff are getting noticeably paler {mystery, monsters}
+The duke's spymaster has defected, and is selling the duchy's secrets to every contender {intrigue}
+Batfolk colonies have abandoned the duchy's caves, and without them insect swarms are stripping the crops {peoples, nature}
+The duke's son led a crusade into the ruins after a holy relic. Bring him home, relic or not. {rescue, ruins}
+A duchy-wide tournament will decide the next marshal. Win it, or make sure the right person does. {war, intrigue}
+A toll guild owns every road in the duchy, and has doubled its prices to fund a rival contender {economy, intrigue}
+Coins from the duchy's mint carry a curse. Find who cursed the dies before the treasury is worthless. {mystery, economy}
+An insectfolk hive under the duke's capital has grown so large the streets are starting to sink {peoples, disaster}
+A siege has dragged on for three years. Both sides want out, but neither will lose face first. {war}
+Every psychic in the duchy has had the same nightmare since the eruption, and some are sleepwalking toward the ruins {mystery, faith}
+The duke is hiding an armory, waiting to arm whoever wins the vote. Find it before a rival does. {intrigue, war}
+
+# County-level storylines
+Deserters hold the county's only bridge town, and will leave only if the count pardons them {war, unrest}
+Count's daughter is a hostage in the neighboring county. Bring her back and his vote is yours. {rescue, intrigue}
+The sheriff is taking bribes to look away from a ring smuggling stolen potions {intrigue, economy}
+The count's tax collectors keep turning up dead on the same stretch of road {mystery}
+A fallen star landed in the county's woods. Everyone who touched it can now hear each other's thoughts. {mystery}
+A beast-folk village is being blamed for a murder none of them committed {peoples, mystery}
+Peasant militia with stolen rifles have the count's manor under siege {unrest, war}
+A molefolk clan reopened an abandoned mine and claims it by right of digging. The count wants it back. {peoples, economy}
+Giant beetles hatched in the warm ash and are eating their way through the county's orchards {monsters, nature}
+The last market fair before the vote: three contenders will be there, and so will their assassins {intrigue}
+The count's gunsmith has invented a better rifle, and a rival contender wants the plans and the gunsmith {intrigue, war}
+The county's only white mage is overwhelmed by wounded. Escort her to the front, or bring the front to her. {rescue, war}
+The count is openly auctioning his vote to the highest bidder {economy, intrigue}
+Someone opened the floodgates, and the county's lowlands are slowly drowning {disaster, mystery}
+An apothecaries' guild has cornered the healing-potion trade and doubled prices ahead of a war {economy}
+A sleeping sickness has the county under quarantine. No one goes in, no one comes out. {disaster, mystery}
+A prison wagon overturned, and a dozen hardened convicts are loose in the county {unrest, war}
+The count's castle is the only defensible place in the valley, and it's crumbling with raiders on the way {war, disaster}
+Catfolk hunters are blamed for slaughtered livestock, but the tracks are far too big {peoples, monsters}
+
+# Local Quests
+The inn's cellar broke into an old smugglers' tunnel, and something has been coming up at night {monsters, mystery}
+A retired gunslinger will join you only if you help him settle a twenty-year-old feud {war, intrigue}
+Monks who will train your squad are under a vow of peace, and raiders know it. Defend them. {faith, war}
+A beaverfolk dam keeps a village dry, and the miller downstream wants it torn down {peoples, nature}
+A travelling circus lost its beasts, and now the beasts are hunting the villagers {monsters}
+The gravedigger is selling bodies to a necromancer, who would rather recruit you than fight you {faith, intrigue}
+Village shooting contest: the prize is a masterwork rifle, and the favorite is being threatened {intrigue}
+An apprentice apothecary's potion exploded, and half the village has fallen into a deep sleep. Gather the cure. {mystery, rescue}
+River pirates took the ferry hostage halfway across {rescue, war}
+Poachers are trapping songbird-folk children to sell as singers in the cities {peoples, rescue}
+The miller's flour is cursed, and everyone who eats the bread speaks in tongues {mystery, faith}
+A deserter begs for shelter, swearing the officer he fled is a traitor. The officer is coming for him. {intrigue, mystery}
+Scarecrows in the fields are moving at night {monsters, mystery}
+A hedgehog-folk tinker's workshop was raided, and his experimental bombs are missing {war, intrigue}
+A recruiter is press-ganging villagers into a rival contender's army {unrest, intrigue}
+A debt collector has seized the village tavern. Pay, or prove the debt is forged. {economy, intrigue}
+A wedding party was ambushed on the road, and the bride was the target {rescue, intrigue}
+The village keeps a captive monster for its yearly festival. This year it escaped. {monsters, faith}
+A badgerfolk well-digger is trapped in a collapsed shaft, and the water is rising {rescue, peoples}
+
+# Volcanic mountains/wasteland
+The last intact keep has food for a month and refugees for a year. Decide who gets inside. {rescue, unrest}
+Looters are stripping the buried capital's outskirts, and the survivors want them stopped {ruins, unrest}
+Ash-choked town is coughing blood. Bring gas masks, an apothecary, and a way out. {disaster, rescue}
+A surviving count has crowned himself king of the ashes, and taxes everyone who passes through {unrest, intrigue}
+Fire elementals spawned in the cooling lava fields hunt anything warm, including the survivors' camps {monsters}
+Heat-loving lizardfolk have moved into a half-buried town, and won't give it back to the survivors {peoples, ruins}
+Miners are still alive under a collapsed mine, tapping on the pipes {rescue}
+A necromancer raised the eruption's dead to dig out the survivors. The survivors are grateful and horrified. {faith, monsters}
+A county archive proving who inherits which surviving seat sits in the path of a lava flow {ruins, intrigue}
+A hamlet is getting rich selling sulfur for gunpowder to every army in the empire {economy, war}
+A crater lake is filling behind a wall of ash, right above the last intact town {disaster}
+
+# Frozen mountains
+Human whalers are clearing the sealfolk hunting grounds, and the sealfolk have started sinking ships {peoples, unrest}
+Avalanche cut off a mining town. Haul supplies over a glacier stalked by ice beasts. {rescue, monsters}
+A retreating glacier is releasing a frozen army from an ancient war, and they're waking up {monsters, ruins}
+A dwarven hold has sealed its gates and stopped answering, even to its own king {mystery}
+The mammoth herds the tundra clans live on are being driven south by something in the far north {nature, monsters}
+Pale beasts stalk the sled routes, and only the dogfolk trackers can follow them {monsters, peoples}
+Ash from the eruption darkened the sky, and the long polar night came a month early {disaster, nature}
+Fur traders are paying the tundra clans in rifles, arming both sides of an old blood feud {war, economy}
+An imperial tax ship is frozen into the pack ice, and three factions are racing across the floes to loot it {economy, war}
+Bandits seized the hot-springs monastery, the only shelter on the high pass {faith, rescue}
+Crow-folk shamans say the northern lights have turned red, and the clans refuse to move until it's put right {faith, mystery}
+
+# Temperate mountains
+Minotaur herders and dwarven miners both claim the high summer pastures {peoples, war}
+A cliffside monastery holds the kingdom's best white mages, and a rival contender wants them healing only his allies {faith, intrigue}
+Someone is cutting the rope bridges across a gorge one by one, isolating a mountain town {mystery, rescue}
+Predator birdfolk eyries demand tolls from the sky on every caravan crossing the passes {peoples, economy}
+Quakes cracked the fortress guarding the main pass. Hold it until the masons can repair it. {war, disaster}
+Tremors opened a sealed dwarven deep-road, and something came up out of it {ruins, monsters}
+Mountain wolves have grown bold since hunters poisoned the giant eagles that kept them in check {nature, monsters}
+Rockslides keep hitting the same road, and the rubble shows signs of blasting powder {mystery, intrigue}
+Catfolk mountain guides have gone on strike, and no caravan can find the safe paths without them {peoples, economy}
+The bell-ringer who warns a valley of avalanches has vanished just before the thaw {mystery, disaster}
+A highland clan of famed sharpshooters will fight for whoever wins their marksmanship trial {war, peoples}
+
+# Evergreen forest/temperate rainforest
+A logging foreman hires guards against 'saboteurs', who turn out to be otterfolk defending their river {peoples, nature}
+Fog in the old growth is so thick that patrols get lost, and something in it imitates voices {mystery, monsters}
+Spiderfolk webs span the gorge between two towns, and they've started charging a toll to cross {peoples, economy}
+Snailfolk moss farmers' centuries-long migration has finally reached a human town {peoples}
+A moss-swallowed fortress deep in the forest still flies a banner nobody recognizes {ruins, mystery}
+A giant scarred bear, hunted for a hundred years, is raiding the salmon camps {monsters, nature}
+Rains flooded a badgerfolk sett under the old growth. Dig them out before they drown. {rescue, peoples}
+Foragers found a mushroom that shows glimpses of the future, and now no one in the village will stop eating it {mystery, economy}
+Forest rangers haven't been paid since the eruption, and now charge travellers to use the roads {economy, unrest}
+Crabfolk and sharkfolk are feuding over the kelp beds off the rainforest coast {peoples, war}
+A fallen giant cedar cut the only road, stranding a payroll convoy with wolves circling {rescue, monsters}
+
+# Swampland
+Frogfolk villages are being raided for the poison used to coat bullets {peoples, economy}
+A noble's hunting party killed the giant crocodile the lizardfolk worship, and the lizardfolk want blood {peoples, faith}
+Will-o'-wisps lead a patrol into the bog each night, and one soldier always comes back changed {mystery, monsters}
+Swamp witches brew the empire's best healing potions, and a rival contender has bought every one {economy, intrigue}
+Something is gnawing through the stilts of a swamp town at night {monsters, mystery}
+A peat fire is smouldering under the marsh, spreading beneath a town {disaster, nature}
+Turtlefolk elders are the only ones who remember the safe path to the drowned capital {peoples, ruins}
+Snakefolk smugglers run guns through the marsh to whichever contender pays the most {intrigue, war}
+A noble's pleasure barge sank in the swamp with his family aboard {rescue}
+Swamp fever is spreading into the plains, and the cure grows only in the deepest bog {rescue, nature}
+A drainage project to turn the swamp into farmland is wiping out the frogfolk spawning pools {nature, peoples}
+
+# Desert
+A sandstorm uncovered a buried caravan city, and its well still has water. Every tribe wants it. {ruins, peoples}
+Roadrunner birdfolk couriers carry the desert's mail, and someone is ambushing them to steal letters promising votes {intrigue, peoples}
+Giant scorpions are nesting under the caravan road's waystations {monsters}
+Desperate travellers are cutting into cactus-folk villagers for their water {peoples, unrest}
+Lizardfolk caravan masters refuse to cross human land after one of their caravans was massacred {peoples, mystery}
+Mirages are leading caravans into a canyon, where they vanish {mystery}
+The desert fort guarding the spice road has been taken by the very nomads it was built to keep out {war, peoples}
+Sun-temple priests call the eruption a sign, and want every well placed under the temple's control {faith, economy}
+A snakefolk oracle offers to tell any contender how the vote will fall, for a price {faith, intrigue}
+A flash flood swept through a dry canyon town, and the survivors are clinging to the rocks {disaster, rescue}
+Elementalists pulling water from the air for a city have dried out every village around it {nature, economy}
+
+# Grassland/Plains
+Your eldest brother is backing a rival contender, and wants you to withdraw before you embarrass the family {intrigue}
+Rabbit-folk warrens under the wheat fields are collapsing the roads, and the farmers want them smoked out {peoples, unrest}
+Horse thieves took the county's cavalry remounts a week before the muster {war, economy}
+Minotaur herders drive their cattle across newly fenced farmland, along a route older than the empire {peoples, unrest}
+A tornado tore through a market town. Dig out the survivors, then deal with the looters. {disaster, rescue}
+Your father's militia is green and half-armed. Drill them, then lead them against a bandit camp. {war}
+A locust swarm is on the horizon, three days from the harvest {nature, disaster}
+Something huge is burrowing under the plains roads, and wagons are sinking into its tunnels {monsters}
+Hamster-folk granary keepers are accused of hoarding, but they're the only ones who stored enough for winter {peoples, economy}
+Flocks are vanishing without a track, and the dogfolk shepherds won't go near the hills {mystery, monsters}
+A rival contender's agents are hiring away the harvest workers, leaving the crops to rot in the field {intrigue, economy}
+
+# Deciduous forest
+A cottage made of sweets has appeared at a crossroads, and travellers who go inside don't come out {monsters, mystery}
+A princess sleeps in a thorn-wrapped tower. Whoever wakes her earns her father's vote, but the thorns fight back. {rescue, nature}
+Squirrel-folk claim a village was built on land promised them in a fairy bargain, and the fairies agree {peoples, faith}
+A wolf in a nobleman's clothes sits at the duke's court, and only the children can see it {mystery, intrigue}
+A giant has woken under the hill and wants his castle back. It's the count's castle now. {monsters, ruins}
+The leaves started falling and never stopped. The forest is stuck in one endless autumn. {mystery, nature}
+A fairy court in a mushroom ring demands a tithe of names, and villagers are forgetting who they are {faith, mystery}
+Woodcutters have found trees that bleed, and everything built from their lumber is cursed {mystery, nature}
+Seven miners are hiding a fugitive queen, and a rival contender's huntsman is closing in {rescue, intrigue}
+A piper cleared the town of giant rats, was never paid, and now the livestock follow his tune into the woods {mystery, economy}
+Moth-folk lanterns light the only safe path through the haunted wood, and this year the moth-folk refuse {peoples, faith}
+A wishing well grants one wish a year, and the county is about to go to war over the next one {intrigue, faith}
+
+# Tropical rainforest
+Monkeyfolk goblins are raiding the plantations, stealing tools, powder and rifles {peoples, war}
+Dinosaur-folk warbands are closing on a river fort that hasn't been resupplied since the eruption {war, peoples}
+Carnivorous plantfolk have grown over a plantation house, with the planter's family still inside {rescue, peoples}
+Poison frogfolk will sell their dart toxin only to those who pass their rites {peoples, economy}
+An ant-folk supercolony is spreading through the jungle, stripping everything in its path {peoples, nature}
+River pirates in war canoes hold the only navigable channel to the interior {war, economy}
+Mantis-folk duellists challenge any outsider entering their grove. Win, and they'll listen. {peoples, war}
+The monsoon is weeks late, and the river is too low for supply boats to reach the inland forts {disaster, economy}
+A jungle garrison has gone silent. Its last message mentioned singing in the trees. {mystery, monsters}
+Plantation workers seized their absent lord's warehouse, and his rifles with it {unrest, economy}
+A colony lost a century ago is found alive, allied with the jungle peoples and refusing imperial rule {peoples, mystery}
+An imperial survey party must be escorted deep upriver to map land promised as a new county {rescue, nature}

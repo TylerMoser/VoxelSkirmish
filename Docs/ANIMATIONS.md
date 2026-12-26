@@ -1,6 +1,6 @@
 # ANIMATIONS.md
 
-Everything about how VCOM's characters are rigged and animated: where the animations came from,
+Everything about how VoxelSkirmish's characters are rigged and animated: where the animations came from,
 how they are generated and baked, how the game plays them, every animation that exists, every
 decision behind them with its trade-offs, what is missing, and step-by-step recipes for adding
 more by hand. It is written for whoever adds the next animation, a person or a future Claude
@@ -45,7 +45,7 @@ captured). In Git Bash:
 
 ```bash
 G="/c/Program Files/Godot/Godot_v4.7-stable_win64_console.exe"
-cd /c/Users/tandm/Documents/Projects/VoxelXCOM/vcom
+cd /c/Users/tandm/Documents/Projects/VoxelSkirmish/vcom
 ```
 
 ### Bake the character
@@ -93,7 +93,7 @@ map that is open) rather than saving it over the new one.
 ```
 
 Output goes to `user://animation_preview` unless `--out` says otherwise; on this machine that is
-`C:/Users/tandm/AppData/Roaming/Godot/app_userdata/VCOM/animation_preview/`. The run prints the
+`C:/Users/tandm/AppData/Roaming/Godot/app_userdata/VoxelSkirmish/animation_preview/`. The run prints the
 folder. Each clip's frames are `<clip>_NN.png`; `sheet.png` is all of them, a row per clip in the
 order given.
 

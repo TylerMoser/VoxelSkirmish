@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-Working notes for VCOM, a turn-based tactics prototype (XCOM / Star Wars: Zero Company) in Godot
+Working notes for VoxelSkirmish, a turn-based tactics prototype (XCOM / Star Wars: Zero Company) in Godot
 4.7 on a voxel grid. `README.md` has the player-facing rules and controls; this file is about
 working in the code.
 
 ## Layout
 
-The git root is `VoxelXCOM/`; the Godot project is `vcom/`, which is where commands are run from.
+The git root is `VoxelSkirmish/`; the Godot project is `vcom/`, which is where commands are run from.
 `MagicaVoxel/` holds source `.vox` art outside the project; `MagicaVoxel/Shapes/` holds basic
 block-sized models (ladder, stairs, fences, ground blocks, walls, props, plants), made by its
 `make_shapes.py` (`Shapes/README.md`), three of them in the game (`vcom/Blocks/`: the fence, the stone

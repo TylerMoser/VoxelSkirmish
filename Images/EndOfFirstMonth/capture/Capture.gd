@@ -1,6 +1,6 @@
 extends Node
 
-const OUT = "C:/Users/tandm/Documents/Projects/VoxelXCOM/Images/EndOfFirstMonth/"
+const OUT = "C:/Users/tandm/Documents/Projects/VoxelSkirmish/Images/EndOfFirstMonth/"
 var scene: Node
 var count := 0
 
