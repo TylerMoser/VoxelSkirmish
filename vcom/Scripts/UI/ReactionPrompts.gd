@@ -5,7 +5,9 @@
 ## pick another.
 ##
 ## Screen space and redrawn every frame from the units' positions, like
-## [ShotOverlay], so the prompts keep up with the units and the camera.
+## [ShotOverlay], so the prompts keep up with the units and the camera. Someone
+## off the screen, as one shooting from a long way off may be, has theirs at the
+## edge nearest them, and those of two side by side in a wide view are a row apart.
 class_name ReactionPrompts
 extends Control
 
@@ -34,6 +36,14 @@ const GAP := 6.0
 ## Pixels from the bottom of the screen to the continue reminder, which puts
 ## it just above the action bar.
 const HINT_BOTTOM := 112.0
+## Room for a prompt, whatever its odds, and the pixels it stays from each edge of the
+## screen ([method _place]): clear of the floor selector on the left, the notice counting
+## the window down at the top and the squad panel at the bottom, which would cover it.
+const PROMPT_SIZE := Vector2(80, 26)
+const LEFT := 112.0
+const TOP := 84.0
+const RIGHT := 12.0
+const BOTTOM := 144.0
 const HINT_KEY := "0"
 const HINT_TEXT := "Continue"
 ## The gamepad's second reminder, for LB / RB.
@@ -94,13 +104,15 @@ func _draw() -> void:
 	if camera == null:
 		return
 
+	var taken: Array[Rect2] = []
 	for prompt in _prompts:
 		if not is_instance_valid(prompt.unit):
 			continue
 		var anchor := prompt.unit.global_position + Vector3.UP * ANCHOR_HEIGHT
 		if camera.is_position_behind(anchor):
 			continue
-		var at := camera.unproject_position(anchor) + Vector2(OFFSET_X, -KEY_SIZE.y * 0.5)
+		var beside := camera.unproject_position(anchor) + Vector2(OFFSET_X, -KEY_SIZE.y * 0.5)
+		var at := _place(beside, taken)
 		var odds := "%d%%" % prompt.chance
 		var color := TargetPanel.chance_color(prompt.chance)
 		if not InputDevice.gamepad:
@@ -127,6 +139,18 @@ func _draw() -> void:
 	var x := (size.x - total + HINT_SPACING) * 0.5
 	for hint: Array in hints:
 		x += _draw_labelled_glyphs(Vector2(x, size.y - HINT_BOTTOM), hint[0], hint[1], TEXT_COLOR) + HINT_SPACING
+
+
+## Where a prompt wanted at [param at] goes: there, or as near it as it can be seen, if
+## that is off the screen or behind something along its edges, and clear of all of
+## [param taken], where the others are, which it joins.
+func _place(at: Vector2, taken: Array[Rect2]) -> Vector2:
+	var placed := at.clamp(Vector2(LEFT, TOP), size - PROMPT_SIZE - Vector2(RIGHT, BOTTOM))
+	var row := (PROMPT_SIZE.y + GAP) * (-1.0 if placed.y > size.y * 0.5 else 1.0)
+	while taken.any(func(other: Rect2) -> bool: return other.intersects(Rect2(placed, PROMPT_SIZE))):
+		placed.y += row
+	taken.append(Rect2(placed, PROMPT_SIZE))
+	return placed
 
 
 ## The gamepad's [param glyphs] ([ButtonGlyph]) side by side, their top-left

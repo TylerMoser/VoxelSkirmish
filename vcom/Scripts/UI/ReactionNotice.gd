@@ -27,6 +27,8 @@ var _bar: ProgressBar
 var _fill := StyleBoxFlat.new()
 var _style := StyleBoxFlat.new()
 var _color := OURS_COLOR
+## The seconds shown last, when it was the player's own to choose.
+var _second := 0
 
 
 func _init() -> void:
@@ -86,6 +88,11 @@ func _init() -> void:
 
 ## The player has [param left] of [param total] seconds left to choose.
 func show_ours(left: float, total: float) -> void:
+	# Heard as each second goes, but for the one it opens on.
+	var second := ceili(left)
+	if visible and second < _second and second > 0:
+		Sounds.play(&"reaction_tick")
+	_second = second
 	_show("Choose a reaction", "Fire, or let the enemy go by", OURS_COLOR, left, total)
 
 

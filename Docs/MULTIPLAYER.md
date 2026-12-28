@@ -90,8 +90,14 @@ before's: only stances shown, and nothing else sent). As a battle starts, or is 
 whole (`Combatant.facts()`), and another player's with its character's sheet (`RosterStore.write_character()`),
 which the game reads as the server reads a squad (`SquadWire`). Only a character's `uid` stays with its own
 side: it is what a roster finds them by, and two copies of one roster would answer to the same. For the
-same reason `Campaign._record()` goes by a unit's side before it looks anyone up. Fog of war, when it comes,
-goes in `_tell()` and `_tell_state()`: leave out the units a side cannot see, and the messages about them.
+same reason `Campaign._record()` goes by a unit's side before it looks anyone up.
+
+**The fog of war holds nothing back** (the user's, 2026-12-28: cheating is for dedicated servers, later). Each
+player is told of every unit, seen or not, and their own game hides those their squad does not see
+(`Docs/FOG.md`). A server that trusted nobody would leave them out in `_tell()` and `_tell_state()`, and the
+messages about them. The battle does hold orders to the fog, as to any rule: a shot or a strike at someone the
+side does not see is refused, and a walk into them is cut short rather than refused, which would give them away
+without a step taken.
 
 A game plays its messages one after another (`TurnManager._play_next()`) and says `played` as each ends.
 The battle has settled everything already and waits for nobody to have *seen* it, only for the next
@@ -117,6 +123,9 @@ rules' `VERSION` and TestMap's pieces), a full or started match, and a squad tha
 `SquadWire` accepts only unit types there are for hire, items in slots that take them and skills in an
 order they can be learned. **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
 versions will disagree in the middle of a battle instead of at the door.
+
+Whoever leads says whether it is fought in the fog of war (`fog`, before it starts; on, until they do), and
+everyone is told in `lobby`.
 
 The host sees who has joined and starts, or turns them away. If someone leaves, even in the moment the map
 is loading, the match goes back to waiting for a player, on the same port. `_begin()` then reads the map
@@ -161,13 +170,15 @@ along the walk is and the odds shown, or `pass`; it counts the time, and sends t
 server puts the walker there, checks it and rolls, and tells everyone who may still react (`pace`). It refuses
 a `react` from anyone who has let the walk go by.
 
-The walker's game shows "... is choosing" (`ReactionNotice`) and never lets a walk past a stop on its own say:
-only `pace` or the end of the walk moves it on. The other game is often a second or two behind, having to bring
-the walker into view first, so it says as each of its windows opens (`choosing`), which the server passes on
-without a `seq`; until then the walker's count stays full, and after that the two agree to within the time a
-message takes. A window is known to both by the walk's `number`, its trigger's tile (-1 for whoever is left
-after a shot) and how many shots there have been at it. Should the two ever not match, the count stays full,
-which is only for show.
+The walker's game shows "... is choosing" (`ReactionNotice`) and never lets a walk past a stop on its own
+say: only `pace` or the end of the walk moves it on. The other game is often a second or two behind, having
+to bring the walker into view first, so it says as each of its windows opens (`choosing`), which the server
+passes on without a `seq`; until then the walker's count stays full, and after that the two agree to within
+the time a message takes. In the fog of war it may be ahead instead: each game passes at once over what its
+player does not see of another's walk, up to the first tile they do and from the last, and nobody waits on a
+tile they do not see. A window is known to both by the walk's `number`, its trigger's tile (-1 for whoever
+is left after a shot) and how many shots there have been at it. Should the two ever not match, the count
+stays full, which is only for show.
 
 **The server has the last word on time** (`Battle._set_limit()`): what is left of the walk at full speed, all the
 time to choose at every trigger left, and `WALK_GRACE`. A game that has hung, or keeps quiet, has its chance
@@ -201,7 +212,8 @@ none is a watch of one tile, which stops at once.
 over and over as each way back loads it again. The battle then stops for everyone, and:
 
 - **The player cut off** keeps trying (`MatchClient._try_again()`), up to six seconds a try and two apart,
-  showing its token. The server tells it the battle whole, and the map is opened again as it stands.
+  showing its token. The server tells it the battle whole, and the map is opened again as it stands, with all
+  the ground its squad had seen (`Docs/FOG.md`, "Coming back to a battle").
 - **The one left** sees who is waited for and for how long: three minutes in all for the whole battle
   (`patience`), not for each drop. Then the battle is given up for whoever is gone.
 - **If the battle ends while someone is away**, the server keeps how it ended for them (`Battle.Team.over`),
@@ -213,7 +225,8 @@ over and over as each way back loads it again. The battle then stops for everyon
 
 **A game that crashed can come back too.** Whoever joined has a ticket, `user://match.cfg`: address,
 token, roster, and the gold and experience already given. The main menu offers **Rejoin Match** first while it is less
-than 15 minutes old. There is none for the host, whose server went with the game.
+than 15 minutes old. The ground its squad had seen is there again too: the server keeps it for each seat. There
+is no ticket for the host, whose server went with the game.
 
 ### What is saved, and when
 
@@ -267,7 +280,7 @@ will come back to this"). What waits for it:
 - **Another way a battle pays.** Into the side's `purse` and its `BattleReport`; the client pays the
   roster the difference.
 - **Another map.** It needs `SquadStart`s with `side` 0 and `side` 1, four each, out of each other's
-  sight; `MatchServer.MAP` and `LEVEL` are the one there is.
+  sight, and a `FogOfWar` node; `MatchServer.MAP` and `LEVEL` are the one there is.
 
 ## Probing it
 
@@ -324,14 +337,14 @@ will come back to this"). What waits for it:
 
 The same stakes as against the AI for both players; three minutes or so to come back, and then a win for
 whoever is left; losses saved as they happen; any size of squad against any other, with only the other
-player's name shown; who goes first drawn by lot; a plain two-minute turn, shown for its last 30
-seconds, its clock stopped while things play out; reactions as they are, the walk slowed on both
-screens (and since 2026-12-28 no more than 5 seconds to choose at each trigger, one clock for everyone with a
-shot, asked again only if the walk is seen again); everyone visible, but with the server deciding what each is told, for fog of war later;
-opponents in their own colours with a red marker over them, showing only their stances (all the rest of
-them is Additional Info's to show, and is sent, since 2026-12-28);
-the second squad's starts at TestMap's north edge, the ends drawn by lot; Windows only; joining by address
-until Epic; and no rematch, chat or pings for now.
+player's name shown; who goes first drawn by lot; a plain two-minute turn, shown for its last 30 seconds,
+its clock stopped while things play out; reactions as they are, the walk slowed on both screens (and since
+2026-12-28 no more than 5 seconds to choose at each trigger, one clock for everyone with a shot, asked again
+only if the walk is seen again); everyone visible, until the fog of war (2026-12-28, `Docs/FOG.md`);
+opponents in their own colours with a red marker over them, showing only their stances (all the rest of them
+is Additional Info's to show, and is sent, since 2026-12-28); the second squad's starts at TestMap's north
+edge, the ends drawn by lot; Windows only; joining by address until Epic; and no rematch, chat or pings for
+now.
 
 ## Decided without asking
 

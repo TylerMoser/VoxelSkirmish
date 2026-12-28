@@ -9,3 +9,4 @@ density = 300.0
 crumble_size = 2
 block = "TallGrass"
 mass = 5.0
+sound = &"grass"

@@ -348,3 +348,19 @@ voxel_glow={
 "type": "float",
 "value": 0.0
 }
+fog_of_war={
+"type": "float",
+"value": 0.0
+}
+fog_cells={
+"type": "sampler3D",
+"value": ""
+}
+fog_corner={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+fog_size={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}

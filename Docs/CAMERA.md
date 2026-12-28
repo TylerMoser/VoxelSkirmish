@@ -32,18 +32,21 @@ A pan gets 90% of the way across 4 tiles in 0.43 s, 17 in 0.70 s and 39 in 1.32 
 as long however far in the camera is, and shows faster on screen zoomed in: at most 41 px a frame at
 1280 x 720 zoomed all the way in, 16 at the maps' starting zoom, 11 all the way out.
 
-What glides: `focus_on()` (the selected squad member as the player's turn starts, and the gamepad
-cursor's jumps: L3, a new selection, the next target lined up), `bring_into_view()`, which goes through
-`focus_on()` when it has to move, `follow()`, and `frame()` / `release_frame()` for a reaction window and
-an enemy's shot, which glide the pivot, the distance and the pitch together. The pitch always glides,
-since only the game tilts it; the distance glides when framing or unframing moved it, and eases when the
-player zooms. A `focus_on()` of the spot the camera is on its way to already, gliding or easing, is left
-to it, which is what keeps a gamepad stick step easing when it lands the cursor on a target that the
-action then lines up, snapping the cursor to it: the cursor sends the camera (`pan_to()`) before it tells
-the action it moved. The player panning or dragging mid-glide takes the camera back (`_take_back()`):
-the glide stops where it has got to, anything followed is let go, and the pan goes on from there; the
-wheel or the right stick takes the distance back the same way. A stick step of the cursor during a glide
-glides on to the cursor's tile rather than stopping it, so a step right after a jump goes on smoothly.
+What glides: `focus_on()` (the selected squad member as the player's turn starts, and the gamepad cursor's
+jumps: L3, a new selection, the next target lined up), `bring_into_view()`, which goes through `focus_on()`
+when it has to move (an enemy about to act, and with the mouse a target lined up to be shot at out of view,
+as with no limit on range it often is; never one lined up by a click, or the next would miss it; and back to
+whoever is selected as Shoot is put away, if it had gone anywhere, `ShootAction.LOOK_SECONDS` (0.8) after a
+last shot lands), `follow()`, and `frame()` / `release_frame()` for a reaction window and an enemy's shot,
+which glide the pivot, the distance and the pitch together. The pitch always glides, since only the game
+tilts it; the distance glides when framing or unframing moved it, and eases when the player zooms. A
+`focus_on()` of the spot the camera is on its way to already, gliding or easing, is left to it, which is
+what keeps a gamepad stick step easing when it lands the cursor on a target that the action then lines up,
+snapping the cursor to it: the cursor sends the camera (`pan_to()`) before it tells the action it moved. The
+player panning or dragging mid-glide takes the camera back (`_take_back()`): the glide stops where it has
+got to, anything followed is let go, and the pan goes on from there; the wheel or the right stick takes the
+distance back the same way. A stick step of the cursor during a glide glides on to the cursor's tile rather
+than stopping it, so a step right after a jump goes on smoothly.
 
 **In view.** A unit is in view when its feet and the top of its head (two cells up,
 `CameraRig.standing(feet)`) are inside the framing margins (`frame_margin_x` and `frame_margin_top` 0.8
@@ -54,15 +57,15 @@ for a unit); tested against the view the camera is settling on (`_pivot`, the di
 going to), `will_be_in_view(points)`, which decides whether to move at all.
 
 **How far it sees.** The scenery ring around a combat map is deep enough to hide its outer edge from the
-camera zoomed all the way out (`far_distance` at `view_pitch`) and from the reaction view as far back as
-it goes (`max_frame_distance` at `Reactions.camera_pitch`, 62 degrees), and no further (`Docs/LEVELS.md`,
+camera zoomed all the way out (`far_distance` at `view_pitch`) and from the reaction view as far back as it
+goes (`max_frame_distance` at `Reactions.camera_pitch`, 62 degrees), and no further (`Docs/LEVELS.md`,
 "Scenery"). The player's zoom stops at the first. A framed view looking down no more steeply than
-`view_pitch`, as an enemy's shot is, goes no further back than `far_distance`, and a steeper one, the
-reaction view, may go to `max_frame_distance` (`_furthest_frame()`, which `frame()` and the wheel while
-framed both keep to). Rendered with the sky turned magenta, the pivot at the middle of each edge of the
-pan bounds and the camera turned through 15 headings facing out, 60 views in all, the sky shows past the
-ring in none of them at 22 and 55 degrees or at 28 and 62, but in 32 at 25 and 55 degrees and in 40 at
-28 and 55, which an enemy's shot could be framed at before the cap.
+`view_pitch`, as an enemy's shot is unless it is a long one, goes no further back than `far_distance`, and a
+steeper one, such as the reaction view, may go to `max_frame_distance` (`_furthest_frame()`, which `frame()`
+and the wheel while framed both keep to). Rendered with the sky turned magenta, the pivot at the middle of
+each edge of the pan bounds and the camera turned through 15 headings facing out, 60 views in all, the sky
+shows past the ring in none of them at 22 and 55 degrees or at 28 and 62, but in 32 at 25 and 55 degrees and
+in 40 at 28 and 55, which an enemy's shot could be framed at before the cap.
 
 **The enemies' turn.** Before an enemy acts, `TurnManager._bring_into_view()` has
 `CameraRig.bring_into_view()` glide to it, unless the view the camera is settling on holds it already,
@@ -93,34 +96,44 @@ A squad member falling on the enemies' turn moves the selection on; with the gam
 the new selection, but the camera follows it there only on the player's turn
 (`ActionController._put_cursor_on_selected()`), so it stays with the enemies.
 
-**The reaction view** (`Reactions`, see `CLAUDE.md`'s "Enemies walk through `Reactions.walk()`") is
-framed once, as a window opens: `Reactions._frame_view()` frames the mover where it is, the rest of its
-walk, and everyone ready to react (on overwatch, holding their reaction, with a round and a key to fire
-them) who may react to it on a tile of the rest of the walk (`_yet_to_react()`, from the `ReactionWatch` the
-battle told with it), at `Reactions.camera_pitch` (62),
-pulled back to fit, no nearer than `min_frame_distance` and no further than `max_frame_distance`. So the
-camera has no need to move again as the enemy goes, nor as prompts come and go. Every point framed is
-kept in a set (`_framed`), and the view is framed again only when a point is added, so it only ever
-widens: for someone with a shot it did not foresee, cover having been shot away on the way, say. Once
-the window has been shut `Reactions.release_delay` (0.5 s) with the walk still going
-(`_release_when_shut()`), or the walk is over, `release_view()` lets it go: `CameraRig.release_frame()`
-glides back to the point ahead of the walker if the walk is followed, or else to where the camera looked
-before it took up the view, and gives the zoom and the pitch back. The delay keeps a tile out of sight
-from sending the camera away and straight back; a window that opens again within it keeps the view, and
-only widens it. `TurnManager` still calls `release_view()` at the end of each enemy's turn, which by
-then finds nothing to let go.
+**The reaction view** (`Reactions`, see `CLAUDE.md`'s "Enemies walk through `Reactions.walk()`") is framed
+once, as a window opens: `Reactions._frame_view()` frames the mover where it is, the rest of its walk, and
+everyone ready to react (on overwatch, holding their reaction, with a round and a key to fire them) who may
+react to it on a tile of the rest of the walk (`_yet_to_react()`, from the `ReactionWatch` the battle told
+with it), at `Reactions.camera_pitch` (62), pulled back to fit, no nearer than `min_frame_distance` and no
+further than `max_frame_distance`. So the camera has no need to move again as the enemy goes, nor as prompts
+come and go. Every point framed is kept in a set (`_framed`), and the view is framed again only when a point
+is added, so it only ever widens: for someone with a shot it did not foresee, cover having been shot away on
+the way, say. With no limit on a shot's range, whoever may react can be a map away: the prompts of any the
+view cannot hold are kept on the screen, at the edge nearest them, and no two overlap
+(`ReactionPrompts._place()`). Once the window has been shut `Reactions.release_delay` (0.5 s) with the walk
+still going (`_release_when_shut()`), or the walk is over, `release_view()` lets it go:
+`CameraRig.release_frame()` glides back to the point ahead of the walker if the walk is followed, or else to
+where the camera looked before it took up the view, and gives the zoom and the pitch back. The delay keeps a
+tile out of sight from sending the camera away and straight back; a window that opens again within it keeps
+the view, and only widens it. `TurnManager` still calls `release_view()` at the end of each enemy's turn,
+which by then finds nothing to let go.
 
 **An enemy's shot** is shown as XCOM 2 frames an ability's shooter and target (its `X2Camera_Midpoint`).
-Before `ShotPlayback` plays it, `TurnManager._show_shot()` takes the shooter where it stands and where
-it steps out to (`Shot.from`), and the target where it stands and where it is seen leaning out
-(`Shot.seen_at`), feet and heads. If the view the camera is settling on holds them all, nothing moves (a
-shot at point blank never does); otherwise it frames them (`frame(points, view_pitch, false)`): over
-their middle, at the usual pitch, as near as the player's zoom or pulled back as far as it must be, up to
-`far_distance` (see "How far it sees"). The shot waits until they are all in view or the glide is over,
-then plays, and the frame is let go where it is (`release_frame(false)`): the zoom comes back and the
-camera stays over the shot, since whatever it shows next would only undo a glide back. The squad's
-reaction shots are inside the reaction view already, and their shots on their own turn are the player's
-to look at, so neither is framed.
+Before `ShotPlayback` plays it, `Playback.ends_of()` takes the shooter where it stands and where it steps
+out to (`Shot.from`), and the target where it stands and where it is seen leaning out (`Shot.seen_at`), feet
+and heads, and `CameraRig.bring_all_into_view()` shows them. If the view the camera is settling on holds
+them all, nothing moves (a shot at point blank never does); otherwise it frames them (`frame(points,
+view_pitch, false)`): over their middle, at the usual pitch, as near as the player's zoom or pulled back as
+far as it must be, up to `far_distance` (see "How far it sees"). A shot may be far too long for that, having
+no limit on its range. The camera sees much further up the screen than down it, so it then looks at the spot
+they fit best round (`_snuggest()`, `frame()`'s for anything that would not fit from over its middle, the
+reaction view included), and if that will not do either, from `wide_pitch` (62) and so further back. The
+shot waits until they are all in view or the glide is over, then plays, and the frame is let go where it is
+(`release_frame(false)`): the zoom comes back and the camera stays over the shot, since whatever it shows
+next would only undo a glide back. An enemy's reaction shot at one of the squad walking is framed the same
+way (`Reactions._play_reaction()`), and the camera goes back to where it was after. The squad's reaction
+shots are inside the reaction view already, and their shots on their own turn are the player's to look at,
+so neither is framed.
+
+**In the fog of war** the camera goes to nobody the player is not shown (`Docs/FOG.md`): an enemy is brought
+into view, and its walk followed, only as far as the squad sees it, and one who attacks is shown before the
+camera sets off.
 
 **Measured** on the first enemy turn of BoundaryMap (VCOM's battlefield, since removed: TestMap's field
 without the house), all four enemies, nobody on overwatch, at the starting
@@ -223,3 +236,8 @@ the scenery's rule being older: an enemy's shot could be framed back to `max_fra
 usual pitch, and the wheel take a frame there, past what the ring hides. The limit chosen is the zoom's
 own, `far_distance`, for any frame no steeper than `view_pitch`, and `max_frame_distance` for a steeper
 one, rather than a furthest worked out for each pitch, which would have moved the reaction view's 28.
+With the fog of war (2026-12-28), which took the limit off a shot's range: the camera going to a target lined
+up out of view with the mouse, and back afterwards; an enemy's reaction shot framed as its other shots are; and
+long shots framed as above. Of 3,664 shots there could be on TestMap, at 8 headings each, both ends are now on
+the screen in every one up to 45 tiles, and in 96% of those from 45 to 50, where from over their middle it was
+87% from 25 to 30, half from 35 to 40 and a tenth from 45 to 50; whatever fitted before is framed as it was.

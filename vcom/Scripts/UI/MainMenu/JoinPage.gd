@@ -1,8 +1,9 @@
 ## Where the address of another player's match is typed to join it, the last one
 ## joined there to start with, and then how that is going: a wheel turning while it is
-## tried, whose match it is while the host has yet to start it, or why it came to
-## nothing. On a server nobody plays on ([DedicatedServer]) the first to join leads
-## the match, and has the buttons the host has on theirs ([HostPage]).
+## tried, whose match it is while the host has yet to start it and whether it is to be
+## fought in the fog of war, or why it came to nothing. On a server nobody plays on
+## ([DedicatedServer]) the first to join leads the match, and has the buttons the host
+## has on theirs ([HostPage]).
 class_name JoinPage
 extends CenterContainer
 
@@ -15,9 +16,12 @@ var _entry: TextEntry
 var _join: Button
 var _wheel: LoadingWheel
 var _status: Label
+var _fog: FogSwitch
 var _start: Button
 var _turn_away: Button
 var _client: MatchClient
+## Whether there were two of them when last looked, so whoever joins is heard once.
+var _was_joined := false
 
 
 func _init(address: String) -> void:
@@ -48,8 +52,11 @@ func _init(address: String) -> void:
 	_status = MenuStyle.paragraph("", 18, MenuStyle.CAPTION_COLOR)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Room for the longest there is to say.
-	_status.custom_minimum_size.y = 56
+	_status.custom_minimum_size.y = 84
 	column.add_child(_status)
+	_fog = FogSwitch.new()
+	_fog.changed.connect(func(on: bool) -> void: _client.set_fog(on))
+	column.add_child(_fog)
 	_start = MenuStyle.button("Start Battle")
 	_start.pressed.connect(func() -> void: _client.begin())
 	column.add_child(_start)
@@ -83,6 +90,7 @@ func _ask() -> void:
 
 
 func _on_turned_away(why: String) -> void:
+	Sounds.play(&"error")
 	_client = null
 	_refresh()
 	_say(why, true)
@@ -95,6 +103,15 @@ func _refresh() -> void:
 	_join.disabled = _client != null or _entry.entered().is_empty()
 	var leads := _client != null and _client.is_leader() and _client.names.size() > 1
 	var led := _start.visible
+	# Heard by both: the one who was waiting, and the one let in.
+	var joined := _client != null and _client.names.size() > 1
+	if joined and not _was_joined:
+		Sounds.play(&"player_joined")
+	_was_joined = joined
+	# From the first, with nobody else here yet and nothing better to do.
+	_fog.visible = _client != null and _client.is_leader()
+	if _fog.visible:
+		_fog.on = _client.fog
 	_start.visible = leads
 	_turn_away.visible = leads
 	_wheel.visible = _client != null and not leads
@@ -113,7 +130,8 @@ func _refresh() -> void:
 			elif _client.is_leader():
 				_say("You are the first here. Waiting for another player.", false)
 			else:
-				_say("You have joined %s. Waiting for them to start the battle." % _client.names[0], false)
+				var fog := "Fog of war is %s." % ("on" if _client.fog else "off")
+				_say("You have joined %s. Waiting for them to start the battle.\n%s" % [_client.names[0], fog], false)
 		MatchClient.Stage.LOADING, MatchClient.Stage.BATTLE:
 			_say("Loading", false)
 

@@ -47,6 +47,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Never opened or closed: it is all there is.
 	_root.visible = true
+	Sounds.play_music(Sounds.MENU_MUSIC)
 	if Settings.player_name.is_empty():
 		_go(_show_name)
 	else:
@@ -70,6 +71,8 @@ func _close_hints() -> Array:
 
 ## Opens the page [param show] shows, to come back from to the one open now.
 func _go(show: Callable) -> void:
+	if not _trail.is_empty():
+		Sounds.play(&"menu_tab")
 	_trail.append(show)
 	show.call()
 
@@ -83,6 +86,7 @@ func _go_instead(show: Callable) -> void:
 
 func _go_back() -> void:
 	if _trail.size() > 1:
+		Sounds.play(&"menu_back")
 		_trail.pop_back()
 		(_trail.back() as Callable).call()
 		return
@@ -160,11 +164,11 @@ func _show_host(squad: Array[Character]) -> void:
 	var hosted := Campaign.host_match(squad)
 	var page := HostPage.new(Transport.own_addresses(), Campaign.port)
 	page.follow(Campaign.client if hosted else null)
-	page.ai_requested.connect(func() -> void:
+	page.ai_requested.connect(func(fog: bool) -> void:
 		# Drawn before the map loads, which holds everything up.
 		page.show_loading()
 		await RenderingServer.frame_post_draw
-		if page.is_inside_tree() and not Campaign.start_battle(BATTLE, squad):
+		if page.is_inside_tree() and not Campaign.start_battle(BATTLE, squad, fog):
 			_go_back())
 	_in_match = false
 	_show([page])

@@ -9,33 +9,34 @@ Verification, Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 
 ## How it works
 
-**A throw is planned, then flown.** `ThrowGrenadeAction` aims with the mouse, as Move previews: it
-follows the tile under the cursor every frame (`ActionController.pointed_tile()`, the tile cursor's
-with the gamepad, where A throws), and a click with either button (`UnitAction.is_click()`, as a
-shot's target is clicked; the left as well as the right at the user's request) or Enter / Space throws
-there; there are no targets to Tab through. A left click on a squad member's figure is the one click
-it never sees: `ActionController` hands it to `PlayerSquad`, which selects them, as during any action,
-so a throw at a tile a squad member stands on is a right click or the keys. `begin()` works out every
-throw the unit can make (`Throwing.throws_for()`: tiles within `Throwing.RANGE` whose arc is clear,
-about 16 ms on a map of TestMap's size) and tints them (`throw_range`); the tile under the cursor gets the
-`throw_blast` layer and `ShotOverlay.show_throw()`: the arc's points, a cross where a blocked arc
-stops, and an outlined bracket with the damage (`Unit.damage_from()`) on everyone `Throwing.caught()`
-names, gold on the squad. A `Throwing.Throw` is a parabola from `RELEASE_HEIGHT` over the thrower's
-floor to the centre of the target tile's lower cell, rising `ARC_RISE` per tile (at least
-`ARC_MIN_HEIGHT`) above the straight line, cut into `TRACE_STEP` pieces each cast through the grid
-with `CombatGrid.cast()`; the first solid cell any piece meets blocks it, and `points` then ends
-there. Those constants decide what a throw gets over (half cover in front of the target from the full
-range, the thrower's own full cover; never the tile right behind full cover), so check them with a
-probe if they change. The throw costs `Battle.THROW_COST` (1): `Battle._order_throw()` plans it again,
-uses the grenade up and settles the blast, and `Playback._throw()` shows it through `Unit.throw_at()`.
-While the action is up the figure holds a grenade ready, turned to the tile under the cursor
-(`Unit.ready_throw()`). The throw winds up and lets go at its `release` moment, where the grenade is seen
-to be used up as it leaves the hand; `Playback`'s flight gets where the hand was and shows a
-`ThrownGrenade` from there, easing on to the arc in its first `EASE_IN` of the flight (timed as a fall
-under `ThrownGrenade.GRAVITY`), and an `Explosion` where it goes off, and the blast lands as the grenade
-arrives: `Unit.take_hit()` on everyone caught, then `CombatGrid.blast()` with the cube's cells. Results
-are called together (`ShotOverlay.flash_results()`, over the heads). The action stays busy
-`Playback.AFTERMATH_SECONDS` and until no unit is moving, so anyone the blast dropped has landed before
+**A throw is planned, then flown.** `ThrowGrenadeAction` aims with the mouse, as Move previews: it follows
+the tile under the cursor every frame (`ActionController.pointed_tile()`, the tile cursor's with the
+gamepad, where A throws), and a click with either button (`UnitAction.is_click()`, as a shot's target is
+clicked; the left as well as the right at the user's request) or Enter / Space throws there; there are no
+targets to Tab through. A left click on a squad member's figure is the one click it never sees:
+`ActionController` hands it to `PlayerSquad`, which selects them, as during any action, so a throw at a tile
+a squad member stands on is a right click or the keys. `begin()` works out every throw the unit can make
+(`Throwing.throws_for()`: tiles within `Throwing.RANGE` whose arc is clear, about 16 ms on a map of
+TestMap's size) and tints them (`throw_range`); the tile under the cursor gets the `throw_blast` layer and
+`ShotOverlay.show_throw()`: the arc's points, a cross where a blocked arc stops, and an outlined bracket
+with the damage (`Unit.damage_from()`) on everyone `Throwing.caught()` names, gold on the squad, leaving out
+anyone the player is not shown (`CombatGrid.shows()`): a throw may be at ground nobody sees, and the preview
+gives nobody away. A `Throwing.Throw` is a parabola from `RELEASE_HEIGHT` over the thrower's floor to the
+centre of the target tile's lower cell, rising `ARC_RISE` per tile (at least `ARC_MIN_HEIGHT`) above the
+straight line, cut into `TRACE_STEP` pieces each cast through the grid with `CombatGrid.cast()`; the first
+solid cell any piece meets blocks it, and `points` then ends there. Those constants decide what a throw gets
+over (half cover in front of the target from the full range, the thrower's own full cover; never the tile
+right behind full cover), so check them with a probe if they change. The throw costs `Battle.THROW_COST`
+(1): `Battle._order_throw()` plans it again, uses the grenade up and settles the blast, and
+`Playback._throw()` shows it through `Unit.throw_at()`. While the action is up the figure holds a grenade
+ready, turned to the tile under the cursor (`Unit.ready_throw()`). The throw winds up and lets go at its
+`release` moment, where the grenade is seen to be used up as it leaves the hand; `Playback`'s flight gets
+where the hand was and shows a `ThrownGrenade` from there, easing on to the arc in its first `EASE_IN` of
+the flight (timed as a fall under `ThrownGrenade.GRAVITY`), and an `Explosion` where it goes off, with
+whoever it catches in the fog of war shown from then until the throw is over (`Docs/FOG.md`), and the blast
+lands as the grenade arrives: `Unit.take_hit()` on everyone caught, then `CombatGrid.blast()` with the
+cube's cells. Results are called together (`ShotOverlay.flash_results()`, over the heads). The action stays
+busy `Playback.AFTERMATH_SECONDS` and until no unit is moving, so anyone the blast dropped has landed before
 the next throw is worked out. The 3D effects go under the map root.
 
 **Windows are thrown through, and a blast shatters glass round it** (`Docs/GLASS.md`). A window

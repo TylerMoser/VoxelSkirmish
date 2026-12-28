@@ -66,11 +66,12 @@ func shots_at(targets: Array[Combatant]) -> Array[AIAction]:
 
 
 ## The shot with the best odds at any of [param targets], or null if the unit
-## cannot see any of them. Even odds go to the nearer target.
+## has none with any chance of landing: a target may be shot at from any distance,
+## and from far enough off there is none left. Even odds go to the nearer target.
 func best_shot(targets: Array[Combatant]) -> Variant:
 	var best: AIAction = null
 	for option in shots_at(targets):
-		if best == null or option.estimate.chance > best.estimate.chance:
+		if option.estimate.chance > (0 if best == null else best.estimate.chance):
 			best = option
 	return best
 

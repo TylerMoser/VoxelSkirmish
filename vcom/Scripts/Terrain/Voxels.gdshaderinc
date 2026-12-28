@@ -11,6 +11,8 @@
 // where its corner is drawn, and a mesh skinned to a skeleton (a figure) is
 // coloured as one standing still.
 
+#include "res://Scripts/Terrain/FogOfWar.gdshaderinc"
+
 // Every voxel's place in the palette, a box of voxels a layer: x across, z +
 // y times the box's depth (z) down, as VoxelVolume and VoxelModel keep them.
 uniform sampler2DArray voxels : filter_nearest, repeat_disable;
@@ -46,6 +48,12 @@ uniform float grow_shadow = 0.0002;
 // and the frame right beside it, whose shadows would fan out across the map).
 // The sun's and the moon's shadow maps still see them (is_lamp_pass()).
 uniform bool lamp_shadows = true;
+// Whether what is drawn is one thing of its own, a figure, a prop or a loose piece
+// (VoxelModel), in the fog of war all alike by where its middle is, given in the
+// mesh's space. Ground, walls and trees are in it face by face, each by the air in
+// front of it (FogOfWar.gdshaderinc).
+uniform bool fog_whole = false;
+uniform vec3 fog_middle = vec3(0.0);
 
 // The flags a palette entry's alpha holds (VoxelShape.FLAG_*): the tile grid
 // is drawn over it, it is wet, it is glass; and a glass colour's clarity, or
@@ -64,6 +72,8 @@ varying vec3 local_voxel;
 varying flat vec3 facing;
 varying flat float layer;
 varying flat vec4 extent;
+// The point in the world whose fog of war it is under.
+varying vec3 fog_point;
 
 // Whether a shadow pass is a lamp's. An omni light draws its shadow map in
 // perspective (w taken from depth: projection[3][3] is 0); an area light in a
@@ -103,6 +113,11 @@ void vertex() {
 	}
 	VERTEX += out_from_middle * grow;
 	local_voxel = at + out_from_middle * grow * voxels_per_unit;
+	if (fog_whole) {
+		fog_point = (MODEL_MATRIX * vec4(fog_middle, 1.0)).xyz + vec3(0.0, 0.25, 0.0);
+	} else {
+		fog_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + 0.5 * normalize(mat3(MODEL_MATRIX) * facing);
+	}
 	if (!lamp_shadows && IN_SHADOW_PASS && is_lamp_pass(PROJECTION_MATRIX)) {
 		// Every corner to one point: nothing of the face is drawn into the map.
 		VERTEX = vec3(0.0);

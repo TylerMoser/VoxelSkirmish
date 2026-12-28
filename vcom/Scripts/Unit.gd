@@ -72,6 +72,13 @@ const LEAN_WOUND_CLEARANCE := 0.05
 
 ## What is known of the unit: what the rules read of it, as the [Battle] has it.
 ## First, since every property below is only a way to it.
+## Tiles from one footfall to the next: the run's own stride.
+const STRIDE := 1.0
+## How long into a swing the weapon is heard to cut the air, just ahead of the blow.
+const SWING_HEARD_AFTER := 0.13
+## A fall of less than this, in cells, is a stumble: nothing is heard of it.
+const HEARD_FALL := 0.4
+
 var state := Combatant.new()
 
 ## Set in a scene for a unit the map places itself, as is everything down to its
@@ -210,6 +217,8 @@ var overwatching: bool:
 		state.overwatching = value
 		if model != null:
 			model.overwatching = value
+		if value:
+			_sound(_armor_sound("_move"))
 		overwatch_changed.emit(value)
 
 ## Whether the unit has hunkered down ([HunkerDownAction]): every shot at it
@@ -225,6 +234,8 @@ var hunkered: bool:
 		state.hunkered = value
 		if model != null:
 			model.hunkered = value
+		if value:
+			_sound(_armor_sound("_move"))
 		hunker_changed.emit(value)
 
 ## The rounds left in [member weapon]'s magazine: full as the unit enters the
@@ -282,9 +293,16 @@ var _motion: Tween
 var _body: AnimatableBody3D
 ## The body mouse clicks land on. Null for a unit with no Model to shape it by.
 var _pick: StaticBody3D
+## Why the unit is not seen, if it is not: what it stands on is cut away from the view
+## ([method set_cut_away]), or it is in the fog of war ([method set_fogged]).
+var _cut_away := false
+var _fogged := false
 ## How far out of its tile the unit's figure leans while it leans out of its
 ## cover, across the ground in the world ([method lean]). Only for show.
 var _lean := Vector3.ZERO
+## Where it was a frame ago, and how far it has come since its last footfall.
+var _stood_at := Vector3.INF
+var _strode := STRIDE * 0.5
 ## The last hit, as [method take_hit] was given it: where it came from
 ## (unknown, infinite, until the unit is first hit), whether it was a blast,
 ## where on the body it landed (infinite if no one chose) and the way a blade
@@ -312,6 +330,8 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	state.view = self
 	model = get_node_or_null(^"Model") as CharacterModel
+	if model != null:
+		model.began.connect(_on_began)
 	if not arriving.is_empty():
 		take_facts(arriving)
 	else:
@@ -403,6 +423,60 @@ func _process(_delta: float) -> void:
 	# out of its cover, as a shot at it is aimed there.
 	if _pick != null and not _pick.position.is_equal_approx(lean()):
 		_pick.position = lean()
+	_tread()
+
+
+## A footfall for every stride it covers on foot, slower with the walk itself.
+func _tread() -> void:
+	var from := _stood_at
+	_stood_at = global_position
+	if not is_moving() or not from.is_finite():
+		_strode = STRIDE * 0.5
+		return
+	_strode += Vector2(global_position.x - from.x, global_position.z - from.z).length()
+	if _strode >= STRIDE:
+		_strode = fmod(_strode, STRIDE)
+		_sound(&"step_grass")
+
+
+## [param cue] where it stands, unless the player is not shown it, as in the fog of war:
+## a sound there would say where it is.
+func _sound(cue: StringName) -> void:
+	if not cue.is_empty() and not _fogged and is_inside_tree():
+		Sounds.play_at(cue, global_position + Vector3.UP * STRIKE_HEIGHT)
+
+
+## The cue for its armor, [param of_it], or none if it wears none.
+func _armor_sound(of_it: String) -> StringName:
+	for item in equipment:
+		if item is Armor and not (item as Armor).sound.is_empty():
+			return StringName((item as Armor).sound + of_it)
+	return &""
+
+
+## The cue of [param arm]'s family that ends [param of_it], or none.
+static func _arm_sound(arm: Weapon, of_it: String) -> StringName:
+	return StringName(arm.sound + of_it) if arm != null and not arm.sound.is_empty() else &""
+
+
+## The cue of its own voice that ends [param of_it].
+func _voice(of_it: String) -> StringName:
+	return StringName(Sounds.voice_of(display_name) + of_it)
+
+
+## Heard as its figure sets about something.
+func _on_began(what: StringName) -> void:
+	match what:
+		&"strike":
+			_sound(_voice("_effort"))
+			await get_tree().create_timer(SWING_HEARD_AFTER, false).timeout
+			_sound(_arm_sound(melee_weapon, "_swing"))
+		&"throw":
+			_sound(&"grenade_pin")
+		&"reload":
+			_sound(_arm_sound(weapon, "_reload"))
+		&"medkit":
+			_sound(&"medkit_open")
 
 
 ## Hides the unit, or shows it again, while it stands over something cut away
@@ -410,9 +484,27 @@ func _process(_delta: float) -> void:
 ## on, so a click goes through to what is seen. Only for show: to the rules it
 ## is where it was, and is seen, shot at and shoots as ever.
 func set_cut_away(hidden: bool) -> void:
-	visible = not hidden
+	_cut_away = hidden
+	_show_or_hide()
+
+
+## Hides the unit, or shows it again, as the player's squad loses sight of it or finds
+## it in the fog of war ([FogOfWar]), as [method set_cut_away] does. It goes on moving
+## and changing as the battle says all the while.
+func set_fogged(hidden: bool) -> void:
+	_fogged = hidden
+	_show_or_hide()
+
+
+## Whether it is hidden in the fog of war.
+func is_fogged() -> bool:
+	return _fogged
+
+
+func _show_or_hide() -> void:
+	visible = not (_cut_away or _fogged)
 	if _pick != null:
-		_pick.collision_layer = 0 if hidden else PICK_LAYER
+		_pick.collision_layer = PICK_LAYER if visible else 0
 
 
 ## Refills the action budget and the reaction at the start of this unit's
@@ -493,6 +585,7 @@ func use_medkit(target: Unit, from: Unit, kit: Medkit, gained: int) -> void:
 	if model != null:
 		await model.use_medkit(_chest_of(target), null if from == self and equipment.has(kit) else kit)
 	if is_instance_valid(target):
+		target._sound(&"medkit_heal")
 		target.health += gained
 
 
@@ -510,12 +603,20 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 	hit_blasted = blasted
 	hit_at = at
 	hit_sweep = sweep
+	# A blade is heard landing by its own sound, in [method strike].
+	if taken > 0 and sweep == Vector3.ZERO:
+		_sound(&"body_hit")
+	if defense > 0 or taken <= 0:
+		_sound(_armor_sound("_hit"))
 	if taken > 0:
 		hurt.emit(taken, from, at, blasted, sweep)
 	health -= taken
 	if health <= 0:
 		die()
-	elif model != null and from.is_finite():
+		return
+	if taken > 0:
+		_sound(_voice("_hurt"))
+	if model != null and from.is_finite():
 		model.flinch(from)
 
 
@@ -565,6 +666,7 @@ func shoot_at(shot: LineOfSight.Shot, outcome: Ballistics.Outcome, grid: CombatG
 		rounds -= 1
 	if model != null:
 		outcome.muzzle = model.fire()
+	_sound(_arm_sound(weapon, "_shot"))
 	# A hit is seen to land on the body somewhere facing the gun, not always
 	# at the eye the round flies to; the tracer is drawn there.
 	var fired_from: Vector3 = outcome.muzzle if outcome.muzzle != null else outcome.paths[0].from
@@ -636,6 +738,7 @@ func strike(target: Unit, damage: Variant) -> void:
 		sweep = model.swing()
 	if target.model != null:
 		at = target.model.pick_wound(from)
+	target._sound(_arm_sound(melee_weapon, "_hit"))
 	target.take_hit(damage, from, false, at, sweep)
 
 
@@ -659,6 +762,7 @@ func throw_at(
 		release = await model.throw_toward(throw.end)
 		_dress()
 	use_up(thrown)
+	_sound(&"grenade_throw")
 	if show_flight.is_valid():
 		await show_flight.call(throw, thrown, release)
 	var landed := []
@@ -695,6 +799,8 @@ func use_up(item: Item) -> void:
 ## just goes.
 func die() -> void:
 	state.health = 0
+	_sound(_voice("_death"))
+	_sound(&"body_fall")
 	died.emit()
 	for group in get_groups():
 		remove_from_group(group)
@@ -762,6 +868,9 @@ func drop_to(point: Vector3, rubble: Array[RID] = []) -> void:
 	_motion = create_tween()
 	var fall := _motion.tween_property(self, ^"global_position", point, sqrt(2.0 * height / FALL_ACCELERATION))
 	fall.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if height > HEARD_FALL:
+		_sound(&"fall")
+		_motion.tween_callback(_sound.bind(&"land"))
 	pass_through(rubble)
 	if model != null:
 		model.fall()

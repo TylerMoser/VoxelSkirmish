@@ -52,6 +52,7 @@ static func go_off(parent: Node, at: Vector3, size: float) -> Explosion:
 	parent.add_child(explosion)
 	explosion.global_position = at
 	explosion._play()
+	Sounds.play_at(&"explosion", at)
 	return explosion
 
 

@@ -30,8 +30,9 @@ const TAKE_RISE := 0.5
 ## scaled to nothing.
 const TINY := 0.01
 
-## Which coin the [Battle] knows it as.
+## Which coin the [Battle] knows it as, and the tile it is on.
 var id := 0
+var tile := Vector3i.ZERO
 
 ## Spins and bobs the model, so the coin itself stays where it rests.
 var _spinner: Node3D
@@ -65,6 +66,13 @@ func _process(delta: float) -> void:
 	_age += delta
 	_spinner.rotation.y = _age * TAU / SPIN_SECONDS
 	_spinner.position.y = sin(_age * TAU / BOB_SECONDS) * BOB_HEIGHT
+
+
+## Hides it, or shows it again, as nobody in the squad sees the tile it is on in the
+## fog of war ([FogOfWar]). Its model alone: the coin itself is hidden and shown by what
+## is cut away from the view ([Cutaway]).
+func set_fogged(hidden: bool) -> void:
+	_spinner.visible = not hidden
 
 
 ## Drops straight down to rest at [param point], gathering speed as it falls,

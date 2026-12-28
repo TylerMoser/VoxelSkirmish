@@ -24,6 +24,10 @@ extends Resource
 ## floating where it broke for the squad to pick up (see [Coins]). Rolled
 ## every time one breaks, where it stood or where it landed after a fall.
 @export_range(0.0, 1.0) var coin_chance := 0.0
+## What it is made of, to the ear: wood, stone, dirt or grass. The family its sounds
+## are in ([SoundCues]), this and [code]_hit[/code] as a round chips it,
+## [code]_break[/code] as it breaks. None, and it does both in silence.
+@export var sound := &""
 
 
 ## How a block was moving as it broke, for its pieces to carry on the same way.

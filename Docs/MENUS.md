@@ -21,8 +21,8 @@ pause menu, so it has its frame, tabs, sub-tab buttons and gamepad prompts. The 
 | `FactionPage` | The factions down the left, the selected one's description and **Create Roster** on the right |
 | `CharactersTab`, `HireTab`, `ShopTab` | Edit Roster: the open roster as three tabs. Along the bottom of Characters, **Rename** and **Dismiss Character** for whoever is selected, **Rename** and **Delete Roster** |
 | `SquadPage` | Who fights, up to `Campaign.SQUAD_SIZE`; passed over when everyone can go |
-| `HostPage` | This computer's address, the `LoadingWheel` and **Start vs Enemy AI** until someone joins; then their name, **Start Battle** and **Turn Them Away** |
-| `JoinPage` | A box for the host's address, the last one joined in it to start with, and **Join**; then how that is going, or why it came to nothing. On a dedicated server the first to join has the host's **Start Battle** and **Turn Them Away** |
+| `HostPage` | This computer's address, the `LoadingWheel` and **Start vs Enemy AI** until someone joins; then their name, **Start Battle** and **Turn Them Away**. Over them **Fog of War** (`FogSwitch`), on or off for either kind of battle |
+| `JoinPage` | A box for the host's address, the last one joined in it to start with, and **Join**; then how that is going, or why it came to nothing. On a dedicated server the first to join has the host's **Fog of War**, **Start Battle** and **Turn Them Away**. Anyone else is told whether the fog is on |
 | `RejoinPage` | Going back to a match the game went down in the middle of |
 | `SettingsPage` | A row for each of `Settings` |
 
@@ -82,7 +82,8 @@ has to be both written and read there.
 
 ### Battles
 
-`Campaign.start_battle(map, chosen)` changes to the map; `Campaign.squad()` is then those chosen.
+`Campaign.start_battle(map, chosen, fog)` changes to the map, `fog` as the host's page had it
+(`Docs/FOG.md`); `Campaign.squad()` is then those chosen.
 `TurnManager` awaits the banner, then the battle report being closed, and calls `Campaign.end_battle()`,
 which goes back to the main menu. **Forfeit Match**, on the pause menu's System tab, asks and then calls
 `Campaign.forfeit_battle()`, which tells the battle's server; once it answers, the `TurnManager` stops
@@ -123,13 +124,15 @@ it.
 
 ### Settings
 
-The autoload `Settings` keeps the name, resolution, full screen, blood and lamp lights in
+The autoload `Settings` keeps the name, resolution, full screen, blood, lamp lights and volumes in
 `user://settings.cfg`, written as each changes. It is before `PauseMenu` and `Campaign`. Blood and
 lamp lights stay the statics battles read (`Blood.enabled`, `Lamps.area_lights`); it sets them as the
 game starts. The resolution is the window's size. Godot's full screen is always the desktop's own
 resolution, so there it is `scaling_3d_scale`: how finely the battle is drawn, the menus and HUD
 staying sharp. A headless run, `--write-movie` and the editor's Game tab never have their window
-changed, and one opened with `--resolution` keeps its size until a setting is changed.
+changed, and one opened with `--resolution` keeps its size until a setting is changed. The volumes are the
+audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which the pause menu's **Sound** tab
+(`SoundTab`) has as well, since they are the one setting wanted during a battle.
 
 ## Recipes
 

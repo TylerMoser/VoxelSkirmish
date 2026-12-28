@@ -9,3 +9,4 @@ density = 600.0
 crumble_size = 2
 block = "FenceStraight"
 mass = 60.0
+sound = &"wood"

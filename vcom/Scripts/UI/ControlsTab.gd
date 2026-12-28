@@ -60,6 +60,7 @@ const KEYBOARD := [
 		["Menus", [
 			[["Arrow Keys"], "Move between tabs, rows and buttons"],
 			[[&"ui_accept"], "Press the button selected"],
+			[["Arrow Keys"], "On a volume in the Sound tab: turn it down or up"],
 		]],
 	],
 ]
@@ -96,6 +97,7 @@ const CONTROLLER := [
 			[[&"LB", &"RB"], "Change tab"],
 			[[&"LT", &"RT"], "Change sub-tab"],
 			[[&"A"], "Press the button selected"],
+			[[&"dpad_horizontal"], "On a volume in the Sound tab: turn it down or up"],
 			[[&"B"], "Go back, or close the menu"],
 		]],
 	],

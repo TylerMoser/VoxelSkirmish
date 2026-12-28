@@ -40,6 +40,8 @@ var is_online := false
 var names: Array = []
 var seat := 0
 var seats := 0
+## Whether the battle is to be fought in the fog of war, as whoever leads has it.
+var fog := true
 ## The battle as it was last told whole, and which side of it is this player's.
 var start := {}
 var side := 0
@@ -53,6 +55,11 @@ var turns_begun := 0
 ## The number of the turn being shown, which may be behind the one being taken. Every
 ## order says it was given in this one.
 var turn := 0
+## All the ground this player's squad has seen, as [FogOfWar] keeps it, for the map to be
+## opened again with if the line drops. Only their own game works it out, so the server has
+## it to keep as well ([method remember]): one closed in the middle of the battle comes back
+## with nothing.
+var remembered := PackedByteArray()
 ## How the battle ended, as soon as it is known, though what came before may still
 ## be playing out.
 var result := {}
@@ -166,6 +173,12 @@ func begin() -> void:
 	_send({"kind": "begin"})
 
 
+## Has the battle fought in the fog of war, or not ([param on]). Whoever leads says so,
+## before it begins.
+func set_fog(on: bool) -> void:
+	_send({"kind": "fog", "on": on})
+
+
 ## Sends the player in seat [param at] away. Only whoever leads can.
 func kick(at: int) -> void:
 	_send({"kind": "kick", "seat": at})
@@ -185,6 +198,13 @@ func order(what: Dictionary) -> int:
 ## Says that the message numbered [param seq] has been played out.
 func played(seq: int) -> void:
 	_send({"kind": "order", "order": {"kind": "played", "seq": seq}})
+
+
+## Takes [param ground] to be all the ground the squad has seen, and has the server keep it.
+func remember(ground: PackedByteArray) -> void:
+	remembered = ground
+	if is_online:
+		_send({"kind": "remember", "ground": ground})
 
 
 ## Gives the battle up. [member result] says when the server has heard.
@@ -320,6 +340,7 @@ func _on_received(message: Dictionary) -> void:
 			names = message.names
 			seat = message.you
 			seats = message.seats
+			fog = message.fog
 			changed.emit()
 		"loading":
 			stage = Stage.LOADING
@@ -344,6 +365,11 @@ func _on_received(message: Dictionary) -> void:
 			clock_running = message.running
 		"choosing":
 			choosing = message.window
+		"remembered":
+			# A game that has been on the map has all of that, and may have seen more
+			# while the line was down.
+			if remembered.is_empty():
+				remembered = message.ground
 		"start":
 			_on_start(message)
 		_:

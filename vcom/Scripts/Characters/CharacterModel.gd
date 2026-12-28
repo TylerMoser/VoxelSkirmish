@@ -39,6 +39,11 @@
 class_name CharacterModel
 extends Node3D
 
+## As it sets about one of the things it is asked to do, having turned to it: a
+## [code]strike[/code], [code]throw[/code], [code]reload[/code] or [code]medkit[/code],
+## the clip on its first frame. For what is heard of it.
+signal began(what: StringName)
+
 ## What the figure has made ready, which decides the pose it holds.
 enum Readiness { NONE, AIM, MELEE, THROW, CHEER }
 
@@ -487,6 +492,7 @@ func strike(point: Vector3) -> void:
 	while _acting > 0.0:
 		await get_tree().process_frame
 	_act(&"strike_sword")
+	began.emit(&"strike")
 	await _after(_moment(&"strike_sword", &"impact"))
 
 
@@ -500,6 +506,7 @@ func throw_toward(point: Vector3) -> Vector3:
 		await get_tree().process_frame
 	var clip := StringName("throw_%s" % _hands())
 	_act(clip)
+	began.emit(&"throw")
 	await _after(_moment(clip, &"release"))
 	var hand := _socket(^"LeftHand/GrenadeGrip")
 	var release := hand.global_position if hand != null else global_position + Vector3.UP * 1.6
@@ -525,6 +532,7 @@ func reload() -> void:
 	if dead or _stance != &"rifle" or _drawn:
 		return
 	_act_upper(&"reload_rifle")
+	began.emit(&"reload")
 	await _after(_moment(&"reload_rifle", &"seat"))
 
 
@@ -550,6 +558,7 @@ func use_medkit(point: Variant = null, borrowed: Item = null) -> void:
 		return
 	var clip := &"use_medkit" if point != null else &"use_medkit_self"
 	_act_left(clip)
+	began.emit(&"medkit")
 	_carry_medkit(clip, borrowed)
 	await _after(_moment(clip, &"apply"))
 

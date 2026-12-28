@@ -11,21 +11,23 @@
 ## [b]Messages[/b], besides the battle's own ([Battle]):
 ##
 ## From a player: [code]hello[/code] (version, build, name and squad, or the token
-## of the seat they had), [code]begin[/code] and [code]kick[/code] (whoever leads),
-## [code]order[/code], [code]forfeit[/code] and [code]leave[/code].
+## of the seat they had), [code]fog[/code] (whether the battle is to be fought in the
+## fog of war), [code]begin[/code] and [code]kick[/code] (whoever leads),
+## [code]order[/code], [code]remember[/code] (the ground their squad has seen, for the
+## server to keep), [code]forfeit[/code] and [code]leave[/code].
 ##
 ## To a player: [code]welcome[/code] (their token), [code]turned_away[/code] (why;
-## the line then goes), [code]lobby[/code] (who is here and who leads),
+## the line then goes), [code]lobby[/code] (who is here, who leads, and the fog),
 ## [code]loading[/code], [code]refused[/code] (an order, by its number),
 ## [code]waiting[/code] and [code]resumed[/code] (someone has dropped out, and is
-## back).
+## back), and [code]remembered[/code] (what they had kept here, as they are back).
 class_name MatchServer
 extends RefCounted
 
 enum Stage { LOBBY, LOADING, BATTLE, OVER }
 
 ## Raised whenever what is said, or a rule both ends have to agree on, changes.
-const VERSION := 5
+const VERSION := 7
 const SEATS := 2
 const MOST_IN_SQUAD := 4
 const MAP := "res://Scenes/TestMap.tscn"
@@ -53,11 +55,17 @@ class Seat:
 	var has_left := false
 	## Whether their game may be loading the map, and not a word is expected of it.
 	var is_loading := false
+	## The ground their squad has seen, as their game last said it: kept for it alone, should
+	## it have been closed and come back knowing nothing. Nothing here looks inside it.
+	var remembered := PackedByteArray()
 
 
 var stage := Stage.LOBBY
 var battle: Battle
 var seats: Array[Seat] = []
+## Whether the battle is to be fought in the fog of war ([member Board.fog]): whoever
+## leads says, until it begins.
+var fog := true
 ## Seconds a player may be gone in a battle, all told, before it is given up for
 ## them.
 var patience := 180.0
@@ -171,8 +179,17 @@ func _on_received(message: Dictionary, link: Link) -> void:
 				_tell_everyone({"kind": "loading"})
 				for each in seats:
 					_expect_loading(each, true)
+		"fog":
+			var on: Variant = message.get("on")
+			if seat == seats[0] and stage == Stage.LOBBY and on is bool:
+				fog = on
+				_tell_lobby()
 		"kick":
 			_kick(seat, message.get("seat"))
+		"remember":
+			var ground: Variant = message.get("ground")
+			if ground is PackedByteArray:
+				seat.remembered = ground
 		"forfeit":
 			_forfeit(seat)
 		"leave":
@@ -248,6 +265,8 @@ func _seat_again(seat: Seat, link: Link) -> void:
 		_tell_lobby()
 		return
 	_expect_loading(seat, true)
+	# Before the battle, which has them open the map.
+	link.send({"kind": "remembered", "ground": seat.remembered})
 	battle.leave(seat.side)
 	battle.welcome_back(seat.side)
 	if stage != Stage.BATTLE:
@@ -267,6 +286,9 @@ func _vacate(seat: Seat) -> void:
 		battle.leave(seat.side)
 		_tell_waiting(seat)
 	elif stage != Stage.OVER:
+		# Whoever leads next has not turned the fog off.
+		if seat == seats[0]:
+			fog = true
 		seats.erase(seat)
 		stage = Stage.LOBBY
 		_tell_lobby()
@@ -307,6 +329,7 @@ func _begin() -> void:
 	rng.randomize()
 	var fought := Battle.new(map.make_board(), rng.randi())
 	fought.map_path = MAP
+	fought.board.fog = fog
 	fought.hurried = true
 	fought.turn_seconds = turn_seconds
 	var turned := rng.randi_range(0, 1) == 1
@@ -384,7 +407,7 @@ func _tell_everyone(message: Dictionary) -> void:
 func _tell_lobby() -> void:
 	var names := seats.map(func(seat: Seat) -> String: return seat.name)
 	for at in seats.size():
-		_tell(seats[at], {"kind": "lobby", "names": names, "you": at, "seats": SEATS})
+		_tell(seats[at], {"kind": "lobby", "names": names, "you": at, "seats": SEATS, "fog": fog})
 
 
 func _tell_waiting(gone: Seat) -> void:

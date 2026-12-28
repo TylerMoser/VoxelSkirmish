@@ -88,7 +88,9 @@ loose piece (`TerrainDestruction.PIECES`: a crate's pieces, parts cut off them, 
 `FallingBlock` under `TerrainDestruction` and every coin under `Coins`, and hides each whose position
 `is_cut_away()`, showing it again once it is not. A unit is hidden by `Unit.set_cut_away()`, which
 also takes its pick body off the click layer, so a click goes through it to what is seen; anything
-else by `visible`. It only ever shows what it hid itself, so a node something else hid stays hidden.
+else by `visible`. It only ever shows what it hid itself, so a node something else hid stays hidden. The fog
+of war hides units as well (`Unit.set_fogged()`, `Docs/FOG.md`), and coins by their model alone: a unit is seen
+when neither hides it.
 A hidden unit's figure still counts what it carries as shown: `CharacterModel.gear()` reads a prop's
 visibility only as far up as the figure (`_is_shown_on_figure()`), so blood still lands on its gear
 and a unit dying hidden still drops it, where it hides in turn while over what is cut away (as

@@ -72,8 +72,10 @@ func _process(_delta: float) -> void:
 
 func _on_button_pressed(action: UnitAction) -> void:
 	if _controller.active == action:
+		Sounds.play(&"menu_back")
 		_controller.deactivate()
 	else:
+		Sounds.play(&"select_action")
 		_controller.activate(action)
 
 

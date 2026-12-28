@@ -6,7 +6,8 @@
 ## rest of it is a [UnitInfoScreen] away.
 ##
 ## A child of its unit, so it goes where the unit goes, hides with it when the view
-## is cut away, and is gone when it is. Built in code, and only for show.
+## is cut away or the fog of war closes over it, and is gone when it is. Built in code,
+## and only for show.
 class_name EnemyMarker
 extends Node3D
 

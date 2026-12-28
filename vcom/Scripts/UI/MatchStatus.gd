@@ -22,6 +22,8 @@ const WARNING_COLOR := Color(1.0, 0.82, 0.3)
 var _match: MatchClient
 var _reactions: Reactions
 var _label: Label
+## The whole seconds left of the player's own turn as last looked, or -1 outside it.
+var _second := -1
 
 
 func _init(from_match: MatchClient, reactions: Reactions) -> void:
@@ -49,6 +51,7 @@ func _init(from_match: MatchClient, reactions: Reactions) -> void:
 
 
 func _process(_delta: float) -> void:
+	_tick()
 	var said := _what_to_say()
 	visible = not said.is_empty()
 	if not visible:
@@ -60,6 +63,22 @@ func _process(_delta: float) -> void:
 		offset_left = 0.0
 		offset_right = 0.0
 	_label.add_theme_color_override(&"font_color", said[1])
+
+
+## Has the end of the player's own turn heard coming: once as it starts being counted
+## down on screen, then every second of the last [constant URGENT].
+func _tick() -> void:
+	var ours: bool = (
+		_match.stage == MatchClient.Stage.BATTLE and _match.start.turn_seconds > 0.0 and _match.clock_side == _match.side
+		and not (_reactions != null and _reactions.is_open())
+	)
+	var second := ceili(_match.clock_left) if ours else -1
+	if second > 0 and second < _second:
+		if _second > COUNTED and second <= COUNTED:
+			Sounds.play(&"timer_warning")
+		elif second <= URGENT:
+			Sounds.play(&"timer_tick")
+	_second = second
 
 
 ## The words and their colour, or nothing.

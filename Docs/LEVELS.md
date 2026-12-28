@@ -312,7 +312,8 @@ they still receive the battlefield's.
 - **It has no ground blocks.** `Scenery/Ground` is one plane in the grass block's top colour, 2 cm
   below the top of the ground blocks and covering the ring's whole outer rectangle; it fills the
   corners the battlefield leaves out too. Resize it with the ring, or the sky shows between the
-  trees. Its `SceneryGround` script cuts every column of the battlefield's bottom layer (the level's
+  trees. It is drawn in its material's colour under the fog of war (`VoxelModel.plain_material()`). Its
+  `SceneryGround` script cuts every column of the battlefield's bottom layer (the level's
   rules' `solid_cells()` at `bottom`) out of it as it readies, or a crater in the floor would show the
   plane running through it 2 cm down.
 - **Only the 6 rows nearest the battlefield have trunks** (`SkinnyTree1Bottom`); past them the crowns
@@ -541,10 +542,13 @@ decision searches the whole map (`Tactics.SEARCH_STEPS`): 87 ms each, a freeze a
   height, which `Unit.walk(..., vaults)` hands `CharacterModel.begin_walk()`, whose `_hop` rises
   `along * (1 - along) * 4 * (vault + HOP_UP)` over the step (`MoveAction`, `TurnManager`,
   `Reactions.walk()` pass it).
-- **Blocks sight.** `is_line_clear()` blocks a line crossing an edge at a level a piece stands across
-  it. A line through a corner, or exactly along a boundary, could have gone either side, so it is
-  blocked only if every order of its crossings is (`_edges_block()`, `_orders()`): it slips past the
-  end of a wall, not through the joint between two lengths of one. A window blocks nothing (below).
+- **Blocks sight.** `is_line_clear()` traces a line in whole numbers through a flat box of the map's cells,
+  a byte each (`Board._in_the_way`: solid, a piece across its edge along x, or along z; kept up with the
+  rules as pieces go), since the fog of war asks for lines by the thousand (`Docs/FOG.md`). It blocks a line
+  crossing an edge at a level a piece stands across it. A line through a corner, or exactly along a
+  boundary, could have gone either side, so it is blocked only if every order of its crossings is
+  (`_edges_block()`, `_orders()`): it slips past the end of a wall, not through the joint between two
+  lengths of one. A window blocks nothing (below).
 - **Whole until it breaks.** `cast()` meets an edge piece whole, at the edge (`RayHit.on_edge`),
   unless the ray is a round's (`by_voxel`) and every piece there wears away, when the cell's voxels
   are traced and a round can pass between a fence's rails or through a hole; a cell is traced only if

@@ -41,6 +41,9 @@ var level: VoxelLevel
 ## The coins the battle says pieces now breaking leave, by piece, each as
 ## [code][id, tile][/code], for [Coins] to show as each is seen to break.
 var coins_due := {}
+## The fog of war over the battle, which the map's [FogOfWar] gives as it is ready.
+## Null in a battle fought without.
+var fog: FogOfWar
 
 
 func _ready() -> void:
@@ -51,12 +54,12 @@ func _ready() -> void:
 	if level.rules == null:
 		push_error("CombatGrid: the level at '%s' is scenery, or has no pieces." % level_path)
 		return
-	var fighting: Array[Combatant] = []
-	if board != null:
-		fighting = board.combatants
+	var before := board
 	board = Board.new(level.data, level.library, level.rules, level.volume, level.global_transform)
 	# Readied again (a probe taking up rules made afresh), it keeps who is on it.
-	board.combatants = fighting
+	if before != null:
+		board.combatants = before.combatants
+		board.fog = before.fog
 
 
 ## The unit the battle calls [param id], or null once it is gone.
@@ -65,6 +68,12 @@ func unit(id: int) -> Unit:
 		if each.id == id:
 			return Unit.of(each)
 	return null
+
+
+## Whether the player is shown [param unit], not hidden from them by the fog of war
+## ([method FogOfWar.shows]).
+func shows(unit: Unit) -> bool:
+	return fog == null or fog.shows(unit)
 
 
 func is_solid(cell: Vector3i) -> bool:

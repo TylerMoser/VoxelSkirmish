@@ -52,6 +52,8 @@ const ZOOM_BRAKE := 0.4
 const ZOOM_LEAST := 0.001
 const TILT_BRAKE := 0.25
 const TILT_LEAST := 0.005
+## How near, in metres, [method _snuggest] comes to the best spot.
+const SNUG_LEAST := 0.05
 
 
 ## One of the camera's values gliding to where the game sends it, as XCOM 2
@@ -138,6 +140,10 @@ class Glide:
 ## [method frame]).
 @export var min_frame_distance := 16.0
 @export var max_frame_distance := 28.0
+## Degrees below horizontal the two ends of a shot too far apart for
+## [member view_pitch] are framed from, so that the camera may sit further back:
+## as steep as the reaction view ([member Reactions.camera_pitch]).
+@export var wide_pitch := 62.0
 ## How far out from the centre of the screen framed points may sit, as a
 ## share of the way to the edge: across, above, and below. Below is tighter
 ## because the squad panel and the action bar run along the bottom. A unit
@@ -383,7 +389,8 @@ func stop_following() -> void:
 
 ## Looks down on [param points] from [param pitch] degrees below horizontal,
 ## keeping the current heading: pivots over the middle of them and pulls back
-## until every one sits inside the framing margins, gliding there. An
+## until every one sits inside the framing margins, gliding there. If they would
+## not all fit from there, it pivots where they fit best ([method _snuggest]). An
 ## [param overview], the reaction view, sits no nearer than
 ## [member min_frame_distance] even when everything in it stands close
 ## together; otherwise, as for an enemy's shot, it sits no nearer than the
@@ -400,17 +407,32 @@ func frame(points: Array[Vector3], pitch: float, overview := true) -> void:
 	if not _framing:
 		_unframed_pivot = _pivot
 		_framing = true
-	var low := points[0]
-	var high := points[0]
-	for point in points:
-		low = low.min(point)
-		high = high.max(point)
-	_glide_to((low + high) * 0.5)
-	_frame_pitch = pitch
 	var furthest := _furthest_frame(pitch)
+	var spot := _middle_of(points)
+	if not _holds(points, spot, pitch, _yaw, furthest):
+		spot = _snuggest(points, pitch)
+	_glide_to(spot)
+	_frame_pitch = pitch
 	var nearest := minf(min_frame_distance if overview else _zoom_distance(), furthest)
 	_frame_distance = clampf(_distance_to_fit(points, _pivot, pitch, _yaw), nearest, furthest)
 	_zoom_gliding = true
+
+
+## Has every one of [param points] in view while something plays out between them, as
+## XCOM 2 frames an enemy's shot (its X2Camera_Midpoint). The camera stays put if the
+## view it is settling on holds them all; otherwise it frames them ([method frame]) at
+## its usual pitch, no nearer than the player's zoom, or at [member wide_pitch] if they
+## are too far apart for that: a shot has no limit on its range. Returns once they are in
+## view, and whether it framed them, for the frame to be let go once it is over
+## ([method release_frame]).
+func bring_all_into_view(points: Array[Vector3]) -> bool:
+	var framed := not will_be_in_view(points)
+	if framed:
+		var fits := _holds(points, _snuggest(points, view_pitch), view_pitch, _yaw, far_distance)
+		frame(points, view_pitch if fits else wide_pitch, false)
+	while is_gliding() and not is_in_view(points):
+		await get_tree().process_frame
+	return framed
 
 
 ## Gives the height and angle back to the zoom. With [param back], the camera
@@ -518,6 +540,42 @@ func _distance_to_fit(points: Array[Vector3], pivot: Vector3, pitch: float, yaw:
 		distance = maxf(distance, local.z + absf(local.x) / (half_width * frame_margin_x))
 		distance = maxf(distance, local.z + absf(local.y) / (half_height * margin_y))
 	return distance
+
+
+## The middle of [param points] on the ground, at the pivot's height, as near as it may go.
+func _middle_of(points: Array[Vector3]) -> Vector3:
+	var low := points[0]
+	var high := points[0]
+	for point in points:
+		low = low.min(point)
+		high = high.max(point)
+	return _clamp_to_bounds(Vector3((low.x + high.x) * 0.5, _pivot.y, (low.z + high.z) * 0.5))
+
+
+## The spot, straight ahead of the middle of [param points] or behind it as the camera is
+## turned, that the camera can look at from nearest with all of them in view. Looking down
+## at an angle it sees a good deal further up the screen than down it, so for points far
+## apart that is nearer the one at the bottom than the middle is. How far back it has to
+## sit only ever falls to that spot and rises after it, so the way between the first
+## point and the last is cut down to it a third at a time.
+func _snuggest(points: Array[Vector3], pitch: float) -> Vector3:
+	var middle := _middle_of(points)
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_yaw))
+	var near := INF
+	var far := -INF
+	for point in points:
+		var along := (point - middle).dot(ahead)
+		near = minf(near, along)
+		far = maxf(far, along)
+	while far - near > SNUG_LEAST:
+		var third := (far - near) / 3.0
+		var nearer := _clamp_to_bounds(middle + ahead * (near + third))
+		var further := _clamp_to_bounds(middle + ahead * (far - third))
+		if _distance_to_fit(points, nearer, pitch, _yaw) <= _distance_to_fit(points, further, pitch, _yaw):
+			far -= third
+		else:
+			near += third
+	return _clamp_to_bounds(middle + ahead * (near + far) * 0.5)
 
 
 ## The furthest back a framed view looking down at [param pitch] may sit:

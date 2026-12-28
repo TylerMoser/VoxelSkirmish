@@ -4,7 +4,7 @@
 ##
 ## In the pause menu's frame, and like it stopping the game, but for a battle with
 ## another player, when it keeps up with what goes on behind it and closes if its unit
-## falls. Close, Esc, F, B, Y and Menu all close it.
+## falls, or is lost in the fog of war. Close, Esc, F, B, Y and Menu all close it.
 ##
 ## It shows the same of everyone, whoever's they are: a player is told as much of the
 ## other side's units as of their own ([method Combatant.facts]). Only the computer's,
@@ -110,6 +110,8 @@ func _stops_game() -> bool:
 func _process(delta: float) -> void:
 	super(delta)
 	_close.visible = not InputDevice.gamepad
+	if is_open() and is_instance_valid(_unit) and _unit.is_fogged():
+		close()
 
 
 func _refresh() -> void:

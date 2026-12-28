@@ -84,6 +84,8 @@ var _chosen: Array[Character] = []
 ## Whether the battle being fought was started from the main menu, and so goes
 ## back to it.
 var _from_menu := false
+## Whether a battle against the computer is fought in the fog of war.
+var _fog := true
 ## The match's server, when it is run here.
 var _server: MatchServer
 ## Whether the map is being opened again part way through its battle, which is then
@@ -194,6 +196,7 @@ func equip(character: Character, slot: StringName, item: Item) -> bool:
 	if old != null:
 		inventory.add(old)
 	character.set(slot, item)
+	Sounds.play(&"equip")
 	save()
 	return true
 
@@ -207,6 +210,7 @@ func unequip(character: Character, slot: StringName) -> bool:
 		return false
 	inventory.add(old)
 	character.set(slot, null)
+	Sounds.play(&"unequip")
 	save()
 	return true
 
@@ -218,6 +222,7 @@ func unequip(character: Character, slot: StringName) -> bool:
 func learn(character: Character, source: SkillSource, node: SkillTreeNode) -> bool:
 	if in_mission or character == null or not character.learn(source, node):
 		return false
+	Sounds.play(&"learn")
 	save()
 	return true
 
@@ -236,6 +241,7 @@ func hire(recruit: Character, as_name: String) -> Character:
 	var hired := recruit.hire(as_name)
 	hired.color = _free_color(recruit.color)
 	roster.characters.append(hired)
+	Sounds.play(&"hire")
 	save()
 	return hired
 
@@ -259,6 +265,7 @@ func buy(item: Item) -> bool:
 		return false
 	gold -= item.price
 	inventory.add(item)
+	Sounds.play(&"buy")
 	save()
 	return true
 
@@ -271,6 +278,7 @@ func sell(item: Item) -> bool:
 	if in_mission or item == null or not inventory.take(item):
 		return false
 	gold += item.sale_price()
+	Sounds.play(&"sell")
 	save()
 	return true
 
@@ -289,9 +297,10 @@ func squad(count := SQUAD_SIZE) -> Array[Character]:
 
 
 ## Leaves the main menu for a battle on [param map], a scene's path, fought by
-## [param chosen]. False, changing nothing, when that is nobody, more than
-## [constant SQUAD_SIZE], or anyone not on the open roster.
-func start_battle(map: String, chosen: Array[Character]) -> bool:
+## [param chosen] against the computer, in the fog of war or not ([param fog]). False,
+## changing nothing, when that is nobody, more than [constant SQUAD_SIZE], or anyone not
+## on the open roster.
+func start_battle(map: String, chosen: Array[Character], fog := true) -> bool:
 	if not _can_field(chosen):
 		return false
 	leave_match()
@@ -299,6 +308,7 @@ func start_battle(map: String, chosen: Array[Character]) -> bool:
 		return false
 	_chosen = chosen.duplicate()
 	_from_menu = true
+	_fog = fog
 	return true
 
 
@@ -377,8 +387,10 @@ func leave_match() -> void:
 
 ## The match the battle on the map just opened, [param map]'s root, belongs to:
 ## the one being played, or, for a battle against the computer, one made for it out
-## of what the map has on it, [param level] as it stands and whoever is to fight.
-func battle_on(map: Node, level: VoxelLevel) -> MatchClient:
+## of what the map has on it, [param level] as it stands and whoever is to fight. That
+## one is fought in the fog of war if the map [param has_fog] to show, unless it was
+## started without ([method start_battle]).
+func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
 	if client != null and not client.start.is_empty():
 		return client
 	leave_match()
@@ -388,6 +400,7 @@ func battle_on(map: Node, level: VoxelLevel) -> MatchClient:
 	# On the global generator, so a fight seeded by a probe comes out the same.
 	var battle := Battle.new(laid_out.make_board(level.volume.copy()), randi())
 	battle.map_path = laid_out.path
+	battle.board.fog = has_fog and _fog
 	var ours := battle.add_side(Settings.player_name)
 	var theirs := battle.add_side("Enemy", true)
 	for unit in laid_out.placed_players:

@@ -9,3 +9,4 @@ density = 600.0
 crumble_size = 2
 block = "SimpleTruss1"
 mass = 35.0
+sound = &"wood"

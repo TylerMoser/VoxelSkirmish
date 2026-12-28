@@ -10,3 +10,4 @@ display_name = "Shortsword"
 description = "A simple melee weapon"
 price = 4
 tags = Array[StringName]([&"melee"])
+sound = &"sword_light"

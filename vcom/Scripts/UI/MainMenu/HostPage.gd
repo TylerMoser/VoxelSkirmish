@@ -1,11 +1,13 @@
 ## A match being hosted: the address another player joins it at, and a wheel turning
 ## until they do. Then their name, a button to start the battle and one to turn them
 ## away. The button under it starts a battle against the enemy AI instead, for as
-## long as there is nobody.
+## long as there is nobody. Either is fought in the fog of war, unless it is turned off
+## here first ([FogSwitch]).
 class_name HostPage
 extends CenterContainer
 
-signal ai_requested
+## A battle against the computer, in the fog of war or not.
+signal ai_requested(fog: bool)
 
 const FORWARDING := (
 	"For a player on your own network. For one across the internet, your router has to forward"
@@ -13,6 +15,9 @@ const FORWARDING := (
 )
 
 var _client: MatchClient
+## Whether there were two of them when last looked, so whoever joins is heard once.
+var _was_joined := false
+var _fog: FogSwitch
 var _start: Button
 var _turn_away: Button
 var _ai: Button
@@ -52,6 +57,11 @@ func _init(addresses: PackedStringArray, port: int) -> void:
 	_status = _centred(MenuStyle.label("", 20))
 	column.add_child(_status)
 	column.add_child(_gap(6))
+	_fog = FogSwitch.new()
+	_fog.changed.connect(func(on: bool) -> void:
+		if _client != null:
+			_client.set_fog(on))
+	column.add_child(_fog)
 	_start = MenuStyle.button("Start Battle")
 	_start.pressed.connect(func() -> void: _client.begin())
 	column.add_child(_start)
@@ -59,7 +69,7 @@ func _init(addresses: PackedStringArray, port: int) -> void:
 	_turn_away.pressed.connect(func() -> void: _client.kick(1))
 	column.add_child(_turn_away)
 	_ai = MenuStyle.button("Start vs Enemy AI")
-	_ai.pressed.connect(ai_requested.emit)
+	_ai.pressed.connect(func() -> void: ai_requested.emit(_fog.on))
 	column.add_child(_ai)
 	_refresh()
 
@@ -86,13 +96,16 @@ func show_loading() -> void:
 
 func _refresh() -> void:
 	var joined := _client != null and _client.names.size() > 1
+	if joined and not _was_joined:
+		Sounds.play(&"player_joined")
+	_was_joined = joined
 	# One against another player comes to nothing if they leave before it begins.
 	var loading := _is_loading or (_client != null and _client.stage >= MatchClient.Stage.LOADING)
 	var had_keyboard := [_start, _turn_away, _ai].any(func(button: Button) -> bool: return button.has_focus())
 	_start.visible = joined
 	_turn_away.visible = joined
 	_ai.visible = not joined
-	for button: Button in [_start, _turn_away, _ai]:
+	for button: Button in [_fog, _start, _turn_away, _ai]:
 		button.disabled = loading
 	_wheel.visible = loading or (_client != null and not joined)
 	if loading:

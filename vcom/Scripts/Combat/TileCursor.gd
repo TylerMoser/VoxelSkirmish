@@ -220,10 +220,13 @@ func _place_marker(delta: float) -> void:
 	_marker.rotation.y = _time * MARKER_TURN_SPEED
 
 
-## Whether a living unit, of either side, stands on [param on].
+## Whether a living unit, of either side, is seen standing on [param on].
 func _unit_on(on: Vector3i) -> bool:
 	for unit in get_tree().get_nodes_in_group(&"units"):
-		if is_instance_valid(unit) and grid.tile_at((unit as Node3D).global_position) == on:
+		if (
+			is_instance_valid(unit) and (unit as Node3D).visible
+			and grid.tile_at((unit as Node3D).global_position) == on
+		):
 			return true
 	return false
 

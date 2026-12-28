@@ -17,7 +17,8 @@
 // voxel_glow is up: at dusk and at night (TimeOfDay.gd). Each face is drawn a
 // fraction of a pixel past its edges (grow_pixels), so faces that meet
 // overlap rather than leave a crack; the colour is still read within its own
-// extent.
+// extent. In a battle fought in the fog of war, what the player's squad does not see
+// is dimmed (FogOfWar.gdshaderinc).
 //
 // Voxels.gdshaderinc holds what the three share: the uniforms, the vertex
 // function and the lookups, and what each corner of a face carries.
@@ -69,10 +70,16 @@ void fragment() {
 		float line = 1.0 - smoothstep(line_width - aa, line_width + aa, dist);
 		albedo *= 1.0 - line_darken * tile_grid * line;
 	}
+	float shine = 1.0;
+	if (fog_of_war > 0.0) {
+		vec2 fog = fog_at(fog_point);
+		albedo = under_fog(albedo, fog);
+		shine = shine_under_fog(fog);
+	}
 	ALBEDO = albedo;
 	METALLIC = 0.0;
 	bool wet = (flags & FLAG_WET) != 0;
-	SPECULAR = wet ? 0.35 : 0.5;
+	SPECULAR = (wet ? 0.35 : 0.5) * shine;
 	ROUGHNESS = wet ? 0.55 : 1.0;
 	EMISSION = albedo * glow_of(flags) * glow_most * voxel_glow;
 }

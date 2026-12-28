@@ -146,6 +146,7 @@ func _on_block_broken(cell: Vector3i, piece: int) -> void:
 	var due: Array = _grid.coins_due[piece]
 	_grid.coins_due.erase(piece)
 	_put(due[0], cell)
+	Sounds.play_at(&"coin_appear", _rest_point(cell, 0))
 	if _swept:
 		_take(cell, _rest_point(cell, 0), true)
 
@@ -155,6 +156,7 @@ func _put(id: int, tile: Vector3i) -> void:
 	var pile: Array = _piles.get_or_add(tile, [])
 	var coin := Coin.new()
 	coin.id = id
+	coin.tile = tile
 	add_child(coin)
 	coin.global_position = _rest_point(tile, pile.size())
 	pile.append(coin)
@@ -172,6 +174,7 @@ func _drop_stranded() -> void:
 			continue
 		var below: Array = _piles.get_or_add(landing, [])
 		for coin: Coin in _piles[tile]:
+			coin.tile = landing
 			coin.drop_to(_rest_point(landing, below.size()))
 			below.append(coin)
 		_piles.erase(tile)
@@ -184,6 +187,8 @@ func _take(tile: Vector3i, over: Vector3, ours: bool) -> void:
 	_piles.erase(tile)
 	for coin: Coin in pile:
 		coin.take()
+	if ours:
+		Sounds.play_at(&"coin_pickup", over)
 	if ours and _overlay != null:
 		_overlay.flash_pickup(over, "+%d Gold" % (pile.size() * Battle.COIN_GOLD))
 

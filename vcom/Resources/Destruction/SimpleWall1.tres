@@ -9,3 +9,4 @@ density = 600.0
 crumble_size = 2
 block = "SimpleWall1"
 mass = 75.0
+sound = &"wood"

@@ -36,7 +36,8 @@ from, every clip, every decision and gap, and recipes for adding more. Read it b
 subsystem a file, each with how it works in full, how to probe it and its known gaps: `AMMO.md` (a
 gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the combat camera moves), `CUTAWAY.md` (seeing inside
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
-breakable block, voxel wear, loose models, the physics of debris), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
+breakable block, voxel wear, loose models, the physics of debris), `FOG.md` (the fog of war: who is revealed
+to whom, how it is shown, turning it off), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
 shards, the window piece, the importer's part), `GRENADES.md`, `HUD.md` (the action bar's icons and caption,
 Additional Info on a unit, the Controls tab),
@@ -48,7 +49,8 @@ MagicaVoxel and overriding it, omni and area lights, broken lamps going dark),
 players, a dedicated server), `MENUS.md` (the main menu and its dialogs, rosters and saving them, hiring,
 the shop, settings, and recipes for adding a page, a setting, a faction, a unit type), `ROSTER.md`
 (characters and the units they become, equipment, items and the inventory), `SHOOTING.md` (sight and
-leaning out, lining up, confirming and settling shots and strikes), `SKILLS.md` and `VOXELS.md` (every
+leaning out, lining up, confirming and settling shots and strikes), `SKILLS.md`, `SOUND.md` (every sound and
+piece of music, where each file is from, and the rules for adding one) and `VOXELS.md` (every
 voxel model: how it is drawn and recoloured, and adding one). `Docs/ANIMATIONS.md` is the figure's in the
 same way. This file keeps a summary of each and every rule that must not drift. Read a subsystem's file
 before touching it, and put new detail about it there, not here; when this file nears the limit again,
@@ -70,7 +72,8 @@ vcom/Scripts/
                        magazine_size(), has_magazine(), can_fire(), can_reload(), reload_cost(), reload() (full at
                        the clip's seat); medkits (those it can still use this battle: one per Medkit carried),
                        is_wounded(), use_medkit() (the heal seen at the clip's apply; itself too),
-                       attend() (turned to an ally a medkit is lined up on; at itself, looking down)
+                       attend() (turned to an ally a medkit is lined up on; at itself, looking down);
+                       set_cut_away(), set_fogged(): not drawn nor clicked on while either hides it
   PlayerSquad.gd       puts a unit on the map for each the battle tells of, another player's under an EnemyMarker;
                        members + selection; drops the dead
   SquadStart.gd        @tool Marker3D: where a member of a side's squad (side 0 or 1) starts; draws its tile and number
@@ -81,12 +84,14 @@ vcom/Scripts/
                        settle_battle() as its map goes, however it does
   Reactions.gd         plays every walk (walk()), moving it itself (_advance()); the reaction window: slow motion, its
                        seconds counted down, the walk stopped where it would run out, number prompts, asking for
-                       reaction fire; the gamepad's focus on one prompt (_focus: A fires it, LB / RB move it)
+                       reaction fire; the gamepad's focus on one prompt (_focus: A fires it, LB / RB move it);
+                       part_seen(), skip() (an enemy's walk is watched only where the squad sees it: Docs/FOG.md)
   CameraRig.gd         orbiting tactical camera; the player's moves ease, the game's glide as XCOM 2's do
                        (Glide): focus_on(), bring_into_view(), follow() (a walk not in view), frame() /
-                       release_frame() (reactions, an enemy's shot); is_in_view() / will_be_in_view();
+                       release_frame() (reactions, an enemy's shot: bring_all_into_view()); is_in_view() /
+                       will_be_in_view();
                        pan_to() (the cursor's stick steps); the right stick
-  Settings.gd          autoload: player_name, last_address, resolution, fullscreen, blood, area_lights;
+  Settings.gd          autoload: player_name, last_address, resolution, fullscreen, blood, area_lights, set_volume();
                        user://settings.cfg
   MatchCode.gd         a code to join a match by: make(), clean(); unused until Epic's services (Docs/MULTIPLAYER.md)
   InputDevice.gd       autoload InputDevices (first of them): static gamepad, the device touched last, and changed;
@@ -94,12 +99,18 @@ vcom/Scripts/
   Campaign.gd          autoload: state that outlives a scene; rosters, roster (the open one) and its inventory and
                        gold; create_roster(), open_roster(), delete_roster(), save(); dismiss(), equip() / unequip(), learn(), hire(), buy(),
                        sell() (each refused in battle, and saved); in_mission; client (the match being played) and the
-                       server of one run here: start_battle(map, chosen), host_match(), join_match(), rejoin_match(),
+                       server of one run here: start_battle(map, chosen, fog), host_match(), join_match(), rejoin_match(),
                        leave_match(), battle_on() (a map's own battle); squad(count) (who fights: those chosen),
                        SQUAD_SIZE; _record() (what the battle says happened, on to the roster): lose() (killed in
                        battle), use_up(character, item) (a thrown grenade, off them for good); forfeit_battle(),
                        end_battle(), leave_battle() (forfeits one undecided), settle_battle() (mends and saves),
                        claim_battle() (won because the server never came back)
+  Audio/               everything heard (Docs/SOUND.md)
+    Sounds.gd          static calls, no autoload: play(cue), play_at(cue, point), play_music(), surround(), voice_of();
+                       hears every button and tab by itself; sounded (each cue as it starts, for probes)
+    SoundCues.gd       the table of cues: loudness, pitch, how many at once; its files are found by name
+    SoundBuses.gd      the volumes, a bus each, and the music dropping under loud effects
+    BattleSound.gd     map node: the battle's music and ambience, by its time of day
   Battle/              the rules and the one true state of a battle, no scene or screen in it (Docs/MULTIPLAYER.md,
                        its scripts and Net/'s in a line each)
     Battle.gd          order() checks and carries out what a player asks, rolls, plays the computer's sides, keeps
@@ -109,7 +120,7 @@ vcom/Scripts/
                        what breaks: Docs/LEVELS.md); edges: has_edge(), stepped over a level high (vaults_along());
                        is_line_clear(), cast() (by_voxel: through the voxels of pieces that wear away, for rounds;
                        every_block too: of every piece, for blood; RayHit.voxel / piece / on_edge; passing: pieces
-                       passed by); bring_down() (what falls with a broken piece)
+                       passed by); bring_down() (what falls with a broken piece); fog (whether they fight in it)
     BattleTerrain.gd   breaks and wears the battle's own level, its coins too -> Toll (what went, and wear's seed)
     ReactionWatch.gd   who has yet to say whether they react to a walk, on which tiles: its triggers and where it stops
     VoxelWear.gd       which voxels a bite, crater or break takes, the same for the battle and every map showing it
@@ -120,12 +131,18 @@ vcom/Scripts/
   Combat/
     CombatGrid.gd      the map's Board, by the same rules as the battle's, and its places: is_solid(), cast(), ...;
                        cast_seen() and pick_tile() (passing what is
-                       cut away from the view), show_floor_of() (the floor changed to show units given the focus),
+                       cut away from the view), shows(unit) (not hidden by the fog of war),
+                       show_floor_of() (the floor changed to show units given the focus),
                        show_shot() (both ends of a shot as it is fired),
                        terrain_struck, blast() -> terrain_blasted, fly() ->
                        round_flown (every round's line, for the loose models it tears through); voxels
     LineOfSight.gd     cover, step-out, find_shots() -> Shot (where it is fired from, where the target is
-                       seen: its own tile or one it leans out to), watched_tiles() (Docs/SHOOTING.md)
+                       seen: its own tile or one it leans out to), watched_tiles() (Docs/SHOOTING.md); the fog of
+                       war's rule: sees(), is_revealed(target, side), known_obstacles() (Docs/FOG.md)
+    FogOfWar.gd        map node: the fog as its player sees it: who is shown, what ground is lit; bring_out() /
+                       let_back() (whoever attacks, while it plays out); lift(); seen_more (kept by the server
+                       for whoever comes back) (Docs/FOG.md)
+    FogCells.gd        the ground's fog as a 3D texture, a texel a cell, that the shaders dim by; what was ever seen
     HitChance.gd       the to-hit sum (Estimate + Term): for_shot(), for_strike() (melee), hunker_penalty(); roll()
     Ballistics.gd      where a round goes: hits along the sight line, XCOM 2 misses -> Path
     Throwing.gd        RANGE; plan() -> Throw (the arc, blocked or not), throws_for(unit); the blast's cells and
@@ -135,7 +152,8 @@ vcom/Scripts/
     MuzzleFlash.gd     a gun's flash as it fires, under its Muzzle marker, for show; frees itself
     BattleReport.gd    what a battle came to for a side, a Fighter each: a tally kept by the Battle and sent as it ends,
                        for the BattleReportScreen (Docs/MENUS.md)
-    Playback.gd        shows one thing the battle tells: a shot, strike, throw, heal, reload, stance
+    Playback.gd        shows one thing the battle tells: a shot, strike, throw, heal, reload, stance; brings whoever
+                       has a part in an attack out of the fog for it
     EnemyMarker.gd     the red marker over another player's units, with their stance
     Coins.gd           map node: shows the coins the battle rolls, by tile (stacked), drops a tile's when its ground
                        goes, takes up those a unit walks over; count(), sweep()
@@ -197,7 +215,9 @@ vcom/Scripts/
     VoxelDebris.gd         every voxel broken off: lumps as PhysicsServer bodies with no nodes, drawn by MultiMeshes
     GlassShards.gd         every shard of broken glass: MultiMesh instances, no bodies, falling and lying for good
                            (Docs/GLASS.md); VoxelGlass / VoxelGlassShine.gdshader a pane's two passes, GlassShard /
-                           GlassShardShine.gdshader a shard's, Voxels.gdshaderinc what the voxel shaders share
+                           GlassShardShine.gdshader a shard's, Voxels.gdshaderinc what the voxel shaders share;
+                           FogOfWar.gdshaderinc how the fog of war dims anything, PlainColor.gdshader whatever is in
+                           plain colours of its own (VoxelModel.plain_material(): debris, crates' boards)
     SceneryGround.gd       TestMap's scenery ground plane (Docs/LEVELS.md)
   Blood/               wounds, drops, stains and pools, all for show (Docs/BLOOD.md, its scripts in full)
     Blood.gd           map node: on every Unit.hurt wounds the figure and sprays drops; static enabled
@@ -258,6 +278,7 @@ vcom/Scripts/
     MainMenu/          the main menu (Docs/MENUS.md)
       MainMenu.gd      TabbedMenu, the main scene: the trail of pages, Back / Esc / B
       NamePage, HomePage, RosterListPage, FactionPage, SquadPage, HostPage, JoinPage, RejoinPage, SettingsPage.gd
+      FogSwitch.gd     the button on the host's page (and the join page of whoever leads) turning the fog of war off
       CharactersTab, HireTab, ShopTab.gd   the open roster's tabs
     MenuStyle.gd       the menus' colours, boxes and buttons; MenuDialog.gd (a question over a TabbedMenu:
                        show_dialog()); LoadingWheel.gd
@@ -278,7 +299,8 @@ vcom/Scripts/
                        L3 / R3, View, Menu, the d-pad's arms; draw_glyph() on any canvas; any height (24 unless said)
     ControlHints.gd    a panel of [buttons, words] rows, a column or a row, shown only with the gamepad; compact
                        (smaller, no box) for the menus' row
-    PauseMenu.gd       autoload TabbedMenu, the menu over a battle (Campaign, Roster, Inventory, Controls, System)
+    PauseMenu.gd       autoload TabbedMenu, the menu over a battle (Campaign, Roster, Inventory, Controls, Sound, System)
+    SoundTab.gd        the volumes, a VolumeSlider.gd each, which the Settings page shares
     ControlsTab.gd     SubTabs: every control, keyboard's or controller's, opening on the one in use (Docs/HUD.md)
     BattleReportScreen.gd TabbedMenu over a finished battle: a row a squad member, and the gold (Docs/MENUS.md)
     CampaignTab.gd     the tab it opens on: a placeholder line, the party's gold bottom-right
@@ -313,7 +335,7 @@ for each prop: its mesh, placed so the grip is on the scene's origin, with marke
 and where it is held. `vcom/Blocks/` holds the level pieces' `.vox` and `Pieces.tres` (every kind and
 brush), `vcom/Levels/` each map's pieces, and `vcom/addons/level_editor/` the level editor, a Godot
 editor plugin (`LevelEditorPlugin.gd`, its panel `LevelEditorDock.gd`, `LevelCursor.gd`;
-`Docs/LEVEL_EDITOR.md`). `vcom/UI/` holds the HUD's few pictures: the ticks and the floor selector's
+`Docs/LEVEL_EDITOR.md`). `vcom/Audio/` holds every sound file. `vcom/UI/` holds the HUD's few pictures: the ticks and the floor selector's
 two sheets, white SVGs it tints (`Docs/CUTAWAY.md`, "The art").
 
 ## Architecture
@@ -330,7 +352,25 @@ brings, in order, through `Reactions` (walks) and `Playback` (the rest). So a ne
 `Combatant`, `Board` or `BattleTerrain`, with a message for what came of it; what a map's own code works
 out (a move's range, a shot's odds, a reaction's prompts) it works out by those same scripts, on the same
 ground, and the battle refuses whatever does not match, or was given in another turn. **Raise `MatchServer.VERSION` when a rule or a
-message changes.** Each player is told as much of the other's units as of their own.
+message changes.** Each player is told as much of the other's units as of their own, seen or not: the fog of war is each
+player's own game's to show.
+
+**A battle is fought in the fog of war, unless whoever sets it up turns it off, and the rules ask one
+question of it** (`Docs/FOG.md`: read it before touching sight, who is shown, or anything drawn on the map).
+A side has revealed to it whoever one of its units sees: within `sight_range` (20) of its tile, with a clear
+line, as a shot's. `LineOfSight.is_revealed(target, side)` says so, always true with `Board.fog` false, and
+`find_shot()` asks it, so **everyone has Squadsight**: any unit may shoot anyone revealed to its side that
+it has a clear line to itself, at any range, in a reaction too. Nothing else in the rules, an action or the
+AI has an `if fog`. On the map the `FogOfWar` node asks the same question and hides whoever is not seen
+(`Unit.set_fogged()`; ask `CombatGrid.shows(unit)`), and the ground nobody sees is dimmed, darker where
+nobody has been yet, by every shader that draws the map, from a texture of its cells (`FogCells`,
+`FogOfWar.gdshaderinc`; Godot's own materials would shine out of it). A path goes round only those seen, and
+stops short of anyone else it meets. Whoever has a part in an attack is shown while it plays out and then
+hidden again; an enemy's walk is watched only where it is seen; whatever else an enemy does in the fog takes
+no time, and the camera never goes to anyone the player is not shown. The switch is `FogSwitch`, on by
+default; the way it takes is `MatchServer.fog`, or `Campaign.start_battle(map, chosen, fog)` against the
+computer. Whoever comes back to a match, after a dropped line or a crash, has all the ground their squad had
+seen: the server keeps it for each seat, and the battle adds what a walk cut short had yet to show.
 
 **Actions are nodes.** `ActionController` takes its `UnitAction` children as the actions offered on
 the action bar; `ActionBar` builds one button per child. The first child is the default activated on
@@ -364,32 +404,31 @@ also follows where the unit stands, which a move (and its `changed`) brings. A u
 the harness) carries just its `weapon`, `Rifle.tres` when the scene sets none. Enemies are not gated:
 their AI shoots whatever it carries.
 
-**A shot or a strike is lined up, confirmed, then settled as it is fired.** `ShootAction` lines up a
-target `LineOfSight.find_shots()` finds and works out its odds once (`HitChance.for_shot()`); Enter /
-Space, a click on the target (either button) or the target panel's tick takes the shot, and a click on
-another target only lines that one up, so nothing is ever taken at odds the player has not been shown.
-`StrikeAction` is laid out the same way at arm's length: its targets are the living enemies next to
-the unit, as `Tactics.is_next_to()` has it, its odds `HitChance.for_strike()`, its damage the
-melee weapon's plus the striker's `strength`, seen to land at the swing's `impact`, touching
-no terrain. The order carries the odds shown. `Battle._fire()` finds the shot again, spends a round,
-rolls, and asks `Ballistics` for the round's `Path` (the sight line for a hit; for a miss, XCOM 2's
-placement round the target or on its cover, traced with `Board.cast()`), and takes the damage off and
-breaks what is struck there and then. `ShotPlayback` shows it, every shot alike:
-`Unit.shoot_at(shot, outcome, grid, show_rounds)` has the figure take aim and fire, awaits `show_rounds`,
-the tracer, and only then shows the target hit and any terrain struck (`terrain_struck`). It is
-a coroutine: always `await` it. A target is also seen on a tile it could lean out to (XCOM 2's rule:
-`LineOfSight.lean_tiles()`), tried only when no firing position sees its own tile; such a shot has
-`Shot.leaning` and `Shot.seen_at`, keeps the target's own cover, and is flown, hit and missed where it
-leans, and the target's figure leans out there for it (`Unit.lean_out()`) while the unit stays on its
-tile. `Docs/SHOOTING.md` has the rest: the clicks, the tick and the hand cursor, how a miss is placed,
-the figure leaning out and hit out there, the harness's lanes for it, its gaps and what was decided
-without asking the user. Read it before touching sight, shots or strikes.
+**A shot or a strike is lined up, confirmed, then settled as it is fired.** `ShootAction` lines up a target
+`LineOfSight.find_shots()` finds (the camera going to one out of view) and works out its odds once
+(`HitChance.for_shot()`); Enter / Space, a click on the target (either button) or the target panel's tick
+takes the shot, and a click on another target only lines that one up, so nothing is ever taken at odds the
+player has not been shown. `StrikeAction` is laid out the same way at arm's length: its targets are the
+living enemies next to the unit, as `Tactics.is_next_to()` has it, its odds `HitChance.for_strike()`, its
+damage the melee weapon's plus the striker's `strength`, seen to land at the swing's `impact`, touching no
+terrain. The order carries the odds shown. `Battle._fire()` finds the shot again, spends a round, rolls, and
+asks `Ballistics` for the round's `Path` (the sight line for a hit; for a miss, XCOM 2's placement round the
+target or on its cover, traced with `Board.cast()`), and takes the damage off and breaks what is struck
+there and then. `ShotPlayback` shows it, every shot alike: `Unit.shoot_at(shot, outcome, grid, show_rounds)`
+has the figure take aim and fire, awaits `show_rounds`, the tracer, and only then shows the target hit and
+any terrain struck (`terrain_struck`). It is a coroutine: always `await` it. A target is also seen on a tile
+it could lean out to (XCOM 2's rule: `LineOfSight.lean_tiles()`), tried only when no firing position sees
+its own tile; such a shot has `Shot.leaning` and `Shot.seen_at`, keeps the target's own cover, and is flown,
+hit and missed where it leans, and the target's figure leans out there for it (`Unit.lean_out()`) while the
+unit stays on its tile. `Docs/SHOOTING.md` has the rest: the clicks, the tick and the hand cursor, how a
+miss is placed, the figure leaning out and hit out there, the harness's lanes for it, its gaps and what was
+decided without asking the user. Read it before touching sight, shots or strikes.
 
 **A throw is planned, then flown.** `ThrowGrenadeAction` aims at the tile under the pointer
 (`ActionController.pointed_tile()`, the tile cursor's with the gamepad) and throws there on a click
 with either button, Enter / Space or A; `begin()` plans every throw the unit can make
 (`Throwing.throws_for()`) and tints them, and the tile under the pointer shows its arc and whom the
-blast would catch. A `Throwing.Throw` is a parabola from over the thrower's head to the target tile's
+blast would catch, of those the player is shown. A `Throwing.Throw` is a parabola from over the thrower's head to the target tile's
 lower cell, cut into pieces each cast through the grid with `CombatGrid.cast()`; the first solid cell
 any piece meets blocks it, and its constants (`RELEASE_HEIGHT`, `ARC_RISE`, `ARC_MIN_HEIGHT`,
 `TRACE_STEP`) decide what a throw gets over, so check them with a probe if they change.
@@ -802,6 +841,14 @@ to tune, what a new block, destruction or material needs for blood to stain it, 
 to probe it and its gaps. Read it before touching blood, or anything that turns one voxel model into
 others.
 
+**Sound is played by name, from anywhere, and is only for show** (`Docs/SOUND.md`: read it before adding a
+file, a cue or anything that makes a noise). `Sounds.play(cue)` and `play_at(cue, point)` are static and name no
+autoload; `SoundCues` says how loud each cue is, and its files are whatever `Audio/<bus>/<cue>_1.ogg` and on
+there are. An item or a block says what family it sounds like (`Weapon.sound`, `Armor.sound`,
+`Destruction.sound`). What a unit does is heard through `Unit._sound()`, silent while the fog of war hides it.
+Every file is public domain (CC0 or the Public Domain Mark), and none goes in without its row, with its source, in
+`Docs/SOUND.md`.
+
 **Physics is only for debris, the dead's included.** Layers: 1 terrain, 2 unit clicks
 (`Unit.PICK_LAYER`), 3 debris, 4 unit bodies (`Unit.BODY_LAYER`), 5 pieces
 (`TerrainDestruction.PIECE_LAYER`: debris that is a body with a node of its own, a broken block's
@@ -878,9 +925,10 @@ decided without asking. Read it before touching the floor selector or anything a
   breaks, pays or moves anyone by its own say: it sends an order and shows what it is told. An order is
   checked as if its sender might be cheating or behind, and refused with a reason, never half done.
 - **Everything about an opponent's unit is told and may be shown**: stats, gear, skills, rounds, actions,
-  experience (the user's, 2026-12-28, reversing 2026-12-27's). `Battle._tell()` stays the one place that
-  tells a player anything, for fog of war later. Their characters are copies, to look at: never put one on a
-  roster or write to it, and only their own side is sent a character's `uid` (`Docs/MULTIPLAYER.md`).
+  experience (the user's, 2026-12-28, reversing 2026-12-27's), as long as the unit is one the player is
+  shown. `Battle._tell()` stays the one place that tells a player anything, for a server that holds back
+  what they do not see, later. Their characters are copies, to look at: never put one on a roster or write
+  to it, and only their own side is sent a character's `uid` (`Docs/MULTIPLAYER.md`).
 - **Nothing about a match waits on one player for good:** every wait on a game playing something out, a
   reaction or a dropped line has a limit the server keeps (`Docs/MULTIPLAYER.md`).
 - A unit fills **two cells** (`CombatGrid.UNIT_HEIGHT`) and sights from the centre of the upper one
@@ -908,11 +956,18 @@ decided without asking. Read it before touching the floor selector or anything a
   its glass; blood meets glass. Nothing in the rules reads glass, whole or shattered, nor its shards,
   which draw on their own generator (`Docs/GLASS.md`).
 - **Step-out requires cover.** A unit in the open fires from its own tile only.
-- **A target is seen on its own tile, or on a tile it could lean out to** (`LineOfSight.lean_tiles()`,
-  the same tiles it could step out to shoot from), as in XCOM 2, so sight runs both ways: with the
-  same sight range, `find_shot(a, b)` finds a shot exactly when `find_shot(b, a)` does. Its lean
-  tiles are only tried when no firing position sees its own tile, so they add shots and never
-  change one. A target in the open has none.
+- **Nobody is shot, struck or reacted to who is not revealed to the attacker's side, and a player is shown
+  exactly those who are** (`LineOfSight.is_revealed()`, the one place it is asked), but for whoever has a
+  part in an attack, while it plays out. Nobody stays revealed for having fired.
+- **`sight_range` limits who is found, never who is shot** (the user's, 2026-12-28: Squadsight for everyone, no
+  limit on range). With no fog it counts for nothing.
+- **A unit that walks into someone its side does not see stops on the tile before them**, and pays for a walk
+  that long, in whole actions as ever. Nothing it is shown first, a path or a tile, gives them away.
+- **A target is seen on its own tile, or on a tile it could lean out to** (`LineOfSight.lean_tiles()`, the
+  same tiles it could step out to shoot from), as in XCOM 2, so sight runs both ways: with the same sight
+  range `sees(a, b)` is `sees(b, a)`, and with no fog `find_shot(a, b)` finds a shot exactly when
+  `find_shot(b, a)` does. Its lean tiles are only tried when no firing position sees its own tile, so they
+  add shots and never change one. A target in the open has none.
 - **A reaction never sees its target leaning.** `Reactions` finds its shots with `leans` false, and
   `watched_tiles()` counts a tile only if someone standing on it would be seen there: the target is
   on the move.
@@ -948,11 +1003,11 @@ decided without asking. Read it before touching the floor selector or anything a
   thrown (`Throwing.Throw.is_clear()`), so the blast always goes off where the preview showed it.
   Units never block an arc. Its range is `Throwing.RANGE` across the ground, as sight range is
   measured, the same for every unit and grenade.
-- **The blast is what the preview shows.** `Throwing.caught()` and `blast_cells()` say whom a blast
-  hurts and what it breaks, for the preview and the blast alike: a cube `Grenade.blast_size` cells on a
-  side centred on the target tile's lower cell; anyone with either cell inside is caught, friend, foe
-  and thrower, and nothing inside it shelters them. Its damage goes through `take_damage()`, so
-  defense comes off as from a shot.
+- **The blast is what the preview shows**, but for anyone in the fog of war, whom the preview says nothing
+  of. `Throwing.caught()` and `blast_cells()` say whom a blast hurts and what it breaks, for the preview and
+  the blast alike: a cube `Grenade.blast_size` cells on a side centred on the target tile's lower cell;
+  anyone with either cell inside is caught, friend, foe and thrower, and nothing inside it shelters them.
+  Its damage goes through `take_damage()`, so defense comes off as from a shot.
 - **Hunkering down adds to cover, never stands in for it.** `HitChance.HUNKER` comes off a shot only
   while the target is `hunkered` and `Shot.cover` is not `NONE`, worked out as the shot is lined up
   like every other term. It lasts until the unit moves (any walk but a step out to shoot and back,
@@ -1021,6 +1076,8 @@ decided without asking. Read it before touching the floor selector or anything a
   reads a light, a glow, which voxels cast a lamp's shadow, or the time of day: sight, cover, paths,
   rolls and throws are the same lit or dark, by day or at night, and both players see the same hour;
   a lamp is a corner piece, decoration to the fight.
+- **Sound is only for show, and tells nothing the player is not shown** (`Docs/SOUND.md`). Nothing in the
+  rules reads it, it draws on its own generator, and nobody hidden by the fog of war is heard.
 - **Blood is only for show.** Nothing in the rules reads it: wounds, drops, stains and pools change no
   sight, cover, path or roll, and everything random in them draws on `Blood`'s or the figure's own
   generator, so two players' screens differ in it. Where a hit is drawn
@@ -1068,13 +1125,13 @@ render, then **delete `_probe/`**. A combat map's time of day is rolled as it lo
 renders one, or compares frames between runs, sets `TimeOfDay.forced` (and `Lamps.area_lights`) first
 (`Docs/LIGHTS.md`, "Probing it").
 
-`Scenes/LineOfSightTest.tscn` is the harness for the sight and shot rules. Four sight lanes: open,
-half cover, step-out around a pillar, and a wall that can only be leaned around from the north.
-Three shot lanes: a target in the open with a crate backstop behind it, a low crate wall running
-under the line of fire into the target's half cover, and a squad member standing right behind the
-target. Its crates break, so a probe that shoots there changes the lanes as it goes. Prefer adding
-a lane there over reasoning about geometry in your head. Its lanes for a target seen
-leaning out, and how to watch such a shot, are `Docs/SHOOTING.md`'s.
+`Scenes/LineOfSightTest.tscn` is the harness for the sight and shot rules, always without the fog of war (it
+has no `FogOfWar` node; `Docs/FOG.md` has how to probe that). Four sight lanes: open, half cover, step-out
+around a pillar, and a wall that can only be leaned around from the north. Three shot lanes: a target in the
+open with a crate backstop behind it, a low crate wall running under the line of fire into the target's half
+cover, and a squad member standing right behind the target. Its crates break, so a probe that shoots there
+changes the lanes as it goes. Prefer adding a lane there over reasoning about geometry in your head. Its
+lanes for a target seen leaning out, and how to watch such a shot, are `Docs/SHOOTING.md`'s.
 
 Physics runs headless, and with `--fixed-fps 60` every physics step is exactly 1/60 s, so debris
 can be tested without rendering: break a block with `terrain.break_block(cell)` (or `break_piece()`),
@@ -1188,7 +1245,8 @@ on the map and HUD buttons alike and leaves the player's cursor where it is; `In
 reads the cursor. Turn off the actions' `_process` first (they follow the real cursor) and the
 camera's `edge_pan_enabled`. On a software renderer (a cloud container's, under `xvfb-run`), setting
 the root viewport's `scaling_3d_scale` low, and turning off the environment's SSAO and SSIL, makes
-such a run several times faster.
+such a run several times faster. A headless window is square until its `size` is set, so set it before asking
+what the camera has in view.
 
 **Debris's bodies have traps of their own, Jolt's and Godot's**: a body synced to physics left behind
 as its parent moves, a kinematic body grinding thin pieces into what is under them, a board balancing
@@ -1262,8 +1320,9 @@ lambda connected to one of the battle's signals holds the server back, and both 
 connected method holds nothing: between `RefCounted`s, connect methods.
 
 **`RenderingServer.global_shader_parameter_get()` works only in the editor.** At run time it returns
-null (Godot refuses it there), so a global shader uniform (`tile_grid`, `voxel_glow`) is never read
-back: keep its value beside whatever sets it, as `TileGrid.shown` does, and check its effect by frames.
+null (Godot refuses it there), so a global shader uniform (`tile_grid`, `voxel_glow`, the fog of war's
+four) is never read back: keep its value beside whatever sets it, as `TileGrid.shown` does, and check its
+effect by frames.
 
 **A map leaves the tree only from `Campaign._process()`** (`leave_battle()`). `change_scene_to_file()` takes
 the old scene out of the tree at once and frees it as the frame ends, so called from a key press it is
@@ -1290,7 +1349,8 @@ scripted runs a `timeout`.
 before the autoloads' names exist, so typing a variable as `PlayerSquad` (which calls `Campaign`), or
 anything that reaches it (`ActionController`, every `UnitAction`, `ActionButton`, `Coins`), fails with
 `Identifier not found: Campaign`. Leave those variables untyped and use string literals for their
-constants; `Unit`, `CombatGrid` and `Throwing` are safe. The autoloads themselves are there at run
+constants; `Unit`, `CombatGrid` and `Throwing` are safe, and have to stay so: `FogOfWar`, which the grid
+names, holds the map's `Coins` as a plain `Node` for it. The autoloads themselves are there at run
 time (`root.get_node("Campaign")`).
 
 **`get_meta(name, null)` errors when there is no such metadata.** A null default counts as none, so

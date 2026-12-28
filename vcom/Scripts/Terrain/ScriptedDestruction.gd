@@ -150,6 +150,13 @@ func _make_pieces(broken: Node3D) -> Array[RigidBody3D]:
 		if mesh.mesh != null and mesh.mesh.get_surface_count() > 0 and not _in_body(mesh, broken):
 			_give_body(mesh)
 
+	# Drawn as the importer had them, but in the fog of war with everything else, until
+	# something reaches them ([method VoxelModel.take_over]).
+	var plain := VoxelModel.plain_material()
+	for node in broken.find_children("*", "MeshInstance3D", true, false):
+		if VoxelModel.of(node) == null:
+			(node as MeshInstance3D).material_override = plain
+
 	var material := PhysicsMaterial.new()
 	material.friction = friction
 	material.bounce = bounce

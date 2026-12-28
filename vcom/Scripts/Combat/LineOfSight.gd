@@ -21,6 +21,15 @@
 ##
 ## Other units are ignored throughout: soldiers do not block line of sight,
 ## only terrain does.
+##
+## In the fog of war ([member Board.fog]) a side sees only what its units see, each
+## as far as its own sight range and past nothing in the way ([method sees]), and
+## shares all of it: whoever one of them sees is revealed to every one of them
+## ([method is_revealed]). A shot needs its target revealed and a clear line of the
+## shooter's own, and nothing else, so anyone may shoot whoever a squad member has
+## found for them, however far off, as XCOM's Squadsight has it. With no fog
+## everyone is revealed to everyone and only the clear line is left to ask: how far
+## a unit sees counts for nothing. Docs/FOG.md has the whole of it.
 class_name LineOfSight
 extends RefCounted
 
@@ -81,6 +90,30 @@ class Shot:
 		shot.flanked = told.flanked
 		shot.distance = told.distance
 		return shot
+
+
+## What one unit looks with, as it stands: its tile, every tile it sights from,
+## its own first ([method firing_positions]), and how far it sees from its own.
+class Eyes:
+	var tile: Vector3i
+	var positions: Array[Vector3i] = []
+	var sight_range := 0
+
+	## Whether [param other] is near enough for them, whatever is in the way.
+	func reaches(other: Vector3i) -> bool:
+		return LineOfSight._tile_distance(tile, other) <= sight_range
+
+	## All of it as plain values, to send, or to know the same look by.
+	func facts() -> Array:
+		return [tile, positions, sight_range]
+
+	## What another's [method facts] tell of.
+	static func told(facts: Array) -> Eyes:
+		var eyes := Eyes.new()
+		eyes.tile = facts[0]
+		eyes.positions.assign(facts[1])
+		eyes.sight_range = facts[2]
+		return eyes
 
 
 var _board: Board
@@ -168,7 +201,74 @@ func lean_tiles(unit: Combatant) -> Array[Vector3i]:
 	return leans
 
 
-## The shot [param shooter] has at [param target], or null if it cannot see
+## What [param unit] looks with where it stands now.
+func eyes_of(unit: Combatant) -> Eyes:
+	var eyes := Eyes.new()
+	eyes.tile = _board.tile_at(unit.position)
+	eyes.positions = firing_positions(unit)
+	eyes.sight_range = unit.sight_range
+	return eyes
+
+
+## What everyone still standing on [param side] looks with.
+func eyes_of_side(side: int) -> Array[Eyes]:
+	var eyes: Array[Eyes] = []
+	for unit in _board.combatants:
+		if unit.side == side and unit.is_alive():
+			eyes.append(eyes_of(unit))
+	return eyes
+
+
+## Whether someone standing on [param tile] would be seen by whoever looks with
+## [param eyes]: near enough, and with a clear sight line from any tile they sight
+## from. A tile either could step to from the other's needs no clear line, so nobody
+## ever walks into someone they could not have seen from the tile before.
+func sees_tile(eyes: Eyes, tile: Vector3i) -> bool:
+	if not eyes.reaches(tile):
+		return false
+	return _is_a_step_away(eyes.tile, tile) or _first_in_sight(eyes.positions, tile) != null
+
+
+## Whether [param viewer] sees [param target] for itself: where it stands, or, with
+## [param leans], on a tile it leans out to round its cover, as [method find_shot]
+## sees one. With the same sight range it runs both ways.
+func sees(viewer: Combatant, target: Combatant, leans := true) -> bool:
+	return _see(eyes_of(viewer), target, leans)
+
+
+func _see(eyes: Eyes, target: Combatant, leans: bool) -> bool:
+	var tile := _board.tile_at(target.position)
+	if sees_tile(eyes, tile):
+		return true
+	return leans and eyes.reaches(tile) and _find_leaning(eyes.positions, target) != null
+
+
+## Whether [param side] knows where [param target] is: it is their own, one of them
+## sees it ([method sees]), or there is no fog of war. The one question the fog asks,
+## of the rules and of what a player is shown alike.
+func is_revealed(target: Combatant, side: int, leans := true) -> bool:
+	if not _board.fog or target.side == side:
+		return true
+	for unit in _board.combatants:
+		if unit.side == side and unit.is_alive() and sees(unit, target, leans):
+			return true
+	return false
+
+
+## The tiles [param unit] has to walk round, as far as its side knows, as a set:
+## everyone else's it sees. Someone it does not see may be in the way all the same,
+## and is only found by walking up to them ([method Battle._order_move]).
+func known_obstacles(unit: Combatant) -> Dictionary:
+	var tiles := {}
+	for other in _board.combatants:
+		if other != unit and other.is_alive() and is_revealed(other, unit.side):
+			tiles[_board.tile_at(other.position)] = true
+	return tiles
+
+
+## The shot [param shooter] has at [param target], or null if there is none: it
+## has no clear line to it, or, in the fog of war, nobody on its side sees it
+## ([method is_revealed]). How far off the target is matters only to whoever sees
 ## it. Firing from where it stands beats leaning out, so a unit only steps
 ## out when it has to.
 ##
@@ -184,16 +284,13 @@ func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
 	var target_tile := _board.tile_at(target.position)
 	var positions := firing_positions(shooter)
 	var seen_at := target_tile
-	var sighted: Variant = _sight_tile(shooter_tile, positions, target_tile, shooter.sight_range)
-	if sighted == null and leans and _tile_distance(shooter_tile, target_tile) <= shooter.sight_range:
-		var leans_out := lean_tiles(target)
-		for position in positions:
-			var lean: Variant = _nearest_in_sight(position, leans_out)
-			if lean != null:
-				sighted = position
-				seen_at = lean
-				break
-	if sighted == null:
+	var sighted: Variant = _first_in_sight(positions, target_tile)
+	if sighted == null and leans:
+		var leaning: Variant = _find_leaning(positions, target)
+		if leaning != null:
+			sighted = leaning[0]
+			seen_at = leaning[1]
+	if sighted == null or not is_revealed(target, shooter.side, leans):
 		return null
 
 	var from: Vector3i = sighted
@@ -212,25 +309,23 @@ func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
 
 ## Every tile [param unit] could shoot someone standing on, as a set. This is
 ## the ground a unit on overwatch covers: a reaction's target is on the move,
-## so where it could lean out to from there counts for nothing.
+## so where it could lean out to from there counts for nothing. In the fog of war
+## it covers what its whole side sees, wherever it has a clear line itself, as
+## [method find_shot] with no leans finds.
 func watched_tiles(unit: Combatant) -> Dictionary:
-	var tile := _board.tile_at(unit.position)
-	var positions := firing_positions(unit)
+	var own := eyes_of(unit)
+	var squad: Array[Eyes] = []
+	if _board.fog:
+		squad = eyes_of_side(unit.side)
 	var watched := {}
-	for target_tile in _board.tiles():
-		if target_tile == tile:
+	for tile in _board.tiles():
+		if tile == own.tile or (_board.fog and not _any_reaches(squad, tile)):
 			continue
-		if _sight_tile(tile, positions, target_tile, unit.sight_range) != null:
-			watched[target_tile] = true
+		if _first_in_sight(own.positions, tile) == null:
+			continue
+		if not _board.fog or own.reaches(tile) or _any_sees(squad, tile):
+			watched[tile] = true
 	return watched
-
-
-## Whether [param unit] could shoot someone standing on [param tile], seen
-## where they stand, as reaction fire must see a target on the move: one tile
-## of [method watched_tiles], and what [method find_shot] with no leans finds.
-func watches(unit: Combatant, tile: Vector3i) -> bool:
-	var at := _board.tile_at(unit.position)
-	return tile != at and _sight_tile(at, firing_positions(unit), tile, unit.sight_range) != null
 
 
 ## Every shot [param shooter] has at the living units in [param targets],
@@ -247,19 +342,49 @@ func find_shots(shooter: Combatant, targets: Array[Combatant]) -> Array[Shot]:
 	return shots
 
 
+static func _any_reaches(watchers: Array[Eyes], tile: Vector3i) -> bool:
+	for eyes in watchers:
+		if eyes.reaches(tile):
+			return true
+	return false
+
+
+func _any_sees(watchers: Array[Eyes], tile: Vector3i) -> bool:
+	for eyes in watchers:
+		if sees_tile(eyes, tile):
+			return true
+	return false
+
+
 ## The first of [param positions] with a clear sight line to someone on
-## [param target_tile], or null if none has one. Out past [param sight_range]
-## tiles from [param tile], where the unit stands, is out of sight however
-## clear the line.
-func _sight_tile(
-	tile: Vector3i, positions: Array[Vector3i], target_tile: Vector3i, sight_range: int
-) -> Variant:
-	if _tile_distance(tile, target_tile) > sight_range:
-		return null
+## [param tile], or null if none has one.
+func _first_in_sight(positions: Array[Vector3i], tile: Vector3i) -> Variant:
 	for from in positions:
-		if _board.is_line_clear(eye_cell(from), eye_cell(target_tile)):
+		if _board.is_line_clear(eye_cell(from), eye_cell(tile)):
 			return from
 	return null
+
+
+## The first of [param positions] with a clear sight line to a tile
+## [param target] leans out to, and the nearest such tile to it, as
+## [code][position, tile][/code], or null if none has one.
+func _find_leaning(positions: Array[Vector3i], target: Combatant) -> Variant:
+	var leans_out := lean_tiles(target)
+	if leans_out.is_empty():
+		return null
+	for position in positions:
+		var lean: Variant = _nearest_in_sight(position, leans_out)
+		if lean != null:
+			return [position, lean]
+	return null
+
+
+## Whether a unit could step from [param a] to [param b], or from [param b] to
+## [param a]: dropping two levels it cannot climb back.
+func _is_a_step_away(a: Vector3i, b: Vector3i) -> bool:
+	if maxi(absi(a.x - b.x), absi(a.z - b.z)) != 1:
+		return false
+	return _board.steps_to(a, b) or _board.steps_to(b, a)
 
 
 ## The nearest of [param tiles] to [param from] that it has a clear sight line

@@ -181,16 +181,20 @@ func _on_confirmed() -> void:
 		_strike()
 
 
-## The living enemies standing next to [param unit], nearest first.
+## The living enemies standing next to [param unit] that the squad sees, nearest first.
 func _adjacent_enemies(unit: Unit) -> Array[Unit]:
 	var grid := controller.grid
+	var line_of_sight := LineOfSight.new(grid.board)
 	var tile := grid.tile_at(unit.global_position)
 	var adjacent: Array[Unit] = []
 	for node in get_tree().get_nodes_in_group(enemy_group):
 		var enemy := node as Unit
 		if enemy == null or enemy.health <= 0:
 			continue
-		if Tactics.is_next_to(tile, grid.tile_at(enemy.global_position)):
+		if (
+			Tactics.is_next_to(tile, grid.tile_at(enemy.global_position))
+			and line_of_sight.is_revealed(enemy.state, unit.state.side)
+		):
 			adjacent.append(enemy)
 	var from := unit.global_position
 	adjacent.sort_custom(func(a: Unit, b: Unit) -> bool:

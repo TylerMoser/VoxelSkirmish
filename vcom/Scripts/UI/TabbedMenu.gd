@@ -150,6 +150,7 @@ func open() -> void:
 	_refresh()
 	# The tab row takes the keyboard: left and right change tab, down enters it.
 	tabs.get_tab_bar().grab_focus()
+	Sounds.play(&"menu_open")
 	opened.emit()
 
 
@@ -162,6 +163,7 @@ func close() -> void:
 	_root.visible = false
 	get_tree().paused = false
 	InputDevice.menu_up = false
+	Sounds.play(&"menu_close")
 	closed.emit()
 
 

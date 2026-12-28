@@ -47,6 +47,10 @@ const SHADER := preload("res://Scripts/Terrain/Voxels.gdshader")
 const GLASS_SHADER := preload("res://Scripts/Terrain/VoxelGlass.gdshader")
 const SHINE_SHADER := preload("res://Scripts/Terrain/VoxelGlassShine.gdshader")
 const SHINE_PRIORITY := 1
+## What draws whatever on the map is in plain colours of its own rather than read
+## from voxels, as Godot's own material would but for the fog of war
+## ([method plain_material]).
+const PLAIN_SHADER := preload("res://Scripts/Terrain/PlainColor.gdshader")
 ## The name of a mesh's glass surface: every mesh of glass voxels has it last.
 const GLASS_SURFACE := "glass"
 ## What it is called, under what draws it.
@@ -423,6 +427,17 @@ static func glass_material() -> ShaderMaterial:
 	return made
 
 
+## A material drawing a mesh in its corners' own colours, as the MagicaVoxel
+## importer's does, times [param color], under the fog of war: a loose thing's, or
+## with [param ground] the ground's.
+static func plain_material(color := Color.WHITE, ground := false) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = PLAIN_SHADER
+	made.set_shader_parameter(&"color", color)
+	made.set_shader_parameter(&"fog_faces", ground)
+	return made
+
+
 ## Sets [param parameter] to [param value] on [param material] and every pass
 ## after it: a glass material's shine reads what its tint does.
 static func set_parameter(material: Material, parameter: StringName, value: Variant) -> void:
@@ -433,12 +448,15 @@ static func set_parameter(material: Material, parameter: StringName, value: Vari
 
 
 ## Gives [param material], and every pass after it, a model of [param kind]'s
-## voxels: [param texture] its colours' places, in [param colors].
+## voxels: [param texture] its colours' places, in [param colors]. It is in the fog
+## of war all alike, by where its middle is.
 static func _set_voxels(material: ShaderMaterial, kind: VoxelShape, texture: Texture2DArray, colors: PackedColorArray) -> void:
 	set_parameter(material, &"voxels", texture)
 	set_parameter(material, &"palette", palette_entries(colors, kind.flags))
 	set_parameter(material, &"box_size", kind.size)
 	set_parameter(material, &"voxels_per_unit", 1.0 / (VoxelShape.SCALE * kind.scale))
+	set_parameter(material, &"fog_whole", true)
+	set_parameter(material, &"fog_middle", (kind.corner + Vector3(kind.size) * VoxelShape.SCALE * 0.5) * kind.scale)
 
 
 ## The rectangles of every face of a model of [param kind] whose rows are

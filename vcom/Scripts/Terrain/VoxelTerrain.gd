@@ -405,9 +405,9 @@ func tear(from: Vector3, to: Vector3, damage: int) -> void:
 ## from the level and flying off as shards ([GlassShards]), each setting off as
 ## [param motion] says (called with a shard's middle, in the world, it gives
 ## its speed). Drawn so at once if [param now], else over the next few frames.
-## Returns how many voxels of glass it broke.
-func shatter(pieces: PackedInt32Array, motion: Callable, now := true) -> int:
-	var broke := _burst_glass(_wear.shatter(pieces), voxel_frame(), motion)
+## Silent unless [param heard]. Returns how many voxels of glass it broke.
+func shatter(pieces: PackedInt32Array, motion: Callable, now := true, heard := true) -> int:
+	var broke := _burst_glass(_wear.shatter(pieces), voxel_frame(), motion, heard)
 	if broke > 0 and now:
 		_level.redraw_now()
 	return broke
@@ -444,14 +444,14 @@ func shatter_near(origin: Vector3, reach: float) -> int:
 ## to tile [param to] passes through ([method shatter],
 ## [method VoxelWear.glass_passing]). Its shards fly on the way it went. Returns
 ## how many voxels of glass it broke.
-func shatter_passing(from: Vector3i, to: Vector3i) -> int:
+func shatter_passing(from: Vector3i, to: Vector3i, heard := true) -> int:
 	var pieces := _wear.glass_passing(from, to)
 	if pieces.is_empty():
 		return 0
 	var heading := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized()
 	var motion := func(_at: Vector3) -> Vector3:
 		return heading * SHARD_PASS_SPEED + Vector3.UP * 0.5
-	return shatter(pieces, motion)
+	return shatter(pieces, motion, true, heard)
 
 
 ## How high the floor is under [param point], in the world: the top of the
@@ -471,7 +471,7 @@ func floor_under(point: Vector3) -> float:
 ## takes them to the world, into shards, each in its colour in the level's palette
 ## and as clear as that colour is, setting off as [param motion] says. Returns how
 ## many voxels it broke.
-func _burst_glass(taken: VoxelWear.Taken, frame: Transform3D, motion: Callable) -> int:
+func _burst_glass(taken: VoxelWear.Taken, frame: Transform3D, motion: Callable, heard := true) -> int:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	var clarities := PackedFloat32Array()
@@ -484,6 +484,8 @@ func _burst_glass(taken: VoxelWear.Taken, frame: Transform3D, motion: Callable) 
 		clarities.append(VoxelShape.clarity_of(_volume.flags[place]))
 	if _shards != null and not points.is_empty():
 		_shards.burst(points, colors, clarities, motion)
+	if heard and not points.is_empty():
+		Sounds.play_at(&"glass_break", points[points.size() / 2])
 	return points.size()
 
 

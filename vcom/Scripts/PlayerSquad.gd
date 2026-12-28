@@ -12,6 +12,10 @@
 ## ([EnemyMarker]). On a map opened again part way through a battle it breaks what
 ## had been broken first ([method _bring_up_to_date]).
 ##
+## It says whose side the map's [FogOfWar] is seen from, if the battle is fought in the
+## fog. A map without one has nothing to show it by, so a battle made on the spot there
+## is fought with none.
+##
 ## What happens to a unit happens to its character, by what the battle says of it
 ## ([method Campaign._record]), not by what is seen here.
 ##
@@ -26,6 +30,7 @@ signal selection_changed(unit: Unit)
 ## Where spawned units go in the tree.
 @export var units_path: NodePath = ^"../Units"
 @export var grid_path: NodePath = ^"../CombatGrid"
+@export var fog_path: NodePath = ^"../FogOfWar"
 
 ## This player's end of the match the battle belongs to. Null with no battle.
 var client: MatchClient
@@ -42,10 +47,17 @@ func _ready() -> void:
 		push_error("PlayerSquad: no CombatGrid at '%s', or no level to fight on." % grid_path)
 		return
 	var map := owner if owner != null else get_parent()
-	client = Campaign.battle_on(map, grid.level)
+	var fog := get_node_or_null(fog_path) as FogOfWar
+	client = Campaign.battle_on(map, grid.level, fog != null)
 	if client == null:
 		push_error("PlayerSquad: no battle could be made of this map.")
 		return
+	grid.board.fog = client.start.fog
+	if fog != null:
+		fog.begin(client.side, client.start.fog, client.remembered, client.start.looked)
+		fog.seen_more.connect(client.remember)
+	elif client.start.fog:
+		push_error("PlayerSquad: no FogOfWar at '%s' to show the fog the battle is fought in." % fog_path)
 	_bring_up_to_date(grid)
 	_place_units(map, grid)
 	if not members.is_empty():
@@ -75,6 +87,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func select(unit: Unit) -> void:
 	if locked or unit == selected or unit not in members:
 		return
+	# Not the one the battle opens on, whom nobody has picked.
+	if selected != null:
+		Sounds.play(&"select_unit")
 	selected = unit
 	selection_changed.emit(selected)
 

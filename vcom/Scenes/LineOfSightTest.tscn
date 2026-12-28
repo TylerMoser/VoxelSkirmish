@@ -39,6 +39,7 @@
 [ext_resource type="Resource" path="res://Levels/LineOfSightTest.tres" id="52_level"]
 [ext_resource type="Script" path="res://Scripts/Combat/TimeOfDay.gd" id="70_time_of_day"]
 [ext_resource type="Script" path="res://Scripts/Combat/Lamps.gd" id="71_lamps"]
+[ext_resource type="Script" path="res://Scripts/Audio/BattleSound.gd" id="73_sound"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.28, 0.5, 0.85, 1)
@@ -309,6 +310,9 @@ script = ExtResource("70_time_of_day")
 
 [node name="Lamps" type="Node3D" parent="."]
 script = ExtResource("71_lamps")
+
+[node name="BattleSound" type="Node" parent="."]
+script = ExtResource("73_sound")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1000016]
 

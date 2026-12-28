@@ -207,7 +207,9 @@ the rules see changes, and none of it draws on the global generator. What shatte
   (all four round the corner, for a diagonal step), from the lower tile's level up to a level over
   the higher one's head, and any in the cells it walks into. So a vault shatters the window as the
   unit crosses, whatever moved it (a move, an enemy's walk, a fall); its shards fly on the way it
-  went at `SHARD_PASS_SPEED` (1.5).
+  went at `SHARD_PASS_SPEED` (1.5). A walk also breaks what it passes by its own tiles
+  (`Reactions._pass_glass()`): the battle's glass goes whoever is looking, and the figure is not seen to cross
+  the part of an enemy's walk that is out of the squad's sight (`Docs/FOG.md`).
 - **A blast**: every pane within `VoxelTerrain.GLASS_BLAST_REACH` (3) cells of where it goes off,
   measured to the piece's cell, whatever stands between (XCOM 2's three tiles: `shatter_near()`, from
   `TerrainDestruction._on_terrain_blasted()`), its shards thrown out from the blast as a

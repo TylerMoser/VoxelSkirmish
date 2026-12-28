@@ -42,7 +42,7 @@ const HINTS_GAP := 8.0
 @export var squad_path: NodePath = ^"../PlayerSquad"
 @export var grid_path: NodePath = ^"../CombatGrid"
 @export var highlights_path: NodePath = ^"../TileHighlights"
-## Followed by the tile cursor. Optional.
+## Sent to what the tile cursor and the actions point at. Optional.
 @export var camera_path: NodePath = ^"../CameraRig"
 ## Where the gamepad's prompts go. Optional.
 @export var hud_path: NodePath = ^"../HUD"
@@ -54,6 +54,9 @@ var grid: CombatGrid
 var highlights: TileHighlights
 var actions: Array[UnitAction] = []
 var active: UnitAction
+## The camera, for the cursor and the actions to show the player what they point at.
+## Null without one.
+var camera_rig: CameraRig
 ## The gamepad's pointer on the map.
 var cursor: TileCursor
 ## The gamepad's prompts. Null without a HUD.
@@ -134,7 +137,8 @@ func _ready() -> void:
 	cursor.name = "TileCursor"
 	cursor.grid = grid
 	cursor.highlights = highlights
-	cursor.camera_rig = get_node_or_null(camera_path) as CameraRig
+	camera_rig = get_node_or_null(camera_path) as CameraRig
+	cursor.camera_rig = camera_rig
 	cursor.moved.connect(_on_cursor_moved)
 	add_child(cursor)
 	var hud := get_node_or_null(hud_path)
@@ -190,6 +194,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if active.handle_input(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"cancel_action"):
+		Sounds.play(&"menu_back")
 		deactivate()
 		get_viewport().set_input_as_handled()
 
@@ -222,6 +227,7 @@ func activate(action: UnitAction) -> void:
 ## [param begun] is called as it starts to be played, for an action to put away what
 ## it had lined up. The action emits [signal UnitAction.completed] once it returns.
 func carry_out(what: Dictionary, begun := Callable()) -> bool:
+	Sounds.play(&"confirm")
 	busy = true
 	_was_played = false
 	_was_refused = false
@@ -253,6 +259,7 @@ func on_played(number: int) -> void:
 func on_refused(number: int, _why: String) -> void:
 	if _ordered != 0 and (number == _ordered or number == 0):
 		_was_refused = true
+		Sounds.play(&"error")
 
 
 func deactivate() -> void:
@@ -359,6 +366,7 @@ func _cycle_action(step: int) -> void:
 	var at := offered.find(active)
 	if at < 0:
 		at = -1 if step > 0 else 0
+	Sounds.play(&"select_action")
 	activate(offered[posmod(at + step, offered.size())])
 
 
@@ -383,6 +391,8 @@ func _update_cursor() -> void:
 func _on_cursor_moved(tile: Vector3i) -> void:
 	if active != null and not is_closed() and InputDevice.gamepad:
 		active.cursor_moved(tile)
+	if InputDevice.gamepad and not is_closed():
+		Sounds.play(&"cursor_move")
 	_show_hints()
 
 

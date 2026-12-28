@@ -9,3 +9,4 @@ crater_per_damage = 0.35
 density = 2400.0
 block = "StoneWall"
 mass = 900.0
+sound = &"stone"

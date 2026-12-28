@@ -25,8 +25,10 @@
 ## next thing to start: the computer's next action, and a player's clock, wait
 ## until what came before has been played. Every message has how each unit that has
 ## changed now stands, never the difference ([code]changed[/code]), and everyone is
-## told as much of the other side's as of their own. [method _tell] is the one place
-## that decides who is told what, and so where fog of war would go.
+## told as much of the other side's as of their own, seen or not: in the fog of war
+## ([member Board.fog]) it is each player's own game that hides what their side does
+## not see ([FogOfWar]). [method _tell] is the one place that decides who is told
+## what, and so where a server that trusted nobody would hold it back.
 ##
 ## [b]Walks[/b] are told whole as they start, with who may react to it on each tile
 ## ([ReactionWatch]). If anyone on overwatch will see one, the battle waits for their
@@ -112,6 +114,11 @@ class Team:
 	var away := false
 	## What it was last told of each unit ([method Battle._standing_of]), by id.
 	var known := {}
+	## What its units have looked with on each tile they have walked to since its game last
+	## said it had played everything it was told ([method LineOfSight.Eyes.facts]). A game
+	## gone in the middle of a walk never shows the rest of it, and has to be told what the
+	## squad saw on the way ([method Battle._tell_state]).
+	var looked := []
 
 
 ## A unit on its way along a path.
@@ -383,17 +390,27 @@ func _act(side: int, kind: String, what: Dictionary) -> String:
 	return refused
 
 
+## Walks [param unit] along [param tiles], round everyone its side sees. Someone it
+## does not see, in the fog of war, may be standing in the way all the same: it stops
+## short of them, charged as a walk that long, in whole actions, and by then sees them. It
+## always gets a tile at least ([method LineOfSight.sees_tile]).
 func _order_move(unit: Combatant, tiles: Variant) -> String:
 	if not (tiles is Array) or tiles.is_empty() or tiles.size() > unit.move_range * unit.actions:
 		return "too far"
 	var path: Array[Vector3i] = []
-	var blocked := board.occupied_tiles(unit)
+	var blocked := LineOfSight.new(board).known_obstacles(unit)
+	var occupied := board.occupied_tiles(unit)
 	var at := board.tile_at(unit.position)
+	var stopped := false
 	for tile: Variant in tiles:
-		if not (tile is Vector3i) or blocked.has(tile) or not board.neighbours(at).has(tile):
+		if not (tile is Vector3i) or blocked.has(tile) or not board.steps_to(at, tile):
 			return "no way through"
-		path.append(tile)
+		stopped = stopped or occupied.has(tile)
+		if not stopped:
+			path.append(tile)
 		at = tile
+	if path.is_empty():
+		return "someone is in the way"
 	_move(unit, path)
 	return ""
 
@@ -416,6 +433,8 @@ func _order_strike(unit: Combatant, at: Variant, chance: Variant) -> String:
 	var target := _enemy_of(unit, at)
 	if target == null or unit.actions < STRIKE_COST or unit.melee_weapon == null or not _next_to(unit, target):
 		return "out of reach"
+	if not LineOfSight.new(board).is_revealed(target, unit.side):
+		return "out of sight"
 	var estimate := HitChance.for_strike(unit, target)
 	if not (chance is int) or estimate.chance != chance:
 		return "the odds have changed"
@@ -779,6 +798,8 @@ func _walk_to(index: int) -> void:
 		_walk.reached += 1
 		var tile := _walk.tile(_walk.reached)
 		_walk.unit.position = board.tile_position(tile)
+		if not sides[_walk.unit.side].ai:
+			sides[_walk.unit.side].looked.append(LineOfSight.new(board).eyes_of(_walk.unit).facts())
 		terrain.pass_through(before, tile)
 		_take_coins(_walk.unit, tile)
 		for id: int in _walk.passed.keys():
@@ -968,6 +989,8 @@ func _on_played(side: int, what: Dictionary) -> String:
 		return "played nothing"
 	sides[side].unplayed.erase(seq)
 	sides[side].waited = 0.0
+	if sides[side].unplayed.is_empty():
+		sides[side].looked.clear()
 	if _walk != null and _walk.deciding.get(side, -1) == seq:
 		_walk.deciding.erase(side)
 		if _walk.deciding.is_empty():
@@ -1065,7 +1088,7 @@ func _tell_state(side: int) -> void:
 		"sides": sides.map(func(each: Team) -> Dictionary: return {"name": each.name, "ai": each.ai}),
 		"coins": terrain.coin_list(), "gone": terrain.gone, "remains": board.volume.remains(),
 		"purse": to.purse, "turn": turn, "number": turns, "time_left": time_left, "turn_seconds": turn_seconds,
-		"reaction_seconds": reaction_seconds,
+		"reaction_seconds": reaction_seconds, "fog": board.fog, "looked": to.looked,
 	})
 	to.told_whole = to.seq
 

@@ -1156,7 +1156,9 @@ the dead to break apart as the blocks do (section 12, decision 31). Git history 
 `LineOfSightTest.tscn`), after `Reactions`. Every `interval` (0.2 s), for every living unit in
 `player_group` and `enemy_group` whose figure `is_idle()`:
 
-1. Finds its nearest living foe (the other group).
+1. Finds its nearest living foe (the other group) of those its side sees: in the fog of war, turning to one
+   it does not see would give them away (`Docs/FOG.md`). With none in sight it takes whatever cover is beside
+   it, the squarest to the way it faces already.
 2. Takes `LineOfSight.cover_at(tile)` and picks the side whose direction faces that foe most squarely,
    if better than `facing_enough` (0.3, about 70°); between two about as square, the higher cover
    wins.
@@ -1994,7 +1996,8 @@ Every significant choice, why it was made, and what it costs.
 29. **Cover faces the nearest foe by distance**, the squarest side within about 70°, higher cover on
     a tie.
     - *Pros:* simple, stable, XCOM-like most of the time.
-    - *Cons:* ignores line of sight and threat; in high cover the figure faces the wall rather than
+    - *Cons:* ignores threat, and the figure's own line of sight (in the fog of war its side has to see
+      the foe); in high cover the figure faces the wall rather than
       XCOM 2's back-to-the-wall; overwatch in high cover looks like no overwatch.
 
 ### Death
@@ -2655,7 +2658,7 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 - **The aim modifier bends only the spine and chest.** Steep aims look stiff, and the pitch is
   measured from 1.25 cells above the feet, not from the muzzle, so the rifle points only roughly at a
   target well above or below.
-- **The head look** at the nearest foe ignores line of sight, and is limited to 70° and 35°; a
+- **The head look** at the nearest foe ignores the figure's own line of sight, and is limited to 70° and 35°; a
   hunkered figure has none (9.7).
 - **Step-outs are tuned for a one-tile sidestep**; a diagonal step blends two cycles; a long strafe
   would shuffle.
@@ -2665,7 +2668,7 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 - **The draw and stow** blend two whole poses with the hand re-solved; the gun appears on the back at
   the swap.
 - **Cover:**
-  - the stance follows the nearest foe by distance, not threat or sight;
+  - the stance follows the nearest foe its side sees by distance, not threat or its own sight;
   - in high cover the figure faces the wall rather than turning its back to it, as XCOM 2's
     soldiers do;
   - overwatch in high cover looks like no overwatch;

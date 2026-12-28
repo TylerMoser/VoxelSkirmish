@@ -8,6 +8,11 @@
 ## once it has ([method settle]) puts right anything that still differs from what
 ## the battle says.
 ##
+## Whoever has a part in an attack is shown while it plays out, wherever in the fog of
+## war they are ([method bring_out]), as XCOM 2 shows an enemy it has fire from the fog:
+## from before the camera goes to them until whoever plays it lets them back
+## ([method let_back]). Anyone caught in a blast is only shown as it goes off.
+##
 ## Walks are [Reactions]', which may have to be answered on the way, and turns and
 ## the order things are played in are [TurnManager]'s.
 class_name Playback
@@ -72,6 +77,47 @@ func play(event: Dictionary, unit: Unit, ours: bool) -> void:
 			unit.hunkered = true
 
 
+## Shows whoever attacks and whoever they shoot at or strike in [param event], out of the
+## fog of war if that is where they are. Nothing else a unit does gives it away.
+func bring_out(event: Dictionary) -> void:
+	if _grid.fog == null or not event.kind in ["shot", "strike", "throw"]:
+		return
+	var ids: Array[int] = [event.unit]
+	if event.kind == "shot":
+		ids.append(event.shot.target)
+	elif event.kind == "strike":
+		ids.append(event.target)
+	var units: Array[Unit] = []
+	for id in ids:
+		var unit := _grid.unit(id)
+		if unit != null:
+			units.append(unit)
+	_grid.fog.bring_out(units)
+
+
+## Lets everyone shown for an attack back into the fog of war, those the squad does not
+## see. [param linger] is how many seconds they are given to be looked at first, if
+## there is anyone who only that attack showed.
+func let_back(linger := 0.0) -> void:
+	if _grid.fog == null:
+		return
+	if linger > 0.0 and _grid.fog.has_brought_out():
+		await _wait(linger)
+	_grid.fog.let_back()
+
+
+## Where a shot's two ends stand, for the camera to have in view: [param shooter] where
+## it is and where it steps out to, and its target where it is and where it is seen
+## leaning out.
+func ends_of(shooter: Unit, shot: LineOfSight.Shot) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for feet: Vector3 in [
+		shooter.global_position, _grid.tile_position(shot.from), shot.target.position, _grid.tile_position(shot.seen_at),
+	]:
+		points.append_array(CameraRig.standing(feet))
+	return points
+
+
 ## The shot [param event] tells of, or null if whoever it was at is not there.
 func shot_of(event: Dictionary) -> LineOfSight.Shot:
 	var target := _grid.board.combatant(event.shot.target)
@@ -131,11 +177,14 @@ func _throw(event: Dictionary, unit: Unit) -> void:
 	# The arc is the same worked out here as where it was thrown.
 	var throw := Throwing.new(_grid.board).plan(_grid.tile_at(unit.global_position), event.tile)
 	var caught := []
+	var in_blast: Array[Unit] = []
 	for entry: Array in event.caught:
 		var hurt := _grid.unit(entry[0])
 		if hurt != null:
 			caught.append([hurt, entry[1]])
-	var landed: Array = await unit.throw_at(throw, grenade, caught, Toll.told(event.toll), _grid, _fly)
+			in_blast.append(hurt)
+	var landed: Array = await unit.throw_at(
+		throw, grenade, caught, Toll.told(event.toll), _grid, _fly.bind(in_blast))
 	if _overlay != null and not landed.is_empty():
 		var results := []
 		for entry: Array in landed:
@@ -148,16 +197,18 @@ func _throw(event: Dictionary, unit: Unit) -> void:
 
 
 ## Shows [param throw] in flight from [param release], the thrower's hand, and
-## [param grenade] going off at the end of it. Handed to [method Unit.throw_at],
-## which holds the blast until it returns, as the grenade arrives.
-func _fly(throw: Throwing.Throw, grenade: Grenade, release: Vector3) -> void:
-	if _effects == null:
-		return
-	var flying := ThrownGrenade.new()
-	flying.show_model(grenade.model)
-	_effects.add_child(flying)
-	await flying.fly(throw, release)
-	Explosion.go_off(_effects, throw.end, grenade.blast_size)
+## [param grenade] going off at the end of it, on [param in_blast], who are not shown
+## before if nobody sees them. Handed to [method Unit.throw_at], which holds the blast
+## until it returns, as the grenade arrives.
+func _fly(throw: Throwing.Throw, grenade: Grenade, release: Vector3, in_blast: Array[Unit]) -> void:
+	if _effects != null:
+		var flying := ThrownGrenade.new()
+		flying.show_model(grenade.model)
+		_effects.add_child(flying)
+		await flying.fly(throw, release)
+		Explosion.go_off(_effects, throw.end, grenade.blast_size)
+	if _grid.fog != null:
+		_grid.fog.bring_out(in_blast)
 
 
 func _heal(event: Dictionary, unit: Unit, ours: bool) -> void:
@@ -167,12 +218,17 @@ func _heal(event: Dictionary, unit: Unit, ours: bool) -> void:
 	if target == null or from == null or kit == null:
 		return
 	var mark := _eye_over(target)
-	_grid.show_floor_of([unit.global_position, target.global_position])
+	# Either may be in the fog of war, where the floor they are on is nobody's to know.
+	var seen: Array[Vector3] = []
+	for each: Unit in [unit, target]:
+		if _grid.shows(each):
+			seen.append(each.global_position)
+	_grid.show_floor_of(seen)
 	if not ours:
 		unit.attend(target)
 		await _wait(SQUARE_UP_SECONDS)
 	await unit.use_medkit(target, from, kit, event.gained)
-	if _overlay != null:
+	if _overlay != null and _grid.shows(target):
 		_overlay.flash_heal(mark, "+%d HP" % event.gained, ours)
 	await unit.recover()
 	if not ours:

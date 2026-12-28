@@ -85,8 +85,9 @@ var position: Vector3:
 		_position = value
 
 ## While not null, where it is taken to stand instead, whatever its [member view]
-## is doing: on a tile of its walk, while a shot at it from there is worked out
-## ([Reactions]), so a player's game finds just what the battle will.
+## is doing: on the tile of its walk it is nearest, for as long as it walks
+## ([Reactions]), and behind its cover while it steps out to shoot ([ShotPlayback]), so
+## a player's game finds just what the battle does.
 var pinned: Variant = null
 
 var _position := Vector3.ZERO

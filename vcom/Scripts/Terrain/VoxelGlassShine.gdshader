@@ -5,6 +5,9 @@
 // colour, lit as any voxel is, so a cloudy pane shows its colour and an opaque
 // one, or blood on the glass, is drawn as any other voxel would be.
 //
+// In the fog of war it shines less, as everything else is dimmer
+// (FogOfWar.gdshaderinc); the first pass needs nothing, tinting what is dimmed already.
+//
 // Added light gives the same whatever order it is added in. Its material has a
 // render priority over the first pass's, so every pane's tint is laid down
 // before any is lit on top, and no two panes ever sort wrong. Like the first,
@@ -24,8 +27,15 @@ void fragment() {
 	bool wet = (flags & FLAG_WET) != 0;
 	// Its own colour only in the share it does not let through; a dielectric's
 	// reflection never depends on its colour.
-	ALBEDO = albedo * (1.0 - clarity_of(flags));
+	albedo *= 1.0 - clarity_of(flags);
+	float shine = 1.0;
+	if (fog_of_war > 0.0) {
+		vec2 fog = fog_at(fog_point);
+		albedo = under_fog(albedo, fog);
+		shine = shine_under_fog(fog);
+	}
+	ALBEDO = albedo;
 	METALLIC = 0.0;
-	SPECULAR = wet ? 0.35 : 0.5;
+	SPECULAR = (wet ? 0.35 : 0.5) * shine;
 	ROUGHNESS = wet ? 0.55 : glass_roughness;
 }

@@ -5,6 +5,8 @@
 ## and the shooter settles back into cover and lowers its gun. A target the
 ## shot only sees where it leans out of its own cover is seen leaning out there
 ## from the moment the shooter turns to it until the shooter is back in cover.
+## Stepping out changes nothing of who sees whom: that is worked out from where a unit
+## could lean out to already ([LineOfSight]), so to that it stays on its tile.
 ##
 ## A shot the player lined up on the action bar has had all of that up to the
 ## stepping out already, so it goes off at once.
@@ -54,6 +56,7 @@ func play(
 	if not lined_up:
 		shooter.aim_at(shooter.aim_point(target, _grid))
 	if shot.stepped_out:
+		shooter.state.pinned = cover
 		await shooter.walk([_grid.tile_position(shot.from)], step_out_seconds, true)
 	var show_rounds := Callable()
 	if _overlay != null:
@@ -75,6 +78,7 @@ func play(
 
 	if shot.stepped_out:
 		await shooter.walk([cover], step_out_seconds, true)
+		shooter.state.pinned = null
 	if lined_up:
 		return
 	shooter.stand_easy()

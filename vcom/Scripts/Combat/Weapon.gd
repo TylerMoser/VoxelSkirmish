@@ -18,6 +18,11 @@ extends Item
 ## conventional rifle does 5, its magnetic and beam rifles 10.
 @export var environment_damage := 5
 
+## The family its sounds are in ([SoundCues]): a gun's are this and [code]_shot[/code]
+## or [code]_reload[/code], a melee weapon's this and [code]_swing[/code] or
+## [code]_hit[/code]. None, and it is silent.
+@export var sound := &""
+
 @export_group("Magazine")
 ## Shots a full magazine holds, each one fired spending one, a reaction shot
 ## too. Only a gun ([constant Item.GUN]) has one; 0 is a gun that never runs

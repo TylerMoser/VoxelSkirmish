@@ -55,7 +55,8 @@ health): **Stats** (`UnitStatsPage`: each stat and what it does, what is left th
 tally, and a character's experience), **Equipment** (`UnitGearPage`: a card a slot) and **Skills** (the roster's own
 `SkillsPage`, `read_only`). It is made for each opening and freed as it closes. `UnitInfoScreen.showing` is the
 one open: `TurnManager` closes it before the battle report. It stops the game as the pause menu does, and
-over a battle with another player does not: there it follows the unit's signals, and closes if it dies.
+over a battle with another player does not: there it follows the unit's signals, and closes if it dies or is
+lost in the fog of war. Nobody the player is not shown is offered in the first place.
 
 **It shows the same of every unit, whoever's** (the user's, 2026-12-28: another player's were first shown only
 as far as the field gives them away). The battle tells each game as much of the other side as of its own

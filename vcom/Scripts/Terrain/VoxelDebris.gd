@@ -152,11 +152,7 @@ func _init() -> void:
 	_cube = BoxMesh.new()
 	_cube.size = Vector3.ONE * VOXEL
 	# Drawn as the blocks are, so a voxel is the colour it was on the block.
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
-	_cube.material = material
+	_cube.material = VoxelModel.plain_material()
 
 
 func _enter_tree() -> void:

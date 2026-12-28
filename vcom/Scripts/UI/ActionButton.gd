@@ -89,6 +89,8 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		if available:
 			pressed.emit()
+		else:
+			Sounds.play(&"action_unavailable")
 
 
 ## The count, in the button's own corner, outside the margin its children keep.
@@ -107,6 +109,8 @@ func _draw_badge() -> void:
 
 func _on_hovered(over: bool) -> void:
 	_hovered = over
+	if over and available and not InputDevice.gamepad:
+		Sounds.play(&"menu_hover")
 	_update_style()
 
 

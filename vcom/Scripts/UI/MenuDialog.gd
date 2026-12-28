@@ -77,6 +77,7 @@ func ask_for(suggestion: String, length: int) -> MenuDialog:
 ## Closes it, nothing done.
 func cancel() -> void:
 	if not _answered:
+		Sounds.play(&"menu_back")
 		_close()
 
 

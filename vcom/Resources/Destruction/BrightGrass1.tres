@@ -6,3 +6,4 @@
 script = ExtResource("1_voxel")
 block = "BrightGrass1"
 mass = 1500.0
+sound = &"dirt"

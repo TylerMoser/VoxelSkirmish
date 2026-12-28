@@ -74,6 +74,9 @@ uniform `voxel_glow` (`TimeOfDay.GLOBAL`, `project.godot`'s `[shader_globals]`, 
 and at night and 0 by day. The battle's `Lamps` reads `TimeOfDay.lamps_lit()` (dusk or night) as it
 loads, after it.
 
+The fog of war (`Docs/FOG.md`) is drawn over any hour alike: it takes away from a surface's own colour, so what
+nobody sees is dim in whatever light falls on it, and a lamp nobody sees glows as dimly.
+
 ## A voxel that glows
 
 **A colour glows if MagicaVoxel draws it with the Emit material.** `VoxelShape._paint()` reads each

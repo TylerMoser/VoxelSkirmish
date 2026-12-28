@@ -9,3 +9,4 @@ density = 600.0
 crumble_size = 2
 block = "SimpleWindow1"
 mass = 50.0
+sound = &"wood"

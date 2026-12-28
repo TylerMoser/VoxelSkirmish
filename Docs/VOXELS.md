@@ -106,6 +106,13 @@ model's own size),
 palette's flags come from `VoxelModel.palette_entries(colors, flags)`: the level passes its own (a
 grass place has the grid), a model none, so blood's place alone is wet.
 
+In a battle fought in the fog of war it is dimmed where the squad does not see (`FogOfWar.gdshaderinc`,
+`Docs/FOG.md`): the level and the scenery face by face, by the air in front of each, a model all alike by where
+its middle is (`fog_whole`, `fog_middle`, set by `VoxelModel._set_voxels()`). Whatever is drawn in plain
+colours of its own, a lump of debris, a crate's board until something reaches it, the scenery's ground, has
+`VoxelModel.plain_material()` (`PlainColor.gdshader`) for the same reason, lit as Godot's own would light it: a
+`StandardMaterial3D` knows nothing of the fog and shines out of it.
+
 **One mesher meshes every voxel model** (`ChunkMesher`): faces open to the air found from rows of
 bits and merged greedily by shape alone, since colour comes from the texture; glass apart, a face of
 anything else showing through it and a face of glass only against nothing (`faces()`). It meshes any cube of

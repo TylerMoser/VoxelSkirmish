@@ -12,3 +12,4 @@ price = 2
 tags = Array[StringName]([&"gun"])
 magazine = 5
 reload = 1
+sound = &"rifle"

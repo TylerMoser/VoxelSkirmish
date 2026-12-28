@@ -11,7 +11,8 @@
 ## and is seen, shot at and shoots as ever. It takes no clicks while hidden
 ## ([method Unit.set_cut_away]), so a click goes through to what is seen. Only
 ## what was hidden here is shown again here: a node something else hid stays
-## hidden.
+## hidden, and a unit the fog of war hides as well is only seen once it is out of both
+## ([method Unit.set_fogged]).
 class_name Cutaway
 extends Node
 
@@ -93,8 +94,9 @@ func _hide(node: Node3D, cut: bool) -> void:
 	if hidden == _hidden.has(node):
 		return
 	if hidden:
-		# Something else hid it: it is that one's to show again.
-		if not node.visible:
+		# Something else hid it: it is that one's to show again. A unit keeps count
+		# of who hides it for itself.
+		if not node.visible and not node is Unit:
 			return
 		_hidden[node] = true
 	else:

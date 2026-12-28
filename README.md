@@ -104,6 +104,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
 | Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds. Neither can be done during a battle |
 | Look up the controls | The pause menu's Controls tab: **Keyboard & Mouse** and **Controller**, opening on whichever is in use. `↓` from the sub-tabs scrolls a page too tall for the window |
+| Change how loud anything is | **Settings** on the main menu, or the pause menu's **Sound** tab, during a battle too: drag a slider, or select it and press `←` / `→`. Music, effects, the interface, ambience and voices each have one, under a master volume |
 | Close the pause menu | `Esc`, or **Return to Game** on the System tab |
 | Show or hide the tile grid | **Tile Grid** on the pause menu's System tab. The lines show in combat, and stay as set until the game closes |
 | Give up a battle | **Forfeit Match** on the pause menu's System tab. It counts as a loss, and whatever happened to the roster stays |
@@ -120,7 +121,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Select a squad member | `Tab` / `Shift+Tab`, left-click them, or click their card on the squad panel (bottom left) |
 | Choose an action | Click its icon on the action bar (bottom middle). Over the bar is what the one up, or the one under the mouse, is called, does and costs, and if it is greyed out, why. Click it again, or press `Esc`, to put it away. **Move** is taken up whenever a squad member is selected |
 | Move | Hold right-click to preview the path to the tile under the cursor, and let go to walk it. Let go off the tinted tiles, or press `Esc` while holding, to call it off |
-| Shoot / Strike | `Tab` / `Shift+Tab` cycle targets, or click another target (left or right button) to line it up. Fire or strike with `Enter` / `Space`, by clicking the target lined up, or by clicking the tick beside its odds. The cursor turns to a hand over a target |
+| Shoot / Strike | `Tab` / `Shift+Tab` cycle targets, or click another target (left or right button) to line it up. Fire or strike with `Enter` / `Space`, by clicking the target lined up, or by clicking the tick beside its odds. The camera goes to a target out of view, and back afterwards. The cursor turns to a hand over a target |
 | Overwatch | `Enter` / `Space` goes on overwatch, for every action the squad member has left |
 | Hunker Down | `Enter` / `Space` hunkers down behind cover, for one action. Only in cover; moving afterwards ends it |
 | Reload | `Enter` / `Space` loads a fresh magazine, for one action (the gun's Reload). Greyed out while the magazine is full. The rounds left show in the bottom-right corner |
@@ -185,6 +186,7 @@ closes it again.
 | End the turn early | Hold `View` for a second. Letting go, or pressing any other button, calls it off |
 | Show or hide the tile grid | `R3` (press the right stick) |
 | Open the pause menu | `Menu` |
+| Change how loud anything is | On the pause menu's Sound tab or the main menu's Settings, d-pad left / right on a slider |
 
 ### Level editor
 
@@ -213,15 +215,18 @@ adding pieces.
 
 The first launch asks for your name. After that the game opens on the main menu:
 
-- **Rejoin Match**: only there after a crash in the middle of a match you had joined: goes back to it.
+- **Rejoin Match**: only there after a crash in the middle of a match you had joined: goes back to it, with
+  all the ground your squad had explored.
 - **Host Match**: choose a roster, and who goes if it has more than four. The page shows this computer's
   address for another player to join at, and once they have, their name and **Start Battle**. Until
-  then **Start vs Enemy AI** begins a battle against the computer.
+  then **Start vs Enemy AI** begins a battle against the computer. **Fog of War**, on the same page, turns
+  the [fog](#fog-of-war) off or on for either; it starts out on.
 - **Join Match**: choose a roster and enter the host's address, then wait for them to start.
 - **Roster Management**: your rosters, and **+ Create Roster**, which asks for a faction (the Freemen,
   the Dwarven Guilds or the Dark Ones) and a name. A new roster has nobody on it and 100 gold.
 - **Settings**: your name, the resolution, windowed or full screen, **Blood** on or off, and **Lamp
-  Lights**, omni or area (see [Time of day and lamps](#time-of-day-and-lamps)). In full screen the
+  Lights**, omni or area (see [Time of day and lamps](#time-of-day-and-lamps)), and how loud everything
+  is, which the pause menu's Sound tab changes too. In full screen the
   resolution is how finely battles are drawn, scaled up to fill the screen.
 
 A roster opens on three tabs. **Characters** shows everyone on it, their details, equipment and
@@ -243,22 +248,26 @@ Across the internet the host has a little to set up first: see
 - **Who starts, and at which end, is drawn by lot.** A turn lasts two minutes, its last 30 seconds
   counted down at the top of the screen, and ends when they are up. The clock stops while anything
   plays out.
+- **It is fought in the [fog of war](#fog-of-war)** unless the host turns it off. Whoever joins is told which
+  while they wait.
 - **The other player's soldiers** are in their own colours with a red marker over each, which says who
   is on overwatch or hunkered down. [Additional Info](#additional-info) shows the rest: their stats,
   gear, skills, rounds and actions left. They can see the same of yours.
 - **Overwatch works both ways.** Your walk slows where theirs can see it, and the top of the screen says they
   are choosing and how long they have left: 5 seconds, as you have for yours. The turn's clock stops meanwhile.
+  It slows for someone you cannot see, too, so you know somebody has a shot, but not who.
 - **A dropped connection** stops the battle, and the game keeps trying to get back. Whoever is cut off has
-  three minutes in all over the battle; after that whoever is still there wins. If the joiner's game
-  crashes it can go back with **Rejoin Match**. The host's game runs the battle, so a match whose host
-  has crashed cannot be gone back to, and the joiner wins it.
+  three minutes in all over the battle; after that whoever is still there wins. If the joiner's game crashes
+  it can go back with **Rejoin Match**. Either way they find all the ground their squad had explored still
+  explored. The host's game runs the battle, so a match whose host has crashed cannot be gone back to, and
+  the joiner wins it.
 - **Forfeiting, or closing the game's window,** gives the other player the win at once.
 
 Both players need the same version of the game.
 
 A server can also run with nobody playing on it, one match after another, joined by both players at its
-address. The first to join has the **Start Battle** button. Its port is forwarded, and let through its
-firewall, just as a host's is:
+address. The first to join has the **Start Battle** button and the **Fog of War** one. Its port is
+forwarded, and let through its firewall, just as a host's is:
 
 ```
 godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
@@ -367,7 +376,8 @@ circles. Reactions are taken outside the unit's own turn, in answer to something
 and the unit gets its reaction back at the start of its turn.
 
 **Overwatch** spends all the actions a unit has left and holds its reaction, for a shot at an enemy
-moving across the ground it can see (marked in gold while the action is selected). The triangle has
+moving across the ground it covers: all that the squad sees and it has a clear line to itself (marked in
+gold while the action is selected). The triangle has
 a pale rim while it is held, and overwatch ends when it fires or when the unit's next turn starts.
 
 **Reactions never go off by themselves.** When an enemy moves where squad members on overwatch can
@@ -468,7 +478,8 @@ the floor you can see, and the gamepad's tile cursor keeps to tiles that are sho
 ### Enemies
 
 Enemies play by the squad's rules: an action per 4 tiles walked, one per shot, a round per shot and
-an action to reload, and they walk into overwatch the same way. What each one does with its actions
+an action to reload, and they walk into overwatch the same way. They only shoot at whoever one of them
+sees, though for now they know where your whole squad is, and come for it. What each one does with its actions
 is its AI's call. Every enemy so far uses the **assault** AI, which takes, for each action, the first
 of these it can do:
 
@@ -477,8 +488,8 @@ of these it can do:
    left goes on them.
 3. **Any action but its last:** moves as close as it can get to the nearest squad member, up to 4
    tiles. Nearest counts steps walked, not distance as the crow flies.
-4. **Its last action:** shoots whoever it has the best odds on, or moves closer if it cannot see
-   anyone.
+4. **Its last action:** shoots whoever it has the best odds on, or moves closer if it has no shot with
+   any chance of hitting.
 
 "Next to" means one tile away in any of the eight directions, at most a level up or down. An enemy
 that cannot get any closer shoots rather than waste the action, and with nothing to shoot either it
@@ -532,12 +543,39 @@ sees leaning out is drawn leaning out round the end of its cover, standing at fu
 knee at half, while it is in your sights and until the shot is over, and the sight line and reticle
 go to it there. Your own squad does the same when an enemy takes such a shot at them.
 
+**Any enemy your squad can see can be shot at**, by anyone with a clear line to them, at any range: one
+soldier finds them, another further back fires. It is the distance that makes a long shot a poor one (see
+[Chance to hit](#chance-to-hit)).
+
 **Flanking** means the target is in cover but none of it faces your shot. A target standing in the
 open is *not* flanked: there was nothing to get around.
 
 Units never block line of sight; only terrain does. Sight is also slightly more permissive than
 movement — a shot can thread a diagonal gap between two blocks that touch at a corner, which a unit
 cannot walk through.
+
+### Fog of war
+
+As in XCOM 2, you are only shown the enemies your squad sees. Whoever sets the battle up can turn it off
+(**Fog of War**, on the Host Match page), and then everyone is always seen.
+
+- **What a soldier sees** is anyone within **20 tiles** with nothing solid in the way: the same lines they
+  could shoot along, leaning out round cover and all. Someone a step away is always seen. What one of the
+  squad sees they all do, and sight runs both ways: an enemy you see sees you.
+- **What it looks like.** Ground the squad sees now is bright, ground it has seen before is dim, and ground
+  it has never seen is nearly dark. An enemy nobody sees is not shown at all, nor is a coin on ground nobody
+  sees. What is broken stays in view, whoever broke it.
+- **Whoever attacks out of the fog is shown while they do it**, with the camera on them and whoever they shoot
+  at, and is hidden again once it is over. The other player is shown yours the same way.
+- **An enemy's move is shown where your squad sees it**, and the rest of it is not. Nothing says what else
+  they do out of sight.
+- **You can walk into someone you cannot see.** The tiles you can move to are no help: they are drawn as if
+  nobody were there. Your soldier stops beside them and sees them. The move costs what one that far always
+  does, in whole actions: stopped 2 tiles into a 4-tile move it costs the action, and stopped 3 tiles into a
+  10-tile move it costs 1 action rather than 3.
+- **You can throw a grenade where nobody sees.** The preview marks only the enemies you see. Anyone else the
+  blast catches is shown as it hits them, and then hidden again.
+- **The fog clears once the battle is over.**
 
 ### Chance to hit
 
@@ -563,7 +601,7 @@ leans out: its cover, height and distance are its own tile's.
 
 Height tells both ways: shooting uphill costs exactly what shooting down gains. Distance is stepped
 rather than continuous, so the number holds still while you shuffle about within a step — 0–3 tiles
-is free, 4–7 costs one step, and so on.
+is free, 4–7 costs one step, and so on. Nothing else limits how far a shot can be taken from.
 
 Hold `Ctrl` while aiming to see the sum itself, one line per term that mattered.
 
@@ -595,8 +633,8 @@ or **MISS** called over the target, and never touches the terrain.
 **Throw Grenade** throws the first grenade a squad member carries (Item 1, then Item 2, then Item 3)
 at a tile up to **10 tiles** away across the ground, for one action. While it is selected, every tile
 it can reach is tinted faintly. Point at one to see the throw: its arc, the ground the blast covers,
-and a bracket on everyone it would catch, with the damage each would take, red on enemies and gold on
-the squad. Click the tile, with either mouse button, or press `Enter` / `Space`, to throw. A left
+and a bracket on everyone it would catch that you can see, with the damage each would take, red on enemies
+and gold on the squad. Click the tile, with either mouse button, or press `Enter` / `Space`, to throw. A left
 click on a squad member's figure selects them instead, as it does whatever action is up, so to
 throw at a tile one of them stands on, right-click it or use the keys.
 
@@ -806,7 +844,13 @@ does this: a target is seen on its own tile or on a tile it could lean out to, w
 shot run both ways too. A target's lean tiles are only tried when it cannot be seen where it stands,
 so the rule adds shots and never changes one; reactions leave them out, as XCOM 2's overwatch does,
 since a unit on the move is not leaning anywhere. Checked by standing two units on thousands of
-random pairs of tiles on every map: whenever one has a shot, so has the other.
+random pairs of tiles on every map: whenever one has a shot, so has the other, or, in the fog of war,
+whenever one sees the other.
+
+**Being seen and being shot at are one question.** Whom the fog of war hides, whom a soldier may shoot and
+whom overwatch may fire on all come from the same rule, asked in one place by the battle and the screen
+alike. So an enemy you are shown is never one the rules say you cannot see, or the other way about, and a
+battle without the fog is the same battle with that one question always answered yes.
 
 **The number you are shown is the number that is rolled.** The hit chance is worked out once, when
 the shot is lined up, and kept until the trigger goes.
@@ -899,7 +943,7 @@ vcom/                     the Godot project
   Scripts/
     Campaign.gd           what outlives a battle: the rosters, each with its inventory and gold; and the
                           match being played
-    Settings.gd           the player's name, window, blood and lamp lights, saved between launches
+    Settings.gd           the player's name, window, blood, lamp lights and volumes, saved between launches
     Unit.gd               a unit on the map: walking, shooting, striking and throwing as the battle says
     PlayerSquad.gd        the units put on the map for both sides, and which squad member is selected
     TurnManager.gd        plays what the battle says has happened, in order, to victory or defeat
@@ -912,8 +956,8 @@ vcom/                     the Godot project
                           do, bringing each enemy into view, following its walks, framing its shots
                           and the reaction view
     InputDevice.gd        which the player is using, the gamepad or the keyboard and mouse
-    Combat/               the grid, sight and cover, hit chance, where rounds and grenades go, coins,
-                          the tile grid's switch, the gamepad's tile cursor, the time of day and
+    Combat/               the grid, sight and cover, the fog of war, hit chance, where rounds and grenades
+                          go, coins, the tile grid's switch, the gamepad's tile cursor, the time of day and
                           the lamps' lights
     AI/                   enemy AI: the base, the assault AI, and the queries they share
     Level/                combat maps as levels of voxel pieces: the pieces, the voxels they add up
@@ -926,6 +970,7 @@ vcom/                     the Godot project
     Blood/                blood: wounds, the spray, and the pools it runs into
     Actions/              the action bar's actions: Move, Shoot, Strike, Overwatch, Reload, Hunker
                           Down, Throw Grenade, Use Medkit
+    Audio/                every sound and piece of music: what there is, how loud, and playing it
     Characters/           the rigged voxel figure every unit wears: its rig, animations and how it is baked
     Items/                items: weapons, armor, grenades, and the inventory
     Roster/               characters, factions, rosters and saving them
@@ -935,6 +980,7 @@ vcom/                     the Godot project
                           factions and the unit types they hire
     Destruction/          what breaks and how: one resource per breakable kind of block
   Blocks/                 the level's pieces: their .vox models, and Pieces.tres, every kind and brush
+  Audio/                  the sound files, all public domain; Docs/SOUND.md says where each is from
   Levels/                 each combat map's pieces, as the level editor leaves them
   addons/level_editor/    the level editor, a plugin for Godot's own editor
   Scenes/
@@ -956,14 +1002,19 @@ MagicaVoxel/              source .vox art
 Icons/                    placeholder icons, black and white, for the UI to draw on; those it uses are
                           copied to vcom/UI/Icons/
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the combat
-                          camera, destruction, the gamepad, glass and windows, grenades, the HUD,
+                          camera, destruction, the fog of war, the gamepad, glass and windows, grenades, the HUD,
                           hunkering down, levels, the level editor, lights and the time of day, medkits, menus,
-                          multiplayer, the roster, seeing inside buildings, shooting, skills and voxel models
+                          multiplayer, the roster, seeing inside buildings, shooting, skills, sound and voxel
+                          models
 Docs/ANIMATIONS.md        the figure's rig and animations, in full
 ```
 
 ## Credits
 
 Voxel models are imported with [MagicaVoxel Importer with Extensions](vcom/addons/MagicaVoxel_Importer_with_Extensions).
+
+Music is from the [Musopen collection](https://archive.org/details/MusopenCollectionAsFlac), and sounds from
+CC0 packs on [OpenGameArt](https://opengameart.org), all public domain: [Docs/SOUND.md](Docs/SOUND.md) names
+every file's source and maker.
 
 Placeholder icons: nieobie.itch.io/free-icons

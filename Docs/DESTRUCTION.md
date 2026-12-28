@@ -121,14 +121,14 @@ node, which keeps what is broken off, and hands the grid the terrain (`CombatGri
   whole. Sight (`is_line_clear()`), throws
   (`Throwing.plan()`) and clicks (`pick_tile()`) stop at whole cells and edges. Blood passes
   `every_block` as well, which traces every piece so, crates and decoration included; rounds never do.
-- **The debris is lean.** `VoxelDebris` makes each lump a rigid body straight on the `PhysicsServer3D`,
-  with no node, on the debris layer, and draws every voxel as a cube instance of a few MultiMeshes,
-  coloured as it was. A lump's voxels move only from the server's state-sync callback, so a lump at
-  rest costs nothing a frame. Blasts push it (`burst()`), a chunk drawn again wakes what lay on it
-  (`wake()`, on `LevelRenderer.chunk_redrawn`), `TerrainDestruction` tidies it with the rest
-  (`tidy()`), and units dropping through a collapse pass through it, which is why `Unit.pass_through()`
-  and `drop_to()` take body RIDs. New lumps are held until the next physics step, which the worn
-  chunks' collision is made again ahead of.
+- **The debris is lean.** `VoxelDebris` makes each lump a rigid body straight on the `PhysicsServer3D`, with
+  no node, on the debris layer, and draws every voxel as a cube instance of a few MultiMeshes, coloured as
+  it was (`VoxelModel.plain_material()`, which the fog of war dims). A lump's voxels move only from the
+  server's state-sync callback, so a lump at rest costs nothing a frame. Blasts push it (`burst()`), a chunk
+  drawn again wakes what lay on it (`wake()`, on `LevelRenderer.chunk_redrawn`), `TerrainDestruction` tidies
+  it with the rest (`tidy()`), and units dropping through a collapse pass through it, which is why
+  `Unit.pass_through()` and `drop_to()` take body RIDs. New lumps are held until the next physics step,
+  which the worn chunks' collision is made again ahead of.
 - **Lumps stay for good; their bodies do not.** The moment the lumps' bodies reach
   `VoxelDebris.MOST` (20,000), `_make_room()` stills the lumps at rest furthest from `focus` (the
   middle of the tile the camera is looking at, `TerrainDestruction._looked_at()`: where the middle of

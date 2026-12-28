@@ -32,6 +32,8 @@ func _init() -> void:
 
 	tabs.add_child(ControlsTab.new())
 
+	tabs.add_child(SoundTab.new())
+
 	_system = SystemTab.new()
 	_system.return_requested.connect(close)
 	_system.forfeit_requested.connect(_on_forfeit_requested)

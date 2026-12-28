@@ -9,3 +9,6 @@ extends Item
 ## [member Character.total_defense]), so every hit their unit takes does this
 ## much less damage.
 @export var defense := 0
+## The family its sounds are in ([SoundCues]): this and [code]_hit[/code] as a hit
+## meets it, [code]_move[/code] as its wearer hunkers down or takes up overwatch.
+@export var sound := &"armor_light"

@@ -43,9 +43,14 @@ const MAX_DROP := 2
 ## they were.
 const STEP_READS_BELOW := MAX_DROP + 1
 const STEP_READS_ABOVE := MAX_CLIMB + UNIT_HEIGHT - 1
-## How close two cell boundaries must be for [method is_line_clear] to treat
-## a sight line as crossing both at once, rather than one and then the other.
-const BOUNDARY_EPSILON := 1e-6
+## What a cell can have in the way of a sight line ([member _in_the_way]): a solid
+## piece in it, or a piece across its edge with the next cell along x, or along z.
+const IN_CELL := 1
+const ACROSS_X := 2
+const ACROSS_Z := 4
+## Further along a line than it ever goes: where it crosses into another cell on an
+## axis it does not move along.
+const NEVER := 1 << 60
 ## No voxel: a ray that met a whole cell or a whole edge.
 const NO_VOXEL := Vector3i(-2147483648, -2147483648, -2147483648)
 
@@ -67,6 +72,10 @@ var wear: VoxelWear
 ## Every unit fighting, whichever side it is on, the fallen included: nothing
 ## here counts those.
 var combatants: Array[Combatant] = []
+## Whether they fight in the fog of war, where a side knows only of those its own
+## units see ([method LineOfSight.is_revealed]). The battle's choice, which every
+## player's game is told as it starts and gives its map's board.
+var fog := false
 
 ## Whether each of the level's kinds wears away, by its place in the level's
 ## kinds: what a round is traced through voxel by voxel.
@@ -78,6 +87,12 @@ var _has_edges := false
 ## out once: cells only ever go from the map, so it never needs to grow.
 var _bounds_min := Vector3i.ZERO
 var _bounds_max := Vector3i.ZERO
+## What is in the way of sight in every cell of that box, and of the few above it an
+## eye can be in, a byte each ([constant IN_CELL], [constant ACROSS_X],
+## [constant ACROSS_Z]), by [method index_of]: just what the rules say, kept flat
+## because sight lines are traced by the thousand, for the fog of war most of all.
+var _in_the_way := PackedByteArray()
+var _box := Vector3i.ONE
 ## The walking graph: each tile -> the tiles one step from it, in
 ## [constant DIRECTIONS]' order ([method _walkable_from]). Worked out for every
 ## tile as the map loads, and kept: only what a piece leaving the rules could
@@ -174,6 +189,7 @@ func _init(
 	_bounds_min = rules.bounds_min
 	_bounds_max = rules.bounds_max
 	_has_edges = not rules.edge_slots().is_empty()
+	_lay_out_sight()
 	_wears.resize(data.kinds.size())
 	for kind in data.kinds.size():
 		var piece_kind := library.find(StringName(data.kinds[kind]))
@@ -282,6 +298,12 @@ func neighbours(tile: Vector3i) -> Array[Vector3i]:
 	return _links(tile).duplicate()
 
 
+## Whether [param to] is one step from [param from].
+func steps_to(from: Vector3i, to: Vector3i) -> bool:
+	_catch_up()
+	return _links(from).has(to)
+
+
 ## Breadth-first search from [param start], up to [param max_steps] steps,
 ## over the walking graph. Tiles in [param blocked] (a set of Vector3i keys)
 ## cannot be entered.
@@ -327,6 +349,31 @@ func vaults_along(start: Vector3i, path: Array[Vector3i]) -> PackedFloat32Array:
 	return vaults
 
 
+## The box of cells a sight line can go through, everything on the map and room for
+## an eye over the top of it: its least cell, and how many it is each way.
+func sight_corner() -> Vector3i:
+	return _bounds_min
+
+
+func sight_size() -> Vector3i:
+	return _box
+
+
+## The place of [param cell] in anything kept a number a cell of that box: along x
+## first, then z, then y. -1 outside it.
+func index_of(cell: Vector3i) -> int:
+	var at := cell - _bounds_min
+	return at.x + (at.z + at.y * _box.z) * _box.x if _is_in_box(at) else -1
+
+
+## The cell at [param index] ([method index_of]).
+func cell_of_index(index: int) -> Vector3i:
+	@warning_ignore("integer_division")
+	var row := index / _box.x
+	@warning_ignore("integer_division")
+	return _bounds_min + Vector3i(index % _box.x, row / _box.z, row % _box.z)
+
+
 ## Whether nothing solid stands between the centres of cells [param from] and
 ## [param to]. Neither end is tested, so the cells a unit fills never block
 ## its own sight line.
@@ -340,35 +387,64 @@ func vaults_along(start: Vector3i, path: Array[Vector3i]) -> PackedFloat32Array:
 ## blocked only if it would be whichever way round it went, so it slips past
 ## the end of a wall but not through the joint between two lengths of one.
 func is_line_clear(from: Vector3i, to: Vector3i) -> bool:
-	var direction := Vector3(to - from)
-	var cell := from
-	var step := Vector3i.ZERO
-	# Distance along the line, as a fraction of its length, to the next cell
-	# boundary on each axis and to every one after that. Both ends sit at a
-	# cell centre, so the first boundary is half a cell away.
-	var next_cross := Vector3(INF, INF, INF)
-	var cross_spacing := Vector3(INF, INF, INF)
-	for axis in 3:
-		if is_zero_approx(direction[axis]):
-			continue
-		step[axis] = int(signf(direction[axis]))
-		next_cross[axis] = 0.5 / absf(direction[axis])
-		cross_spacing[axis] = 1.0 / absf(direction[axis])
+	var way := to - from
+	var start := from - _bounds_min
+	var end := to - _bounds_min
+	if not (_is_in_box(start) and _is_in_box(end)):
+		# Nobody stands outside it to see or be seen.
+		return false
+	# How far along the line it next crosses into another cell on each axis, and how
+	# far apart it does. Both ends are in the middle of a cell, so on an axis it goes
+	# n cells along it crosses at 1, 3, 5 ... parts in 2n of its length. Every axis's
+	# are multiplied through by the others', which keeps them whole numbers: two
+	# crossed at once are exactly equal, and a line is the same traced from either end.
+	var by_x := maxi(absi(way.x), 1)
+	var by_y := maxi(absi(way.y), 1)
+	var by_z := maxi(absi(way.z), 1)
+	var next_x := by_y * by_z if way.x != 0 else NEVER
+	var next_y := by_x * by_z if way.y != 0 else NEVER
+	var next_z := by_x * by_y if way.z != 0 else NEVER
+	var apart_x := 2 * by_y * by_z
+	var apart_y := 2 * by_x * by_z
+	var apart_z := 2 * by_x * by_y
+	var layer := _box.x * _box.z
+	var step_x := signi(way.x)
+	var step_y := signi(way.y) * layer
+	var step_z := signi(way.z) * _box.x
+	var here := start.x + start.z * _box.x + start.y * layer
+	var last := end.x + end.z * _box.x + end.y * layer
 
-	while cell != to:
-		var crossing: float = next_cross[next_cross.min_axis_index()]
-		if crossing > 1.0:
-			break
-		var before := cell
-		var crossed := PackedInt32Array()
-		for axis in 3:
-			if next_cross[axis] <= crossing + BOUNDARY_EPSILON:
-				cell[axis] += step[axis]
-				next_cross[axis] += cross_spacing[axis]
-				crossed.append(axis)
-		if _has_edges and _edges_block(before, crossed, step):
-			return false
-		if cell != to and is_solid(cell):
+	while here != last:
+		var next := mini(next_x, mini(next_y, next_z))
+		var crosses_x := next_x == next
+		var crosses_y := next_y == next
+		var crosses_z := next_z == next
+		if _has_edges and (crosses_x or crosses_z):
+			if crosses_y or (crosses_x and crosses_z):
+				var crossed := PackedInt32Array()
+				if crosses_x:
+					crossed.append(0)
+				if crosses_y:
+					crossed.append(1)
+				if crosses_z:
+					crossed.append(2)
+				if _edges_block(cell_of_index(here), crossed, way.sign()):
+					return false
+			elif crosses_x:
+				if _in_the_way[here if step_x > 0 else here - 1] & ACROSS_X != 0:
+					return false
+			elif _in_the_way[here if step_z > 0 else here - _box.x] & ACROSS_Z != 0:
+				return false
+		if crosses_x:
+			here += step_x
+			next_x += apart_x
+		if crosses_y:
+			here += step_y
+			next_y += apart_y
+		if crosses_z:
+			here += step_z
+			next_z += apart_z
+		if here != last and _in_the_way[here] & IN_CELL != 0:
 			return false
 	return true
 
@@ -653,6 +729,36 @@ func _stops_rounds(piece: int) -> bool:
 	return rules.is_standing(piece) and not LevelData.is_corner(data.slot_at(piece))
 
 
+## Lays out what is in the way of sight in every cell ([member _in_the_way]), as the
+## map loads.
+func _lay_out_sight() -> void:
+	# An eye is a unit's height up at most over the highest block there is.
+	_box = _bounds_max - _bounds_min + Vector3i(1, 1 + UNIT_HEIGHT, 1)
+	_in_the_way.resize(_box.x * _box.y * _box.z)
+	_in_the_way.fill(0)
+	for cell in rules.solid_cells():
+		_set_in_the_way(cell, IN_CELL, true)
+	for slot: Vector3i in rules.edge_slots():
+		_set_in_the_way(LevelData.cell_of(slot), _side_of(slot), true)
+
+
+func _set_in_the_way(cell: Vector3i, what: int, there: bool) -> void:
+	var index := index_of(cell)
+	if index < 0:
+		return
+	_in_the_way[index] = _in_the_way[index] | what if there else _in_the_way[index] & ~what
+
+
+## Which of a cell's edges the piece across the edge in [param slot] stands on: that
+## of the cell on its least side ([method LevelData.cell_of]) with the next one along.
+static func _side_of(slot: Vector3i) -> int:
+	return ACROSS_X if slot.x & 1 == 1 else ACROSS_Z
+
+
+func _is_in_box(at: Vector3i) -> bool:
+	return at.x >= 0 and at.y >= 0 and at.z >= 0 and at.x < _box.x and at.y < _box.y and at.z < _box.z
+
+
 ## Works out the steps from every tile on the map afresh: the walking graph, as
 ## the map loads.
 func _build_graph() -> void:
@@ -716,8 +822,10 @@ func _on_piece_removed(piece: int, slot: Vector3i) -> void:
 	var cell := LevelData.cell_of(slot)
 	if LevelData.is_centre(slot):
 		if not rules.is_solid(cell):
+			_set_in_the_way(cell, IN_CELL, false)
 			_forget(cell, cell, cell.y - STEP_READS_ABOVE, cell.y + STEP_READS_BELOW)
 	elif not rules.has_edge_slot(slot):
+		_set_in_the_way(cell, _side_of(slot), false)
 		# An edge is read from the columns round both of its sides, by the tiles
 		# at its own level and up to STEP_READS_ABOVE below it.
 		_forget(cell, LevelData.other_cell(slot), slot.y - STEP_READS_ABOVE, slot.y)

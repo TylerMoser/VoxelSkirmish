@@ -8,7 +8,8 @@
 class_name Wire
 
 ## The most a packet may hold once unpacked, in bytes: from the server, which may
-## tell of a whole worn level, and to it, which only ever takes orders.
+## tell of a whole worn level, and to it, which only ever takes orders and the ground a
+## squad has seen, packed already to a kilobyte or so.
 const MOST := 16 * 1024 * 1024
 const MOST_TO_SERVER := 64 * 1024
 ## Messages this long and over are packed.

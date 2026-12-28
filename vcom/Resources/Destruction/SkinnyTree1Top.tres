@@ -7,3 +7,4 @@ script = ExtResource("1_voxel")
 density = 400.0
 block = "SkinnyTree1Top"
 mass = 300.0
+sound = &"grass"

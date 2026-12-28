@@ -1,5 +1,7 @@
 ## Walk to a tile. Each action point buys [member Unit.move_range] steps, and
-## reachable tiles are tinted by how many points it costs to get there.
+## reachable tiles are tinted by how many points it costs to get there. An enemy in the
+## fog of war is no obstacle until the squad sees it: a unit that walks up to one stops
+## beside it, and pays for no more than it walked.
 ##
 ## Holding right-click previews the path to the tile under the cursor;
 ## releasing walks it. Releasing off the highlighted tiles, or pressing Esc
@@ -68,7 +70,7 @@ func begin(unit: Unit) -> void:
 	_reach = grid.find_reachable(
 		grid.tile_at(unit.global_position),
 		unit.move_range * unit.actions_remaining,
-		grid.occupied_tiles(unit),
+		LineOfSight.new(grid.board).known_obstacles(unit.state),
 	)
 
 	var tiles := {}

@@ -61,6 +61,12 @@
 ## it is theirs to say, and the walk goes no further than it may until the battle passes
 ## it on.
 ##
+## [b]In the fog of war[/b] an enemy's walk is only watched where the squad sees it
+## ([method part_seen]): up to where it comes into view it is walked at once
+## ([method skip]), and so is all of it past where it was last in view. Nobody reacts to
+## it there, since whoever has a shot sees it. Another player's unit that fires at the
+## squad from out of the fog is shown while it does ([method Playback.bring_out]).
+##
 ## [b]None of it goes by whose turn it is[/b]. Anything that has an enemy walk on the
 ## player's own turn opens the same window, whatever they were lining up put away for as
 ## long as it takes ([member ActionController.interrupted]).
@@ -79,6 +85,8 @@ const FIRE_ACTIONS: Array[StringName] = [
 
 ## How far short of the last tile anyone waits on a walk stops for them, in tiles.
 const STOP_SHORT := 0.01
+## Seconds an enemy who fired out of the fog of war is there to be looked at after.
+const LINGER_SECONDS := 0.35
 
 ## How far below horizontal the camera looks down while a window is open, in
 ## degrees.
@@ -133,6 +141,8 @@ var _tiles: Array[Vector3i] = []
 ## takes it.
 var _along := 0.0
 var _tile := 0
+## The last of them the player is shown it on: past there it is walked at once.
+var _last_seen := 0
 ## The number of the message that told of the walk, which a reaction to it goes by.
 var _told_by := 0
 ## Whether it is one of the squad, so that it is someone else who may react.
@@ -266,6 +276,7 @@ func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> voi
 	var points: Array[Vector3] = []
 	for tile in _tiles.slice(_tile + 1):
 		points.append(_grid.tile_position(tile))
+	_take_to_stand()
 	_told_by = event.seq
 	_number = event.number
 	_shot_at = 0
@@ -279,6 +290,7 @@ func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> voi
 	_choosing.clear()
 	_take_told(event.watch)
 	_watch = _told_watch.copy()
+	_last_seen = part_seen(event).y
 	_walk = _mover.start_walk(
 		points, Battle.STEP_SECONDS, false, _grid.vaults_along(_tiles[_tile], _tiles.slice(_tile + 1)))
 	if _walk != null:
@@ -319,6 +331,42 @@ func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> voi
 	_walk = null
 	_tiles = []
 	release_view()
+
+
+## Which of the tiles of the walk [param event] tells of, the one it sets off from
+## counted as the first, the player is shown whoever is walking on: the first and the
+## last from where it has got to, all of them with no fog of war, or (-1, -1) for none.
+func part_seen(event: Dictionary) -> Vector2i:
+	var mover := _grid.unit(event.unit)
+	var last: int = event.path.size()
+	if _grid.fog == null or mover == null:
+		return Vector2i(event.along, last)
+	var seen := Vector2i(-1, -1)
+	for at in range(event.along, last + 1):
+		if _grid.fog.would_show(mover, event.path[at - 1] if at > 0 else event.from):
+			seen = Vector2i(seen.x if seen.x >= 0 else at, at)
+	return seen
+
+
+## Has whoever walks in [param event] at tile [param at] of the way already, as nobody
+## sees it get there, and returns what is left of the walk.
+func skip(event: Dictionary, at: int) -> Dictionary:
+	var way: Array = [event.from] + event.path
+	for passed in range(event.along, at):
+		_pass_glass(way[passed], way[passed + 1], false)
+	_grid.unit(event.unit).global_position = _grid.tile_position(way[at])
+	var left := event.duplicate()
+	left.along = at
+	return left
+
+
+## Breaks the glass of any window between two tiles of a walk. Told of every one the
+## walk crosses, and not left to be seen a frame at a time: the battle's ground loses it
+## whoever is looking, and the map's has to be the same. Silent unless [param heard]:
+## the sound of a walk the player is not shown would tell them of it.
+func _pass_glass(from: Vector3i, to: Vector3i, heard: bool) -> void:
+	if _grid.voxels != null:
+		_grid.voxels.shatter_passing(from, to, heard)
 
 
 ## Plays what the battle has said about the walk so far: shots at it, who may still
@@ -369,18 +417,24 @@ func _play_reaction(event: Dictionary) -> void:
 			_step_to(minf(_along + get_process_delta_time() / Battle.STEP_SECONDS, event.along))
 		await get_tree().process_frame
 	_firing = true
+	var framed := false
 	if shooter != null and is_instance_valid(_mover):
 		if changed.has(shooter.id):
 			shooter.take_actions(changed[shooter.id])
 		shooter.overwatching = false
 		_offers.erase(shooter)
-		_mover.state.pinned = null
 		var shot := _playback.shot_of(event)
 		if shot != null:
 			var ours := shooter in _squad.members
+			_playback.bring_out(event)
+			if not ours and _camera_rig != null:
+				framed = await _camera_rig.bring_all_into_view(_playback.ends_of(shooter, shot))
 			await (_shots if ours else _incoming).play(
 				shooter, shot, Ballistics.Outcome.told(event), _asked_odds if ours else null)
 	await _playback.settle(event, _mover if is_instance_valid(_mover) else null)
+	await _playback.let_back(LINGER_SECONDS)
+	if framed:
+		_camera_rig.release_frame()
 	_firing = false
 	_asked = 0
 	_asked_odds = null
@@ -398,6 +452,10 @@ func _play_reaction(event: Dictionary) -> void:
 	_shot_at += 1
 	_after_shot = true
 	_offers_for = []
+	# The shot may have brought down what it was going to walk behind.
+	_last_seen = part_seen({
+		"unit": _mover.state.id, "from": _tiles[0], "path": _tiles.slice(1), "along": _tile,
+	}).y
 
 
 ## The battle would not have what the player said last: the window is as it was, with
@@ -441,7 +499,8 @@ func _take_told(tiles: Dictionary) -> void:
 
 ## Moves the walk on by [param delta] seconds: slowly while the window is open, looking
 ## again at who may react on every tile it comes to, however short a frame it is there
-## for, and stopping where it has to wait for them.
+## for, and stopping where it has to wait for them. Past the last tile the player sees it
+## on, all of the rest at once.
 func _advance(delta: float) -> void:
 	while delta > 0.0 and _is_walking() and not _firing and not _untold:
 		var last := _tiles.size() - 1
@@ -451,6 +510,10 @@ func _advance(delta: float) -> void:
 		if stops:
 			next -= STOP_SHORT
 		var pace := (Battle.SLOW if _open else 1.0) / Battle.STEP_SECONDS
+		if _tile > _last_seen:
+			pace = INF
+			if _camera_rig != null:
+				_camera_rig.stop_following()
 		if _along + delta * pace < next:
 			_step_to(_along + delta * pace)
 			return
@@ -465,7 +528,12 @@ func _advance(delta: float) -> void:
 func _step_to(along: float) -> void:
 	var seconds := (along - _along) * Battle.STEP_SECONDS
 	_along = along
+	var was_on := _tile
 	_tile = clampi(floori(along + 0.5), 0, _tiles.size() - 1)
+	if _tile != was_on:
+		_take_to_stand()
+	for passed in range(was_on, _tile):
+		_pass_glass(_tiles[passed], _tiles[passed + 1], _grid.shows(_mover))
 	if not _is_walking():
 		# To the end, and past any rounding: the tween has to finish.
 		seconds += Battle.STEP_SECONDS
@@ -474,6 +542,14 @@ func _step_to(along: float) -> void:
 	if _walk.is_valid():
 		# It moves nowhere but by this.
 		_walk.set_speed_scale(0.0)
+
+
+## Has everything on the map take the mover to stand on the tile of the walk it is
+## nearest, as the battle does, all the while it walks: halfway up a step its feet are in
+## a cell it never stands in, and what sees it from there, or what it sees, is nothing to
+## go by.
+func _take_to_stand() -> void:
+	_mover.state.pinned = _grid.tile_position(_tiles[_tile])
 
 
 ## Runs down the time there is to choose. The player's own runs out here, and lets the
@@ -570,8 +646,7 @@ func _release_when_shut() -> void:
 ## Works out the shot, and its odds, of everyone who may react to the mover where it is,
 ## and returns whether it had to: not if they were for this tile and these squad
 ## members already. They have to see it where it stands: it is on the move, not leaning
-## out of anything. It is taken to stand on the tile it is nearest, as the battle takes
-## it.
+## out of anything.
 func _find_offers() -> bool:
 	var waiting := _watch.waiting(_tile).duplicate()
 	if _offers_for == [_tile, waiting]:
@@ -579,7 +654,6 @@ func _find_offers() -> bool:
 	_offers_for = [_tile, waiting]
 	_offers = {}
 	var line_of_sight := LineOfSight.new(_grid.board)
-	_mover.state.pinned = _grid.tile_position(_tiles[_tile])
 	for id: int in waiting:
 		var member := _grid.unit(id)
 		var shot: Variant = line_of_sight.find_shot(member.state, _mover.state, false) if member != null else null
@@ -590,7 +664,6 @@ func _find_offers() -> bool:
 			# Never seen to happen: the battle and the map would have to disagree.
 			push_warning("Reactions: the battle says unit %d may react, but it has no shot." % id)
 			_watch.let_pass(_tile, [id])
-	_mover.state.pinned = null
 	return true
 
 
@@ -661,10 +734,11 @@ func _frame_view() -> void:
 	_viewing = true
 
 
-## Where the mover is, and every point of its walk still ahead of it.
+## Where the mover is, and every point of its walk still ahead of it, as far as the
+## player sees it go.
 func _rest_of_walk() -> Array[Vector3]:
 	var rest: Array[Vector3] = [_mover.global_position]
-	for tile in _tiles.slice(maxi(_tile, 1)):
+	for tile in _tiles.slice(maxi(_tile, 1), _last_seen + 1):
 		rest.append(_grid.tile_position(tile))
 	return rest
 
@@ -711,7 +785,11 @@ func _set_open(open: bool) -> void:
 			_prompts.clear()
 		if _notice != null:
 			_notice.hide()
-	elif not _ours and _match.is_online:
+		return
+	if _ours:
+		return
+	Sounds.play(&"reaction_open")
+	if _match.is_online:
 		# Nothing stops for a menu there, and the choice would be gone unseen behind it.
 		PauseMenu.close()
 		if UnitInfoScreen.showing != null:

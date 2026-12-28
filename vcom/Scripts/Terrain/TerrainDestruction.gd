@@ -341,6 +341,8 @@ func _on_terrain_struck(hit: Board.RayHit, damage: int, toll: Toll) -> void:
 		_wake_debris(loss)
 		if not toll.settled:
 			toll.broke = _grid.board.top_down(loss.broken)
+	if not toll.broke.has(hit.piece):
+		_sound(hit.piece, "_hit", hit.point)
 	_break_all(toll, hit)
 
 
@@ -454,6 +456,7 @@ func _break(piece: int, hit: Board.RayHit, collapse: Collapse, seed: int) -> boo
 	var data := _level.data
 	var slot := data.slot_at(piece)
 	rules.remove(piece, slot)
+	_sound(piece, "_break", _level.to_global(LevelData.box_center(slot)))
 	var taken := voxels.take_piece(piece)
 	if destruction is VoxelDestruction:
 		collapse.add(voxels.crumble(taken, voxels.voxel_frame(), destruction as VoxelDestruction, hit))
@@ -543,6 +546,8 @@ func _on_landed(at: Transform3D, motion: Destruction.Motion, piece: int, taken: 
 		destruction.shatter(self, turned * _level.kind_of(piece).model_transform, null, motion)
 		collapse.add(_left_since(before))
 		voxels.carry_blood(taken, data.kind_at(piece), slot, data.turn_at(piece), turned, _pieces_since(before))
+	Sounds.play_at(&"block_land", motion.center)
+	_sound(piece, "_break", motion.center)
 	block_broken.emit(_level.cell_at(motion.center), piece)
 
 
@@ -720,7 +725,7 @@ func _shatter_passing() -> void:
 		var tile := _grid.tile_at(unit.global_position)
 		var last: Variant = _unit_tiles.get(id)
 		if last != null and last != tile:
-			voxels.shatter_passing(last, tile)
+			voxels.shatter_passing(last, tile, _grid.shows(unit))
 		_unit_tiles[id] = tile
 		seen[id] = true
 	for id: int in _unit_tiles.keys():
@@ -741,6 +746,14 @@ func _shatter_passing() -> void:
 	for id: int in _grenades_at.keys():
 		if not seen.has(id):
 			_grenades_at.erase(id)
+
+
+## What [param piece] is heard to do at [param at], in the world, [param of_it]: by what
+## it is made of ([member Destruction.sound]).
+func _sound(piece: int, of_it: String, at: Vector3) -> void:
+	var destruction := _grid.board.destruction_of(piece)
+	if destruction != null and not destruction.sound.is_empty():
+		Sounds.play_at(StringName(destruction.sound + of_it), at)
 
 
 ## A point picked evenly from inside a ball one across, from [member _show].

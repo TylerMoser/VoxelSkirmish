@@ -165,6 +165,9 @@ func _show_throw() -> void:
 		controller.highlights.set_layer(BLAST_LAYER, tiles, BLAST_FILL)
 		var grid := controller.grid
 		for unit in _throwing.caught(_throw.target, grenade.blast_size):
+			# Someone in the fog of war is caught all the same, but nobody knows it yet.
+			if not grid.shows(Unit.of(unit)):
+				continue
 			caught.append([
 				grid.cell_center(LineOfSight.eye_cell(grid.tile_at(unit.position))),
 				"%d" % unit.damage_from(grenade.damage),

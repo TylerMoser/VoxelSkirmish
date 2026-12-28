@@ -11,12 +11,19 @@
 ## into view before it acts, keeping it there as it walks, and showing both ends of
 ## each of its shots, as XCOM 2's does: it moves only for an enemy, a walk or a
 ## shot not in view already ([method CameraRig.bring_into_view],
-## [method CameraRig.follow], [method _show_shot]). A turn that opens with a
-## shot is brought into view by framing the shot, in one move. An enemy is
-## seen before it acts, wherever it walks or steps out to shoot from, and so is
-## the squad member it shoots at, and the one selected as the player's turn
-## starts: the floor changed to show any hidden with what is cut away or lost
-## inside a house ([method CombatGrid.show_floor_of]).
+## [method CameraRig.follow], [method CameraRig.bring_all_into_view]). A turn
+## that opens with a shot is brought into view by framing the shot, in one move.
+## An enemy is seen before it acts, wherever it walks or steps out to shoot from,
+## and so is the squad member it shoots at, and the one selected as the player's
+## turn starts: the floor changed to show any hidden with what is cut away or
+## lost inside a house ([method CombatGrid.show_floor_of]).
+##
+## In the fog of war ([FogOfWar]) only what the squad sees of all that is shown, and the
+## camera goes nowhere the player sees nothing: what an enemy does out of sight takes no
+## time at all, and of a walk only the part in sight is watched, from where the enemy
+## comes into view ([method Reactions.part_seen]). An attack is the exception, as it is
+## in XCOM 2: whoever makes it is shown while it plays out, wherever they are, and gone
+## again after ([method Playback.bring_out]).
 ##
 ## Walks go through [Reactions], which gives squad members on overwatch their
 ## chance to fire at an enemy on the way, and everything else a unit does through
@@ -93,8 +100,10 @@ var _overlay: ShotOverlay
 var _playing := false
 ## The enemy acting, by its id; 0 between them.
 var _acting := 0
-## The number of the order a walk being played answers.
+## The number of the order a walk being played answers, and whether anything of it was
+## seen.
 var _walk_answers := 0
+var _walk_seen := false
 ## Whether the player has been shown what the battle came to.
 var _reported := false
 
@@ -234,7 +243,7 @@ func _play_next() -> void:
 			await _playback.settle(event)
 			answers = _walk_answers
 			_walk_answers = 0
-			if _grid.unit(event.unit) != null and event.unit == _acting:
+			if _grid.unit(event.unit) != null and event.unit == _acting and _walk_seen:
 				await _pause()
 		_:
 			await _play_deed(event)
@@ -265,13 +274,34 @@ func _play_deed(event: Dictionary) -> void:
 	if unit == null:
 		await _playback.settle(event)
 		return
+	# Before the camera goes to them.
+	_playback.bring_out(event)
 	if unit in _squad.members:
 		if event.kind == "walk":
 			await _reactions.walk(event, _match, _playback)
 		else:
 			await _playback.play(event, unit, true)
 			await _playback.settle(event)
+			await _playback.let_back(enemy_action_pause)
 		return
+
+	# What the camera goes to, and whether there is anything there yet.
+	var watched := unit
+	var comes_into_view := false
+	if event.kind == "walk":
+		var seen := _reactions.part_seen(event)
+		_walk_seen = seen.y >= 0
+		if not _walk_seen:
+			await _reactions.walk(event, _match, _playback)
+			return
+		comes_into_view = seen.x > event.along
+		if comes_into_view:
+			event = _reactions.skip(event, seen.x - 1)
+	elif not _grid.shows(unit):
+		watched = _grid.unit(event.target) if event.kind == "heal" else null
+		if watched == null or not _grid.shows(watched):
+			await _playback.settle(event)
+			return
 
 	var opens: bool = event.unit != _acting
 	if opens:
@@ -279,14 +309,17 @@ func _play_deed(event: Dictionary) -> void:
 		_acting = event.unit
 	# An enemy acting is seen before the camera comes to it: on the floor it is
 	# on, if it is hidden with what is cut away or inside a house.
-	if event.kind != "idle":
-		_grid.show_floor_of([unit.global_position])
+	if event.kind != "idle" and not comes_into_view:
+		_grid.show_floor_of([watched.global_position])
 	# A turn that opens with a shot is shown by framing the shot, which has the
 	# enemy in it: one camera move, where bringing the enemy into view and then
 	# framing its shot would send the camera toward the enemy and then off to the
 	# shot.
-	if opens and event.kind != "shot":
+	if comes_into_view:
+		# There before it is.
 		await _bring_into_view(unit)
+	elif opens and event.kind != "shot":
+		await _bring_into_view(watched)
 		await _pause()
 	match event.kind:
 		"idle":
@@ -303,7 +336,7 @@ func _play_deed(event: Dictionary) -> void:
 				# shoots at, all at once, so a floor showing one never hides another:
 				# before the camera frames them.
 				_grid.show_shot(unit, shot)
-				var framed: bool = await _show_shot(unit, shot)
+				var framed := await _camera_rig.bring_all_into_view(_playback.ends_of(unit, shot))
 				if opens:
 					# The pause any enemy gets once the camera arrives on it.
 					await _pause()
@@ -314,13 +347,16 @@ func _play_deed(event: Dictionary) -> void:
 			await _playback.play(event, unit, false)
 	await _playback.settle(event)
 	await _pause()
+	_playback.let_back()
 
 
 ## Walks [param enemy] as [param event] says, through [Reactions] so the squad
 ## can answer.
 func _play_enemy_walk(event: Dictionary, enemy: Unit) -> void:
+	# As far as the squad sees it go, and no further, or the camera would tell the
+	# player where it went.
 	var points: Array[Vector3] = []
-	for tile: Vector3i in event.path:
+	for tile: Vector3i in event.path.slice(event.along, _reactions.part_seen(event).y):
 		points.append(_grid.tile_position(tile))
 	# Where it stands and every tile it walks are shown before it sets off, so
 	# it is never lost from sight on the way, as far as one floor can show them.
@@ -345,12 +381,14 @@ func _play_turn(event: Dictionary) -> void:
 	if event.side == _match.side:
 		# In a battle with another player, the first turn says who won the toss.
 		var opening: bool = _match.is_online and event.number == 1
+		Sounds.play(&"match_start" if event.number == 1 else &"turn_yours")
 		_start_player_turn(event.number > 1, "You Go First" if opening else "Player Turn")
 		return
 	side = Side.ENEMY
 	_set_hold(0.0)
 	_controller.enabled = false
 	turn_started.emit(side)
+	Sounds.play(&"match_start" if event.number == 1 else &"turn_enemy")
 	var whose := "Enemy Turn"
 	if not _match.start.sides[event.side].ai:
 		whose = ("%s Goes First" if event.number == 1 else "%s's Turn") % _match.start.sides[event.side].name
@@ -372,6 +410,7 @@ func _start_player_turn(focus_camera: bool, words: String) -> void:
 ## Carries on with the turn being taken, by whoever's it is, back in a battle the
 ## line to had dropped.
 func _take_up_turn() -> void:
+	Sounds.play(&"turn_yours" if _match.start.turn == _match.side else &"turn_enemy")
 	if _match.start.turn == _match.side:
 		_start_player_turn(true, "Player Turn")
 	else:
@@ -411,31 +450,6 @@ func _bring_into_view(unit: Unit) -> void:
 		await get_tree().process_frame
 
 
-## Has the camera show [param shooter] taking [param shot], as XCOM 2 frames an
-## enemy's shot (its X2Camera_Midpoint): the shooter, where it steps out to,
-## and the target, where it stands and where it is seen leaning out, all in
-## view. The camera stays put if the view it is settling on holds them all;
-## otherwise it frames them at its usual pitch, no nearer than the player's
-## zoom, and this returns once they are in view. Returns whether it framed
-## them, for the frame to be let go once the shot is over.
-func _show_shot(shooter: Unit, shot: LineOfSight.Shot) -> bool:
-	var feet: Array[Vector3] = [
-		shooter.global_position,
-		_grid.tile_position(shot.from),
-		shot.target.position,
-		_grid.tile_position(shot.seen_at),
-	]
-	var points: Array[Vector3] = []
-	for at in feet:
-		points.append_array(CameraRig.standing(at))
-	var framed := not _camera_rig.will_be_in_view(points)
-	if framed:
-		_camera_rig.frame(points, _camera_rig.view_pitch, false)
-	while _camera_rig.is_gliding() and not _camera_rig.is_in_view(points):
-		await get_tree().process_frame
-	return framed
-
-
 ## Has the camera start over the squad, looking across the map from behind them,
 ## whichever end they start at: the map's own camera is behind one side's starts.
 func _look_from_our_end() -> void:
@@ -449,10 +463,13 @@ func _look_from_our_end() -> void:
 # --- The end ---------------------------------------------------------------
 
 
-## The battle is over: calls what it paid, announces how it went, shows the report,
-## then goes back to the main menu it was started from.
+## The battle is over: lifts the fog of war, calls what it paid, announces how it went,
+## shows the report, then goes back to the main menu it was started from.
 func _play_over(event: Dictionary) -> void:
 	outcome = event.outcome
+	_play_result_music()
+	if _grid.fog != null:
+		_grid.fog.lift()
 	_reactions.release_view()
 	_set_hold(0.0)
 	_controller.enabled = false
@@ -473,6 +490,12 @@ func _play_over(event: Dictionary) -> void:
 		return
 	await _show_report(event)
 	Campaign.end_battle()
+
+
+## Once through, over the banner and the report after it: a draw or a forfeit is no
+## victory.
+func _play_result_music() -> void:
+	Sounds.play_music(Sounds.VICTORY_MUSIC if outcome == Battle.Outcome.WON else Sounds.DEFEAT_MUSIC, false)
 
 
 ## Shows the player what the battle came to, once, and returns when they have
@@ -500,6 +523,9 @@ func _stop_here(event: Dictionary) -> void:
 	set_process(false)
 	if not is_over():
 		outcome = event.outcome
+	_play_result_music()
+	if _grid.fog != null:
+		_grid.fog.lift()
 	_set_hold(0.0)
 	_controller.enabled = false
 	await _show_report(event)

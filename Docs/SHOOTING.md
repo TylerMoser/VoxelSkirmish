@@ -21,6 +21,16 @@ odds again before it does, and refuses one that does not match (`Docs/MULTIPLAYE
 shown by `ShotPlayback` (aim, step out, `Unit.shoot_at()`, step back). A strike is a shot at arm's length,
 with nothing flying and no terrain touched.
 
+### Whom a unit can shoot at
+
+**Anyone its side sees whom it has a clear line to itself, at any range** (the user's, 2026-12-28). In the fog
+of war a target has to be revealed to the shooter's side, which any one of them seeing it does
+(`LineOfSight.is_revealed()`, `Docs/FOG.md`), so a soldier can shoot far past where they see themselves: XCOM
+2's Squadsight, for everyone. `sight_range` is only how far a unit finds people. With no fog everyone is
+revealed, and the clear line is all there is. All that tells against a long shot is the distance's 5% for every
+4 tiles. From far enough off (40 tiles, at someone in full cover) there is no chance left in one: the player is
+offered it all the same, and the computer passes it up (`Tactics.best_shot()`).
+
 ### Seen where it leans out
 
 **A target is seen where it leans out, too.** XCOM 2's rule (its visibility record traces "5 source
@@ -56,7 +66,9 @@ which only the two actions say: reaction fire playing out through `ShotPlayback`
 without it. Clicking it emits `TargetPanel.confirmed`, passed on as `ShotOverlay.confirmed`, which
 both actions listen to; the one active and not busy takes its shot or strike. The box never takes the
 keyboard (`FOCUS_NONE`), or Space would press it as well as reach the action, and the rest of the
-panel lets the mouse through, so a target under it can still be clicked. Three calls were made without
+panel lets the mouse through, so a target under it can still be clicked. A target cycled to out of view has
+the camera go to it, as it may be a long way off, and back to the shooter once Shoot is put away
+(`Docs/CAMERA.md`). Three calls were made without
 asking the user: both mouse buttons, a click on another target lining it up rather than firing, and
 the hand cursor. With the gamepad the box gives way to an A (`TargetPanel._confirm_glyph`, swapped on
 `InputDevice.changed`), which A, being `confirm_action`, already did.
@@ -137,7 +149,8 @@ and leaves it to be put away as it completes.
   Combat/
     LineOfSight.gd     cover, step-out (firing_positions(), lean_tiles()), find_shots() -> Shot (from / stepped_out:
                        where the shooter fires from; seen_at / leaning: where the target is seen, its own tile or
-                       one it leans out to); find_shot(..., leans false) for a reaction; watched_tiles(), watches()
+                       one it leans out to); find_shot(..., leans false) for a reaction; watched_tiles(); sees(),
+                       is_revealed() (whom a side sees in the fog of war, and so may shoot: Docs/FOG.md)
     HitChance.gd       the to-hit sum (Estimate + Term): for_shot(), for_strike() (melee); roll();
                        hunker_penalty() (HUNKER, 20, off a shot at a hunkered target its cover counts against)
     Ballistics.gd      where a round goes: hits along the sight line, XCOM 2 misses -> Path (wound: where on the
@@ -150,7 +163,8 @@ and leaves it to be put away as it completes.
 ## Probing it
 
 The sight and shot rules are checked on `Scenes/LineOfSightTest.tscn`, the harness `CLAUDE.md`'s
-Verification describes: its lanes, and how its crates break as a probe shoots there.
+Verification describes: its lanes, and how its crates break as a probe shoots there. It is always without the
+fog of war, having no `FogOfWar` node.
 
 The pillar and wall lanes show a target seen leaning out, from the other side: Enemy1 to Enemy5 see
 Player3, and Enemy2 to Enemy4 see Player4, only where they lean out, through Full Cover (35 to 40%),

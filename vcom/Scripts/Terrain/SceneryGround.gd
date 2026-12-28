@@ -10,7 +10,8 @@
 ## corners, it still covers.
 ##
 ## Its mesh is a [PlaneMesh] in the scene, sized and placed as the scenery
-## needs, and is rebuilt from it with the same material.
+## needs, and is rebuilt from it in the colour of its material, which the fog of
+## war then dims with everything else ([method VoxelModel.plain_material]).
 class_name SceneryGround
 extends MeshInstance3D
 
@@ -59,7 +60,10 @@ func _ready() -> void:
 	var built := ArrayMesh.new()
 	if not rectangles.is_empty():
 		built.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(rectangles, middle.y))
-		built.surface_set_material(0, plane.material)
+		var made_of := plane.material as BaseMaterial3D
+		if made_of == null:
+			push_error("SceneryGround: its plane has no plain material to take its colour from.")
+		built.surface_set_material(0, VoxelModel.plain_material(made_of.albedo_color if made_of != null else Color.WHITE, true))
 	mesh = built
 
 

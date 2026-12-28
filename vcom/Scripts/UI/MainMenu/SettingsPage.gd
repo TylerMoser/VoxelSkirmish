@@ -1,10 +1,12 @@
 ## The player's settings ([code]Settings[/code]), a row each: their name, the
-## window, and how battles look. Each takes hold, and is saved, as it is changed.
+## window, how battles look, and how loud everything is. Each takes hold, and is saved, as it is changed.
 class_name SettingsPage
 extends CenterContainer
 
 const WIDTH := 720
 const CONTROL_WIDTH := 300
+## How tall a volume's row is.
+const SLIDER_HEIGHT := 28
 
 var _name: TextEntry
 var _resolutions: OptionButton
@@ -15,7 +17,7 @@ func _init() -> void:
 	name = "Settings"
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = WIDTH
-	column.add_theme_constant_override(&"separation", 18)
+	column.add_theme_constant_override(&"separation", 10)
 	add_child(column)
 
 	_name = TextEntry.new(Settings.NAME_LENGTH, 18)
@@ -41,6 +43,9 @@ func _init() -> void:
 		"How lamps light battles at dusk and at night: Omni casts hard shadows; Area casts soft ones,"
 		+ " and asks far more of the graphics card.")
 
+	for bus: StringName in SoundBuses.DEFAULTS:
+		_add_row(column, "%s Volume" % bus, VolumeSlider.new(bus), "", SLIDER_HEIGHT)
+
 
 func _ready() -> void:
 	_choices = Settings.resolutions()
@@ -57,6 +62,8 @@ func focus_selection() -> bool:
 
 ## What A does on a row, for the gamepad's prompts ([TabbedMenu]).
 func gamepad_hint(focused: Control) -> Array:
+	if focused is HSlider:
+		return [[&"dpad_horizontal"], "Adjust"]
 	return [[&"A"], "Change"] if focused is Button else []
 
 
@@ -71,14 +78,14 @@ func _add_switch(column: Control, caption: String, setting: StringName, when_on:
 	_add_row(column, caption, button, tip)
 
 
-func _add_row(column: Control, caption: String, control: Control, tip := "") -> void:
+func _add_row(column: Control, caption: String, control: Control, tip := "", height := 46) -> void:
 	var row := HBoxContainer.new()
 	row.tooltip_text = tip
 	control.tooltip_text = tip
 	var label := MenuStyle.label(caption, 18, MenuStyle.CAPTION_COLOR)
 	label.size_flags_horizontal = SIZE_EXPAND_FILL
 	row.add_child(label)
-	control.custom_minimum_size = Vector2(CONTROL_WIDTH, 46)
+	control.custom_minimum_size = Vector2(CONTROL_WIDTH, height)
 	control.size_flags_horizontal = SIZE_SHRINK_END
 	row.add_child(control)
 	column.add_child(row)

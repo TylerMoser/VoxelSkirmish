@@ -1,5 +1,5 @@
 ## What the player has set for themselves, whatever roster they play: their
-## name, the window, and how battles look. Kept in [constant FILE] from one
+## name, the window, how battles look and how loud everything is. Kept in [constant FILE] from one
 ## launch to the next, read back as the game starts and written as each changes.
 ##
 ## An autoload. Whether there is blood and how lamps are lit stay where the
@@ -59,12 +59,22 @@ var _loading := false
 
 
 func _ready() -> void:
+	for bus: StringName in SoundBuses.DEFAULTS:
+		SoundBuses.set_volume(bus, SoundBuses.DEFAULTS[bus])
 	_load()
+	# Listening from the first page on.
+	Sounds.start()
 	# The window opens as the project has it, which is the default. One that did
 	# not was given its size on the command line (Godot keeps --resolution out of
 	# OS.get_cmdline_args()), and keeps it until the player changes a setting.
 	if get_window().size == DEFAULT_RESOLUTION and (resolution != DEFAULT_RESOLUTION or fullscreen):
 		_apply_window()
+
+
+## Sets how loud [param bus], one of [SoundBuses]', is, from 0 to 1, and saves it.
+func set_volume(bus: StringName, share: float) -> void:
+	SoundBuses.set_volume(bus, share)
+	_save()
 
 
 ## The resolutions to choose from: the usual ones that fit the screen the window
@@ -127,6 +137,8 @@ func _load() -> void:
 	fullscreen = bool(file.get_value("window", "fullscreen", fullscreen))
 	blood = bool(file.get_value("battle", "blood", blood))
 	area_lights = bool(file.get_value("battle", "area_lights", area_lights))
+	for bus: StringName in SoundBuses.DEFAULTS:
+		SoundBuses.set_volume(bus, float(file.get_value("sound", bus.to_lower(), SoundBuses.DEFAULTS[bus])))
 	_loading = false
 
 
@@ -140,6 +152,8 @@ func _save() -> void:
 	file.set_value("window", "fullscreen", fullscreen)
 	file.set_value("battle", "blood", blood)
 	file.set_value("battle", "area_lights", area_lights)
+	for bus: StringName in SoundBuses.DEFAULTS:
+		file.set_value("sound", bus.to_lower(), SoundBuses.volume(bus))
 	var error := file.save(FILE)
 	if error != OK:
 		push_error("Settings: cannot write '%s' (%s)." % [FILE, error_string(error)])
