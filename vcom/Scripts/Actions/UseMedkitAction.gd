@@ -40,7 +40,7 @@ class_name UseMedkitAction
 extends UnitAction
 
 ## Action points using a medkit costs: what a strike does.
-const COST := 1
+const COST := Battle.MEDKIT_COST
 
 ## The unit's own side, whose wounded it can treat.
 @export var ally_group := &"players"
@@ -177,30 +177,22 @@ func cursor_moved(tile: Vector3i) -> void:
 			return
 
 
-## Uses a medkit on the ally lined up, and calls what they gained over them as
-## they mend. Nothing is rolled: it always works.
+## Uses a medkit on the ally lined up. Nothing is rolled: it always works.
 func _heal() -> void:
 	var lined_up: Variant = current_target()
 	if lined_up == null:
 		return
-	var target := lined_up as Unit
-	var unit := _unit
-	var from := supplier(unit)
+	var from := supplier(_unit)
 	if from == null:
 		return
-	var grid := controller.grid
-	var mark := grid.cell_center(LineOfSight.eye_cell(grid.tile_at(target.global_position)))
+	await controller.carry_out(
+		{"kind": "medkit", "unit": _unit.id, "target": (lined_up as Unit).id, "from": from.id}, _clear_aim)
+	completed.emit()
 
-	unit.spend_actions(COST)
+
+func _clear_aim() -> void:
 	if _overlay != null:
 		_overlay.clear()
-	# Busy while the medkit is out, as a strike is while the swing plays.
-	controller.busy = true
-	var gained: int = await unit.use_medkit(target, from)
-	if _overlay != null:
-		_overlay.flash_heal(mark, "+%d HP" % gained)
-	await unit.recover()
-	completed.emit()
 
 
 func _cycle(step: int) -> void:

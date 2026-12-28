@@ -1,0 +1,275 @@
+# Multiplayer
+
+Battles between two players, in full: the server that runs every battle, the line to it, what the two
+say to each other, the lobby, turns against the clock, reactions across a network, dropped lines, what
+is saved when, and running a server on its own. `CLAUDE.md` keeps a summary and the rules a change must
+keep. The menus' pages are `Docs/MENUS.md`'s; a section named here that is not in this file (Gotchas,
+Verification) is `CLAUDE.md`'s.
+
+## The three parts
+
+| Part | Where | What it does |
+|---|---|---|
+| **The battle** | `Scripts/Battle/` | The rules and the one true state of a fight. Checks every order, rolls every die, plays the computer's sides, says what each player may know |
+| **The match** | `Scripts/Net/` | Players: who is here, starting, passing orders and messages on, waiting for whoever drops out |
+| **The map** | the combat scene's nodes | Shows a player what they are told, and sends what they ask for |
+
+**Every battle goes through a server, those against the computer too.** `Campaign.battle_on()` makes a
+`MatchServer` in the same game for one of those, so there is one set of rules and one way of playing
+them out, and whatever is tested against the AI is tested for a match. The first two parts use no
+scene, input, sound or autoload: that is what lets them run on a machine with no screen, and it has to
+stay so. Nothing in `Scripts/Battle/` or `Scripts/Net/` may name `Campaign`, `Settings` or `PauseMenu`,
+or read the map's nodes.
+
+**The host has no say the other player has not.** Their game runs the server and is joined to it by a
+`LocalLink`, which turns every message into bytes and back, so nothing is shared by accident and they
+are sent just what a player across a network would be. (Someone with a debugger on their own machine
+can read what the server knows. Only a server on another machine settles that.)
+
+## Its scripts
+
+```
+  Battle/
+    Battle.gd          the battle: sides (Team), turns and their clock, order() -> "" or why not, tick(), forfeit(),
+                       leave() / welcome_back(); told(side, message); Outcome; what each action costs (*_COST)
+                       and what a battle pays
+    Combatant.gd       a unit to the rules: where it stands, health, actions, rounds, gear; facts() / take_facts();
+                       view, the Unit showing it on a map, if any
+    Board.gd           the ground to the rules: tiles, pathfinding, edges, sight lines, cast(), what is held up
+    BattleTerrain.gd   what shots and blasts do to a Board: breaks, falls, wear, glass, coins -> a Toll
+    VoxelWear.gd       which voxels go: bites, craters, what is cut loose, rims, shattered glass
+    Toll.gd            what a shot or blast did to the ground: the pieces that went, coins, and the seeds wear drew
+    BattleMap.gd       what a battle needs of a map's scene, read without opening it: level, starts, placed units
+  Net/
+    MatchServer.gd     a match: seats, lobby, starting, orders to the Battle and its messages back, waiting
+    MatchClient.gd     a player's end: joining, the messages waiting to be played, making a dropped line again
+    DedicatedServer.gd Scenes/DedicatedServer.tscn: a server nobody plays on, one match after another
+    Link.gd            a line to one other machine: send(), poll(), received, closed; LocalLink (in the same game),
+                       PeerLink (over a PeerHub)
+    PeerHub.gd         every line a machine has over one Godot MultiplayerPeer
+    Transport.gd       how two machines find each other: listen(), reach(), parse(), own_addresses()
+    Lingering.gd       lines let go of that still have something to deliver
+    Wire.gd            messages as bytes, packed when long; never an object
+    SquadWire.gd       a squad sent to a server, and checked there
+```
+
+On the map: `Playback` (one message shown), `Reactions` (walks), `TurnManager` (the order things are
+shown in), `EnemyMarker` and `MatchStatus`. `Campaign` owns the client and any server run here, and
+writes what the battle says happened on to the roster.
+
+## How it works
+
+### Asking and being told
+
+An **action** never does anything itself. It sends an order (`ActionController.carry_out()`), such as
+`{"kind": "shoot", "unit": 3, "target": 6, "chance": 65}`, and waits until what came of it has been
+played, or it is refused. `Battle.order()` checks each as if whoever sent it might be cheating or
+behind. A shot, strike or reaction carries the odds its player was shown, and is refused unless the
+battle works out the same ones, so nothing is ever rolled at odds nobody saw.
+
+**Every order says which turn it was given in** (`MatchClient.turn`, the turn its player is being shown),
+and a reaction which walk it is to; the battle refuses one from another. On a bad line an order can be
+held up for seconds, and without that an "end turn" given as the time ran out could arrive after the other
+player's whole turn and end the next one, leaving its sender's game waiting for an answer that came after
+the turn it was waiting to show. That happened, one match in a few with a tenth of all packets lost.
+
+A **message** says what happened. `Battle._tell()` is the one place deciding who is told what:
+
+- `public`: what anyone may know of a unit: where it is, its health, on overwatch, hunkered down.
+- `own`: what only its own side may: actions, rounds, reaction, medkits, equipment, its tally.
+- `purse`: what the battle has earned that player so far.
+- `seq`: its number, counted for each player apart. `answers`: the order it is the first answer to.
+
+Everything is told as it now stands, never as a difference, so a message heard twice, or a whole battle
+told anew, comes out the same. **The other side's rounds, grenades, medkits, actions and skills are never
+sent**, so no altered game can show them. Fog of war goes in `_tell()` too: leave out of `public` what a
+side cannot see, and the messages about it.
+
+A game plays its messages one after another (`TurnManager._play_next()`) and says `played` as each ends.
+The battle has settled everything already and waits for nobody to have *seen* it, only for the next
+thing to start: the computer's next action, and a player's clock.
+
+**Voxels are never sent, only seeds.** Which voxels a bite or a crater takes follows from the piece, the
+damage and a seed (`Toll`), and both ends run the same `VoxelWear` on the same volume. The volumes stay
+the same to the last voxel, which is what lets a player's game work out the odds, paths and reactions
+itself, at once, and have the server agree. Someone joining again is sent what is left of every worn
+piece instead (`VoxelVolume.remains()`). So anything that takes voxels out of the level has to be in
+`VoxelWear`, and draw only on the seed it is given.
+
+How debris flies and where blood runs is each game's own, and differs between two screens.
+
+### The lobby
+
+The host's page calls `Campaign.host_match()`: a `MatchServer`, listening on UDP port 27333 or the first
+free one of the next nine, with the host in its first seat. (`Transport.listen()` first lets a match just
+left finish with its port, so hosting again gets the same one: a router forwards only that.) Another
+player types the address (`Campaign.join_match()`), and their game says `hello` with its version, its
+build, a name and a squad. A server turns away another version, another map (`MatchServer.build()`: the
+rules' `VERSION` and TestMap's pieces), a full or started match, and a squad that could not be:
+`SquadWire` accepts only unit types there are for hire, items in slots that take them and skills in an
+order they can be learned. **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
+versions will disagree in the middle of a battle instead of at the door.
+
+The host sees who has joined and starts, or turns them away. If someone leaves, even in the moment the map
+is loading, the match goes back to waiting for a player, on the same port. `_begin()` then reads the map
+(`BattleMap.from_scene()`), draws lots for who starts at which end and who goes first, and each game
+opens the map with what `start` says on it.
+
+### The clock
+
+A player's turn is two minutes (`MatchServer.turn_seconds`). The battle counts it down only while that
+player has nothing left to play out, so actions and reactions cost no time, and then ends the turn. Each
+game counts for itself between the server's `clock` messages, and `MatchStatus` shows the last 30
+seconds of either player's turn.
+
+A game that never says it has played something is waited for `Battle.PATIENCE` (20 s), and a walk only
+as long as the walk itself could take (`Walk.limit`), so nobody can stop the clock by keeping quiet. A
+game opening the map, as the battle begins or as it comes back to it, is given a minute
+(`LOADING_PATIENCE`).
+
+### Reactions
+
+A walk is told whole as it starts, with the tiles it slows on: those someone on overwatch sees it from.
+Both games walk it at the same pace. The defender's works out the prompts and their odds itself, and
+sends `react` with how far along the walk is and the odds shown, or `pass`; the server puts the walker
+there, checks the shot and rolls it. The walker's player sees the slow walk and "... is deciding whether
+to react". It never stops for a decision, so it cannot be held up. The server only counts the walk as
+over once the watching game has seen its end, or its limit has run out.
+
+If the walker's player drops out in the middle, the walk stops where it is (`Reactions._hold()`) and goes
+on, with whatever shots there were at it, once they are back: leaving is no way past overwatch.
+
+### A line that drops
+
+`PeerHub` gives a silent machine 8 to 15 seconds, and a minute while either game is loading the map
+(`Link.be_patient()`): loading holds a whole game up, and on a slow PC would be taken for a dropped line,
+over and over as each way back loads it again. The battle then stops for everyone, and:
+
+- **The player cut off** keeps trying (`MatchClient._try_again()`), up to six seconds a try and two apart,
+  showing its token. The server tells it the battle whole, and the map is opened again as it stands.
+- **The one left** sees who is waited for and for how long: three minutes in all for the whole battle
+  (`patience`), not for each drop. Then the battle is given up for whoever is gone.
+- **If the battle ends while someone is away**, the server keeps how it ended for them (`Battle.Team.over`),
+  and tells them if they are back before it goes: the host's goes as they leave the report, a dedicated
+  one once both have left or after two minutes.
+- **If it is the server that has gone**, there is nobody to say who won. The game left waits out the
+  same three minutes and takes the win itself (`Campaign.claim_battle()`). If only the line between two
+  running games failed, both take it: the user chose that knowingly.
+
+**A game that crashed can come back too.** Whoever joined has a ticket, `user://match.cfg`: address,
+token, roster, and the gold already paid. The main menu offers **Rejoin Match** first while it is less
+than 15 minutes old. There is none for the host, whose server went with the game.
+
+### What is saved, and when
+
+`Campaign._record()` puts every message on the roster as it *arrives*, before it is seen: wounds, deaths,
+gear used up, coins, and experience at the end. In a battle with another player it saves each time
+something lasting changed, so killing the game undoes nothing. Against the computer it saves as the
+battle is left, as before. Wounds are never written to disk.
+
+### Menus do not stop an online battle
+
+`TabbedMenu._stops_game()` is false for the pause menu and the battle report over one. Pausing the tree
+would stop the server for both players. `InputDevice.menu_up` is set instead, and:
+
+- `TabbedMenu` takes every key in `_shortcut_input()`, before the battle's nodes can.
+- Whatever *polls* input for the battle (`Input.is_action_pressed()`, `get_axis()`, the mouse's place)
+  has to ask `menu_up` first: `CameraRig`, `TileCursor`, `TurnManager`, `UnitAction.hovered_unit()` and
+  `ShotOverlay` do. So must anything new that polls.
+
+## A dedicated server
+
+```bash
+godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
+```
+
+It is the same `MatchServer` with nobody playing on the machine. Whoever joins first leads: their
+`JoinPage` has the **Start Battle** and **Turn Them Away** a host's page has. When the match is over and
+both have left (`MatchServer.is_done()`) it opens for the next. A game joins it as it joins a host, by
+address. What it does not have yet: more than one match at a time, a list of matches, accounts, or
+rosters kept on the server, without which it can tell an impossible squad but not an unearned one.
+
+## Epic's services, later
+
+Two machines find each other by address for now (the user's call, 2026-12-27: "Skip Epic for now. We
+will come back to this"). What waits for it:
+
+- `Transport` is the only script that knows how. Epic's relays come to Godot as another
+  `MultiplayerPeer`, which is all a `PeerHub` asks for, so nothing above it changes.
+- `MatchCode` makes and tidies the six-character codes. Nothing uses it now. The host's page would show
+  one in place of the address, and the join page take one.
+- `PeerHub` sets ENet's timeouts and lets go of lines ENet's way, each behind a check that the peer is
+  ENet's; another kind needs its own there if its defaults do not do.
+- Epic counts one Windows login as one player, so both ends of a match cannot be tried on one account.
+
+## Recipes
+
+- **A new action.** An order in `Battle.ORDERS` with an `_order_...()` that checks everything it is sent,
+  changes the `Combatant`s and tells everyone; a branch in `Playback.play()` that shows it from the
+  message alone; and a `UnitAction` whose confirm calls `controller.carry_out()`. Raise `VERSION`.
+- **Something new about a unit.** On `Combatant`, then in `Battle._public_facts()` if an opponent may see
+  it or `_own_facts()` if not, and in `Unit.settle()`.
+- **Another way a battle pays.** Into the side's `purse` and its `BattleReport`; the client pays the
+  roster the difference.
+- **Another map.** It needs `SquadStart`s with `side` 0 and `side` 1, four each, out of each other's
+  sight; `MatchServer.MAP` and `LEVEL` are the one there is.
+
+## Probing it
+
+- **Two games on one PC** share `user://`, and so rosters: give each its own `APPDATA`. From one roster,
+  both would save over it.
+- **Two processes, headless:** call `Campaign.host_match(chosen)` in one and
+  `Campaign.join_match("127.0.0.1", chosen)` in the other, then `Campaign.client.begin()` in the host's
+  once `client.names.size()` is 2. `Engine.time_scale` speeds both up.
+- **Whether the two agree:** at each `turn`, compare the server's `battle.board` with the map's
+  `grid.board`: every unit's facts, `rules.is_standing(piece)` for each piece, `volume.counts` and each
+  chunk's `rows_x`. This is the test that finds a rule run on only one side.
+- **A dropped line:** `client._link._hub._peer.close()`, then `_link._hub.poll()`. Set `client._reach` to a
+  callable returning null to keep it from coming straight back. A crash is a killed process.
+- **A slow line:** a `Link` round the one `client._reach` gives, holding each message a while.
+- **A bad line** is worth more than a slow one: a UDP proxy between the two, a page of Python, that loses,
+  delays and reorders packets, and goes dark for a while. One packet in ten lost, with 60 to 140 ms each
+  way, is what found an order arriving a turn late.
+- **The server on its own**, with no map and in one process: a `MatchServer` with `Transport.listen()`, and
+  `MatchClient`s polled beside it. Joining, leaving and being turned away over and over, malformed packets,
+  and orders made of junk all run in seconds this way; compare the state before and after each refusal.
+- **Every wait has to have an end:** watch for a game whose `TurnManager._playing` and next message have
+  stayed the same for some seconds, and print what it is waiting for.
+- **Who starts where** is drawn by lot and cannot be seeded: a probe wanting one end runs until it has it.
+- `server.turn_seconds` and `patience` (on the server and the client both) can be set before it starts.
+
+## Known gaps
+
+- Joining across the internet needs the host's router to forward the UDP port, until Epic's services
+  (`README.md`, "Playing over the internet", has the setup and what to try when it fails). Windows may
+  also ask the host to let the game through its firewall.
+- Two separate PCs, a real internet connection and the firewall's question have yet to be tried: it has all
+  been tested between games on one PC, over lines made slow, lossy or dead.
+- One player's roster is taken on trust, short of being impossible: it is a file on their own PC.
+- Whoever loses the line with the host gone waits the whole three minutes before the win is theirs,
+  unless they forfeit. That goes for a battle lost in its last moments too, if the line went before the
+  result came and the host left before it was back.
+- A player told the battle anew sees it as it stands: worn, broken and bloodless. Blood, debris and
+  dropped gear from before are not sent.
+- Closing the game's window mid-battle forfeits at once. Only a crash or a dropped line is waited for.
+- A reaction chosen as the walker leaves sight can be refused, if the two games are a frame apart; the
+  prompt then comes back or closes, and no reaction is spent.
+
+## Decided with the user (2026-12-27)
+
+The same stakes as against the AI for both players; three minutes or so to come back, and then a win for
+whoever is left; losses saved as they happen; any size of squad against any other, with only the other
+player's name shown; who goes first drawn by lot; a plain two-minute turn, shown for its last 30
+seconds, its clock stopped while things play out; reactions as they are, the walk slowed on both
+screens; everyone visible, but with the server deciding what each is told, for fog of war later;
+opponents in their own colours with a red marker over them; only their stances shown, nothing else sent;
+the second squad's starts at TestMap's north edge, the ends drawn by lot; Windows only; joining by address
+until Epic; and no rematch, chat or pings for now.
+
+## Decided without asking
+
+Both squads can pick up coins, and a win sweeps up the rest; two squads that fall together draw; the
+three minutes are for the whole battle, so dropping again and again gains nothing; how the strip and the
+markers look; that the game says when the other player has left, so a sudden "Victory" is explained; the
+camera starting behind one's own squad, looking down the map from either end; and the last address
+joined being remembered.

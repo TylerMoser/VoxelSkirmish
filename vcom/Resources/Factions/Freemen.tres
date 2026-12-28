@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
+[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Infantry.tres" id="3_infantry"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Raider.tres" id="4_raider"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Marksman.tres" id="5_marksman"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Freeknight.tres" id="6_freeknight"]
+
+[resource]
+script = ExtResource("1_faction")
+display_name = "Freemen"
+description = "placeholder"
+recruits = Array[ExtResource("2_character")]([ExtResource("3_infantry"), ExtResource("4_raider"), ExtResource("5_marksman"), ExtResource("6_freeknight")])

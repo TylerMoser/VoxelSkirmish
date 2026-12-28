@@ -1,5 +1,5 @@
-## The Roster's Details page: the selected character's stats, as one list of
-## name and value, a rule between each, and in the bottom-right corner a bar
+## The Roster's Details page: the unit type the selected character was hired
+## as, and their stats, as one list of name and value, a rule between each, and in the bottom-right corner a bar
 ## of their experience, the count in its tooltip.
 class_name DetailsPage
 extends CharacterPage
@@ -23,11 +23,13 @@ const EXPERIENCE_BAR_SIZE := Vector2(260, 10)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const NAME_COLOR := Color(0.7, 0.72, 0.78)
 const VALUE_COLOR := Color(0.95, 0.95, 0.97)
-const ACCENT_COLOR := Color(1.0, 0.9, 0.55)
-const BAR_BG_COLOR := Color(0.06, 0.07, 0.1, 0.9)
 
 ## The value label of each row of [constant STATS], in order.
 var _values: Array[Label] = []
+## The unit type's row, over the stats', hidden for someone with none: one made
+## by hand, or a type for hire, which is called it already.
+var _type_row: PanelContainer
+var _type: Label
 var _experience: VBoxContainer
 var _experience_bar: ProgressBar
 
@@ -38,6 +40,9 @@ func _init() -> void:
 	list.custom_minimum_size.x = LIST_WIDTH
 	list.add_theme_constant_override(&"separation", 0)
 	add_child(list)
+	_type_row = _row("Type")
+	_type = _values.pop_back()
+	list.add_child(_type_row)
 	for stat in STATS:
 		list.add_child(_row(stat[0]))
 	_experience = _experience_tracker()
@@ -51,6 +56,9 @@ func _init() -> void:
 
 
 func _refresh() -> void:
+	var type := character.unit_type if character != null else null
+	_type_row.visible = type != null
+	_type.text = type.display_name if type != null else ""
 	for i in STATS.size():
 		_values[i].text = _value_text(STATS[i][1])
 	var experience := character.experience if character != null else 0
@@ -91,23 +99,9 @@ func _experience_tracker() -> VBoxContainer:
 	caption.add_theme_color_override(&"font_color", NAME_COLOR)
 	tracker.add_child(caption)
 
-	_experience_bar = ProgressBar.new()
-	_experience_bar.custom_minimum_size = EXPERIENCE_BAR_SIZE
-	_experience_bar.show_percentage = false
-	_experience_bar.mouse_filter = MOUSE_FILTER_IGNORE
-	_experience_bar.add_theme_stylebox_override(&"background", _bar_style(BAR_BG_COLOR, BORDER_COLOR))
-	_experience_bar.add_theme_stylebox_override(&"fill", _bar_style(ACCENT_COLOR, Color.TRANSPARENT))
+	_experience_bar = MenuStyle.bar(EXPERIENCE_BAR_SIZE)
 	tracker.add_child(_experience_bar)
 	return tracker
-
-
-static func _bar_style(color: Color, edge: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	return style
 
 
 ## One stat: its name on the left, its value on the right, a rule beneath.

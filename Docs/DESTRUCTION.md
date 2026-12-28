@@ -91,15 +91,15 @@ node, which keeps what is broken off, and hands the grid the terrain (`CombatGri
   so a lump held only by a piece that is itself cut loose drops with it.
 - **Worn past standing, it breaks.** A piece left with less than `collapse_below` (half) of its
   voxels, or one holding something up that nothing of its own joins from the bottom of its box to the
-  top any more (`holds_up()`: the trees' trunk is one 4x4 layer of voxels at its narrowest, so a couple
-  of rounds through it fell the tree), is in `Wear.broken`, and `TerrainDestruction` breaks it as it
-  breaks a crate: out of the rules at once, `block_broken`, stacks and edge pieces above fall, units
-  drop. What is left is taken out of the volume (`take_piece()`) and crumbles (`crumble()`) into lumps
-  `crumble_size` (3) across, and `roughen_hole()` wears a rim `RIM_DEPTH` (1.5) voxels into every
-  wearing piece round the hole, wandering by `RIM_WANDER`, so the hole is ragged, not a clean cube of
-  the grid. One that fell whole (`_drop_whole()`, a `FallingBlock` built from what is left of its
-  voxels, coloured as they were, but with no colour glowing: a lamp that falls is dark,
-  `Docs/LIGHTS.md`) crumbles where it lands.
+  top any more (`VoxelWear.holds_up()`: the trees' trunk is one 4x4 layer of voxels at its narrowest, so a
+  couple of rounds through it fell the tree), is in `VoxelWear.Loss.broken`, and `BattleTerrain` breaks it
+  as it breaks a crate, `TerrainDestruction` showing it: out of the rules at once, `block_broken`, stacks
+  and edge pieces above fall, units drop. What is left is taken out of the volume (`take_piece()`) and
+  crumbles (`crumble()`) into lumps `crumble_size` (3) across, and `roughen_hole()` wears a rim
+  `RIM_DEPTH` (1.5) voxels into every wearing piece round the hole, wandering by `RIM_WANDER`, so the hole
+  is ragged, not a clean cube of the grid. One that fell whole (`_drop_whole()`, a `FallingBlock` built
+  from what is left of its voxels, coloured as they were, but with no colour glowing: a lamp that falls is
+  dark, `Docs/LIGHTS.md`) crumbles where it lands.
 - **Glass holds nothing up, and shatters whole.** A piece's glass (a window's panes) never counts
   toward `collapse_below` (`VoxelVolume.held_count()`), `holds_up()` and `_drop_loose()` never run
   through it, and it is never laid bare nor roughened. Nor does it ever break off as lumps: once a
@@ -142,9 +142,12 @@ node, which keeps what is broken off, and hands the grid the terrain (`CombatGri
   (`TerrainDestruction._wake_in_the_way()`). Lumps are filed by the world cell their middle was last
   in (`_by_cell`), so those calls look only at the cells they reach. Clearing 15,000 bodies takes
   about 30 ms, on the frame that reaches the limit.
-- **It is deterministic.** Which voxels go, and so which pieces break, comes from the global random
-  generator, one number a round, blast or broken piece's rim, so a seeded fight replays exactly, as
-  long as no piece falls whole (see Known gaps). How the lumps fly, and which a blast keeps, draws on
+- **It is deterministic, and worked out twice.** Which voxels go, and so which pieces break, is
+  `VoxelWear`'s to say, from one seed a round or blast (`Toll`, drawn on the battle's own generator).
+  The battle works it out on its copy of the level and says what broke; `TerrainDestruction` and
+  `VoxelTerrain` run the same `VoxelWear` from the same seed on the map's, as the round is seen to
+  land, and make the lumps of what it takes. So every player's level stays the same to the last voxel
+  (`Docs/MULTIPLAYER.md`). How the lumps fly, and which a blast keeps, draws on
   `VoxelTerrain`'s own generator, and how they fall is physics: only for show. So does shattering
   glass: its shards draw on `GlassShards`' own.
 
@@ -206,8 +209,7 @@ drops.
   `_break_up()`; `Docs/GLASS.md`).
 - **It does not touch the rules.** A loose model blocks nothing (sight, cover, rounds, throws), and
   everything random about wearing one draws on `VoxelTerrain`'s own generator (`_show`), never the
-  global one, so tearing boards never changes what a seeded fight rolls next. Blocks still take one
-  global number per round or blast.
+  global one, so tearing boards never changes what a seeded fight rolls next.
 
 A crate breaks in about 9 ms (7.2 to 9.5 over twelve on BoundaryMap, since removed, headless; 2.2 ms on a GridMap,
 before its voxels were the level's); a round
@@ -232,11 +234,11 @@ across the four edges meeting below it or on the corner below (`Docs/LEVELS.md`,
 
 A stack lighter than `VoxelTerrain.HOLD_SEARCH` (1,024 voxels, glass not counted) barely falls whole:
 as the piece under it breaks, the rim worn round the hole and the search for loose voxels find what
-stands on it held by nothing, and it drops in lumps before `_drop_pieces_above()` comes to it, which
-then finds that piece empty, or with only its glass, never searched, left to fall whole. The street
-lamp is such a stack (484 voxels, 112 of them glass): broken at its foot, its post and frame drop in
-lumps and its lantern's glass falls as a block and shatters where it lands (`Docs/LIGHTS.md`, "Broken
-lamps go dark"). A tree, 2,048 voxels a piece, falls whole.
+stands on it held by nothing, and it drops in lumps before what was above it is brought down
+(`Board.bring_down()`), which then finds that piece empty, or with only its glass, never searched, left to
+fall whole. The street lamp is such a stack (484 voxels, 112 of them glass): broken at its foot, its post
+and frame drop in lumps and its lantern's glass falls as a block and shatters where it lands
+(`Docs/LIGHTS.md`, "Broken lamps go dark"). A tree, 2,048 voxels a piece, falls whole.
 
 ## Coins
 
@@ -378,7 +380,7 @@ contact or pair limits much further needs a bigger `temporary_memory_buffer_size
 ## Known gaps
 
 `CLAUDE.md`'s Known gaps keeps those a rule or a probe meets: crates breaking whole on any hit, a unit
-floating over a crater, a worn block's full cover, what a seeded fight replays, and what an export
+floating over a crater, a worn block's full cover, and what an export
 needs. Glass's are `Docs/GLASS.md`'s.
 
 - Rounds fly straight through debris: the trace only sees the level's pieces, and the voxels of those

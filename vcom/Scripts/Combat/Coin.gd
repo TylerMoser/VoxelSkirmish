@@ -30,6 +30,9 @@ const TAKE_RISE := 0.5
 ## scaled to nothing.
 const TINY := 0.01
 
+## Which coin the [Battle] knows it as.
+var id := 0
+
 ## Spins and bobs the model, so the coin itself stays where it rests.
 var _spinner: Node3D
 ## Seconds it has spun, started at random so coins side by side are out of

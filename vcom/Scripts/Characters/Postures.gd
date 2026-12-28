@@ -34,7 +34,7 @@ func _ready() -> void:
 		push_error("Postures: no CombatGrid at '%s'." % grid_path)
 		set_process(false)
 		return
-	_sight = LineOfSight.new(_grid)
+	_sight = LineOfSight.new(_grid.board)
 
 
 func _process(delta: float) -> void:

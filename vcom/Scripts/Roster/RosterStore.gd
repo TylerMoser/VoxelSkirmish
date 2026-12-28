@@ -1,0 +1,184 @@
+## Writes rosters to disk and reads them back: a JSON file each under
+## [constant FOLDER], named by [member Roster.id].
+##
+## Only what is a roster's own is written. Whatever the game defines is named by
+## the path of its resource and looked up again as it is read: its faction, the
+## type each character was hired as (and so their stats), items, and the skill
+## trees they have learned from. So a change to a type's stats or an item reaches
+## rosters already saved, and one resource gone missing costs only what named it,
+## said in the log, not the whole roster. JSON rather than a saved [Resource],
+## which can carry scripts and would run them as it loads.
+##
+## Wounds are not written: rosters are only saved between battles, when everyone
+## is mended ([method Campaign.settle_battle]).
+class_name RosterStore
+
+const FOLDER := "user://rosters"
+const EXTENSION := "json"
+## Raised when what is written changes shape, so an older file can be told.
+const VERSION := 1
+
+
+## Every roster saved, oldest first. A file that cannot be read is left where it
+## is, and out.
+static func load_all() -> Array[Roster]:
+	var rosters: Array[Roster] = []
+	if not DirAccess.dir_exists_absolute(FOLDER):
+		return rosters
+	for file in DirAccess.get_files_at(FOLDER):
+		if file.get_extension() != EXTENSION:
+			continue
+		var json := JSON.new()
+		var error := json.parse(FileAccess.get_file_as_string(FOLDER.path_join(file)))
+		if error != OK or not (json.data is Dictionary) or int(json.data.get("version", 0)) != VERSION:
+			push_error("RosterStore: '%s' is not a roster this version can read; left out." % file)
+			continue
+		rosters.append(_read_roster(json.data, file.get_basename()))
+	rosters.sort_custom(func(a: Roster, b: Roster) -> bool:
+		return a.id < b.id if a.created == b.created else a.created < b.created)
+	return rosters
+
+
+## Writes [param roster] over its last save. Written beside it first and then
+## moved into its place, so a crash halfway never leaves half a roster. False,
+## with the reason logged, when it cannot be.
+static func save(roster: Roster) -> bool:
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	var path := _path(roster.id)
+	var draft := path + ".tmp"
+	var file := FileAccess.open(draft, FileAccess.WRITE)
+	if file == null:
+		push_error("RosterStore: cannot write '%s' (%s)." % [draft, error_string(FileAccess.get_open_error())])
+		return false
+	file.store_string(JSON.stringify(_write_roster(roster), "\t"))
+	file.close()
+	var error := DirAccess.rename_absolute(draft, path)
+	if error != OK:
+		push_error("RosterStore: cannot write '%s' (%s)." % [path, error_string(error)])
+	return error == OK
+
+
+## Deletes the save of the roster called [param id], for good. False, with the
+## reason logged, when it is there and cannot be.
+static func delete(id: String) -> bool:
+	var path := _path(id)
+	var error := DirAccess.remove_absolute(path) if FileAccess.file_exists(path) else OK
+	if error != OK:
+		push_error("RosterStore: cannot delete '%s' (%s)." % [path, error_string(error)])
+	return error == OK
+
+
+## An id no saved roster has.
+static func new_id() -> String:
+	var id := ""
+	while id.is_empty() or FileAccess.file_exists(_path(id)):
+		id = Crypto.new().generate_random_bytes(8).hex_encode()
+	return id
+
+
+static func _path(id: String) -> String:
+	return FOLDER.path_join("%s.%s" % [id, EXTENSION])
+
+
+static func _write_roster(roster: Roster) -> Dictionary:
+	var stacks := []
+	for stack in roster.inventory.stacks:
+		if stack != null and stack.item != null and stack.count > 0:
+			stacks.append({"item": stack.item.resource_path, "count": stack.count})
+	return {
+		"version": VERSION,
+		"name": roster.display_name,
+		"created": roster.created,
+		"faction": roster.faction.resource_path if roster.faction != null else "",
+		"gold": roster.gold,
+		"inventory": stacks,
+		"characters": roster.characters.map(write_character),
+	}
+
+
+static func write_character(character: Character) -> Dictionary:
+	var equipment := {}
+	for slot in Character.slots:
+		var item: Item = character.get(slot[1])
+		if item != null:
+			equipment[slot[1]] = item.resource_path
+	var learned := {}
+	for source in character.learned:
+		learned[source.resource_path] = character.learned[source]
+	return {
+		"uid": character.uid,
+		"name": character.display_name,
+		"type": character.unit_type.resource_path if character.unit_type != null else "",
+		"color": character.color.to_html(false),
+		"experience": character.experience,
+		"skill_points": character.skill_points,
+		"learned": learned,
+		"equipment": equipment,
+	}
+
+
+static func _read_roster(data: Dictionary, id: String) -> Roster:
+	var roster := Roster.new()
+	roster.id = id
+	roster.display_name = str(data.get("name", ""))
+	roster.created = int(data.get("created", 0))
+	roster.faction = _find(data.get("faction", ""), Faction) as Faction
+	roster.gold = int(data.get("gold", 0))
+	for stack in _entries(data.get("inventory")):
+		var item := _find(stack.get("item", ""), Item) as Item
+		if item != null:
+			roster.inventory.add(item, int(stack.get("count", 0)))
+	for character in _entries(data.get("characters")):
+		roster.characters.append(read_character(character))
+	return roster
+
+
+## The dictionaries in [param list], anything else in it left out: a file edited
+## by hand may hold whatever it likes.
+static func _entries(list: Variant) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if list is Array:
+		for entry: Variant in list:
+			if entry is Dictionary:
+				entries.append(entry)
+	return entries
+
+
+static func read_character(data: Dictionary) -> Character:
+	var type := _find(data.get("type", ""), Character) as Character
+	var character := type.hire(str(data.get("name", ""))) if type != null else Character.new()
+	character.display_name = str(data.get("name", ""))
+	# One saved before they had any gets one now.
+	character.uid = str(data.get("uid", ""))
+	if character.uid.is_empty():
+		character.uid = Character.new_uid()
+	character.color = Color.from_string(str(data.get("color", "")), character.color)
+	character.experience = int(data.get("experience", 0))
+	character.skill_points = int(data.get("skill_points", 0))
+	var learned: Dictionary = data.get("learned", {})
+	character.learned.clear()
+	for path: String in learned:
+		var source := _find(path, SkillSource) as SkillSource
+		if source != null:
+			var ids := []
+			for node_id: String in learned[path]:
+				ids.append(StringName(node_id))
+			character.learned[source] = ids
+	var equipment: Dictionary = data.get("equipment", {})
+	for slot in Character.slots:
+		character.set(slot[1], _find(equipment.get(String(slot[1]), ""), slot[2]))
+	return character
+
+
+## The game's resource at [param path], if it is one of [param kind]. Null for an
+## empty path, and, with a warning, for one that is gone or something else.
+static func _find(path: String, kind: Script) -> Resource:
+	if path.is_empty():
+		return null
+	var found: Resource = null
+	if path.begins_with("res://") and ResourceLoader.exists(path):
+		found = load(path)
+	if not is_instance_of(found, kind):
+		push_warning("RosterStore: a saved roster names '%s', which is not there any more." % path)
+		return null
+	return found

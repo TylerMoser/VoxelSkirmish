@@ -1,7 +1,7 @@
 # Gamepad
 
-The gamepad in full: `InputDevice`, every binding, the `TileCursor`, and the prompts
-(`ControlHints`, `ButtonGlyph`). It was split out of `CLAUDE.md`, which keeps a summary and the
+The gamepad in full: `InputDevice`, every binding, the `TileCursor`, the on-screen keyboard
+(`OnScreenKeyboard`), and the prompts (`ControlHints`, `ButtonGlyph`). It was split out of `CLAUDE.md`, which keeps a summary and the
 convention that the game must stay playable with the pad alone (Conventions). A section named here
 that is not in this file (Gotchas, Verification, Known gaps, another subsystem's notes) is
 `CLAUDE.md`'s.
@@ -9,7 +9,7 @@ that is not in this file (Gotchas, Verification, Known gaps, another subsystem's
 ## How it works
 
 **The gamepad plays everything, and the screen says how.** `InputDevice` (the autoload
-`InputDevices`, first of the three so it is there when the pause menu's widgets ready) watches every
+`InputDevices`, first of them so it is there when the pause menu's widgets ready) watches every
 event in `_input`, paused or not, and sets the static `InputDevice.gamepad` to whichever was touched
 last: a pad button, or a stick or trigger past `STICK_THRESHOLD`, for the gamepad; a key, a mouse
 button, or the mouse moved `MOUSE_THRESHOLD` pixels in one event (the game moves it itself as it
@@ -26,7 +26,9 @@ combat map with floors (`FloorSelector`, `Docs/CUTAWAY.md`) and do nothing anywh
 `camera_zoom_*`, had them until the user had them taken off), and the pad has actions of its own: `cursor_*` (the left stick), `next_action` /
 `previous_action` (d-pad right / left), `recenter` (L3), `camera_zoom_stick_*` (the right stick's y),
 `menu_next_tab` / `menu_previous_tab` (RB / LB), `menu_next_subtab` / `menu_previous_subtab` (RT / LT),
-and `reaction_fire` / `reaction_next` / `reaction_previous` (A, RB, LB). Godot's own `ui_*` already
+`reaction_fire` / `reaction_next` / `reaction_previous` (A, RB, LB), and the on-screen keyboard's
+`keyboard_delete` (X), `keyboard_space` (Y), `keyboard_shift` (L3) and `keyboard_caret_left` /
+`keyboard_caret_right` (LB / RB). Godot's own `ui_*` already
 had the d-pad and the left stick, so the menus' focus moves as with the arrow keys, and the Skills
 page's trees, where they scroll, scroll to follow it (`Docs/SKILLS.md`).
 
@@ -70,6 +72,39 @@ are the floor selector's alone since, at the user's asking); A on a squad member
 with Move up selecting them; LB / RB, not the d-pad, moving a reaction's pick; and the cursor's marker, a pyramid bobbing over the tile, over a unit's head when
 one stands there.
 
+### The on-screen keyboard
+
+**Every `TextEntry` has it, so every place the game asks for text does**, with nothing to do there: the
+player's name, a roster's and a character's, a host's address, and any dialog or page to come, over a
+battle too. A on an entry opens it (`TextEntry.open_keyboard()`); `TextEntry.start()`, which
+pages and dialogs that are there to be typed into call, opens it at once with the gamepad in use. A
+plain `LineEdit` would leave the pad with nothing to type with: never use one.
+
+**The entry keeps the focus.** The keys are drawn, not buttons: `OnScreenKeyboard` holds a place on them
+of its own (`_cell`), and while it is up the entry hands it every gamepad event from `_gui_input`
+(`take()`) and accepts it, so nothing moves the focus, changes tab or closes the menu behind. So the
+caret and the selection show, a dialog's own focus is never touched, and a real key pressed is typed
+where the caret is. It edits through the entry (`put()`, `erase_back()`, `step_caret()`), which emits
+`text_changed` as typing does. As with a real keyboard, everything is selected as it opens, so the
+first letter replaces a suggested name; LB or RB first keeps it, to be added to.
+
+The d-pad or left stick moves over the keys, going round at the edges and repeating while held, as X and
+LB / RB do, at the `TileCursor`'s rate; A types; Y is a space, X deletes, L3 is Shift. Menu is Done:
+it closes the keyboard and emits the entry's `text_submitted`, as Enter does, so it names, hires or
+renames at once, and is refused while the line is blank and someone is waiting for it. B closes the
+keyboard alone, what was typed kept; a second B is the dialog's. The wide keys do the same as the
+buttons drawn on them. A letter beginning a word is offered as a capital, and Shift changes the next
+one alone. An entry with `allowed` set has every other key greyed out, and its letters in whichever
+case it takes, and an entry that takes a colon, as an address with a port does, has it where the
+apostrophe is.
+
+It is a `CanvasLayer` (110, over the menus' 100) made as a child of its entry, so it goes when the page
+or dialog does and is paused only if they are. It lies along the bottom of the window, or along the
+top when the entry is low enough to be covered. It has prompts of its own, and `TabbedMenu` puts its row
+away meanwhile (`OnScreenKeyboard.showing`), as anything else with prompts and a `TextEntry` would have
+to. The keyboard or the mouse being touched closes it (`InputDevice.changed`). Decided without asking the
+user: the layout and the buttons; its opening by itself; Done accepting the whole dialog; capitals.
+
 ## Probing it
 
 The gamepad is probed headless: `Input.parse_input_event()` of an `InputEventJoypadButton` (press,
@@ -79,11 +114,17 @@ would; `InputDevice.use_gamepad(true)` switches it without an event. A stick hel
 the tile cursor (`ActionController.cursor`, `current()`) on its repeat; `cursor.snap_to(tile)` puts
 it anywhere. Read the prompts off the `ControlHints` panels (`ctrl.hints`, a
 menu's `_hints`): each row is an `HBoxContainer` whose last child is the words' `Label`. Hold a
-`SkillButton` by pressing A on it and waiting past 2 s before letting go. To see the glyphs and the
+`SkillButton` by pressing A on it and waiting past 2 s before letting go. The on-screen keyboard is
+`OnScreenKeyboard.showing`, null when it is not up; set its `_cell` (a column and a row of `ROWS`, the
+wide keys the row under them) and press A, or press the d-pad there. A `--script` probe reaches it with
+`load("res://Scripts/UI/OnScreenKeyboard.gd").showing`. To see the glyphs and the
 cursor, render in a window as for any frame.
 
 ## Known gaps
 
+- The on-screen keyboard has the letters A to Z, digits, a space and `' , . -`: no accented letters nor
+  other marks, though a real keyboard can type them. It is always laid out as QWERTY. It cannot be
+  clicked: touching the mouse closes it.
 - The gamepad's buttons are drawn and named as an Xbox controller's (a Steam Deck's), whatever pad is
   plugged in: a PlayStation or Nintendo pad works, as the same buttons by place, but its prompts name
   the Xbox ones. Nothing can be rebound, from the pad or the keyboard, and there is no rumble. It has

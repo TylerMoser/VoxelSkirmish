@@ -21,6 +21,10 @@
 ##   Execute          - A (confirm_action), at the cursor where it points.
 ##   Cancel           - B puts the active action away.
 ##   Cursor           - left stick; L3 puts it back on the unit selected.
+##
+## An action carries nothing out itself. Confirmed, it gives the [Battle] an order
+## ([method carry_out]) and waits: the battle does it, or will not have it, and what
+## came of it is played by the [TurnManager] like anything else that happens.
 class_name ActionController
 extends Node
 
@@ -55,11 +59,17 @@ var cursor: TileCursor
 ## The gamepad's prompts. Null without a HUD.
 var hints: ControlHints
 var _ammo: Control
+## The order waited on, by its number, or 0; what to call as it starts to be
+## played; and whether it has been played out, or refused.
+var _ordered := 0
+var _on_begun := Callable()
+var _was_played := false
+var _was_refused := false
 ## The unit [member active] was begun for.
 var _acting: Unit
 
-## True while an action plays out. Actions set it when they start executing,
-## and it clears when they emit [signal UnitAction.completed]. Selection and
+## True while an action plays out, from the moment it is ordered
+## ([method carry_out]), and it clears when they emit [signal UnitAction.completed]. Selection and
 ## action input wait until then.
 var busy := false:
 	set(value):
@@ -177,6 +187,45 @@ func activate(action: UnitAction) -> void:
 	_acting = unit
 	active.begin(unit)
 	changed.emit()
+
+
+## Orders [param what] of the battle ([constant Battle.ORDERS]) and waits until what
+## came of it has been played out on the map. Returns whether anything did: false
+## if the battle would not have it, as when the player's time ran out just before.
+## [param begun] is called as it starts to be played, for an action to put away what
+## it had lined up. The action emits [signal UnitAction.completed] once it returns.
+func carry_out(what: Dictionary, begun := Callable()) -> bool:
+	busy = true
+	_was_played = false
+	_was_refused = false
+	_on_begun = begun
+	_ordered = squad.client.order(what)
+	while not _was_played and not _was_refused:
+		await get_tree().process_frame
+	_ordered = 0
+	return _was_played
+
+
+## The [TurnManager] starts to play what answers order [param number].
+func on_begun(number: int) -> void:
+	if _ordered == 0 or number != _ordered:
+		return
+	if _on_begun.is_valid():
+		_on_begun.call()
+	_on_begun = Callable()
+
+
+## It has been played out.
+func on_played(number: int) -> void:
+	if _ordered != 0 and number == _ordered:
+		_was_played = true
+
+
+## The battle would not have order [param number], or any at all if 0: the line to
+## it has gone.
+func on_refused(number: int, _why: String) -> void:
+	if _ordered != 0 and (number == _ordered or number == 0):
+		_was_refused = true
 
 
 func deactivate() -> void:

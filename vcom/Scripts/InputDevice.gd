@@ -27,6 +27,10 @@ const MOUSE_THRESHOLD := 3.0
 
 ## Whether the gamepad was used last.
 static var gamepad := false
+## Whether a menu is up over a battle that has not stopped for it, as one with
+## another player does not: every key and stick is then the menu's, and whatever
+## asks after them for the battle has to leave them be.
+static var menu_up := false
 ## The autoload, once it is in the tree.
 static var instance: InputDevice
 

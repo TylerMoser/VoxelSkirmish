@@ -1,12 +1,26 @@
 ## A strip of characters across the top, and under it sub-tabs of
-## [CharacterPage]s about whichever character is selected: the Roster tab is
-## one. The strip is kept short to leave the pages the room; it is centred, and scrolls sideways once there are more
+## [CharacterPage]s about whichever character is selected: the Roster tab, the
+## main menu's Characters tab, and its Hire tab's view of who is for hire. The strip is kept short to leave
+## the pages the room; it is centred, and scrolls sideways once there are more
 ## characters than fit across the panel.
 ##
 ## Changing character keeps the open sub-tab, so characters can be compared
 ## page by page; showing a new list goes back to the first.
+##
+## Read only, for characters not on the roster, the pages show the
+## characters without the means to change them.
+##
+## A character can also be ticked ([method show_ticks]), apart from which one
+## is selected: the [SquadPage] ticks who is to fight, and toggles them on
+## [signal character_activated].
 class_name CharacterBrowser
 extends VBoxContainer
+
+## The character now selected, null once there is none to select.
+signal character_selected(character: Character)
+## A character's button was double-clicked, or had Enter or Space pressed on
+## it.
+signal character_activated(character: Character)
 
 ## The character now selected, or null when there are none.
 var selected: Character
@@ -16,7 +30,7 @@ var _group := ButtonGroup.new()
 var _pages: SubTabs
 
 
-func _init() -> void:
+func _init(read_only := false) -> void:
 	add_theme_constant_override(&"separation", 12)
 
 	_strip = HBoxContainer.new()
@@ -37,6 +51,8 @@ func _init() -> void:
 	_pages.add_child(DetailsPage.new())
 	_pages.add_child(EquipmentPage.new())
 	_pages.add_child(SkillsPage.new())
+	for page in _pages.get_children():
+		(page as CharacterPage).read_only = read_only
 	_pages.get_tab_bar().gui_input.connect(_on_pages_bar_input)
 	add_child(_pages)
 
@@ -56,6 +72,7 @@ func show_characters(characters: Array[Character]) -> void:
 		button.toggled.connect(func(on: bool) -> void:
 			if on:
 				_show_character(character))
+		button.activated.connect(func() -> void: character_activated.emit(character))
 		_strip.add_child(button)
 	FocusChain.link(_strip.get_children())
 	_pages.current_tab = 0
@@ -67,10 +84,26 @@ func show_characters(characters: Array[Character]) -> void:
 		_show_character(null)
 
 
+## Ticks the characters in [param characters] and unticks the rest.
+func show_ticks(characters: Array[Character]) -> void:
+	for button in _strip.get_children():
+		(button as CharacterButton).ticked = characters.has((button as CharacterButton).character)
+
+
+## Shows the selected character again, and everyone's name, after what they are
+## called, carry or could carry has changed somewhere else. The open page stays
+## open.
+func refresh() -> void:
+	for button in _strip.get_children():
+		(button as CharacterButton).show_name()
+	_show_character(selected)
+
+
 ## Moves the keyboard to the selected character. False when there is none.
 func focus_selection() -> bool:
+	# A button taken off the strip is still its group's until it is freed.
 	var button := _group.get_pressed_button()
-	if button == null:
+	if button == null or not button.is_inside_tree():
 		return false
 	button.grab_focus()
 	return true
@@ -80,6 +113,7 @@ func _show_character(character: Character) -> void:
 	selected = character
 	for page in _pages.get_children():
 		(page as CharacterPage).show_character(character)
+	character_selected.emit(character)
 
 
 ## Up from the pages' tabs goes back to the selected character, not whichever

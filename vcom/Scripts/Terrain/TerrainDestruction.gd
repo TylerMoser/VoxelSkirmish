@@ -57,11 +57,11 @@
 class_name TerrainDestruction
 extends Node3D
 
-## Emitted as a piece breaks, [param destruction] saying what kind it was.
+## Emitted as piece [param piece] of the level is seen to break.
 ## [param cell] is where it broke: where it stood (for one across an edge, the
 ## cell on its least side; on a corner, the least of its four), or, for one
 ## that fell whole, the cell it landed in.
-signal block_broken(cell: Vector3i, destruction: Destruction)
+signal block_broken(cell: Vector3i, piece: int)
 
 ## Physics layers: the level, and the pieces broken off it.
 const TERRAIN_LAYER := 1 << 0
@@ -158,7 +158,7 @@ func _ready() -> void:
 	add_child(voxel_debris)
 	glass_shards = GlassShards.new()
 	add_child(glass_shards)
-	voxels = VoxelTerrain.new(_grid, _level, voxel_debris, glass_shards)
+	voxels = VoxelTerrain.new(_level, _grid.board.wear, voxel_debris, glass_shards)
 	add_child(voxels)
 	_grid.voxels = voxels
 	_grid.terrain_struck.connect(_on_terrain_struck)
@@ -189,7 +189,7 @@ func _physics_process(delta: float) -> void:
 ## breakable piece stacked on it, and drops anyone left standing on nothing.
 ## [param hit] is the round that broke it, or null. Returns whether anything
 ## broke. A piece that wears away breaks whole, however much is left of it.
-func break_block(cell: Vector3i, hit: CombatGrid.RayHit = null) -> bool:
+func break_block(cell: Vector3i, hit: Board.RayHit = null) -> bool:
 	if _level == null:
 		return false
 	var broke := false
@@ -204,10 +204,23 @@ func break_block(cell: Vector3i, hit: CombatGrid.RayHit = null) -> bool:
 
 ## Breaks piece [param piece] of the level, if it breaks, as
 ## [method break_block] breaks a cell's. Returns whether it broke.
-func break_piece(piece: int, hit: CombatGrid.RayHit = null) -> bool:
+func break_piece(piece: int, hit: Board.RayHit = null) -> bool:
+	return _break_one(piece, hit, randi())
+
+
+## Breaks every piece [param toll] says broke, in its order, struck by
+## [param hit] if a round did it.
+func _break_all(toll: Toll, hit: Board.RayHit = null) -> void:
+	for piece in toll.broke:
+		_break_one(piece, hit, toll.seed_for(piece))
+
+
+## Breaks piece [param piece], the rim of the hole it leaves worn by
+## [param seed], brings down what it held up and drops anyone left on nothing.
+func _break_one(piece: int, hit: Board.RayHit, seed: int) -> bool:
 	var collapse := Collapse.new()
 	var before := get_child_count()
-	if not _break(piece, hit, collapse):
+	if not _break(piece, hit, collapse, seed):
 		return false
 	collapse.add(_left_since(before))
 	_drop_stranded_units(collapse)
@@ -303,65 +316,61 @@ static func pieces_in(space: PhysicsDirectSpaceState3D, box: AABB) -> Array[Rigi
 
 
 ## A round tears through the loose voxel models along its flight, and flies on,
-## shattering the glass it passes through.
-func _on_round_flown(from: Vector3, to: Vector3, damage: int) -> void:
+## shattering the glass it passes through: what [param toll] says it did, if the
+## round is the battle's, which flies it from the shooter's eye.
+func _on_round_flown(from: Vector3, to: Vector3, damage: int, toll: Toll) -> void:
 	voxels.tear(from, to, damage)
-	voxels.shatter_along(from, to)
+	if toll != null:
+		voxels.shatter_flown_by(toll.panes, from.direction_to(to))
+	else:
+		voxels.shatter_along(from, to)
 
 
 ## A strike breaks the piece it struck, or, if the piece wears away, breaks
 ## voxels off it and whatever pieces they are in, and those only if that
-## leaves them worn past standing.
-func _on_terrain_struck(hit: CombatGrid.RayHit, damage: int) -> void:
+## leaves them worn past standing: the pieces [param toll] says broke, if the
+## strike is the battle's.
+func _on_terrain_struck(hit: Board.RayHit, damage: int, toll: Toll) -> void:
 	if hit.piece < 0:
 		return
-	if not voxels.wears_away(hit.piece):
-		break_piece(hit.piece, hit)
-		return
-	var wear := voxels.chip(hit, damage)
-	_wake_debris(wear)
-	for piece in _top_down(wear.broken):
-		break_piece(piece, hit)
+	if toll == null:
+		toll = Toll.new(randi())
+		toll.broke = PackedInt32Array([hit.piece])
+	if _grid.board.wears_away(hit.piece):
+		var loss := voxels.chip(hit, damage, toll.seed)
+		_wake_debris(loss)
+		if not toll.settled:
+			toll.broke = _grid.board.top_down(loss.broken)
+	_break_all(toll, hit)
 
 
 ## Blows a crater round [param origin] in every piece among [param cells], the
 ## cells a blast there reaches, that wears away, then breaks every breakable
-## piece among them that does not - in a cell, across an edge with a cell
-## either side among them, or on a corner with any of its four cells among
-## them - and every one the crater has worn past standing,
-## then throws the debris inside the blast about with a [Blast] of
-## [param force]: what it has just broken, as its pieces are let go, and
+## piece among them that does not ([method Board.breakable_in]) and every one the
+## crater has worn past standing - the pieces [param toll] says broke, if the
+## blast is the battle's - then throws the debris inside the blast about with a
+## [Blast] of [param force]: what it has just broken, as its pieces are let go, and
 ## whatever was lying there already, the blast's own dead among it, who have
 ## just broken apart ([method break_figure]).
 ##
 ## The pieces break from the top down, so each one is blasted apart where it
 ## stands rather than first falling on the one below it, the way a piece does
 ## when something under it breaks; pieces stacked above the blast still fall.
-## Every pane of glass within [constant VoxelTerrain.GLASS_BLAST_REACH] of
+## Every pane of glass within [constant VoxelWear.GLASS_BLAST_REACH] of
 ## it shatters, whatever stands between.
-func _on_terrain_blasted(origin: Vector3, cells: Array[Vector3i], damage: int, force: float) -> void:
-	var wear := voxels.crater(origin, cells, damage)
-	_wake_debris(wear)
-	var breaking := wear.broken.duplicate()
-	var rules := _level.rules
-	var inside := {}
-	for cell in cells:
-		inside[cell] = true
-		for piece in rules.pieces_at(LevelData.centre_slot(cell)):
-			if not voxels.wears_away(piece):
-				breaking.append(piece)
-	for slot in rules.edge_slots() + rules.corner_slots() + rules.window_slots():
-		if LevelData.is_centre(slot):
-			continue
-		for cell in LevelData.cells_of(slot):
-			if inside.has(cell):
-				for piece in rules.pieces_at(slot):
-					if not voxels.wears_away(piece):
-						breaking.append(piece)
-				break
-	for piece in _top_down(breaking):
-		break_piece(piece)
-	voxels.shatter_near(origin, VoxelTerrain.GLASS_BLAST_REACH)
+func _on_terrain_blasted(origin: Vector3, cells: Array[Vector3i], damage: int, force: float, toll: Toll) -> void:
+	if toll == null:
+		toll = Toll.new(randi())
+	# Whatever the grenade flew through that was not seen to break as it did.
+	voxels.shatter_flown_by(toll.panes, Vector3.ZERO)
+	var loss := voxels.crater(origin, cells, damage, toll.seed)
+	_wake_debris(loss)
+	if not toll.settled:
+		var breaking := loss.broken.duplicate()
+		breaking.append_array(_grid.board.breakable_in(cells))
+		toll.broke = _grid.board.top_down(breaking)
+	_break_all(toll)
+	voxels.shatter_near(origin, VoxelWear.GLASS_BLAST_REACH)
 	if force <= 0.0 or cells.is_empty():
 		return
 	# The pieces of what broke are held still until the next physics step
@@ -371,19 +380,6 @@ func _on_terrain_blasted(origin: Vector3, cells: Array[Vector3i], damage: int, f
 	await get_tree().physics_frame
 	Blast.burst(_debris_within(cells), origin, force)
 	voxel_debris.burst(origin, _blast_box(cells), force)
-
-
-## [param pieces], highest first, each once.
-func _top_down(pieces: PackedInt32Array) -> PackedInt32Array:
-	var seen := {}
-	var ordered: Array[int] = []
-	for piece in pieces:
-		if not seen.has(piece):
-			seen[piece] = true
-			ordered.append(piece)
-	var data := _level.data
-	ordered.sort_custom(func(a: int, b: int) -> bool: return data.slot_at(a).y > data.slot_at(b).y)
-	return PackedInt32Array(ordered)
 
 
 ## The box, in world space, that [param cells] fill.
@@ -405,12 +401,12 @@ func _debris_within(cells: Array[Vector3i]) -> Array[RigidBody3D]:
 	return pieces
 
 
-## Wakes the debris at rest round what [param wear] wore away, which may have
+## Wakes the debris at rest round what [param loss] wore away, which may have
 ## been lying on the voxels it took: the physics would leave it resting on air.
 ## The voxels' own lumps are woken as each worn chunk is drawn again.
-func _wake_debris(wear: VoxelTerrain.Wear) -> void:
-	if wear.worn:
-		_wake_pieces(wear.box.grow(VoxelDebris.LYING_ON))
+func _wake_debris(loss: VoxelWear.Loss) -> void:
+	if not loss.is_empty():
+		_wake_pieces((_level.global_transform * loss.box()).grow(VoxelDebris.LYING_ON))
 
 
 ## Wakes every piece at rest whose middle is inside [param box].
@@ -426,7 +422,7 @@ func _wake_in_the_way() -> void:
 	if not voxel_debris.has_still():
 		return
 	# The unit's cell, both its cells high, and a lump's height below its feet.
-	var size := Vector3(1.0, CombatGrid.UNIT_HEIGHT + VoxelDebris.LYING_ON, 1.0)
+	var size := Vector3(1.0, Board.UNIT_HEIGHT + VoxelDebris.LYING_ON, 1.0)
 	var below := Vector3(0.5, VoxelDebris.LYING_ON, 0.5)
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
 		var unit := node as Unit
@@ -443,16 +439,16 @@ func _looked_at() -> Vector3:
 	var hit: Variant = _grid.cast(camera.global_position, -camera.global_basis.z)
 	if hit == null:
 		return camera.global_position
-	return _grid.tile_position((hit as CombatGrid.RayHit).cell + Vector3i.UP)
+	return _grid.tile_position((hit as Board.RayHit).cell + Vector3i.UP)
 
 
-## Breaks piece [param piece] where it stands, and lets the pieces stacked on
-## it fall.
-func _break(piece: int, hit: CombatGrid.RayHit, collapse: Collapse) -> bool:
+## Breaks piece [param piece] where it stands, and lets each breakable piece
+## stacked on it fall whole, to break where it lands ([method Board.bring_down]).
+func _break(piece: int, hit: Board.RayHit, collapse: Collapse, seed: int) -> bool:
 	var rules := _level.rules
 	if not rules.is_standing(piece):
 		return false
-	var destruction := voxels.destruction_of(piece)
+	var destruction := _grid.board.destruction_of(piece)
 	if destruction == null:
 		return false
 	var data := _level.data
@@ -461,15 +457,19 @@ func _break(piece: int, hit: CombatGrid.RayHit, collapse: Collapse) -> bool:
 	var taken := voxels.take_piece(piece)
 	if destruction is VoxelDestruction:
 		collapse.add(voxels.crumble(taken, voxels.voxel_frame(), destruction as VoxelDestruction, hit))
-		collapse.add(voxels.roughen_hole(slot))
+		collapse.add(voxels.roughen_hole(slot, seed))
 	else:
 		var frame := _level.frame_of(piece)
 		var kind := _level.kind_of(piece)
 		var before := get_child_count()
 		destruction.shatter(self, frame * kind.model_transform, hit)
 		voxels.carry_blood(taken, data.kind_at(piece), slot, data.turn_at(piece), frame, _pieces_since(before))
-	block_broken.emit(LevelData.cell_of(slot), destruction)
-	var top := _drop_pieces_above(slot, collapse)
+	block_broken.emit(LevelData.cell_of(slot), piece)
+	# What it held up leaves the rules with it, and falls whole.
+	var top := slot.y + 1
+	for fallen in _grid.board.bring_down(slot):
+		top = maxi(top, data.slot_at(fallen).y + 1)
+		_drop_whole(fallen, collapse)
 	# Whatever lay on it, or on the pieces falling with it, is woken to fall
 	# too: the physics would leave it lying on air.
 	var low := _level.to_global(LevelData.box_center(slot) - Vector3.ONE * 0.5)
@@ -481,88 +481,13 @@ func _break(piece: int, hit: CombatGrid.RayHit, collapse: Collapse) -> bool:
 	return true
 
 
-## Lets each breakable piece stacked on the one that stood in [param slot], up
-## to the first that cannot break, fall whole, to break where it lands, and
-## the pieces across edges and on corners left with nothing under them
-## ([method _unsupported]). They leave the rules
-## now, with the piece they stood on, so the rules never wait for them to come
-## down. Returns the level just above the last one that fell.
-func _drop_pieces_above(slot: Vector3i, collapse: Collapse) -> int:
-	var rules := _level.rules
-	var top := slot.y
-	var waiting: Array[Vector3i] = _above(slot)
-	while not waiting.is_empty():
-		var above: Vector3i = waiting.pop_front()
-		if not _unsupported(above):
-			continue
-		var standing := rules.pieces_at(above).duplicate()
-		var fell := false
-		for piece in standing:
-			if voxels.destruction_of(piece) == null:
-				continue
-			rules.remove(piece, above)
-			_drop_whole(piece, collapse)
-			fell = true
-		if fell:
-			top = maxi(top, above.y)
-			waiting.append_array(_above(above))
-	return top + 1
-
-
-## The slots resting on the one at [param slot]: for a cell's middle, the
-## middle of the cell above and the four edges and four corners round it; for
-## an edge, the edge above and the corners at its ends; for a corner, the
-## corner above and the four edges meeting there, whose ends it holds up.
-static func _above(slot: Vector3i) -> Array[Vector3i]:
-	var up := slot + Vector3i.UP
-	var found: Array[Vector3i] = [up]
-	if LevelData.is_centre(slot):
-		var cell := LevelData.cell_of(up)
-		for way: Vector2i in LineOfSight.COVER_DIRECTIONS:
-			found.append(LevelData.edge_slot(cell, way))
-		for way: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
-			found.append(LevelData.corner_slot(cell, way))
-	elif LevelData.is_corner(slot):
-		found.append_array(LevelData.edges_at(up))
-	else:
-		found.append_array(LevelData.ends_of(up))
-	return found
-
-
-## Whether whatever stands in [param slot] has nothing under it any more: for
-## a cell's middle, no solid piece in the cell below; for an edge, none in the
-## cells below it on either side, no piece across the edge below it and none
-## on the corner below either end of it; for a corner, none in the four cells
-## below it, across the four edges meeting below it, or on the corner below. A
-## window holds up what rests on it as any piece does.
-func _unsupported(slot: Vector3i) -> bool:
-	var rules := _level.rules
-	var below := slot + Vector3i.DOWN
-	if LevelData.is_centre(slot):
-		return not rules.has_slot(below)
-	if rules.has_slot(below):
-		return false
-	for cell in LevelData.cells_of(below):
-		if rules.has_slot(LevelData.centre_slot(cell)):
-			return false
-	if LevelData.is_corner(slot):
-		for edge in LevelData.edges_at(below):
-			if rules.has_slot(edge):
-				return false
-	else:
-		for end in LevelData.ends_of(below):
-			if rules.has_slot(end):
-				return false
-	return true
-
-
 ## Takes piece [param piece] out of the level's voxels and lets it fall whole
 ## as a [FallingBlock] showing what is left of it, as heavy as its share of its
 ## destruction's mass, to break where it lands. Its voxels keep their colours,
 ## blood and all, and its glass is glass: it is drawn as a [VoxelModel] in the
 ## level's palette.
 func _drop_whole(piece: int, collapse: Collapse) -> void:
-	var destruction := voxels.destruction_of(piece)
+	var destruction := _grid.board.destruction_of(piece)
 	var whole := maxi(_level.volume.whole[piece], 1)
 	var taken := voxels.take_piece(piece)
 	if taken.size() == 0:
@@ -604,8 +529,8 @@ func _drop_whole(piece: int, collapse: Collapse) -> void:
 ## itself, where it landed: [param at] is where its box stood then, unturned,
 ## its pieces carrying on its fall, and lets anyone dropping through
 ## [param collapse] pass through them.
-func _on_landed(at: Transform3D, motion: Destruction.Motion, piece: int, taken: VoxelTerrain.Taken, collapse: Collapse) -> void:
-	var destruction := voxels.destruction_of(piece)
+func _on_landed(at: Transform3D, motion: Destruction.Motion, piece: int, taken: VoxelWear.Taken, collapse: Collapse) -> void:
+	var destruction := _grid.board.destruction_of(piece)
 	var data := _level.data
 	var slot := data.slot_at(piece)
 	if destruction is VoxelDestruction:
@@ -618,7 +543,7 @@ func _on_landed(at: Transform3D, motion: Destruction.Motion, piece: int, taken: 
 		destruction.shatter(self, turned * _level.kind_of(piece).model_transform, null, motion)
 		collapse.add(_left_since(before))
 		voxels.carry_blood(taken, data.kind_at(piece), slot, data.turn_at(piece), turned, _pieces_since(before))
-	block_broken.emit(_level.cell_at(motion.center), destruction)
+	block_broken.emit(_level.cell_at(motion.center), piece)
 
 
 ## The physics bodies of every piece of debris among, or under, the children

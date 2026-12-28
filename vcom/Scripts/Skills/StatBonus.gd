@@ -5,7 +5,7 @@ class_name StatBonus
 extends SkillEffect
 
 ## The stat added to, by its [Character] property's name. Every stat a unit
-## takes from its character is listed (see [method Unit._take_character]): one
+## takes from its character is listed (see [method Combatant.take_character]): one
 ## added there is added here.
 @export_enum("max_health", "defense", "move_range", "aim", "melee_accuracy", "strength", "evasion") var stat := "max_health"
 ## How much is added. Less than nothing takes away.

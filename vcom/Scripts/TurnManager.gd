@@ -1,9 +1,14 @@
-## Alternates the player's turn and the enemies' turn.
+## Plays the battle out on the map: takes what the [Battle] says has happened, one
+## message at a time and in the order it says it ([MatchClient]), and shows each
+## before the next, whether it was the player's doing, the computer's or another
+## player's. It decides nothing. The battle may be in this same game, or across a
+## network; there is no difference here but how long an answer takes.
 ##
 ## The player's turn ends once every squad member has spent all their
 ## actions, or early by holding Shift for [member end_turn_hold_time]
-## seconds. Enemies then act one at a time, the camera bringing each into
-## view before it acts, keeping it there as it walks, and showing both ends of
+## seconds, or, in a battle with another player, once its time is up.
+## On anyone else's turn their units act one at a time, the camera bringing each
+## into view before it acts, keeping it there as it walks, and showing both ends of
 ## each of its shots, as XCOM 2's does: it moves only for an enemy, a walk or a
 ## shot not in view already ([method CameraRig.bring_into_view],
 ## [method CameraRig.follow], [method _show_shot]). A turn that opens with a
@@ -13,22 +18,24 @@
 ## starts: the floor changed to show any hidden with what is cut away or lost
 ## inside a house ([method CombatGrid.show_floor_of]).
 ##
-## What an enemy does is up to its [member Unit.ai]. The turn manager asks it
-## for one [AIAction] at a time and carries each out, charging what the squad
-## would pay: an action per [member Unit.move_range] tiles walked, one per
-## shot. Enemies walk through [Reactions], which gives squad members on
-## overwatch their chance to fire at them on the way, and the camera is
-## handed back from any reaction view once each enemy's turn is over.
+## Walks go through [Reactions], which gives squad members on overwatch their
+## chance to fire at an enemy on the way, and everything else a unit does through
+## [Playback]. An action the player takes waits until what came of it has been
+## played ([method ActionController.carry_out]), and so does the battle before the
+## computer's next one: it is told as each message is over
+## ([method MatchClient.played]). The camera is handed back from any reaction view
+## once each enemy's turn is over.
 ##
-## The battle is decided the moment one side is gone, whoever's turn it is:
-## won when the last enemy dies, lost when the last squad member does. The
-## turns stop, "Victory" or "Defeat" is announced, and the battlefield is left
-## as it stands, with nothing more to do on it. Whoever of the squad still stands earns
-## their experience then, and whatever gold their skills find, called over
-## their heads ([method PlayerSquad.award_survivors]), and a win
-## earns the party [member victory_gold] and every coin still lying on the map
-## ([method Coins.sweep]). The side left standing cheers while the banner is
-## up.
+## The battle says when it is over and what it came to: won, lost, drawn or given
+## up. "Victory" or "Defeat" is then announced, the gold the survivors' skills found
+## called over their heads and every coin a win pays for taken up
+## ([method Coins.sweep]), what the battle came to shown ([BattleReportScreen]),
+## and the game goes back to the main menu the battle was started from (see
+## [method Campaign.end_battle]). The side left standing cheers while the banner is
+## up. A battle opened on its own stays open, over. A forfeited battle pays
+## nothing and stops at once, and is left once its report has been seen; one the
+## game is closed on is simply left. If the server goes for good in the middle of
+## it, whoever is left has won.
 ##
 ##   End turn - hold Shift, or View on the gamepad. Letting go, or pressing
 ##              any other key or button, cancels.
@@ -36,19 +43,20 @@ class_name TurnManager
 extends Node
 
 enum Side { PLAYER, ENEMY }
-enum Outcome { UNDECIDED, WON, LOST }
 
 signal turn_started(side: Side)
 ## Progress of the end-turn hold, from 0 to 1. 0 also means not holding.
 signal end_turn_hold_changed(progress: float)
 
+const BANNERS := {
+	Battle.Outcome.WON: "Victory", Battle.Outcome.LOST: "Defeat", Battle.Outcome.DRAWN: "Draw",
+	Battle.Outcome.FORFEITED: "Forfeited",
+}
+
 @export var enemy_group := &"enemies"
 @export var end_turn_hold_time := 1.0
-## Gold the party earns for winning the battle.
-@export var victory_gold := 10
 
 @export_group("Enemy pacing")
-@export var seconds_per_enemy_step := 0.2
 ## Pause after the camera arrives on an enemy and after each of its actions.
 @export var enemy_action_pause := 0.35
 ## How long an enemy's sight line hangs there before its shot goes off, so
@@ -64,12 +72,14 @@ signal end_turn_hold_changed(progress: float)
 @export var overlay_path: NodePath = ^"../HUD/ShotOverlay"
 @export var reactions_path: NodePath = ^"../Reactions"
 @export var coins_path: NodePath = ^"../Coins"
+@export var hud_path: NodePath = ^"../HUD"
 
 var side := Side.PLAYER
-## How the battle went, once one side is gone. No turn starts or ends after
+## How the battle went, once that has been played. No turn starts or ends after
 ## it is decided.
-var outcome := Outcome.UNDECIDED
+var outcome := Battle.Outcome.UNDECIDED
 
+var _match: MatchClient
 var _squad: PlayerSquad
 var _controller: ActionController
 var _grid: CombatGrid
@@ -77,8 +87,16 @@ var _camera_rig: CameraRig
 var _banner: TurnBanner
 var _reactions: Reactions
 var _coins: Coins
-var _enemy_fire: ShotPlayback
+var _playback: Playback
 var _overlay: ShotOverlay
+## Whether a message is being played out.
+var _playing := false
+## The enemy acting, by its id; 0 between them.
+var _acting := 0
+## The number of the order a walk being played answers.
+var _walk_answers := 0
+## Whether the player has been shown what the battle came to.
+var _reported := false
 
 var _hold := 0.0
 ## Set when another key is pressed during a hold, so Shift+Tab and the like
@@ -97,43 +115,46 @@ func _ready() -> void:
 	_overlay = get_node_or_null(overlay_path) as ShotOverlay
 	if _overlay == null:
 		push_error("TurnManager: no ShotOverlay at '%s'." % overlay_path)
-	# Without reactions, enemies simply walk and the squad cannot answer.
 	_reactions = get_node_or_null(reactions_path) as Reactions
-	if _reactions == null:
-		push_error("TurnManager: no Reactions at '%s'." % reactions_path)
-	# Without coins, a win pays only the victory's gold.
 	_coins = get_node_or_null(coins_path) as Coins
 	if _coins == null:
 		push_error("TurnManager: no Coins at '%s'." % coins_path)
-	if _squad == null or _controller == null or _grid == null or _camera_rig == null or _banner == null:
-		push_error("TurnManager: missing a node it depends on.")
+	_match = _squad.client if _squad != null else null
+	if (
+		_match == null or _controller == null or _grid == null or _camera_rig == null or _banner == null
+		or _reactions == null
+	):
+		push_error("TurnManager: missing a node it depends on, or a battle to play.")
 		set_process(false)
 		return
 
-	_enemy_fire = ShotPlayback.new(_grid, _overlay)
-	_enemy_fire.step_out_seconds = seconds_per_enemy_step
-	_enemy_fire.aim_seconds = enemy_aim_seconds
-
-	_controller.changed.connect(_on_controller_changed)
-	_squad.found_gold.connect(_on_gold_found)
-	for node in get_tree().get_nodes_in_group(enemy_group):
-		var enemy := node as Unit
-		if enemy != null:
-			enemy.died.connect(_on_unit_died)
-	for member in _squad.members:
-		member.died.connect(_on_unit_died)
-	# Let the HUD finish setting up before the first banner.
-	_start_player_turn.call_deferred(false)
+	_playback = Playback.new(_grid, _overlay, get_parent())
+	_playback.set_aim_seconds(enemy_aim_seconds)
+	_match.order_refused.connect(_controller.on_refused)
+	_match.abandoned.connect(_on_abandoned)
+	# Until a turn is played, nobody can act.
+	_controller.enabled = false
+	if _match.is_online:
+		_look_from_our_end()
+		var hud := get_node_or_null(hud_path)
+		if hud != null:
+			hud.add_child(MatchStatus.new(_match, _reactions))
+	_match.played(_match.start.seq)
+	if _match.start.turn >= 0 and _match.result.is_empty():
+		# Back in a battle already begun: its turn is not told again.
+		_take_up_turn.call_deferred()
 
 
 ## A battle is on while the turn manager is in the tree, so the pause menu
-## holds equipment still (see [member Campaign.in_mission]).
+## holds equipment still (see [member Campaign.in_mission]). As it leaves,
+## however the battle went, what is left of the roster is mended and saved.
 func _enter_tree() -> void:
 	Campaign.in_mission = true
 
 
 func _exit_tree() -> void:
 	Campaign.in_mission = false
+	Campaign.settle_battle()
 
 
 func _input(event: InputEvent) -> void:
@@ -152,146 +173,220 @@ func _process(delta: float) -> void:
 		and not is_over()
 		and Input.is_action_pressed(&"end_turn")
 		and not _hold_spoiled
+		and not InputDevice.menu_up
+		and _controller.enabled
 		and not _controller.busy
 	)
 	_set_hold(_hold + delta if holding else 0.0)
 	if _hold >= end_turn_hold_time:
 		end_player_turn()
 
+	if _match.has_given_up and not _match.result.is_empty():
+		_stop_here(_match.result)
+	elif not _playing and not is_over() and _match.has_event():
+		_play_next()
 
-## Ends the player's turn and plays out the enemies' turn.
+
+## Ends the player's turn: the battle says whose is next.
 func end_player_turn() -> void:
 	if side != Side.PLAYER or _controller.busy or is_over():
 		return
-	side = Side.ENEMY
 	_set_hold(0.0)
-	_controller.enabled = false
-	turn_started.emit(side)
+	_controller.deactivate()
+	await _controller.carry_out({"kind": "end_turn"})
+	_controller.busy = false
 
-	await _banner.announce("Enemy Turn")
-	for node in get_tree().get_nodes_in_group(enemy_group):
-		var enemy := node as Unit
-		if enemy != null:
-			await _take_enemy_turn(enemy)
-			if _reactions != null:
-				_reactions.release_view()
-		# A reaction may have finished the last enemy, or a shot the last of
-		# the squad.
-		if is_over():
+
+## Whether the battle has been decided, one way or the other.
+func is_over() -> bool:
+	return outcome != Battle.Outcome.UNDECIDED
+
+
+# --- Playing the battle out ------------------------------------------------
+
+
+func _play_next() -> void:
+	_playing = true
+	var event := _match.take_event()
+	var answers: int = event.get("answers", 0)
+	if event.kind == "turn":
+		# Refused already, or about to be: an order given as its time ran out.
+		while _controller.busy and answers == 0:
+			await get_tree().process_frame
+	else:
+		# What it cost is spent as it starts to be seen.
+		var own: Dictionary = event.get("own", {})
+		for id: int in own:
+			var unit := _grid.unit(id)
+			if unit != null:
+				unit.take_actions(own[id])
+	_controller.on_begun(answers)
+	match event.kind:
+		"turn":
+			await _play_turn(event)
+		"over":
+			_play_over(event)
 			return
-	_start_player_turn(true)
+		"pace":
+			# Of a walk that was on its way as the player came back to the battle.
+			await _playback.settle(event)
+		"walked":
+			await _playback.settle(event)
+			answers = _walk_answers
+			_walk_answers = 0
+			if _grid.unit(event.unit) != null and event.unit == _acting:
+				await _pause()
+		_:
+			await _play_deed(event)
+	_match.played(event.seq)
+	# A walk is not over until the battle says so.
+	if event.kind == "walk":
+		_walk_answers = answers
+	else:
+		_controller.on_played(answers)
+	_playing = false
 
 
-func _start_player_turn(focus_camera: bool) -> void:
-	side = Side.PLAYER
-	for unit in _squad.members:
-		unit.start_turn()
-	if _squad.selected != null:
-		# The squad member the turn starts on is seen, inside a house or not.
-		_show_floor_of([_squad.selected.global_position])
-	if focus_camera and _squad.selected != null:
-		_camera_rig.focus_on(_squad.selected.global_position)
-	_controller.enabled = true
-	turn_started.emit(side)
-	_banner.announce("Player Turn")
-
-
-## Plays out [param enemy]'s turn: asks its AI what to do with each action
-## and carries it out, until it is out of actions, its AI ends the turn, or a
-## reaction finishes it.
-func _take_enemy_turn(enemy: Unit) -> void:
-	enemy.start_turn()
-	if enemy.ai == null:
-		push_warning("TurnManager: '%s' has no ai, so it sits its turn out." % enemy.name)
+## Something a unit has done: the player's own played as they lined it up, anyone
+## else's as something to watch.
+func _play_deed(event: Dictionary) -> void:
+	var unit := _grid.unit(event.unit)
+	if unit == null:
+		await _playback.settle(event)
 		return
-	# Its first action is chosen before the camera moves, so a turn that opens
-	# with a shot is shown by framing the shot, which has the enemy in it: one
-	# camera move, where bringing the enemy into view and then framing its shot
-	# would send the camera toward the enemy and then off to the shot. Nothing
-	# the AI reads changes while the camera moves, so choosing early changes
-	# nothing it does.
-	var action := _next_action(enemy)
-	var opens_with_shot := action != null and action.kind == AIAction.Kind.SHOOT
+	if unit in _squad.members:
+		if event.kind == "walk":
+			await _reactions.walk(event, _match, _playback)
+		else:
+			await _playback.play(event, unit, true)
+			await _playback.settle(event)
+		return
+
+	var opens: bool = event.unit != _acting
+	if opens:
+		_reactions.release_view()
+		_acting = event.unit
 	# An enemy acting is seen before the camera comes to it: on the floor it is
 	# on, if it is hidden with what is cut away or inside a house.
-	if action != null and action.kind != AIAction.Kind.END_TURN:
-		_show_floor_of([enemy.global_position])
-	if not opens_with_shot:
-		await _bring_into_view(enemy)
-		await get_tree().create_timer(enemy_action_pause, false).timeout
-
-	while action != null and action.kind != AIAction.Kind.END_TURN:
-		if action.kind == AIAction.Kind.MOVE:
-			await _move_enemy(enemy, action.path)
-			# A reaction on the way may have finished it, and the node with it.
-			if not is_instance_valid(enemy) or enemy.health <= 0:
-				return
-		elif action.kind == AIAction.Kind.RELOAD:
-			_show_floor_of([enemy.global_position])
-			enemy.spend_actions(enemy.reload_cost())
-			await enemy.reload()
-			await enemy.recover()
-		else:
-			enemy.spend_actions(ShootAction.COST)
-			# The enemy, where it steps out to shoot from, and the squad member it
-			# shoots at, all at once, so a floor showing one never hides another:
-			# before the camera frames them.
-			_grid.show_shot(enemy, action.shot)
-			var framed: bool = await _show_shot(enemy, action.shot)
-			if opens_with_shot:
-				# The pause any enemy gets once the camera arrives on it.
-				opens_with_shot = false
-				await get_tree().create_timer(enemy_action_pause, false).timeout
-			await _enemy_fire.play(enemy, action.shot, action.estimate)
-			if framed:
-				_camera_rig.release_frame(false)
-		await get_tree().create_timer(enemy_action_pause, false).timeout
-		action = _next_action(enemy)
-
-
-## What [param enemy]'s AI does next, or null once it has no action left or the
-## battle is decided.
-func _next_action(enemy: Unit) -> AIAction:
-	if enemy.actions_remaining <= 0 or is_over():
-		return null
-	return enemy.ai.choose_action(Tactics.new(enemy, _grid, _squad.members))
+	if event.kind != "idle":
+		_grid.show_floor_of([unit.global_position])
+	# A turn that opens with a shot is shown by framing the shot, which has the
+	# enemy in it: one camera move, where bringing the enemy into view and then
+	# framing its shot would send the camera toward the enemy and then off to the
+	# shot.
+	if opens and event.kind != "shot":
+		await _bring_into_view(unit)
+		await _pause()
+	match event.kind:
+		"idle":
+			return
+		"walk":
+			await _play_enemy_walk(event, unit)
+			# A reaction on the way may have finished it, and the node with it. The
+			# pause comes once the battle has said the walk is over.
+			return
+		"shot":
+			var shot := _playback.shot_of(event)
+			if shot != null:
+				# The enemy, where it steps out to shoot from, and the squad member it
+				# shoots at, all at once, so a floor showing one never hides another:
+				# before the camera frames them.
+				_grid.show_shot(unit, shot)
+				var framed: bool = await _show_shot(unit, shot)
+				if opens:
+					# The pause any enemy gets once the camera arrives on it.
+					await _pause()
+				await _playback.play(event, unit, false)
+				if framed:
+					_camera_rig.release_frame(false)
+		_:
+			await _playback.play(event, unit, false)
+	await _playback.settle(event)
+	await _pause()
 
 
-## Walks [param enemy] along [param path], through [Reactions] so the squad
-## can answer. It pays what the squad would: an action per
-## [member Unit.move_range] tiles, and at least one, so an AI that asks for
-## nothing still spends the action and the turn always runs out. A path
-## longer than the enemy has actions for is cut short.
-func _move_enemy(enemy: Unit, path: Array[Vector3i]) -> void:
-	var walked := path.slice(0, enemy.actions_remaining * enemy.move_range)
-	enemy.spend_actions(maxi(ceili(float(walked.size()) / enemy.move_range), 1))
-	if walked.is_empty():
-		return
-
+## Walks [param enemy] as [param event] says, through [Reactions] so the squad
+## can answer.
+func _play_enemy_walk(event: Dictionary, enemy: Unit) -> void:
 	var points: Array[Vector3] = []
-	for tile in walked:
+	for tile: Vector3i in event.path:
 		points.append(_grid.tile_position(tile))
 	# Where it stands and every tile it walks are shown before it sets off, so
 	# it is never lost from sight on the way, as far as one floor can show them.
 	var seen: Array[Vector3] = [enemy.global_position]
 	seen.append_array(points)
-	_show_floor_of(seen)
-	var vaults := _grid.vaults_along(_grid.tile_at(enemy.global_position), walked)
+	_grid.show_floor_of(seen)
 	# The camera stays put if the whole walk is in view, and follows it if
 	# not, unless a reaction view is holding it.
 	_camera_rig.follow(enemy, points)
-	if _reactions != null:
-		await _reactions.walk(enemy, points, seconds_per_enemy_step, vaults)
-	else:
-		await enemy.walk(points, seconds_per_enemy_step, false, vaults)
+	await _reactions.walk(event, _match, _playback)
 	_camera_rig.stop_following()
 
 
-## Changes the floor, if it must, for units standing at [param feet] to be
-## seen: none hidden with what is cut away, none lost inside a house that a
-## floor would show ([method CombatGrid.show_floor_of]).
-func _show_floor_of(feet: Array[Vector3]) -> void:
-	_grid.show_floor_of(feet)
+func _play_turn(event: Dictionary) -> void:
+	_reactions.release_view()
+	_acting = 0
+	for unit in _units_of(event.side):
+		unit.start_turn()
+	await _playback.settle(event)
+	if _coins != null:
+		_coins.lay_out(event.coins)
+	if event.side == _match.side:
+		# In a battle with another player, the first turn says who won the toss.
+		var opening: bool = _match.is_online and event.number == 1
+		_start_player_turn(event.number > 1, "You Go First" if opening else "Player Turn")
+		return
+	side = Side.ENEMY
+	_set_hold(0.0)
+	_controller.enabled = false
+	turn_started.emit(side)
+	var whose := "Enemy Turn"
+	if not _match.start.sides[event.side].ai:
+		whose = ("%s Goes First" if event.number == 1 else "%s's Turn") % _match.start.sides[event.side].name
+	await _banner.announce(whose)
+
+
+func _start_player_turn(focus_camera: bool, words: String) -> void:
+	side = Side.PLAYER
+	if _squad.selected != null:
+		# The squad member the turn starts on is seen, inside a house or not.
+		_grid.show_floor_of([_squad.selected.global_position])
+	if focus_camera and _squad.selected != null:
+		_camera_rig.focus_on(_squad.selected.global_position)
+	_controller.enabled = true
+	turn_started.emit(side)
+	_banner.announce(words)
+
+
+## Carries on with the turn being taken, by whoever's it is, back in a battle the
+## line to had dropped.
+func _take_up_turn() -> void:
+	if _match.start.turn == _match.side:
+		_start_player_turn(true, "Player Turn")
+	else:
+		side = Side.ENEMY
+		turn_started.emit(side)
+		_banner.announce("%s's Turn" % _match.start.sides[_match.start.turn].name)
+
+
+## Every unit on the map of side [param of].
+func _units_of(of: int) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for each in _grid.board.combatants:
+		var unit := Unit.of(each)
+		if unit != null and each.side == of and each.is_alive():
+			units.append(unit)
+	return units
+
+
+## The pause after the camera arrives on an enemy and after each thing it does,
+## unless the battle has gone on without waiting, and there is more to see.
+func _pause() -> void:
+	if not _match.has_event():
+		await get_tree().create_timer(enemy_action_pause, false).timeout
+
+
+# --- The camera ------------------------------------------------------------
 
 
 ## Has the camera bring [param unit] into view, as XCOM 2's does before a unit
@@ -316,7 +411,7 @@ func _show_shot(shooter: Unit, shot: LineOfSight.Shot) -> bool:
 	var feet: Array[Vector3] = [
 		shooter.global_position,
 		_grid.tile_position(shot.from),
-		shot.target.global_position,
+		shot.target.position,
 		_grid.tile_position(shot.seen_at),
 	]
 	var points: Array[Vector3] = []
@@ -330,60 +425,80 @@ func _show_shot(shooter: Unit, shot: LineOfSight.Shot) -> bool:
 	return framed
 
 
-## Whether the battle has been decided, one way or the other.
-func is_over() -> bool:
-	return outcome != Outcome.UNDECIDED
+## Has the camera start over the squad, looking across the map from behind them,
+## whichever end they start at: the map's own camera is behind one side's starts.
+func _look_from_our_end() -> void:
+	var middle := Vector3.ZERO
+	for member in _squad.members:
+		middle += member.global_position / _squad.members.size()
+	var bounds := _grid.map_bounds()
+	_camera_rig.start_at(middle, middle.z < bounds.get_center().z)
 
 
-func _on_unit_died() -> void:
-	# A dying unit leaves its groups, and the squad, only after it has said
-	# so, so count who is left once it has.
-	_end_if_decided.call_deferred()
+# --- The end ---------------------------------------------------------------
 
 
-## Ends the battle once either side is gone: stops the turns, pays out, and
-## announces how it went.
-func _end_if_decided() -> void:
-	if is_over():
-		return
-	if get_tree().get_nodes_in_group(enemy_group).is_empty():
-		outcome = Outcome.WON
-	elif _squad.members.is_empty():
-		outcome = Outcome.LOST
-	else:
-		return
-	_squad.award_survivors()
-	if outcome == Outcome.WON:
-		Campaign.gold += victory_gold
-		if _coins != null:
-			_coins.sweep()
-	for node in get_tree().get_nodes_in_group(&"players" if outcome == Outcome.WON else enemy_group):
-		var winner := node as Unit
-		if winner != null:
-			winner.celebrate()
+## The battle is over: calls what it paid, announces how it went, shows the report,
+## then goes back to the main menu it was started from.
+func _play_over(event: Dictionary) -> void:
+	outcome = event.outcome
+	_reactions.release_view()
 	_set_hold(0.0)
 	_controller.enabled = false
-	_banner.announce("Victory" if outcome == Outcome.WON else "Defeat")
-
-
-## Calls the gold a survivor's skills found over its head, as a coin it had
-## picked up would be.
-func _on_gold_found(unit: Unit, gold: int) -> void:
-	if _overlay != null:
-		_overlay.flash_pickup(_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), "+%d Gold" % gold)
-
-
-func _on_controller_changed() -> void:
-	if side != Side.PLAYER or _controller.busy:
+	await _playback.settle(event)
+	for id: int in event.found:
+		var unit := _grid.unit(id)
+		if unit != null and _overlay != null:
+			_overlay.flash_pickup(
+				_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), "+%d Gold" % event.found[id])
+	if _coins != null and not event.swept.is_empty():
+		_coins.sweep()
+	if outcome == Battle.Outcome.WON or outcome == Battle.Outcome.LOST:
+		for node in get_tree().get_nodes_in_group(&"players" if outcome == Battle.Outcome.WON else enemy_group):
+			(node as Unit).celebrate()
+	_match.played(event.get("seq", 0))
+	await _banner.announce(BANNERS[outcome])
+	if _reported:
 		return
-	# With nobody left to give orders to, nothing ends the turn either, so
-	# the loop stops here rather than spinning through empty turns.
-	if _squad.members.is_empty():
+	await _show_report(event)
+	Campaign.end_battle()
+
+
+## Shows the player what the battle came to, once, and returns when they have
+## seen it. The game is paused meanwhile, so nothing more comes of the battle.
+func _show_report(event: Dictionary) -> void:
+	_reported = true
+	# Open over a battle that went on behind it, if at all.
+	PauseMenu.close()
+	var screen := BattleReportScreen.new(
+		BattleReport.told(event.report), BANNERS[outcome], outcome == Battle.Outcome.WON)
+	add_child(screen)
+	screen.open()
+	await screen.closed
+	screen.queue_free()
+
+
+## The player has given the battle up: stops it where it is, for good, and leaves
+## it once its report has been seen. One already decided, given up while the banner
+## is still up, stays as it was decided.
+func _stop_here(event: Dictionary) -> void:
+	if _reported:
 		return
-	for unit in _squad.members:
-		if unit.actions_remaining > 0:
-			return
-	end_player_turn.call_deferred()
+	set_process(false)
+	if not is_over():
+		outcome = event.outcome
+	_set_hold(0.0)
+	_controller.enabled = false
+	await _show_report(event)
+	Campaign.leave_battle()
+
+
+## The server has been gone too long to come back: whoever is left has won.
+func _on_abandoned() -> void:
+	if is_over():
+		return
+	_playing = true
+	_play_over(Campaign.claim_battle(_coins.list() if _coins != null else []))
 
 
 func _set_hold(seconds: float) -> void:

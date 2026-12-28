@@ -1,30 +1,39 @@
 --FOR INITIAL RELEASE
-Remove all of VoxelXCOM world map
-Multiplayer architecture
-Menus & Campaign Management
-  Initial list building
-  Roster management
-  Store
-Post-battle UI
-Code-based matchmaking
+Epic services, multiple players on this PC
+Fog of war in tactical combat for multi-player. Maybe make it sections of the map, and obvious.
 3 factions: costs/datasheets, character models, abilities, upgrade trees
 4 classes w/ skills
-Plot and parcel battle map generation, with several of each for a single biome
-Fog of war in tactical combat for multi-player. Maybe make it sections of the map, and obvious.
-Deathmatch mission-type
-Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
+Overhauled reactions
+
+Action cam & Better battle UI more-like XCOM
 Magic the Gathering Arena-style turn timers
-Give experience for more things than just participation
-Action cam
+Plot and parcel battle map generation, with several of each for a single biome
+Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
 Music/Ambiance, Sound Effects
 Enemy AI
-Controls page in pause menu
-Icons for actions instead of full words
 
 --FACTIONS
 Freemen
+  Infantry     Basic soldier
+  Raider       Assault/Shock troop
+  Marksman     Gun specialist
+  Freeknight   Elite
 Dark Ones (Chaos)
+  Cultist      Super basic soldier
+  Legionnaire  Elite with standard abilities
+  Chosen       Elite with weird abilities
+  Lord         Super Elite
 Dwarven Guilds
+  Initiate     Basic soldier
+  Guildgunner  Gun specialist
+  Breakers     Melee specialist
+  Guardian     Shield/Armor/Defense specialist
+  
+--CLASSES (3-wide, 4 deep skill tree)
+Scout
+Support
+Sharpshooter
+Heavy (Barbarian & Gunner pathways)
 
 --MINIMUM BASIC ITEM SET
 Shields: Steel, Tower
@@ -35,15 +44,22 @@ Hammers: Light Hammer, Warhammer, Great Hammer
 Armor: Leather, Chainmail, Half-Plate, Full-Plate
 
 --POST RELEASE
+Recoloring/Repainting
+Balancing
 Additional Biomes
+Magic
+Unique faction abilities -> leveling up faction abilities
+Secondary missions
 Additional factions, classes, items, etc.
 Mission Types: Capture the flag, all from XCOM, all from Burrows & Badgers
 3 and 4 player games
+PvPvE
 Public matchmaking & user accounts
 Way of balancing players that are not equally-matched. Free CP? 
 Team/faction abilities. Command-point-like structure? Simple 1CP per turn or per turn hit target? Maybe buff AND debuff for each faction, and different way of gaining CP for each one based on what that faction incentivizes?
 Many, many additional items
 Player mod tooling: Voxel modeling, character creation, plot and parcel creation, item creation, skill trees, 
+Injuries and recovery
 
 --ARCHITECTURAL IMPROVEMENT:
 C++ via GDExtension for more-demanding operations, especially terrain manipulation and destruction. Also identify other areas that could benefit from C++, and optimize them too.

@@ -7,7 +7,8 @@
 ## that one is taken, from the innermost out.
 ##
 ## Held down while [member learnable], with the mouse or with Enter or Space,
-## it fills for [constant HOLD_TIME] and then emits [signal held]. The first time, the circle fills like a
+## it fills for [constant HOLD_TIME], as a [HoldButton] fills from the left,
+## and then emits [signal held]. The first time, the circle fills like a
 ## clock's face, from the top round clockwise; taken already, the innermost
 ## ring not yet lit is drawn round the same way instead. Let go early, or slid
 ## off with the mouse still down, and the fill drains back. Full, it empties
@@ -32,9 +33,9 @@ const BORDER_WIDTH := 2.0
 ## How thick a ring is drawn, and the gap between it and what it surrounds.
 const RING_WIDTH := 3.0
 const RING_GAP := 2.0
-## Seconds it must be held down to learn.
+## Seconds it must be held down to learn: a [HoldButton]'s.
 const HOLD_TIME := 2.0
-## How much faster the fill drains than it fills.
+## How much faster the fill drains than it fills: a [HoldButton]'s.
 const DRAIN_SPEED := 4.0
 ## Points round a whole circle, for the border, the rings and the fill's edge.
 const SEGMENTS := 64
@@ -47,7 +48,7 @@ const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const ACCENT_COLOR := Color(1.0, 0.9, 0.55)
 const MUTED_COLOR := Color(0.45, 0.46, 0.5)
 const DARK_TEXT_COLOR := Color(0.1, 0.11, 0.15)
-## The circle's fill as it is held.
+## The circle's fill as it is held: a [HoldButton]'s.
 const FILL_COLOR := Color(1.0, 0.9, 0.55, 0.4)
 ## An icon on a node not yet reached is dimmed to this.
 const LOCKED_ICON_COLOR := Color(1, 1, 1, 0.35)

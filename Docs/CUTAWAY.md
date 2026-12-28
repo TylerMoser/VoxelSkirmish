@@ -122,15 +122,15 @@ from there.
   `cast()` does. A unit outside a house, one already seen, and one no floor shows (behind a tree)
   leave the floor be.
 
-`TurnManager._take_enemy_turn()` shows an enemy before the camera comes to it, for any turn it does
-more than end; `_move_enemy()` the enemy and every tile it will walk, before it sets off; a shot both
+`TurnManager._play_deed()` shows an enemy before the camera comes to it, for any turn it does more than
+end; `_play_enemy_walk()` the enemy and every tile it will walk, before it sets off; a shot both
 its ends, before the camera frames it; a reload the enemy; and `_start_player_turn()` the squad
 member selected. Every shot fired shows both its ends as it is fired, through
 `CombatGrid.show_shot(shooter, shot)`: the shooter where it stands and where it steps out to, the
 target where it stands and where the shot sees it leaning out, all at once. `ShotPlayback.play()`
-asks it for the enemies' shots and reactions, and `ShootAction._fire()` for the squad's, so a floor
+asks it for every shot, so a floor
 the player chose between lining a shot up and taking it is changed back if it hides either end;
-`StrikeAction._strike()` does the same for the striker and the target. `Reactions._show_offers()`,
+`Playback._strike()` does the same for the striker and the target. `Reactions._show_offers()`,
 as the window's prompts go up or change, shows the enemy walking, everyone with a prompt and, as the
 view first opens, whoever could fire further along the walk (`_watchers()`): everyone the reaction
 view frames. `ShootAction._show_shot()`,
@@ -193,8 +193,8 @@ a level-4 wall (`grid.cast(from, dir, 30, true)` then `grid.strike(hit, 5)`) or
 over the frames after. The game's own changes: move an enemy and a squad member on to two roof tiles
 side by side (`Tactics.is_next_to()`; TestMap's roof has 20 tiles at y 7), cut from 5, then
 `controller.activate()` Shoot, or set Strike's `_unit`, `_targets` (a typed `Array[Unit]`) and
-`_index` and call `_show_target()`, or start `TurnManager._take_enemy_turn(enemy)` through a lambda
-(Gotchas) and read `cut_level()` a frame later; an enemy inside on the ground floor acting leaves it.
+`_index` and call `_show_target()`, or end the player's turn and read `cut_level()` as the enemy starts to
+act; an enemy inside on the ground floor acting leaves it.
 `level.reveal(point)` alone, with heights set before calling it, shows which height it comes up to.
 For a unit inside, put a squad member on tile (24, 2, -22), under the roof, with the view whole, and
 select it (`squad.select()`): the floor becomes 5, or 3 with heights 3, 4, 5 set before the map

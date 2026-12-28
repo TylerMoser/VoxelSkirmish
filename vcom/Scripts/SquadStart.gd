@@ -1,7 +1,8 @@
 @tool
-## Where a squad member starts a battle: [PlayerSquad] spawns one character
-## on the tile each marker is over, the first on the roster at the first
-## marker, and so on in the markers' order among their siblings.
+## Where a squad member starts a battle: a [Battle] stands one character on the
+## tile each marker is over, the first of the squad at the first marker, and so on
+## in the markers' order among their siblings. A battle between two players takes
+## a set of starts for each, told apart by [member side].
 ##
 ## In the editor it draws a see-through square on that tile and its number
 ## over it, so the starts can be seen and dragged about on a map of blocks
@@ -12,11 +13,16 @@
 class_name SquadStart
 extends Marker3D
 
-## Orange, a colour none of the game's tile highlights use.
-const TILE_COLOR := Color(1.0, 0.5, 0.1, 0.6)
+## Orange for side 0 and violet for side 1, colours none of the game's tile
+## highlights use.
+const TILE_COLORS: Array[Color] = [Color(1.0, 0.5, 0.1, 0.6), Color(0.65, 0.25, 1.0, 0.6)]
 const NUMBER_COLOR := Color(1.0, 0.85, 0.6)
 ## How far over the floor the square is drawn, to keep it off the block top.
 const LIFT := 0.02
+
+## Whose starts it is one of: 0, the squad's in a battle against the computer, or
+## 1, for a second player. Which player gets which is drawn as they meet.
+@export_range(0, 1) var side := 0
 
 var _square: MeshInstance3D
 var _number: Label3D
@@ -36,7 +42,7 @@ func show_preview() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.9, 0.9)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = TILE_COLOR
+	material.albedo_color = TILE_COLORS[side]
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -67,10 +73,11 @@ func _process(_delta: float) -> void:
 	_square.global_transform = Transform3D(Basis(), ground + Vector3(0.0, LIFT, 0.0))
 	_number.global_transform = Transform3D(Basis(), ground + Vector3(0.0, 0.8, 0.0))
 	_number.text = str(number())
+	((_square.mesh as PlaneMesh).material as StandardMaterial3D).albedo_color = TILE_COLORS[side]
 
 
-## Which squad member starts here: 1 for the first [SquadStart] among its
-## siblings, and so on.
+## Which squad member starts here: 1 for the first [SquadStart] of its side among
+## its siblings, and so on.
 func number() -> int:
 	var count := 1
 	if get_parent() == null:
@@ -78,7 +85,7 @@ func number() -> int:
 	for sibling in get_parent().get_children():
 		if sibling == self:
 			break
-		if sibling is SquadStart:
+		if sibling is SquadStart and sibling.side == side:
 			count += 1
 	return count
 

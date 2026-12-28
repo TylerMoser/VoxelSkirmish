@@ -25,11 +25,10 @@ class_name Lamps
 extends Node3D
 
 ## Whether lamps are area lights, casting soft shadows, rather than omni
-## lights casting hard ones, the default. Set from the pause menu's System tab
-## ([SystemTab]), which only lets it change between battles;
+## lights casting hard ones, the default. Set from the main menu's
+## Settings page, through the [code]Settings[/code] autoload, which saves it;
 ## each combat map reads it once, as it loads, so a battle keeps what it began
-## with. Kept here, as [member Blood.enabled] is, until the game closes;
-## nothing saves it.
+## with. Kept here, as [member Blood.enabled] is.
 static var area_lights := false
 
 ## How much brighter an area light is made than the omni light of the same

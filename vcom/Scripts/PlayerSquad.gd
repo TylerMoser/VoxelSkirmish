@@ -1,41 +1,35 @@
-## The player-controlled units, and which one is currently selected.
+## The units on the map: it puts there what the [Battle] says is on it as the map
+## opens, and keeps the ones the player controls, the squad, and which of them is
+## selected.
 ##
-## In a combat map the squad is the roster's: on entering the map it puts a
-## [member unit_scene] on the tile under each [SquadStart] for each character
-## [method Campaign.squad] sends, the first at the first marker, and gives it
-## that character. The characters are the roster's own resources, so what
-## happens to a unit happens to them: every hit is written on its character's
-## [member Character.wounds], a grenade it throws comes off its character's
-## gear for good ([method Campaign.use_up]), and a member who dies is taken
-## off the roster ([method Campaign.lose]). Units the scene places in [member unit_group]
-## itself (the test harness's, which have no character) join the squad as
-## they are, ahead of the spawned ones.
+## The battle is the match being played, or, on a map opened with none, one against
+## the computer made for it on the spot ([method Campaign.battle_on]). Either way
+## its first message says who is where ([member MatchClient.start]): this puts a
+## [member unit_scene] on the map for each unit spawned for the battle, gives the
+## units the map places itself ([BattleMap]) what they are, and takes off any that
+## are not in it. The player's own join [constant BattleMap.PLAYERS], everyone else
+## [constant BattleMap.ENEMIES], another player's under a marker
+## ([EnemyMarker]). On a map opened again part way through a battle it breaks what
+## had been broken first ([method _bring_up_to_date]).
+##
+## What happens to a unit happens to its character, by what the battle says of it
+## ([method Campaign._record]), not by what is seen here.
 ##
 ##   Select - Tab / Shift+Tab to cycle, or left-click a unit on the map.
 class_name PlayerSquad
 extends Node
 
 signal selection_changed(unit: Unit)
-## [param unit], still standing as the battle ended, found the party
-## [param gold] gold by its character's skills. Already paid.
-signal found_gold(unit: Unit, gold: int)
 
-## Group whose units make up the squad, in scene-tree order.
-@export var unit_group := &"players"
-## The [SquadStart] markers' parent. Leave empty to spawn nobody, so the squad
-## is only the units the scene places in [member unit_group].
-@export var starts_path: NodePath
-## What each spawned member is: a [Unit] scene whose root is in
-## [member unit_group].
+## What each spawned unit is: a [Unit] scene.
 @export var unit_scene: PackedScene
-## Where spawned members go in the tree.
+## Where spawned units go in the tree.
 @export var units_path: NodePath = ^"../Units"
-## Finds the tile under each marker.
 @export var grid_path: NodePath = ^"../CombatGrid"
-## Experience each member still standing earns as a battle ends
-## ([method award_survivors]).
-@export var survival_experience := 50
 
+## This player's end of the match the battle belongs to. Null with no battle.
+var client: MatchClient
+## The player's own units still standing, in the battle's order.
 var members: Array[Unit] = []
 var selected: Unit
 ## While true, the selection cannot change. Set while an action plays out.
@@ -43,19 +37,17 @@ var locked := false
 
 
 func _ready() -> void:
-	if not starts_path.is_empty():
-		_spawn()
-	for node in get_tree().get_nodes_in_group(unit_group):
-		var unit := node as Unit
-		if unit == null:
-			push_warning("PlayerSquad: '%s' is in '%s' but is not a Unit." % [node.name, unit_group])
-			continue
-		members.append(unit)
-		unit.died.connect(_on_member_died.bind(unit))
-		if unit.character != null:
-			unit.health_changed.connect(_on_member_hurt.bind(unit))
-			unit.used_up.connect(_on_member_used_up.bind(unit))
-
+	var grid := get_node_or_null(grid_path) as CombatGrid
+	if grid == null or grid.level == null or grid.board == null:
+		push_error("PlayerSquad: no CombatGrid at '%s', or no level to fight on." % grid_path)
+		return
+	var map := owner if owner != null else get_parent()
+	client = Campaign.battle_on(map, grid.level)
+	if client == null:
+		push_error("PlayerSquad: no battle could be made of this map.")
+		return
+	_bring_up_to_date(grid)
+	_place_units(map, grid)
 	if not members.is_empty():
 		select(members[0])
 
@@ -87,12 +79,9 @@ func select(unit: Unit) -> void:
 	selection_changed.emit(selected)
 
 
-## Drops a fallen member, and their character from the roster, and if it was
-## the one selected, hands the selection to whoever took its place in the
-## line-up.
+## Lets go of a fallen member, and if it was the one selected, hands the selection to
+## whoever took its place in the line-up.
 func _on_member_died(unit: Unit) -> void:
-	if unit.character != null:
-		Campaign.lose(unit.character)
 	var index := members.find(unit)
 	if index < 0:
 		return
@@ -105,67 +94,60 @@ func _on_member_died(unit: Unit) -> void:
 	selection_changed.emit(selected)
 
 
-## Puts a unit on the map for each character fighting this battle, one per
-## [SquadStart] in order, standing on the tile the marker is over. More
-## markers than characters leaves the last ones empty; the squad is never
-## more than there are markers.
-func _spawn() -> void:
-	var starts := get_node_or_null(starts_path)
+## Takes out of the level what the battle has broken and worn away already, before
+## anyone stands on it: nothing for a battle just begun.
+func _bring_up_to_date(grid: CombatGrid) -> void:
+	for piece: int in client.start.gone:
+		if grid.level.rules.is_standing(piece):
+			grid.level.rules.remove(piece, grid.level.data.slot_at(piece))
+	if not (client.start.remains as Dictionary).is_empty():
+		grid.level.volume.wear_to(client.start.remains)
+
+
+## Puts every unit the battle has on the map, and tells each what it is.
+func _place_units(map: Node, grid: CombatGrid) -> void:
 	var units := get_node_or_null(units_path) as Node3D
-	var grid := get_node_or_null(grid_path) as CombatGrid
-	if starts == null or units == null or grid == null or unit_scene == null:
-		push_error("PlayerSquad: cannot spawn the squad without SquadStarts, a Units Node3D, a CombatGrid and a unit_scene.")
-		return
-	var markers: Array[SquadStart] = []
-	for child in starts.get_children():
-		if child is SquadStart:
-			markers.append(child)
-	var characters := Campaign.squad(markers.size())
-	for i in characters.size():
-		var tile := grid.tile_at(markers[i].global_position)
-		if not grid.is_tile(tile):
-			push_warning("PlayerSquad: '%s' is not over a tile anyone can stand on." % markers[i].name)
-		var node := unit_scene.instantiate()
-		var unit := node as Unit
+	var placed := {}
+	for facts: Dictionary in client.start.units:
+		var unit: Unit
+		if facts.node != "":
+			unit = map.get_node_or_null(NodePath(facts.node)) as Unit
+			if unit != null:
+				unit.take_facts(facts)
+				placed[unit] = true
+		elif units != null and unit_scene != null:
+			unit = unit_scene.instantiate() as Unit
+			if unit != null:
+				_enlist(unit, facts)
+				units.add_child(unit, true)
+				placed[unit] = true
 		if unit == null:
-			push_error("PlayerSquad: unit_scene is not a Unit.")
-			node.free()
-			return
-		# Given before it enters the tree, where it takes on the character.
-		unit.character = characters[i]
-		var name_from := characters[i].display_name.validate_node_name()
-		unit.name = name_from if not name_from.is_empty() else "SquadMember"
-		unit.position = units.to_local(grid.tile_position(tile))
-		units.add_child(unit, true)
-
-
-## Gives every member still standing [member survival_experience], on their
-## character, and pays the party the gold each one's skills find after a
-## combat ([method Character.combat_gold]), saying so with
-## [signal found_gold]. The [TurnManager] calls it as the battle is decided;
-## after a defeat there is nobody left to earn either. Only the squad's
-## members are asked, so a character left on the roster finds nothing, and the
-## fallen have left the squad, so neither do they.
-func award_survivors() -> void:
-	for unit in members:
-		if unit.character == null:
+			push_error("PlayerSquad: no unit to be '%s'." % facts.name)
 			continue
-		unit.character.gain_experience(survival_experience)
-		var gold := unit.character.combat_gold()
-		if gold > 0:
-			Campaign.gold += gold
-			found_gold.emit(unit, gold)
+		grid.board.combatants.append(unit.state)
+		if facts.side == client.side:
+			members.append(unit)
+			unit.died.connect(_on_member_died.bind(unit))
+		elif not client.start.sides[facts.side].ai:
+			unit.add_child(EnemyMarker.new())
+	# Whoever the map places that is not in this battle, or has fallen in it.
+	for node in get_tree().get_nodes_in_group(Unit.GROUP):
+		if not placed.has(node):
+			for group in node.get_groups():
+				node.remove_from_group(group)
+			(node as Unit).hide()
+			node.queue_free()
 
 
-## Writes what [param unit] has lost on its character, as soon as it is hit.
-func _on_member_hurt(health: int, max_health: int, unit: Unit) -> void:
-	unit.character.wounds = max_health - health
-
-
-## Takes what [param unit] used up, such as a grenade it threw, off its
-## character for good, as soon as it is used.
-func _on_member_used_up(item: Item, unit: Unit) -> void:
-	Campaign.use_up(unit.character, item)
+## Makes [param unit], not yet on the map, who [param facts] says: on the player's
+## side or not, and named after them, for the sake of the tree.
+func _enlist(unit: Unit, facts: Dictionary) -> void:
+	unit.remove_from_group(BattleMap.PLAYERS)
+	unit.add_to_group(BattleMap.PLAYERS if facts.side == client.side else BattleMap.ENEMIES)
+	unit.arriving = facts
+	unit.character = Campaign.roster.find(facts.get("character", ""))
+	var name_from := (facts.name as String).validate_node_name()
+	unit.name = name_from if not name_from.is_empty() else "SquadMember"
 
 
 ## Moves the selection [param step] places through the squad, wrapping around.

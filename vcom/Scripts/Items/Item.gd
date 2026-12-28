@@ -1,5 +1,5 @@
-## Anything the party can carry: what it is called, what it looks like and what
-## it says about itself in the inventory. Kinds
+## Anything the party can carry: what it is called, what it looks like, what
+## it says about itself in the inventory, and what it costs in the shop. Kinds
 ## of item ([Weapon], [BattleItem]) extend it with what they do.
 ##
 ## Shared between every stack and unit that holds one, so, like [Weapon], it
@@ -29,12 +29,20 @@ const MEDKIT := &"medkit"
 ## [code]Foregrip[/code] where the other hand holds it. Without one the item
 ## is carried unseen.
 @export var model: PackedScene
+## Gold the shop asks for one.
+@export var price := 0
 ## What sort of thing the item is, for the rules that ask, such as
 ## [constant GUN]. Finer than its class: a [Weapon] need not be a gun, and
 ## every gun gives the same actions whatever else it does. An action that
 ## needs one is offered only to a unit carrying an item with its tag (see
 ## [member UnitAction.required_tag]).
 @export var tags: Array[StringName] = []
+
+
+## Gold the shop pays for one: half its [member price], rounded down, so
+## nothing for an item priced at 1.
+func sale_price() -> int:
+	return floori(price / 2.0)
 
 
 func has_tag(tag: StringName) -> bool:

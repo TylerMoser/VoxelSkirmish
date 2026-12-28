@@ -492,7 +492,7 @@ but for 7 lines of BoundaryMap's printed floats differing in their last digit.
 **Paths go over a walking graph, worked out as the map loads and kept.** Every search used to work
 out the steps from each tile it reached afresh, about 80 µs a tile in GDScript, and an `AssaultAI`
 decision searches the whole map (`Tactics.SEARCH_STEPS`): 87 ms each, a freeze at every enemy action
-(2026-10-21). Now `CombatGrid._graph` holds, for every tile, the tiles one step from it, in
+(2026-10-21). Now `Board._graph` holds, for every tile, the tiles one step from it, in
 `DIRECTIONS`' order, as `_walkable_from()` works them out from the rules, and `find_reachable()` and
 `neighbours()` read it (`_links()`; `neighbours()` hands out a copy).
 
@@ -527,7 +527,7 @@ decision searches the whole map (`Tactics.SEARCH_STEPS`): 87 ms each, a freeze a
 - **Cover to both sides.** `LineOfSight.cover_at()` counts a side covered if the cell beside is solid
   or a piece stands across that edge, and high if there is more of either a level up: a fence is
   low cover, a wall two courses high is full cover, on either side.
-- **Stepped over a level high, never taller.** `CombatGrid._step()` / `_crossing()`: crossing an
+- **Stepped over a level high, never taller.** `Board._step()` / `_crossing()`: crossing an
   edge, a unit's feet are on the higher of the two tiles, a level higher still for a piece a level
   high across the edge there, which only a unit climbing no more than `MAX_CLIMB` can. A plain step
   is blocked by a piece across the edge at either level the unit fills; a vault, since 2026-10-27 (the
@@ -556,7 +556,7 @@ decision searches the whole map (`Tactics.SEARCH_STEPS`): 87 ms each, a freeze a
   that piece (`RayHit.piece`).
 - **Blasts** break every breakable piece in the blast's cells and on edges with either side inside.
 - **An edge piece stands** while the cell below it on either side is solid or the edge below has a
-  piece (`TerrainDestruction._unsupported()`), and falls as a stack does otherwise. Since corners came
+  piece (`LevelRules.is_unsupported()`), and falls as a stack does otherwise. Since corners came
   in, a piece on the corner below either end of it holds it up too (below).
 
 ### Corners
@@ -576,7 +576,7 @@ The user's answers (2026-10-27), asked as the work began:
 - **To the fight, a piece on a corner is decoration**: whatever its kind's `solid`, no sight line,
   step, cover, lean, throw, click or round meets it. `LevelRules` keeps solid corner pieces in a table
   of their own (`has_corner_slot()`, `pieces_on_corner()`, `corner_slots()`; `pieces_at()` and
-  `has_slot()` for any slot), which `is_solid()` and `has_edge()` never read; `CombatGrid._stops_rounds()`
+  `has_slot()` for any slot), which `is_solid()` and `has_edge()` never read; `Board._stops_rounds()`
   passes their voxels, and the walking graph forgets nothing as one goes. A unit walks through a post's
   voxels as it walks through tall grass. Blood's trace (`every_block`) meets and stains them, as it does
   every piece's.
@@ -585,13 +585,13 @@ The user's answers (2026-10-27), asked as the work began:
   the corner below; it holds up the corner piece above it; and **it holds up edges**: an edge piece
   also stands while a piece is on the corner below either end of it, so a beam (a course of wall)
   across two posts stands while either does. When what holds it up goes it falls whole and breaks
-  where it lands, as an edge piece does (`TerrainDestruction._above()` and `_unsupported()`).
+  where it lands, as an edge piece does (`Board.bring_down()`, `LevelRules.is_unsupported()`).
 - **It breaks as a piece does.** A blast breaks a piece on a corner that does not wear when any of its
   four cells is in the blast; one that wears is cratered there and breaks once worn past standing,
   as every wearing piece does. A bite of a round striking something beside it can wear it too, a bite
   being one ball across pieces. Worn, it holds up what is on it only while a run of its voxels joins
   its box's foot to its top, the corner above or an edge whose end rests on it counting as on it
-  (`VoxelTerrain.holds_up()`, `_holds_edge_end()`). A piece on a corner of a kind that is not solid is
+  (`VoxelWear.holds_up()`, `_holds_edge_end()`). A piece on a corner of a kind that is not solid is
   in no table at all: decoration as tall grass is, which never breaks whole.
 - **It is cut away with buildings** (`LevelCutaway`, its own table of corners): a building piece on a
   corner is cut away from its height up, and what rests on one goes with it, by column as the rest:
@@ -613,7 +613,7 @@ through them, breaking the glass, and grenades are thrown through them; the glas
 walking graph forgets nothing as one goes. A round traced voxel by voxel meets its frame
 (`_stops_rounds()`) and passes its glass (`_trace_cell()`), and blood's trace meets both. To what
 holds pieces up it is a piece like any other: it stands on what is under it, holds up the course of
-wall over it (`TerrainDestruction._unsupported()` reads `has_slot()`), breaks in a blast with a side
+wall over it (`LevelRules.is_unsupported()` reads `has_slot()`), breaks in a blast with a side
 of it in the blast's cells and wears away as the wall it was made from. It is a building piece
 (`cutaway`), cut away with the walls. Its sill, the `SimpleWall1` under it (the brush
 **SimpleWindowWall2** places both), is what gives the cover and what a unit vaults over.

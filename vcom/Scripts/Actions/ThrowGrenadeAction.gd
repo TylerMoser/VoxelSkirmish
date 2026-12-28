@@ -18,14 +18,14 @@
 ##           and A throws there.
 ##
 ## Nothing is rolled: a grenade goes off where it is thrown. Which way it can
-## go and whom its blast catches is [Throwing]'s business, and what the blast
-## does is [method Unit.throw_at]'s. While the action is up the unit holds the
+## go and whom its blast catches is [Throwing]'s business, and the throw is played
+## by [Playback]. While the action is up the unit holds the
 ## grenade ready, turned to the tile under the cursor.
 class_name ThrowGrenadeAction
 extends UnitAction
 
 ## Action points a throw costs: what a shot does.
-const COST := 1
+const COST := Battle.THROW_COST
 const RANGE_LAYER := &"throw_range"
 const BLAST_LAYER := &"throw_blast"
 ## Faint, borders and all (the colour's alpha dims both), so the terrain still
@@ -34,13 +34,8 @@ const RANGE_COLOR := Color(1.0, 0.6, 0.3, 0.5)
 const RANGE_FILL := 0.25
 const BLAST_COLOR := Color(1.0, 0.2, 0.1)
 const BLAST_FILL := 0.7
-## Seconds the action holds on once the blast has gone off, so it is seen
-## before the tiles in reach come back up for another throw.
-const AFTERMATH_SECONDS := 0.5
 
 @export var overlay_path: NodePath = ^"../../HUD/ShotOverlay"
-## Where the grenade in flight and its explosion are put: the map.
-@export var effects_path: NodePath = ^"../.."
 
 var _unit: Unit
 var _throwing: Throwing
@@ -52,7 +47,6 @@ var _aimed: Variant = null
 ## no tile in range.
 var _throw: Throwing.Throw
 var _overlay: ShotOverlay
-var _effects: Node
 
 
 func _init() -> void:
@@ -65,9 +59,6 @@ func _ready() -> void:
 	_overlay = get_node_or_null(overlay_path) as ShotOverlay
 	if _overlay == null:
 		push_error("ThrowGrenadeAction: no ShotOverlay at '%s'." % overlay_path)
-	_effects = get_node_or_null(effects_path)
-	if _effects == null:
-		push_error("ThrowGrenadeAction: no node at '%s' to show the throw in." % effects_path)
 
 
 # Follow the cursor every frame, not only when the mouse moves, so the throw
@@ -86,8 +77,8 @@ func is_available(unit: Unit) -> bool:
 
 func begin(unit: Unit) -> void:
 	_unit = unit
-	_throwing = Throwing.new(controller.grid)
-	_throws = _throwing.throws_for(unit)
+	_throwing = Throwing.new(controller.grid.board)
+	_throws = _throwing.throws_for(unit.state)
 	var tiles := {}
 	for tile: Vector3i in _throws:
 		tiles[tile] = RANGE_COLOR
@@ -135,47 +126,21 @@ func _aim(tile: Variant) -> void:
 	_show_throw()
 
 
-## Throws the throw lined up, if the unit can make it: spends the action,
-## flies the grenade, and calls what the blast did over everyone it caught.
+## Throws the throw lined up, if the unit can make it.
 func _throw_lined_up() -> void:
 	if _throw == null or not _throw.is_clear():
 		return
-	var throw := _throw
-	var unit := _unit
-	unit.spend_actions(COST)
-	# Drop the aim before anything moves: the blast is about to change the
-	# ground it was worked out on.
+	# Still, while the battle answers: the throw is what was lined up.
 	set_process(false)
-	_clear_aim()
-	controller.highlights.clear_layer(RANGE_LAYER)
-	controller.busy = true
-
-	var landed: Array = await unit.throw_at(throw, controller.grid, _fly)
-	if _overlay != null and not landed.is_empty():
-		var results := []
-		for entry: Array in landed:
-			results.append([entry[0], "%d" % entry[1], true])
-		# Over the heads: no panel holds the space above them.
-		_overlay.flash_results(results, false)
-	# Hold on while the blast plays out and anyone it knocked off their feet
-	# lands, so the next throw is worked out on the ground as it now stands.
-	await get_tree().create_timer(AFTERMATH_SECONDS, false).timeout
-	while _anyone_falling():
-		await get_tree().process_frame
+	await controller.carry_out({"kind": "throw", "unit": _unit.id, "tile": _throw.target}, _put_aim_away)
 	completed.emit()
 
 
-## Shows [param throw] in flight from [param release], the thrower's hand, and
-## [param grenade] going off at the end of it. Handed to [method Unit.throw_at],
-## which holds the blast until it returns, as the grenade arrives.
-func _fly(throw: Throwing.Throw, grenade: Grenade, release: Vector3) -> void:
-	if _effects == null:
-		return
-	var flying := ThrownGrenade.new()
-	flying.show_model(grenade.model)
-	_effects.add_child(flying)
-	await flying.fly(throw, release)
-	Explosion.go_off(_effects, throw.end, grenade.blast_size)
+## Drops the aim as the grenade is thrown: the blast is about to change the ground
+## it was worked out on.
+func _put_aim_away() -> void:
+	_clear_aim()
+	controller.highlights.clear_layer(RANGE_LAYER)
 
 
 func _show_throw() -> void:
@@ -189,9 +154,9 @@ func _show_throw() -> void:
 		var grid := controller.grid
 		for unit in _throwing.caught(_throw.target, grenade.blast_size):
 			caught.append([
-				grid.cell_center(LineOfSight.eye_cell(grid.tile_at(unit.global_position))),
+				grid.cell_center(LineOfSight.eye_cell(grid.tile_at(unit.position))),
 				"%d" % unit.damage_from(grenade.damage),
-				unit in controller.squad.members,
+				unit.side == _unit.state.side,
 			])
 	else:
 		controller.highlights.clear_layer(BLAST_LAYER)
@@ -204,12 +169,3 @@ func _clear_aim() -> void:
 	controller.highlights.clear_layer(BLAST_LAYER)
 	if _overlay != null:
 		_overlay.clear()
-
-
-## Whether anyone is on the move, as a unit whose floor a blast broke is while
-## it drops to the ground below.
-func _anyone_falling() -> bool:
-	for node in get_tree().get_nodes_in_group(Unit.GROUP):
-		if (node as Unit).is_moving():
-			return true
-	return false

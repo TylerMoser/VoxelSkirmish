@@ -51,13 +51,7 @@ func handle_input(event: InputEvent) -> bool:
 	return true
 
 
-## Spends the actions and plays the reload out, busy until the figure has
-## finished it.
+## Has the unit reload, busy until the figure has finished it.
 func _reload() -> void:
-	var unit := _unit
-	unit.spend_actions(unit.reload_cost())
-	controller.busy = true
-	await unit.reload()
-	if is_instance_valid(unit):
-		await unit.recover()
+	await controller.carry_out({"kind": "reload", "unit": _unit.id})
 	completed.emit()

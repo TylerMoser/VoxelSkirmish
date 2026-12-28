@@ -80,7 +80,7 @@ const BLAST_FORCE := &"force"
 @export_range(0.0, 1.0) var bounce := 0.1
 
 
-func shatter(site: TerrainDestruction, at: Transform3D, hit: CombatGrid.RayHit, motion: Destruction.Motion = null) -> void:
+func shatter(site: TerrainDestruction, at: Transform3D, hit: Board.RayHit, motion: Destruction.Motion = null) -> void:
 	if pieces == null:
 		push_error("ScriptedDestruction: '%s' has no pieces scene." % block)
 		return
@@ -213,7 +213,7 @@ func _pass_overlaps(bodies: Array[RigidBody3D]) -> Array:
 ## The speed a piece centred on [param center] flies off with: a knock along
 ## the flight of the round that struck, [param hit], if one did and it is near
 ## enough, and a little at random.
-func _knock(center: Vector3, hit: CombatGrid.RayHit) -> Vector3:
+func _knock(center: Vector3, hit: Board.RayHit) -> Vector3:
 	var velocity := _random_in_ball() * scatter
 	if hit != null:
 		var nearness := 1.0 - clampf(center.distance_to(hit.point) / push_reach, 0.0, 1.0)

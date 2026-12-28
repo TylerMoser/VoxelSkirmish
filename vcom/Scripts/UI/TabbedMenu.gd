@@ -1,6 +1,6 @@
 ## A row of tabs across most of the window, over the game and pausing it while
-## it is up: the pause menu's frame, kept apart from what is in it so that any
-## other menu can share it and look and handle alike.
+## it is up: the frame the pause menu and the [MainMenu] share, so the two look
+## and handle alike.
 ##
 ## A tab is a [Control] added to [member tabs]; its node name is its title
 ## unless [method TabContainer.set_tab_title] gives it another. The first tab is
@@ -14,6 +14,12 @@
 ## ([ControlHints]) says so, with what A does on whatever has the focus. A
 ## subclass handling input in [method Node._unhandled_input] must call
 ## [code]super(event)[/code] first, as the tab keys are read there.
+##
+## A battle with another player does not stop for a menu ([method _stops_game]): it
+## goes on behind it, and every key is the menu's ([member InputDevice.menu_up]).
+##
+## A menu asks the player something with a [MenuDialog], over the frame
+## ([method show_dialog]), which takes every key until it is answered.
 class_name TabbedMenu
 extends CanvasLayer
 
@@ -38,6 +44,10 @@ const TEXT_COLOR := Color(0.85, 0.86, 0.9)
 var tabs: TabContainer
 
 var _root: Control
+## What lies over the game behind the frame.
+var _dim: ColorRect
+## The question being asked over the frame, or null with none.
+var _dialog: MenuDialog
 ## The gamepad's prompts, under the frame.
 var _hints: ControlHints
 
@@ -53,10 +63,10 @@ func _init() -> void:
 	add_child(_root)
 
 	# Swallows clicks, so nothing behind the menu can be picked while it is up.
-	var dim := ColorRect.new()
-	dim.color = DIM_COLOR
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = DIM_COLOR
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_dim)
 
 	tabs = TabContainer.new()
 	tabs.anchor_left = MARGIN.x
@@ -91,7 +101,8 @@ func _init() -> void:
 # What A does changes with the focus, which moves without telling anyone.
 func _process(_delta: float) -> void:
 	if is_open() and InputDevice.gamepad:
-		_hints.show_hints(_gamepad_hints())
+		# An on-screen keyboard has every button, and prompts of its own.
+		_hints.show_hints(_gamepad_hints() if OnScreenKeyboard.showing == null else [])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -107,16 +118,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Over a battle that goes on, the battle's own nodes would see every key first, being
+# after an autoload in the tree. This comes before any of them.
+func _shortcut_input(event: InputEvent) -> void:
+	if is_open() and InputDevice.menu_up:
+		_unhandled_input(event)
+		if is_inside_tree():
+			get_viewport().set_input_as_handled()
+
+
 func is_open() -> bool:
 	return _root.visible
 
 
-## Shows the menu on its first tab and pauses the game under it.
+## Whether the game stops while the menu is up. A battle another player is in does
+## not.
+func _stops_game() -> bool:
+	return true
+
+
+## Shows the menu on its first tab and pauses the game under it, if it can be.
 func open() -> void:
 	if is_open():
 		return
 	_root.visible = true
-	get_tree().paused = true
+	if _stops_game():
+		get_tree().paused = true
+	else:
+		InputDevice.menu_up = true
 	tabs.current_tab = 0
 	_refresh()
 	# The tab row takes the keyboard: left and right change tab, down enters it.
@@ -128,14 +157,29 @@ func open() -> void:
 func close() -> void:
 	if not is_open():
 		return
+	if _dialog != null:
+		_dialog.cancel()
 	_root.visible = false
 	get_tree().paused = false
+	InputDevice.menu_up = false
 	closed.emit()
 
 
+## Asks the player [param dialog] over the menu, which waits until it is
+## answered. It frees itself; whoever asks listens to its signals.
+func show_dialog(dialog: MenuDialog) -> void:
+	if _dialog != null:
+		_dialog.cancel()
+	_dialog = dialog
+	dialog.tree_exiting.connect(func() -> void:
+		if _dialog == dialog:
+			_dialog = null)
+	_root.add_child(dialog)
+
+
 ## The gamepad's prompts: what moves the focus, what A does on what has it,
-## the tab and sub-tab buttons where there is more than one, and B to close.
-## Each row is [code][[buttons...], words][/code].
+## the tab and sub-tab buttons where there is more than one, and how the menu
+## closes ([method _close_hints]). Each row is [code][[buttons...], words][/code].
 func _gamepad_hints() -> Array:
 	var rows := [[[&"dpad"], "Move"]]
 	var focused := get_viewport().gui_get_focus_owner()
@@ -143,18 +187,28 @@ func _gamepad_hints() -> Array:
 		var accept := _accept_hint(focused)
 		if not accept.is_empty():
 			rows.append(accept)
+	if _dialog != null:
+		rows.append([[&"B"], "Cancel"])
+		return rows
 	if tabs.get_tab_count() > 1:
 		rows.append([[&"LB", &"RB"], "Tab"])
 	if _sub_tabs() != null:
 		rows.append([[&"LT", &"RT"], "Sub-tab"])
-	rows.append([[&"B"], "Close"])
+	rows.append_array(_close_hints())
 	return rows
+
+
+## How the menu closes, as rows of prompts: B, unless a subclass says
+## otherwise.
+func _close_hints() -> Array:
+	return [[[&"B"], "Close"]]
 
 
 ## What A does with [param focused]: what it says with a
 ## [code]gamepad_hint(focused)[/code] method returning a row, or an empty one
 ## for nothing (a skill that cannot be learned); else what the first control
-## it is in with such a method says; else the text of a button A presses ("Select" with
+## it is in with such a method says; else "Hold" and its caption
+## on a [HoldButton], its text on any other button A presses ("Select" with
 ## none), and nothing on a button that the focus alone selects (a toggle: a
 ## character, a slot, an item) or on a tab row.
 func _accept_hint(focused: Control) -> Array:
@@ -170,6 +224,8 @@ func _accept_hint(focused: Control) -> Array:
 	var button := focused as BaseButton
 	if button == null or button.disabled or button.toggle_mode:
 		return []
+	if button is HoldButton:
+		return [[&"A"], "Hold: %s" % (button as HoldButton).caption]
 	if button is Button and not (button as Button).text.is_empty():
 		return [[&"A"], (button as Button).text]
 	return [[&"A"], "Select"]

@@ -3,7 +3,8 @@
 The squad between battles and in them, in full: who the characters are (`Character`, `Roster`), how
 each becomes a unit for a battle and what the battle writes back, experience and the gold a battle
 pays, the six equipment slots, and items and the inventory: `Campaign.roster` and `inventory`,
-`PlayerSquad`, and the Roster tab. It was split out of `CLAUDE.md`, which keeps a summary and the
+`PlayerSquad`, and the Roster tab. The player's rosters themselves, saving, hiring, the shop and the
+menus over them are `Docs/MENUS.md`'s. It was split out of `CLAUDE.md`, which keeps a summary and the
 rules a change must keep (the rules read the unit, never the character; every item in the inventory
 or in one slot). The skills a character learns are `Docs/SKILLS.md`'s. A section named here that is not in this file (Gotchas, Verification,
 Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
@@ -13,50 +14,53 @@ Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 ### Characters, and the units they become
 
 **Squad units are roster characters, spawned for each battle.** A `Character`
-(`Resources/Characters/*.tres`) is who someone is between battles. `Campaign.roster` is a copy of
-`Resources/StartingRoster.tres` whose list is its own but whose characters are the loaded `.tres`. A
-combat map has no squad of its own: it has `SquadStart` markers under a `SquadStarts` node, and
-`PlayerSquad` (its `starts_path`) spawns a `Scenes/SquadUnit.tscn` (a `Unit` in `players` with a
-`Model`) on the tile under each, for each character `Campaign.squad(markers.size())` sends: the
-first that many of the roster, in its order. It sets `Unit.character` before adding the unit, then
-gathers `players`, so the squad panel, the reaction keys and everything else reading
+is who someone is between battles: a copy of the unit type they were hired as, on one of the player's
+rosters, of which `Campaign.roster` is the open one. A combat map opened on its own has a copy of
+`Resources/StartingRoster.tres` instead, never saved, whose list is its own but whose characters are
+the loaded `.tres` (`Resources/Characters/`). A
+combat map has no squad of its own: it has `SquadStart` markers, each for one `side`, and the `Battle`
+puts a `Combatant` on the tile under each of a side's (`Battle.add_squad()`), for each character
+`Campaign.squad()` sends: those chosen for the battle, or with nobody chosen the first that many of the
+roster, in its order. `PlayerSquad` then puts a `Scenes/SquadUnit.tscn` (a `Unit` with a `Model`) on the
+map for every unit the battle tells of, its own in `players`, another player's in `enemies` with an
+`EnemyMarker` over them, so the squad panel, the reaction keys and everything else reading
 `PlayerSquad.members` follow roster order. It does this in its own `_ready`, which runs after
-`CombatGrid`'s (for `tile_at`) and before anything that reads the members. A marker's order among its
-siblings is its number; in the editor it draws an orange square on the tile it counts as over, and
-nothing in game. So they are linked: a unit takes its `display_name`, colour and the character's stats
-(`max_health`, `defense`, `move_range`, `aim`, `melee_accuracy`, `strength`, `evasion`) from its
-character in `_ready` (painting its figure). Each is `Character.total(stat)`, not the character's own
-property: their own with what their learned skills add (`Docs/SKILLS.md`) and, for defense, their
-armor's (`Character.total_defense` is `total(&"defense")`). They are copied once, when the unit enters
-the map: the rules read the unit, never the character. The unit's other stats (actions, sight, height
-bonus, distance penalty) are still its own, set in `SquadUnit.tscn`. A stat that should differ per
-character moves to `Character`, gets copied in `Unit._take_character()` through `total()`, gets a row
-in `DetailsPage.STATS`, and a name in `StatBonus`'s list, so a skill can add to it.
-`Character.experience` (out of `Character.EXPERIENCE_TO_LEVEL`, 100) is the character's alone and
-never copied to the unit. It only goes up through `Character.gain_experience()`, where every 100
-becomes a `skill_points` and the rest carries over (97 + 10 is 7 and a point; a big award gives
-several); any new way to earn experience calls that. So far the one way is surviving a battle: as
-`TurnManager` decides the battle it calls `PlayerSquad.award_survivors()`, which gives every member
-still standing `survival_experience` (50), and adds to `Campaign.gold` whatever gold each one's skills
-find after a combat (`Character.combat_gold()`, `Docs/SKILLS.md`), emitting `found_gold(unit, gold)`,
-on which `TurnManager` calls "+N Gold" over that unit's head as a coin it picked up would be
-(`ShotOverlay.flash_pickup()`). A win also adds `TurnManager.victory_gold` (10) to `Campaign.gold`, at
-the same moment, and has `Coins.sweep()` pay for every coin still lying on the map (`CLAUDE.md`,
-"Coins are rolled as blocks break and go by tiles").
+`CombatGrid`'s and before anything that reads the members. A marker's order among its side's is its
+number; in the editor it draws a square on the tile it counts as over, and nothing in game. So they are
+linked: a `Combatant` takes its `display_name`, colour and the character's stats (`max_health`, `defense`,
+`move_range`, `aim`, `melee_accuracy`, `strength`, `evasion`) from its character as it is made
+(`Combatant.take_character()`), and the `Unit` is told them. Each is `Character.total(stat)`, not the
+character's own property: their own with what their learned skills add (`Docs/SKILLS.md`) and, for
+defense, their armor's (`Character.total_defense` is `total(&"defense")`). They are copied once, when the
+unit enters the battle: the rules read the `Combatant`, never the character. The unit's other stats
+(actions, sight, height bonus, distance penalty) are still its own, set in `SquadUnit.tscn`. A stat that
+should differ per character moves to `Character`, gets copied in `Combatant.take_character()` through
+`total()`, gets a row in `DetailsPage.STATS`, and a name in `StatBonus`'s list, so a skill can add to it.
+`Character.experience` (out of `Character.EXPERIENCE_TO_LEVEL`, 100) is the character's alone and never
+copied to the unit. It only goes up through `Character.gain_experience()`, where every 100 becomes a
+`skill_points` and the rest carries over (97 + 10 is 7 and a point; a big award gives several); any new
+way to earn experience calls that. So far the one way is surviving a battle: `Battle._end()` gives
+everyone still standing `Battle.SURVIVAL_EXPERIENCE` (50), unless their side gave up, and pays whatever
+gold each one's skills find after a combat (`Character.combat_gold()`, `Docs/SKILLS.md`), which
+`TurnManager` calls as "+N Gold" over that unit's head as a coin it picked up would be
+(`ShotOverlay.flash_pickup()`). A win also pays `Battle.VICTORY_GOLD` (10), and for every coin still lying
+on the map, which `Coins.sweep()` shows (`CLAUDE.md`, "Coins are rolled as blocks break and go by tiles").
+`Campaign._record()` adds the experience and the gold to the roster as the battle says so.
 
-What happens in battle goes the other way, through `PlayerSquad` as it happens, not at the end: every
-change to a member's health is written to `Character.wounds` (health missing, so a character is whole
-by default and stays as hurt if `max_health` grows; `Character.health` is what is left), and a unit
-starts at its character's `health`. A grenade a member throws is gone for good: `Unit.use_up()` emits
-`used_up`, and `PlayerSquad` calls `Campaign.use_up()`, which empties the first slot holding it and
-puts nothing back in the inventory. A member who dies is taken off the roster by `Campaign.lose()`,
-which returns everything they still had equipped to the inventory. Those two are the only ways gear
-leaves a character mid-battle. The gear a dying member is seen to drop on the map (`Docs/ANIMATIONS.md`,
-9.8) is only for show: it is in the inventory already. Nothing mends wounds between battles yet.
-Unlike an `Item`, a character is state and changes in play; nothing
-writes it back to disk, and save/load will need to store it. Enemies and `LineOfSightTest`'s units
-have no character and keep the scene's name and tint; the harness has no `SquadStarts` (`starts_path`
-is empty), so its eight fixed units are its squad and spawn nothing.
+What happens in battle goes the other way, through `Campaign._record()` as each message arrives, not at
+the end: every change to a member's health is written to `Character.wounds` (health missing, so a
+character is whole by default and stays as hurt if `max_health` grows; `Character.health` is what is
+left), and a unit starts at its character's `health`. A grenade a member throws is gone for good: once the
+battle says a unit has less than its character carries, `Campaign.use_up()` empties the first slot holding
+it and puts nothing back in the inventory. (Characters are found by their `uid`, theirs for good, not by
+name.) A member who dies is taken off the roster by `Campaign.lose()`, which returns everything they still
+had equipped to the inventory (dismissing someone between battles does the same, `Campaign.dismiss()`).
+Those two are the only ways gear leaves a character mid-battle. The gear a dying member is seen to drop on
+the map (`Docs/ANIMATIONS.md`, 9.8) is only for show: it is in the inventory already. As the map goes,
+`Campaign.settle_battle()` mends everyone left and saves the roster. Unlike an `Item`, a character is
+state and changes in play, so what a new property of one holds has to be written and read by `RosterStore`
+too. Enemies and `LineOfSightTest`'s units have no character and keep the scene's name and tint; the
+harness has no `SquadStart`s, so its eight fixed units are its squad and nothing is spawned.
 
 ### Items and the inventory
 
@@ -68,8 +72,9 @@ that carries its blast: 5 damage, 3 tiles across) `grenade`, `Shortsword.tres` `
 that is not a gun, so it gives Strike rather than Shoot), `Medkit.tres` (a `Medkit`, the `BattleItem`
 that carries its `heal`) `medkit`. A new gun is a `Weapon` `.tres` tagged `gun`, and gets Shoot and
 Overwatch with no code. How many the party holds lives in `ItemStack`s in an `Inventory`, and the live
-one is `Campaign.inventory`, a `duplicate_deep()` of `Resources/StartingInventory.tres` (its stacks
-are copied, its items are not). Change that copy, never the `.tres`. A new kind of item is an `Item`
+one is `Campaign.inventory`, the open roster's (for the starting roster a `duplicate_deep()` of
+`Resources/StartingInventory.tres`: change that copy, never the `.tres`). `Item.price` is what the
+shop asks. A new kind of item is an `Item`
 subclass plus an `ItemBrowser` sub-tab over `inventory.stacks_of(ThatKind)` in `InventoryTab`.
 
 ### Equipment
@@ -78,8 +83,8 @@ subclass plus an `ItemBrowser` sub-tab over `inventory.stacks_of(ThatKind)` in `
 (`armor`, `weapon_1`, `weapon_2`, `item_1`..`item_3`), listed with their titles and kinds in
 `Character.slots` (a `static var`: a `const` cannot hold a class). Every item is either in
 `Campaign.inventory` or in one slot, never both, so equipment only changes through `Campaign.equip()`
-/ `unequip()`, which move one copy across and put a swapped-out item back. What a character starts
-with is set in their `.tres`, not counted in `StartingInventory.tres`. What is equipped decides a
+/ `unequip()`, which move one copy across and put a swapped-out item back. A new hire
+has whatever their unit type's `.tres` holds, which is nothing. What is equipped decides a
 squad unit's actions by its tags (`CLAUDE.md`, "An action can need an item"): with no gun it has only
 Move. It shoots with the first gun in its slots, Weapon 1 before Weapon 2 (`Unit.weapon`, null with
 none), and strikes with the first melee weapon, the same way (`Unit.melee_weapon`), which gives it
@@ -90,9 +95,8 @@ a use a battle for each, and is never used up. Armor adds its `Armor.defense` to
 refreshes as it comes into view, since the Equipment page may have changed the armor. During a battle
 `Campaign.in_mission` is true (the `TurnManager` sets it while in the tree) and both calls refuse,
 since a unit took its gear when the map loaded; the Equipment page greys its buttons and says why.
-With nothing between battles yet, that is always, so for now a character's gear is what their `.tres`
-gives them. This is the menu's first read-only-in-combat rule; the System tab's **Blood** button is the second
-(`Docs/BLOOD.md`), and learning a skill the third (`Docs/SKILLS.md`). `Campaign.use_up()` and `lose()`
+Learning a skill is locked the same way (`Docs/SKILLS.md`), and so are hiring and the shop.
+`Campaign.use_up()` and `lose()`
 do not refuse: they follow what the battle did.
 
 The Roster tab is a `CharacterBrowser`, whose sub-tabs are `CharacterPage`s. Whenever the selection in
@@ -114,7 +118,9 @@ tab's widgets are listed there in full already.
                        (with its skills' bonuses, and armor for defense), combat_gold() (what its skills find
                        after a battle), wounds / health, total_defense,
                        experience, skill_points, gain_experience(), equipment slots
-    Roster.gd          characters in display order
+    Roster.gd          characters in display order; its name, faction, inventory, gold and id
+    Faction.gd         Resource: name, description, the unit types it can hire
+    RosterStore.gd     rosters to and from user://rosters (Docs/MENUS.md)
     Species.gd         SkillSource: what someone is born (Human)
     SubSpecies.gd      SkillSource: a kind of one Species (Minor Noble), its species
     CharacterClass.gd  SkillSource: what someone trained as; one tree, as Main Class or Multi-Class
@@ -122,21 +128,19 @@ tab's widgets are listed there in full already.
 
 ## Probing it
 
-The roster is probed headless, as the rest is (`CLAUDE.md`'s Verification). `Campaign` is there at
+The roster is probed headless, as the rest is (`CLAUDE.md`'s Verification), with `APPDATA` pointed at
+a scratch folder (`Docs/MENUS.md`, "Probing it"). `Campaign` is there at
 run time (`root.get_node("Campaign")`), but a `--script` probe cannot name `PlayerSquad`, or anything
 else that reaches `Campaign`, in a type (`CLAUDE.md`'s Gotchas). Change a character before a map
 loads and its `PlayerSquad` spawns what it finds: equip it (`Campaign.equip(character, &"item_1",
 item)`), wound it (`wounds`), and `Campaign.squad(count)` says who would fight. In battle
-`squad.members` are the units, each with its `character`: a hit on one is on the character's
-`wounds` at once, and as the battle is decided `award_survivors()` puts `survival_experience` on each
-survivor's `experience`, a skill point for every 100. The Roster tab's clicks have to be driven in
-a window (`CLAUDE.md`'s Gotchas, "Headless quirks").
+`squad.members` are the units, and `Campaign._server.battle.board.combatants` the battle's own: a hit is
+on the character's `wounds` as soon as the battle tells of it, and as it is decided each survivor's
+`experience` goes up by `Battle.SURVIVAL_EXPERIENCE`, a skill point for every 100. The Roster tab's clicks
+have to be driven in a window (`CLAUDE.md`'s Gotchas, "Headless quirks").
 
 ## Known gaps
 
-- Nothing comes between battles: no equipping, learning, healing, hiring or choosing who fights. A roster
-  of more than four would send its first four, and one wiped out stays empty until the game is opened
-  again. Nothing spends gold.
 - The only experience is for surviving a battle. There are no classes. Grenades are the only items used up in
   battle.
 - Dropped gear is only for show: it cannot be picked up, and a squad member's is back in the

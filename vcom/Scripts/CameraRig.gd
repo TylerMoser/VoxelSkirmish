@@ -235,6 +235,16 @@ func _ready() -> void:
 	_current_pitch = view_pitch
 
 
+## Starts over [param point] rather than where the scene has it, looking the other
+## way if [param turned]: for a squad starting at the far end of the map.
+func start_at(point: Vector3, turned: bool) -> void:
+	_pivot = _clamp_to_bounds(Vector3(point.x, _pivot.y, point.z))
+	if turned:
+		_yaw += 180.0
+	_current_pivot = _pivot
+	_current_yaw = _yaw
+
+
 func _notification(what: int) -> void:
 	# The button let go behind the pause menu never reaches the rig.
 	if what == NOTIFICATION_PAUSED:
@@ -266,6 +276,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# A menu over a battle that goes on has the keys and sticks.
+	if InputDevice.menu_up:
+		_dragging = false
 	_update_rotation(delta)
 	_update_follow()
 	_update_pan(delta)
@@ -545,7 +558,7 @@ func _step_zoom(direction: float) -> void:
 ## The right stick zooms smoothly, as far in a second as
 ## [member stick_zoom_speed] notches of the wheel.
 func _update_stick_zoom(delta: float) -> void:
-	var push := Input.get_axis(&"camera_zoom_stick_in", &"camera_zoom_stick_out")
+	var push := Input.get_axis(&"camera_zoom_stick_in", &"camera_zoom_stick_out") if not InputDevice.menu_up else 0.0
 	if not is_zero_approx(push):
 		_step_zoom(push * stick_zoom_speed * delta)
 
@@ -572,7 +585,7 @@ func _update_zoom(delta: float) -> void:
 
 
 func _update_rotation(delta: float) -> void:
-	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
+	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right") if not InputDevice.menu_up else 0.0
 	_yaw += turn * key_rotate_speed * delta
 	_current_yaw = lerpf(_current_yaw, _yaw, _weight(delta, rotate_smoothing))
 
@@ -592,7 +605,7 @@ func _update_pan(delta: float) -> void:
 	# and a mouse left lying at one while the gamepad is in use pushes nothing.
 	if edge_pan_enabled and _mouse_seen and not _dragging and not InputDevice.gamepad:
 		input += _edge_pan_input()
-	input = input.limit_length(1.0)
+	input = input.limit_length(1.0) if not InputDevice.menu_up else Vector2.ZERO
 
 	if not input.is_zero_approx():
 		_take_back()

@@ -12,14 +12,16 @@ Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 needs no item, so every unit has it, but it is only available in cover
 (`HunkerDownAction.is_in_cover()`: `LineOfSight.cover_at()` of the unit's tile not empty, any side,
 either height), with an action left and not hunkered already; out of cover its button is dimmed. Like
-Overwatch it shows nothing on the map while it is up, and Enter / Space spends `HunkerDownAction.COST`
-(1, the user's call, in place of the rest of the turn it first took) and sets `Unit.hunkered`. The
+Overwatch it shows nothing on the map while it is up, and Enter / Space spends `Battle.HUNKER_COST`
+(1, the user's call, in place of the rest of the turn it first took) and sets `hunkered`. The
 unit carries on with its turn; shooting, striking, throwing and overwatch leave it hunkered. Moving
-ends it, also the user's call: `Unit.start_walk()` clears it for every walk but one that keeps its
+ends it, also the user's call: `Battle._move()` clears it as the walk is ordered, and on the map
+`Unit.start_walk()` clears it for every walk but one that keeps its
 facing, which is only ever a step out of cover to shoot and back (`ShootAction`, `ShotPlayback`), and
 `Unit.drop_to()` clears it too, since falling when the ground goes is moving (assumed, not asked). So
-the rule is in `Unit`, where every move goes through, not in `MoveAction`, and a new kind of walk that
-should not stand a unit up has to keep its facing or say so there. `Unit.start_turn()` clears it as
+the rule is in `Battle`, and shown by `Unit`, where every move goes through, not in `MoveAction`, and a
+new kind of walk that should not stand a unit up has to keep its facing or say so there.
+`Combatant.start_turn()` clears it as
 well, as it does overwatch, and a squad member's turn starts with the player's, so short of a move it
 lasts through the enemies' turn until the player's next. While it holds, `HitChance.for_shot()` adds a
 **Hunkered** term of `-HitChance.HUNKER` (20) just after **Cover**, whenever `Shot.cover` is not

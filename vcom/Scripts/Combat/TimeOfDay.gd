@@ -30,6 +30,10 @@ const DUSK_ELEVATION := 14.0
 ## The time of day every battle is fought at, for probes and harnesses: a
 ## [enum Period], or -1 to pick at random, as battles in play always do.
 static var forced := -1
+## The point in the day the battle about to be opened is fought at, from 0 to 1, as
+## the [Battle] rolled it, so everyone fighting it sees the same; -1 for a map with
+## no battle, which rolls its own. Taken by the next map to open.
+static var hour := -1.0
 
 @export var environment_path: NodePath = ^"../WorldEnvironment"
 @export var sun_path: NodePath = ^"../DirectionalLight3D"
@@ -42,7 +46,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
-	time = (forced as Period) if forced >= 0 else pick(_rng.randf())
+	time = (forced as Period) if forced >= 0 else pick(hour if hour >= 0.0 else _rng.randf())
+	hour = -1.0
 	apply()
 
 

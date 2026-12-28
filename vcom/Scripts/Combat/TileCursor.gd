@@ -99,7 +99,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_place_marker(delta)
-	if not shown or tile == null:
+	if not shown or tile == null or InputDevice.menu_up:
 		return
 	var stick := Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down")
 	if stick.length() < PUSH:

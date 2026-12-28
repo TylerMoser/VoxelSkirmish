@@ -36,7 +36,7 @@ extends RefCounted
 
 ## Height above a unit's feet that misses are aimed around: the middle of its
 ## body.
-const BODY_CENTER := CombatGrid.UNIT_HEIGHT * 0.5
+const BODY_CENTER := Board.UNIT_HEIGHT * 0.5
 ## How far a unit's body is taken to reach out from its middle, for keeping
 ## stray rounds clear of it: the whole of its cell.
 const BODY_RADIUS := 0.5
@@ -96,7 +96,7 @@ class Path:
 	var to: Vector3
 	## The terrain the round struck, or null if it stopped in the target or
 	## flew off the map.
-	var struck: CombatGrid.RayHit
+	var struck: Board.RayHit
 	## For a hit, where on the target's figure the round is seen to land: a
 	## point on the side facing the gun, chosen as it is fired
 	## ([method CharacterModel.pick_wound]); null without one. Only for show,
@@ -109,58 +109,66 @@ class Path:
 	func drawn_to() -> Vector3:
 		return wound if wound != null else to
 
+	## All of it as plain values, to send.
+	func facts() -> Dictionary:
+		return {"from": from, "to": to, "struck": struck.facts() if struck != null else null}
+
+	static func told(of: Dictionary) -> Path:
+		var path := Path.new()
+		path.from = of.from
+		path.to = of.to
+		path.struck = Board.RayHit.told(of.struck) if of.struck != null else null
+		return path
+
 
 ## A shot once it is fired: whether it lands, and where its rounds went.
 class Outcome:
 	## Whether the roll said the shot lands.
 	var hit: bool
 	## What the target took once the round landed: the weapon's damage less
-	## the target's [member Unit.defense]. 0 for a miss, and for a hit its
-	## defense stopped. Filled in by [method Unit.shoot_at] on landing.
+	## the target's [member Combatant.defense]. 0 for a miss, and for a hit its
+	## defense stopped. Filled in by the [Battle].
 	var damage := 0
 	## Where the shot's rounds went. There is one: as in XCOM 2, a single round
 	## decides what a shot does. It is a list so that a weapon firing several
 	## rounds a shot can have them.
 	var paths: Array[Path] = []
+	## What the rounds broke, by the battle's word.
+	var toll: Toll
 	## Where the muzzle of the shooter's gun was as it fired, which is where the
 	## tracers are drawn from; null without a figure holding a gun. Only for
 	## show: every path is still flown from the shooter's eye.
 	var muzzle: Variant = null
 
+	## What [param message], a battle's, says a shot came to.
+	static func told(message: Dictionary) -> Outcome:
+		var outcome := Outcome.new()
+		outcome.hit = message.hit
+		outcome.damage = message.damage
+		outcome.paths.append(Path.told(message.path))
+		outcome.toll = Toll.told(message.toll)
+		return outcome
 
-var _grid: CombatGrid
+
+var _board: Board
 var _rng: RandomNumberGenerator
 
 
-## Misses draw their aim points from [param rng]. Left out, it is a generator
-## seeded from the global one, so that seeding the global generator replays a
-## fight exactly, rolls and misses alike.
-func _init(grid: CombatGrid, rng: RandomNumberGenerator = null) -> void:
-	_grid = grid
+## Misses draw their aim points from [param rng], the [Battle]'s own.
+func _init(board: Board, rng: RandomNumberGenerator) -> void:
+	_board = board
 	_rng = rng
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = randi()
-
-
-## Where the rounds go when [param shooter] takes [param shot], which the roll
-## has already said does or does not [param hit].
-func fire(shooter: Unit, shot: LineOfSight.Shot, hit: bool) -> Outcome:
-	var outcome := Outcome.new()
-	outcome.hit = hit
-	outcome.paths.append(path_for(shooter, shot, hit))
-	return outcome
 
 
 ## The flight of a round [param shooter] fires at [param shot]'s target: into
 ## it along the sight line if the shot [param hit], somewhere near it if not.
-func path_for(shooter: Unit, shot: LineOfSight.Shot, hit: bool) -> Path:
-	var from := _grid.cell_center(LineOfSight.eye_cell(shot.from))
+func path_for(shooter: Combatant, shot: LineOfSight.Shot, hit: bool) -> Path:
+	var from := _board.cell_center(LineOfSight.eye_cell(shot.from))
 	# Where the target is shot at: wherever it actually stands, since a reaction
 	# shot can catch it between tiles, or as far out of its tile as the one it
 	# is caught leaning out to.
-	var feet := shot.target.global_position + (_grid.tile_position(shot.seen_at) - _grid.tile_position(shot.target_tile))
-	var eye := feet + (_grid.cell_center(LineOfSight.eye_cell(shot.target_tile)) - _grid.tile_position(shot.target_tile))
+	var feet := shot.target.position + (_board.tile_position(shot.seen_at) - _board.tile_position(shot.target_tile))
+	var eye := feet + (_board.cell_center(LineOfSight.eye_cell(shot.target_tile)) - _board.tile_position(shot.target_tile))
 	if not hit:
 		return _miss(shooter, shot, from, eye, feet)
 	var path := Path.new()
@@ -172,7 +180,7 @@ func path_for(shooter: Unit, shot: LineOfSight.Shot, hit: bool) -> Path:
 ## A miss by [param shooter], fired from [param from] at a target shot at with
 ## its feet at [param feet] and its eye at [param eye]. See the class
 ## description for the rules it keeps.
-func _miss(shooter: Unit, shot: LineOfSight.Shot, from: Vector3, eye: Vector3, feet: Vector3) -> Path:
+func _miss(shooter: Combatant, shot: LineOfSight.Shot, from: Vector3, eye: Vector3, feet: Vector3) -> Path:
 	var body := feet + Vector3.UP * BODY_CENTER
 	var others := _bystanders(shooter, shot.target, from, eye)
 	# The ring's axes, square to the line of fire: up, as near as the line
@@ -232,7 +240,7 @@ func _trace(from: Vector3, aim: Vector3, body: Vector3) -> Path:
 	path.from = from
 	# Voxel by voxel, so a round strikes the voxel it meets, not the air round a
 	# trunk, and flies on through a hole.
-	path.struck = _grid.cast(from, direction, MAX_FLIGHT, true)
+	path.struck = _board.cast(from, direction, MAX_FLIGHT, true)
 	if path.struck != null:
 		path.to = path.struck.point
 	else:
@@ -244,7 +252,7 @@ func _trace(from: Vector3, aim: Vector3, body: Vector3) -> Path:
 ## [param feet]: clear of everyone in [param others], the target included, where
 ## they stand, clear of the target where it is shot at, which is further out
 ## when it is caught leaning, and not stopped on terrain well short of it.
-func _is_fair(path: Path, feet: Vector3, others: Array[Unit]) -> bool:
+func _is_fair(path: Path, feet: Vector3, others: Array[Combatant]) -> bool:
 	var body := feet + Vector3.UP * BODY_CENTER
 	if path.struck != null and path.struck.distance < path.from.distance_to(body) - SHORT_OF_TARGET:
 		return false
@@ -258,8 +266,8 @@ func _is_fair(path: Path, feet: Vector3, others: Array[Unit]) -> bool:
 
 ## Whether the line from [param from] to [param to] passes through
 ## [param unit]'s body, taken as a capsule filling its two cells.
-static func passes_through(unit: Unit, from: Vector3, to: Vector3) -> bool:
-	return passes_through_body(unit.global_position, from, to)
+static func passes_through(unit: Combatant, from: Vector3, to: Vector3) -> bool:
+	return passes_through_body(unit.position, from, to)
 
 
 ## Whether the line from [param from] to [param to] passes through a unit's
@@ -270,7 +278,7 @@ static func passes_through_body(feet: Vector3, from: Vector3, to: Vector3) -> bo
 		from,
 		to,
 		feet + Vector3.UP * BODY_RADIUS,
-		feet + Vector3.UP * (CombatGrid.UNIT_HEIGHT - BODY_RADIUS),
+		feet + Vector3.UP * (Board.UNIT_HEIGHT - BODY_RADIUS),
 	)
 	return closest[0].distance_to(closest[1]) < BODY_RADIUS
 
@@ -280,7 +288,7 @@ static func passes_through_body(feet: Vector3, from: Vector3, to: Vector3) -> bo
 ## passes the edge of the ground, however high it is by then, held to between
 ## [constant FLY_PAST] and [constant FLY_PAST_MAX] past the target.
 func _fly_off(from: Vector3, direction: Vector3, target_distance: float) -> Vector3:
-	var bounds := _grid.map_bounds()
+	var bounds := _board.map_bounds()
 	var distance := MAX_FLIGHT
 	for axis: int in [Vector3.AXIS_X, Vector3.AXIS_Z]:
 		if is_zero_approx(direction[axis]):
@@ -321,26 +329,26 @@ func _cover_faces(shot: LineOfSight.Shot, from: Vector3) -> Array:
 	for way: Vector2i in LineOfSight.COVER_DIRECTIONS:
 		if way.x * toward_shooter.x + way.y * toward_shooter.y <= 0:
 			continue
-		for height in CombatGrid.UNIT_HEIGHT:
+		for height in Board.UNIT_HEIGHT:
 			var cell := shot.target_tile + Vector3i.UP * height
-			if not _grid.has_edge(cell, way):
+			if not _board.has_edge(cell, way):
 				continue
-			var across := _grid.level.rules.pieces_across(LevelData.edge_slot(cell, way))
+			var across := _board.rules.pieces_across(LevelData.edge_slot(cell, way))
 			for piece in across:
 				faces.append([cell, Vector3i(way.x, 0, way.y), piece])
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
 			if dx * toward_shooter.x + dz * toward_shooter.y <= 0:
 				continue
-			for height in CombatGrid.UNIT_HEIGHT:
+			for height in Board.UNIT_HEIGHT:
 				var cell := shot.target_tile + Vector3i(dx, height, dz)
-				if not _grid.is_solid(cell):
+				if not _board.is_solid(cell):
 					continue
-				var center := _grid.cell_center(cell)
+				var center := _board.cell_center(cell)
 				for face in FACES:
-					if _grid.is_solid(cell + face):
+					if _board.is_solid(cell + face):
 						continue
-					var outward := _grid.cell_center(cell + face) - center
+					var outward := _board.cell_center(cell + face) - center
 					if outward.dot(from - (center + outward * 0.5)) > 0.0:
 						faces.append([cell, face])
 	return faces
@@ -352,8 +360,8 @@ func _cover_point(faces: Array) -> Vector3:
 	var pick: Array = faces[_rng.randi_range(0, faces.size() - 1)]
 	var cell: Vector3i = pick[0]
 	var face: Vector3i = pick[1]
-	var center := _grid.cell_center(cell)
-	var outward := _grid.cell_center(cell + face) - center
+	var center := _board.cell_center(cell)
+	var outward := _board.cell_center(cell + face) - center
 	# A piece across an edge stands on the edge itself: aimed at the edge, the
 	# round meets its voxels about it.
 	var depth := 0.0 if pick.size() > 2 else FACE_DEPTH
@@ -363,7 +371,7 @@ func _cover_point(faces: Array) -> Vector3:
 			continue
 		var along := Vector3i.ZERO
 		along[axis] = 1
-		var half := (_grid.cell_center(cell + along) - center) * 0.5
+		var half := (_board.cell_center(cell + along) - center) * 0.5
 		point += half * _rng.randf_range(-1.0, 1.0) * (1.0 - 2.0 * FACE_MARGIN)
 	return point
 
@@ -373,11 +381,10 @@ func _cover_point(faces: Array) -> Vector3:
 ## [param from] to the target's [param eye]. Any round passes through them,
 ## hit or miss, since units never block sight. The target is always kept
 ## clear of.
-func _bystanders(shooter: Unit, target: Unit, from: Vector3, eye: Vector3) -> Array[Unit]:
-	var units: Array[Unit] = []
-	for node in _grid.get_tree().get_nodes_in_group(Unit.GROUP):
-		var unit := node as Unit
-		if unit == shooter or (unit != target and passes_through(unit, from, eye)):
+func _bystanders(shooter: Combatant, target: Combatant, from: Vector3, eye: Vector3) -> Array[Combatant]:
+	var units: Array[Combatant] = []
+	for unit in _board.combatants:
+		if not unit.is_alive() or unit == shooter or (unit != target and passes_through(unit, from, eye)):
 			continue
 		units.append(unit)
 	return units

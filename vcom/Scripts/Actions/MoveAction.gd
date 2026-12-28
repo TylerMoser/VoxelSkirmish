@@ -22,10 +22,6 @@ const PATH_LAYER := &"move_path"
 ## Path tiles are filled almost solid so they stand out from the range.
 const PATH_FILL := 0.9
 
-## Seconds a step of the walk takes: the pace the run cycle is made for (a
-## stride a tile), the same as an enemy's.
-@export var seconds_per_step := 0.2
-
 var _unit: Unit
 var _reach: CombatGrid.Reach
 var _previewing := false
@@ -150,17 +146,8 @@ func _stop_preview() -> void:
 
 
 func _move_to(tile: Vector3i) -> void:
-	var unit := _unit
-	var points: Array[Vector3] = []
-	var path := _reach.path_to(tile)
-	for step in path:
-		points.append(controller.grid.tile_position(step))
-	var vaults: PackedFloat32Array = controller.grid.vaults_along(controller.grid.tile_at(unit.global_position), path)
-	unit.spend_actions(_cost(_reach.steps[tile]))
 	controller.highlights.clear_layer(HIGHLIGHT_LAYER)
-	controller.busy = true
-
-	await unit.walk(points, seconds_per_step, false, vaults)
+	await controller.carry_out({"kind": "move", "unit": _unit.id, "path": _reach.path_to(tile)})
 	completed.emit()
 
 

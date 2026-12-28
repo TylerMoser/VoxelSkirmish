@@ -10,22 +10,22 @@
 ## changes nothing here. Pieces that are not solid are left out altogether.
 ##
 ## A solid piece on a corner, where four cells meet, is kept apart, and only
-## what holds pieces up and what breaks them reads it ([TerrainDestruction],
-## [VoxelTerrain]): to the fight it is decoration, which no sight line, step,
+## what holds pieces up and what breaks them reads it ([method is_unsupported],
+## [VoxelWear]): to the fight it is decoration, which no sight line, step,
 ## cover, throw or round meets. [method is_solid] and [method has_edge], which
 ## the rest of the rules ask, never see it. A window ([member PieceKind.window])
 ## is kept apart the same way, wherever it stands: [method has_slot] and
 ## [method pieces_at], which what holds pieces up and breaks them asks, see it;
 ## the fight never does.
 ##
-## [CombatGrid] asks this rather than the GridMap it once read; the level keeps
-## one for the battle, made fresh from the level's [LevelData] as it loads.
+## The [Board] asks this. A level keeps one for the battle, made fresh from its
+## [LevelData] as it loads, and so does whatever server runs the battle.
 class_name LevelRules
 extends RefCounted
 
 ## Emitted as piece [param index] leaves the rules from [param slot]
 ## ([method remove]), for whatever keeps something worked out from them: the
-## grid's walking graph ([CombatGrid]).
+## board's walking graph ([Board]).
 signal removed(index: int, slot: Vector3i)
 
 ## The pieces standing in each cell, across each edge and on each corner, by
@@ -200,6 +200,52 @@ func remove(index: int, slot: Vector3i) -> bool:
 	else:
 		table[slot] = here
 	removed.emit(index, slot)
+	return true
+
+
+## The slots resting on the one at [param slot]: for a cell's middle, the
+## middle of the cell above and the four edges and four corners round it; for
+## an edge, the edge above and the corners at its ends; for a corner, the
+## corner above and the four edges meeting there, whose ends it holds up.
+static func resting_on(slot: Vector3i) -> Array[Vector3i]:
+	var up := slot + Vector3i.UP
+	var found: Array[Vector3i] = [up]
+	if LevelData.is_centre(slot):
+		var cell := LevelData.cell_of(up)
+		for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			found.append(LevelData.edge_slot(cell, way))
+		for way: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			found.append(LevelData.corner_slot(cell, way))
+	elif LevelData.is_corner(slot):
+		found.append_array(LevelData.edges_at(up))
+	else:
+		found.append_array(LevelData.ends_of(up))
+	return found
+
+
+## Whether whatever stands in [param slot] has nothing under it any more: for
+## a cell's middle, no solid piece in the cell below; for an edge, none in the
+## cells below it on either side, no piece across the edge below it and none
+## on the corner below either end of it; for a corner, none in the four cells
+## below it, across the four edges meeting below it, or on the corner below. A
+## window holds up what rests on it as any piece does.
+func is_unsupported(slot: Vector3i) -> bool:
+	var below := slot + Vector3i.DOWN
+	if LevelData.is_centre(slot):
+		return not has_slot(below)
+	if has_slot(below):
+		return false
+	for cell in LevelData.cells_of(below):
+		if has_slot(LevelData.centre_slot(cell)):
+			return false
+	if LevelData.is_corner(slot):
+		for edge in LevelData.edges_at(below):
+			if has_slot(edge):
+				return false
+	else:
+		for end in LevelData.ends_of(below):
+			if has_slot(end):
+				return false
 	return true
 
 

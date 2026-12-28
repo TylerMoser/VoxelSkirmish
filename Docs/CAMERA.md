@@ -70,14 +70,13 @@ and waits a frame at a time until the view now holds it, the camera stops glidin
 back by the player) or the unit is gone. That is XCOM 2's `X2Action_CameraLookAt` with
 `BlockUntilActorOnScreen`, which waits for the camera's `HasArrived`: set once the look-at point is
 inside its tether, not once it is centred. The turn then pauses `enemy_action_pause` (0.35 s) and the
-enemy acts while the camera finishes settling. Its first action is chosen before the camera moves
-(`TurnManager._next_action()`), and a turn that opens with a shot skips this: the shot's framing (below)
-has the enemy in it, so it brings the enemy into view in one move, where bringing it into view first
-would send the camera toward the enemy and then off to the shot. The same pause comes once the shot's
-framing has them in view, before the shot. Nothing the AI reads changes while the camera moves, and it
-draws nothing at random, so choosing early changes nothing it does.
+enemy acts while the camera finishes settling. What it does was settled before the camera moves (the
+battle has told it: `TurnManager._play_deed()`), and a turn that opens with a shot skips this: the shot's
+framing (below) has the enemy in it, so it brings the enemy into view in one move, where bringing it into
+view first would send the camera toward the enemy and then off to the shot. The same pause comes once the
+shot's framing has them in view, before the shot.
 
-Each walk is followed as XCOM 2's `X2Camera_FollowMovingUnit` follows one: `TurnManager._move_enemy()`
+Each walk is followed as XCOM 2's `X2Camera_FollowMovingUnit` follows one: `TurnManager._play_enemy_walk()`
 calls `CameraRig.follow(enemy, points)` as the walk starts and `stop_following()` once it is over. If
 every point of the way, from where the enemy stands, head and all, is in the view the camera is settling
 on, the camera does not move (XCOM 2's `SkipIfPathAlreadyInSafeZone`; a 2016 change widened its
@@ -168,8 +167,9 @@ the camera, `_framed` what it has framed and `_shut_for` how long the window has
 overlay's `_incoming` and `_aiming` are true while an enemy's sight line shows, `_from` and `_to` its
 ends. For more than one enemy turn, set overwatch again and call `end_player_turn()` again each time
 `side` comes back to 0: the enemies close in, and shoot more as the turns go on (on BoundaryMap two
-shoot on the first). A turn that opens with a shot is set up by giving one enemy `actions_per_turn` 1
-and a shot from out of view, and played with `turn_manager._take_enemy_turn(enemy)`. An
+shoot on the first). A turn that opens with a shot is set up by giving one of the battle's enemies
+`actions_per_turn` 1 and a shot from out of view (`Campaign._server.battle.board.combatants`), and played
+by ending the player's turn. An
 `InputEventJoypadMotion` past `InputDevice.STICK_THRESHOLD` (0.5) switches to the gamepad and steps the
 cursor in the same frame; `Input.action_press(&"camera_pan_right")` pans as D does.
 

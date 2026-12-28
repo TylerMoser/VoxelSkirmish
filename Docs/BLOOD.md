@@ -8,32 +8,28 @@ not in this file (Gotchas, Verification, Known gaps, another subsystem's notes) 
 
 ## How it works
 
-**Blood recolours voxels, every voxel model's alike, and is only for show.** `Unit.take_damage()`
+**Blood recolours voxels, every voxel model's alike, and is only for show.** `Unit.take_hit()`
 emits `hurt(taken, from, at, blasted, sweep)` for every hit that takes health (none for one defense
 stops), before the unit can die of it. `Blood`, a node in each combat map after `Coins`, connects to
 every unit as it readies and does the rest. Each figure has read its rig and its gear's `.vox` as it
 readied, to be drawn from them (`Docs/VOXELS.md`; about 13 ms the first time for the figure), so
 the first hit does not catch on them.
 
-**The player can play clean.** **Blood** on the pause menu's System tab, just under **Tile Grid**,
-turns it all off: `Blood.enabled`, a static like `TileGrid.shown`, so it holds from battle to battle
-until the game closes and is never saved. It only changes between battles, and there is nothing
-between battles yet, so for now it is always locked: while `Campaign.in_mission` the menu greys
-the button out and shows a note under it saying so
-(`SystemTab.show_blood_state()`, called as the menu opens, since the menu is made before `Campaign`
-is), and each map's `Blood` reads `enabled` once, in `_ready`, so a battle keeps what it began with
+**The player can play clean.** **Blood** on the main menu's Settings page turns it all off:
+`Blood.enabled`, a static that the `Settings` autoload sets from the player's saved settings as the
+game starts (`Docs/MENUS.md`). It can only be changed between battles, since only the main menu has it,
+and each map's `Blood` reads `enabled` once, in `_ready`, so a battle keeps what it began with
 and nothing has to be cleaned off or added mid-fight. Off, every figure still reads its rig, since
 it is drawn from it and a shot still draws its tracer on to the body (`pick_wound()`), but `Blood`
 connects to no unit and never processes, so no wound, drop, stain or pool is made, and no lump turns
-red. The lock is the menu's alone: `Blood` must not name `Campaign`, or no probe could name `Blood`
-(see Gotchas).
+red. `Blood` must not name `Campaign` or `Settings`, or no probe could name `Blood` (see Gotchas).
 
 - **A hit is drawn landing on the body, not at the eye.** The round still flies eye to eye
   (`Ballistics`), but as it is fired `Unit.shoot_at()` asks the target's figure where it is seen to
   land: `CharacterModel.pick_wound()` picks a voxel by bone, mostly the torso
   (`FigureVoxels.WOUND_WEIGHTS`), and traces from the muzzle to it, so the point is the first voxel
   facing the gun. It goes in `Ballistics.Path.wound`, which `ShotOverlay` draws the tracer to
-  (`Path.drawn_to()`), as the muzzle moved its start, and `take_damage()` passes it on as `at`. A
+  (`Path.drawn_to()`), as the muzzle moved its start, and `take_hit()` passes it on as `at`. A
   strike picks one from the striker's chest (`Unit.STRIKE_HEIGHT`) and passes its figure's `swing()`
   as `sweep`; a blast passes neither, and `Blood` picks two to four wounds facing it. On landing
   `FigureVoxels.hit_near()` finds the spot on the figure as it stands then.
@@ -196,7 +192,7 @@ frame of drops near a figure up to 9.
     Blood.gd           map node: on every Unit.hurt wounds the figure and sprays drops the way the blow went; drops (one
                        MultiMesh) stain the first voxel face they meet and run; a pool under each body once it rests;
                        landings settled on a budget a physics step; drops_in_flight(), pools_to_come(); static
-                       enabled (the System tab's Blood on / off, read as each map loads)
+                       enabled (the Settings page's Blood, read as each map loads)
     BloodFlow.gd       blood running over voxel faces, cheapest first (downhill cheap, climbing dear, undersides never):
                        spread(); the Surface it runs over: VolumeSurface (the level's voxels), ModelSurface
 ```
@@ -204,7 +200,7 @@ frame of drops near a figure up to 9.
 ## Probing it
 
 Blood is probed headless, as debris is (`CLAUDE.md`'s Verification).
-`unit.take_damage(5, from, false, unit.model.pick_wound(from))` stands
+`unit.take_hit(5, from, false, unit.model.pick_wound(from))` stands
 in for a round's hit, with `from` the muzzle; `blood.drops_in_flight()` counts drops still flying or
 landed but not yet settled, and `blood.pools_to_come()` the dead yet to bleed out. Count the level's
 stained voxels with `chunk.colors.count(VoxelVolume.BLOOD)` over `level.volume.chunks` (or ask
@@ -219,9 +215,9 @@ colour blood shows on; the shot itself is best driven through `Unit.shoot_at()` 
 
 Three checks blood was made with, worth repeating after changing it:
 
-- **It draws nothing from the global generator.** Seed, fire the same volley through
-  `Unit.shoot_at()` on a map with its `Blood` node and on one with it freed before the map enters the
-  tree, and compare the outcomes and the next `randi()`: they matched.
+- **It draws nothing the rules draw.** The battle rolls on a generator of its own, off the map
+  altogether (`Docs/MULTIPLAYER.md`), so nothing here can reach it. Before that was so, the same volley
+  fired on a map with its `Blood` node and on one without came out the same.
 - **How much a wound leans.** Flow the same wounds with `figure.bleed()` and with
   `BloodFlow.new(FigureVoxels.FigureSurface.new(figure), hit.voxel, hit.face, faces, rng, 1000.0)`,
   whose splash covers the whole figure, so every step costs the same, each on a fresh body
@@ -236,9 +232,9 @@ Three checks blood was made with, worth repeating after changing it:
 - Blood never dries, fades or soaks in: every stain stays bright red for the battle, and every battle
   starts clean; nothing is kept on the character. Figures do not leave trails or drip, and blood on a
   figure stays on it rather than dripping on to the ground.
-- The Blood on / off choice is not saved: every launch starts with blood on, as every launch starts
-  with the tile grid off. It cannot be changed in a battle, so a battle opened on its own (F6, the
-  harness) always has blood unless a probe sets `Blood.enabled` before the map loads.
+- Blood cannot be turned on or off in a battle. One opened on its own (F6, the harness) goes by the
+  player's saved setting too, so a probe that needs it on or off sets `Blood.enabled` before the map
+  loads.
 - Drops pass through what has no voxels to them or no body: stilled lumps, pieces that do not wear,
   blocks falling whole, shards of glass, and the scenery beyond the battlefield (lost below the map).
   Blood on glass casts no shadow, as the glass does not. Everything is

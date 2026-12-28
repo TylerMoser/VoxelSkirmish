@@ -3,13 +3,72 @@
 A turn-based tactics prototype in the vein of XCOM and Star Wars: Zero Company, built in Godot 4.7
 on a voxel grid.
 
-Squad members take on a map of enemies, a tile at a time: spend action points to move, take
-cover behind terrain, lean out around it to find a firing angle, and roll against a percentage
-chance to hit.
+Your squad fights over a map a tile at a time, against another player's or the computer's: spend
+action points to move, take cover behind terrain, lean out around it to find a firing angle, and roll
+against a percentage chance to hit.
 
 It is a fork of [VCOM](https://github.com/TylerMoser/VCOM), taken as the groundwork for a different
 style of game, and cut back to its combat to begin with: VCOM's world map, and everything that hung
-off it (travel, settlements, shops, hiring, quests), is gone. The game opens straight into a battle.
+off it (travel, settlements, quests), is gone. Between battles everything is done in menus: make a
+roster, hire, equip and level it up, and take it into a match, against another player over a network or
+against the enemy AI.
+
+## Playing over the internet
+
+One player hosts and the other joins at their address. **Only the host has anything to set up**, and all
+but the last step only once: their router has to pass **UDP port 27333** on to their computer. On the same
+home network none of this is needed: the joiner types the address the host's page shows.
+
+**The host:**
+
+1. **Find your computer's address on your network.** Choose **Host Match** and it is on the page, such as
+   `192.168.1.20`. If the page shows several, it is the one `ipconfig` in a Command Prompt gives as the
+   IPv4 address of your Wi-Fi or Ethernet adapter.
+2. **Keep it from changing.** In your router's settings (often at `http://192.168.1.1` or
+   `http://192.168.0.1`, or in its app), reserve that address for your computer. It is usually called
+   *address reservation* or *static DHCP*.
+3. **Forward the port.** Under *port forwarding* (some routers say *virtual server* or *NAT*), add a rule:
+
+   | Setting | Value |
+   | --- | --- |
+   | Protocol | **UDP** (not TCP) |
+   | External port | `27333` |
+   | Internal port | `27333` |
+   | Internal address | your computer's, from step 1 |
+
+4. **Let it through Windows Firewall.** The first time you host, Windows may ask whether to allow the game
+   (or Godot, when run from the project): allow it, on the kind of network you are on. If it never asked,
+   run this in PowerShell as an administrator:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "VoxelSkirmish" -Direction Inbound -Protocol UDP -LocalPort 27333 -Action Allow
+   ```
+
+   If it asked and was refused, find the game (or Godot) under **Allow an app through Windows Firewall** and
+   tick it: a refusal blocks it whatever other rules say.
+5. **Send the other player your public address.** Your router's status page shows it, or search the web for
+   "what is my IP". It may change from day to day, so check it each time.
+
+**The other player** chooses **Join Match** and types that public address, which the game remembers. Both
+need the same version of the game.
+
+**If they cannot get through:**
+
+- **The host has to be on the Host Match page already** as the other player joins.
+- **The host's page shows a port**, as in `192.168.1.20:27334`: another program, or another copy of the
+  game, has 27333. Close it and host again, or forward the port shown and have the other player type it
+  after the address, as in `203.0.113.7:27334`.
+- **Your router's own internet address is not the public one a website shows**, or is between `100.64.0.0`
+  and `100.127.255.255`. Your provider shares one address between customers (*carrier-grade NAT*), or
+  there is a second router in the way, and forwarding cannot work as it is. Have the other player host, ask
+  the provider for a public address, or put both computers on a VPN made for this, such as Tailscale or
+  ZeroTier, and join at the host's address on it.
+- **Trying your own public address from inside your network proves nothing.** Many routers do not allow it.
+  Test it with someone elsewhere, or a computer on a phone's hotspot.
+
+Turn the forwarding rule off when you are done hosting for good. Joining by a short code, with nothing to set
+up, waits for Epic's online services. [Playing another player](#playing-another-player) has how such a
+battle goes, and how to run a server nobody plays on.
 
 ## Controls
 
@@ -22,9 +81,10 @@ there is nothing left to back out of does it open the pause menu, and pressed ag
 
 ### Menus
 
-The pause menu (its Campaign, Roster, Inventory and System tabs) pauses the game behind it. The game
-is all one battle for now, so what can only be changed between battles, as the table says, cannot be
-changed in play yet.
+The main menu is what the game opens on, and the pause menu (its Campaign, Roster, Inventory and
+System tabs) pauses a battle behind it, unless it is against another player: that one goes on, and the
+System tab says so. They work the same way. What can only be changed between
+battles, as the table says, is changed from the main menu's Roster Management.
 
 | | |
 |---|---|
@@ -34,13 +94,20 @@ changed in play yet.
 | See what a skill is | On the Roster's Skills page, hover over it, or move the keyboard on to it: a panel beside it gives its name, a line about it, what the level the character has gives (**Current**) and what the next would (**Next**). It follows whichever of the mouse and the keyboard was used last |
 | Scroll the skill trees | On the Roster's Skills page, once the trees run past the bottom of the page: the mouse wheel over them, or drag the bar beside them. They also scroll to keep the skill the keyboard moves on to in sight. Their headings stay put |
 | Press a button | Click it, or `Enter` / `Space` |
+| Go back a page | In the main menu, `Esc` or **Back**. On the first page `Esc` asks whether to exit |
+| Answer a question | `←` / `→` between its buttons, and `Enter` / `Space`, or click one. `Esc` cancels |
+| Type a name or a host's address | Click its box, or move the keyboard to it. `Enter` accepts a name, or joins the match at an address; `Esc` leaves it |
+| Start a match another player has joined, or turn them away | **Start Battle** and **Turn Them Away** on the host's page, or, on a server nobody plays on, the page of whoever joined first. **Back** calls the match off |
+| Rename or dismiss a character, rename or delete a roster | The buttons along the bottom of the roster's Characters tab. Dismissing and deleting ask first, and cannot be undone |
+| Choose who fights | Before a match, with more than four on the roster: double-click a character, or press `Enter` / `Space` on one, to tick or untick them |
+| Hire, buy or sell | On a roster's Hire and Shop tabs, select who or what, then hold the button at the bottom for 2 seconds, with the mouse or `Enter` / `Space`. A double-click, or `Enter` / `Space`, on an item or a character moves the keyboard to that button |
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
 | Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds. Neither can be done during a battle |
-| Close | `Esc`, or **Return to Game** on the System tab |
+| Close the pause menu | `Esc`, or **Return to Game** on the System tab |
 | Show or hide the tile grid | **Tile Grid** on the pause menu's System tab. The lines show in combat, and stay as set until the game closes |
-| Turn blood on or off | **Blood** on the pause menu's System tab, just below **Tile Grid**: off, battles are fought clean. It can only be changed between battles, and is greyed out during one. It stays as set until the game closes |
-| Choose how lamps light a battle | **Lamp Lights** on the pause menu's System tab, just below **Blood**: **Omni**, the default, whose shadows are sharp, or **Area**, whose shadows are soft and which asks far more of the graphics card (see [Time of day and lamps](#time-of-day-and-lamps)). Like Blood, it can only be changed between battles, is greyed out during one, and stays as set until the game closes |
-| Quit the game | **Exit to Desktop** on the pause menu's System tab |
+| Give up a battle | **Forfeit Match** on the pause menu's System tab. It counts as a loss, and whatever happened to the roster stays |
+| Leave the battle report | **Continue**, `Enter` / `Space` or `Esc` |
+| Quit the game | **Exit Game** on the main menu, or **Exit to Desktop** on the pause menu's System tab, which during a battle forfeits it |
 
 ### Combat
 
@@ -69,7 +136,8 @@ While Shoot, Strike or Use Medkit is up, `Tab` cycles targets rather than squad 
 turn only the camera, the reaction keys and the pause menu answer. The camera moves itself then: to
 each enemy as it acts, unless it is in view already, after any walk that would leave the view, and to
 show both ends of a shot, pulling back if it must; panning it yourself takes it over until it next has
-something to show.
+something to show. Another player's turn plays the same way (see
+[Playing another player](#playing-another-player)).
 
 ### Gamepad
 
@@ -90,8 +158,11 @@ closes it again.
 | Change tab | `LB` / `RB` |
 | Change sub-tab | `LT` / `RT`: the sub-tabs the selection is in (a character's pages, the kinds of item), or the first under the tabs |
 | Press a button | `A` |
-| Learn a skill | Hold `A` on it for 2 seconds |
-| Close | `B` or `Menu` |
+| Learn a skill, hire, buy or sell | Hold `A` on it, or on its button, for 2 seconds |
+| Type a name or a host's address | `A` on its box opens a keyboard on the screen, which opens by itself when a name is asked for. D-pad or left stick moves over the keys and `A` types; `X` deletes, `Y` is a space, `L3` is Shift, `LB` / `RB` move the caret. `Menu` is Done, and accepts what was typed; `B` closes the keyboard |
+| Go back a page, or cancel | `B` |
+| Close the pause menu | `B` or `Menu` |
+| Leave the battle report | `A`, `B` or `Menu` |
 
 **Combat**
 
@@ -135,21 +206,75 @@ adding pieces.
 | Undo or redo a stroke | `Ctrl` + `Z` / `Ctrl` + `Shift` + `Z` |
 | Save the level's pieces | `Ctrl` + `S`, with the scene, or the panel's Save |
 
-## The squad
+## Rosters and matches
 
-The game opens on a battle: `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by
-forest, with the four characters of the roster at one end and four enemies about the rest. The
-battle ends when either side is wiped out, **Victory** or **Defeat**, and the field is left as it
-stands: nothing follows it yet, so **Exit to Desktop** on the pause menu is the way out, and the next
-launch starts afresh. Nothing is saved.
+The first launch asks for your name. After that the game opens on the main menu:
 
-What happens to a character in battle is written on them as it happens: their wounds, a grenade
-thrown, and a death, which takes them off the roster and puts their gear back in the inventory (what
-they are seen to drop on the battlefield is only for show). Everyone still standing at the end earns
-50 experience, and a victory earns the party 10 gold, plus a gold for every coin still lying on the
-field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
-head as "+5 Gold". Nothing spends the gold yet. Every 100 experience becomes a skill point (the rest
-carries over), shown on the Roster's Skills tab as "Skills (1)".
+- **Rejoin Match**: only there after a crash in the middle of a match you had joined: goes back to it.
+- **Host Match**: choose a roster, and who goes if it has more than four. The page shows this computer's
+  address for another player to join at, and once they have, their name and **Start Battle**. Until
+  then **Start vs Enemy AI** begins a battle against the computer.
+- **Join Match**: choose a roster and enter the host's address, then wait for them to start.
+- **Roster Management**: your rosters, and **+ Create Roster**, which asks for a faction (the Freemen,
+  the Dwarven Guilds or the Dark Ones) and a name. A new roster has nobody on it and 100 gold.
+- **Settings**: your name, the resolution, windowed or full screen, **Blood** on or off, and **Lamp
+  Lights**, omni or area (see [Time of day and lamps](#time-of-day-and-lamps)). In full screen the
+  resolution is how finely battles are drawn, scaled up to fill the screen.
+
+A roster opens on three tabs. **Characters** shows everyone on it, their details, equipment and
+skills. There you can rename or dismiss a character, and rename or delete the roster; someone
+dismissed leaves their gear behind, but what they cost is not paid back. **Hire** takes on any of the faction's unit types for 20 gold
+each, as often as you like; for now they differ only in name. **Shop** sells every item without
+running out, and buys yours for half its price. A new hire carries nothing, so buy them a Rifle and
+equip it. Everything is saved as you do it.
+
+### Playing another player
+
+One player hosts and the other joins at their address, such as `192.168.1.20`. On one home network that
+is all there is to it, though Windows may ask the host whether to let the game through its firewall.
+Across the internet the host has a little to set up first: see
+[Playing over the internet](#playing-over-the-internet).
+
+- **Both squads fight for keeps**, any size against any other: deaths, thrown grenades, coins, experience
+  and a win's gold all stay with the roster, and each loss is saved as it happens.
+- **Who starts, and at which end, is drawn by lot.** A turn lasts two minutes, its last 30 seconds
+  counted down at the top of the screen, and ends when they are up. The clock stops while anything
+  plays out.
+- **The other player's soldiers** are in their own colours with a red marker over each, which says who
+  is on overwatch or hunkered down. Their rounds, gear and actions left are theirs to know.
+- **Overwatch works both ways.** Your walk slows where theirs can see it, and the screen says they are
+  deciding; it never stops for them.
+- **A dropped connection** stops the battle, and the game keeps trying to get back. Whoever is cut off has
+  three minutes in all over the battle; after that whoever is still there wins. If the joiner's game
+  crashes it can go back with **Rejoin Match**. The host's game runs the battle, so a match whose host
+  has crashed cannot be gone back to, and the joiner wins it.
+- **Forfeiting, or closing the game's window,** gives the other player the win at once.
+
+Both players need the same version of the game.
+
+A server can also run with nobody playing on it, one match after another, joined by both players at its
+address. The first to join has the **Start Battle** button. Its port is forwarded, and let through its
+firewall, just as a host's is:
+
+```
+godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
+```
+
+### Battles
+
+The battle is `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by forest. Against the
+computer your squad is at one end and four enemies about the rest; against another player the two squads
+start at either end. It ends when either side is wiped out, **Victory**
+or **Defeat**, and then a battle report before the main menu: what each character took, dealt, killed
+and earned, who died, and the gold it brought in. Forfeiting it, or closing the game, counts as a loss.
+
+What happens to a character in battle stays with them: a grenade thrown is gone, and a death takes
+them off the roster and puts their gear back in the inventory (what they are seen to drop on the
+battlefield is only for show). Wounds heal once the battle is over. Everyone still standing at the end
+earns 50 experience, and a victory earns the roster 10 gold, plus a gold for every coin still lying on
+the field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
+head as "+5 Gold". Forfeiting earns none of these. Every 100 experience becomes a skill point (the
+rest carries over), shown on the Skills tab as "Skills (1)".
 
 That tab lays out a skill tree for each of the character's Species, Sub-Species, Main Class and
 Multi-Class, headed by its name. A skill point learns any skill once every skill linked above it is
@@ -159,11 +284,7 @@ out as it is taken, and taking it once is enough to open the skills below it. Wh
 gives from the moment it is learned: a bonus to a stat shows on the Details page at once, and goes
 into the next battle.
 
-Equipment and skills hold still during a battle, so until there is something between battles, what a
-character starts with is set in the project: their file in `vcom/Resources/Characters/` (gear, skill
-points and stats), `StartingRoster.tres` and `StartingInventory.tres`. Everyone starts with a Rifle,
-and the inventory with four sets of Light Armor and two Frag Grenades. The Shortsword and the Medkit
-are in the game, but nobody starts with either.
+Equipment and skills hold still during a battle: they are changed from Roster Management.
 
 Everyone is a Human Minor Noble for now, and nobody has a class yet. The Human tree starts with
 **Ambition**: +1 HP, and taken again +1, +1, +2 and +5 more, +10 HP in all. It raises the most health
@@ -241,7 +362,8 @@ Prompts come and go as the enemy moves in and out of sight, and the window close
 shot left or the enemy stops moving; a standing enemy cannot be fired on. Every move is a new
 trigger with the prompts back up, so the player can let an enemy come closer, or out of cover,
 before choosing to fire. Half a second after the window closes, or as the enemy stops, the camera
-goes back to following the enemy, or to its normal view.
+goes back to following the enemy, or to its normal view. Another player's overwatch works the same way
+against your moves.
 
 A reaction shot costs **15 aim** (the **Reaction** term below), for being snapped off at a moving
 target. Only walking sets off a window; leaning out of cover to shoot does not. A reaction has to
@@ -474,7 +596,7 @@ The throw range is the same for every squad member and every grenade (`Throwing.
 
 ### Medkits
 
-Nobody starts with a **Medkit** yet (see [The squad](#the-squad)). Equipped in an item slot, it gives the
+A **Medkit** is bought in a roster's Shop (see [Rosters and matches](#rosters-and-matches)). Equipped in an item slot, it gives the
 squad member **Use Medkit**: for one action, heal themselves, or a wounded ally standing on one of the
 eight tiles around them, up to a level above or below (a strike's reach), by **4 HP**, never above
 the most. Lined up as a strike is, it draws a green line and reticle to the ally, and the panel over
@@ -584,7 +706,7 @@ ground is shot away drops to the ground below.
 - **Walk through a coin to take it.** A soldier takes every coin on each tile they pass through,
   ending their move there or not: along a path, stepping out of cover to shoot, or dropping when the
   crate under them breaks. Each is 1 gold for the party at once, "+1 Gold" over their head, and is
-  kept even if the battle is lost. Enemies ignore coins.
+  kept even if the battle is lost. The computer's enemies ignore coins; another player's soldiers do not.
 - **A victory sweeps up the rest.** Every coin still on the field is the party's the moment the
   last enemy falls.
 
@@ -594,9 +716,8 @@ Every hit that does damage draws blood, as exaggerated as Fat Princess's, and al
 rest of the fight; the next battle starts clean. It is only for show: it never changes a shot, cover
 or a path.
 
-**To play clean**, turn **Blood** off on the pause menu's System tab before a battle, on the world
-map (see [Controls](#menus)): battles are then fought without any of it. It cannot be changed during
-a battle; a battle keeps whatever it began with.
+**To play clean**, turn **Blood** off in the main menu's Settings: battles are then fought without any
+of it.
 
 - **Wounds.** A hit lands anywhere on the side of the body facing whoever dealt it, mostly the torso,
   and the body is stained round there, the stain leaning a little downward. A round goes through and
@@ -633,8 +754,7 @@ are the same at any hour.
 - **Broken lamps go dark.** A lamp dims as blood spatters its bulb, and goes out the moment it is
   broken or knocked down. A lamp stands on a corner, so it is only decoration to the fight: rounds
   pass by it and it gives no cover, but a grenade breaks it.
-- **Sharp or soft shadows.** **Lamp Lights** on the pause menu's System tab, between battles, chooses
-  how lamps light: omni lights, the default, throw sharp shadows; area lights throw soft ones and
+- **Sharp or soft shadows.** **Lamp Lights** in the main menu's Settings chooses how lamps light: omni lights, the default, throw sharp shadows; area lights throw soft ones and
   light mostly downward, and cost far more to draw.
 
 ## Notable decisions
@@ -729,8 +849,17 @@ node is freed, so nothing shoots at it or paths around it in the meantime. Its f
 debris in the same moment, the way a crumbling block does, so nothing of it is left standing for the
 rules to see.
 
+**A battle is run by a server, always.** The rules, the dice and the true state of a fight are in one
+piece of code with no screen in it, which checks what each player asks for and tells each only what they
+may know. Hosting runs it in the host's game, a battle against the computer in the player's own, and a
+dedicated server on its own, so there is one set of rules, not one for each.
+
+**Voxels are never sent.** The server sends which blocks broke and the number their wear was worked out
+from, and every game wears the same voxels by the same steps, so two screens show the same holes to the
+last voxel for a few bytes a shot. How the debris flies is each screen's own.
+
 **Enemy AI only decides.** An AI looks at the fight and names one action at a time — walk here,
-shoot that — and the turn manager carries it out and charges for it. Walking, shooting, reactions
+shoot that — and the battle carries it out and charges for it. Walking, shooting, reactions
 and the camera are the same code for every kind of enemy, so a new enemy type is a new decision
 routine and nothing else.
 
@@ -739,11 +868,17 @@ routine and nothing else.
 ```
 vcom/                     the Godot project
   Scripts/
-    Campaign.gd           what outlives a battle: roster, inventory, gold
-    Unit.gd               health, actions, reaction, movement, taking a shot, striking, throwing a grenade
-    PlayerSquad.gd        the squad spawned from the roster, and which member is selected
-    TurnManager.gd        turn order, carrying out what enemy AI decides, victory and defeat
-    Reactions.gd          the reaction window: slow motion, prompts, reaction fire
+    Campaign.gd           what outlives a battle: the rosters, each with its inventory and gold; and the
+                          match being played
+    Settings.gd           the player's name, window, blood and lamp lights, saved between launches
+    Unit.gd               a unit on the map: walking, shooting, striking and throwing as the battle says
+    PlayerSquad.gd        the units put on the map for both sides, and which squad member is selected
+    TurnManager.gd        plays what the battle says has happened, in order, to victory or defeat
+    Reactions.gd          walks, and the reaction window: slow motion, prompts, reaction fire
+    Battle/               the battle itself, with no screen: turns, orders, dice, damage, what breaks,
+                          and what each player is told
+    Net/                  matches: the server, a player's end of it, the lines between them, and a
+                          server that runs on its own
     CameraRig.gd          orbiting tactical camera: the player's moves ease, the game's glide as XCOM 2's
                           do, bringing each enemy into view, following its walks, framing its shots
                           and the reaction view
@@ -764,15 +899,19 @@ vcom/                     the Godot project
                           Down, Throw Grenade, Use Medkit
     Characters/           the rigged voxel figure every unit wears: its rig, animations and how it is baked
     Items/                items: weapons, armor, grenades, and the inventory
-    Roster/               characters and the roster
+    Roster/               characters, factions, rosters and saving them
     UI/                   HUD and menus, built in code rather than scenes, and the gamepad's prompts
-  Resources/              shared resources: weapons and items, characters and their skills, AI
+      MainMenu/           the main menu's pages
+  Resources/              shared resources: weapons and items, characters and their skills, AI,
+                          factions and the unit types they hire
     Destruction/          what breaks and how: one resource per breakable kind of block
   Blocks/                 the level's pieces: their .vox models, and Pieces.tres, every kind and brush
   Levels/                 each combat map's pieces, as the level editor leaves them
   addons/level_editor/    the level editor, a plugin for Godot's own editor
   Scenes/
-    TestMap.tscn          the battle the game opens on: a field and a house in a ring of forest
+    MainMenu.tscn         what the game opens on
+    TestMap.tscn          the battle: a field and a house in a ring of forest
+    DedicatedServer.tscn  a server with nobody playing on it
     LineOfSightTest.tscn  harness for the sight and shot rules
     Character_Bigger.tscn the figure every unit wears, baked from Characters/Character_Bigger.vox
     Destruct_*.tscn       the pieces a breakable block breaks into
@@ -788,8 +927,8 @@ MagicaVoxel/              source .vox art
 Icons/                    placeholder icons, black and white, for the UI to draw on
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the combat
                           camera, destruction, the gamepad, glass and windows, grenades, hunkering
-                          down, levels, the level editor, lights and the time of day, medkits, the
-                          roster, seeing inside buildings, shooting, skills and voxel models
+                          down, levels, the level editor, lights and the time of day, medkits, menus,
+                          multiplayer, the roster, seeing inside buildings, shooting, skills and voxel models
 Docs/ANIMATIONS.md        the figure's rig and animations, in full
 ```
 

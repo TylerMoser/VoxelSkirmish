@@ -3,8 +3,11 @@
 ## its name, colour and stats from it.
 ##
 ## Unlike an [Item] a character is state: it gathers experience, wounds and
-## gear. The roster and the units share the loaded [code].tres[/code], so a
-## change to one shows in the other. Nothing writes it back to disk.
+## gear. The roster and the units share it, so a change to one shows in the
+## other, and [RosterStore] saves it with its roster.
+##
+## The unit types a [Faction] has for hire are characters too, but only to copy
+## ([method hire]): those are never changed.
 class_name Character
 extends Resource
 
@@ -94,7 +97,8 @@ const TREES := [
 ## Health lost in battle and not yet healed. Kept as what is missing rather
 ## than what is left, so a character is whole by default and stays as hurt if
 ## [member max_health] ever grows. Written by the squad as its unit is hit
-## (see [PlayerSquad]); nothing mends them between battles yet.
+## (see [PlayerSquad]), and mended once the battle is over
+## ([method Campaign.settle_battle]).
 @export var wounds := 0
 
 ## What is left of the most health they can have ([member max_health] in
@@ -108,6 +112,19 @@ var health: int:
 var total_defense: int:
 	get:
 		return total(&"defense")
+
+## Theirs alone, whatever they are called, given to them as they are hired and
+## saved with them: how a [Battle], perhaps on another machine, says which of the
+## roster's something has happened to. Empty on the unit types themselves.
+var uid := ""
+
+@export_group("Hiring")
+## On a unit type for hire, the gold one costs. Nothing once they are on a
+## roster.
+@export var hire_cost := 0
+## The unit type this character was hired as, theirs being a copy of it; null on
+## the types themselves, and on a character made by hand.
+var unit_type: Character
 
 @export_group("Equipment")
 ## Changed only through [method Campaign.equip] and [method Campaign.unequip]
@@ -123,6 +140,23 @@ var total_defense: int:
 @export var item_1: BattleItem
 @export var item_2: BattleItem
 @export var item_3: BattleItem
+
+
+## A new character of this unit type, called [param as_name]: a copy, the type
+## itself left as it is.
+func hire(as_name: String) -> Character:
+	var hired := duplicate() as Character
+	# A duplicate shares what is inside its dictionaries and arrays.
+	hired.learned = learned.duplicate(true)
+	hired.unit_type = self
+	hired.display_name = as_name
+	hired.uid = new_uid()
+	return hired
+
+
+## An id for a character that no other has.
+static func new_uid() -> String:
+	return Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## Adds [param amount] experience. Every [constant EXPERIENCE_TO_LEVEL] of it
@@ -159,8 +193,7 @@ func total(stat: StringName) -> int:
 
 ## Gold the party finds after a combat the character fought in and came
 ## through, from their skills ([method SkillEffect.gold_after_combat]). Paid by
-## the squad as the battle ends ([method PlayerSquad.award_survivors]), to
-## those of it still standing.
+## the [Battle] as it ends, to those of a squad still standing.
 func combat_gold() -> int:
 	var gold := 0
 	for effect in skill_effects():

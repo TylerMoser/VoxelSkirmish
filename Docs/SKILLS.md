@@ -80,19 +80,19 @@ skill is learned, and nothing stored but `learned`: the rules ask the effects wh
 answer. So far the one question is `bonus_to(stat)`, asked by `Character.total(stat)`:
 the character's own stat (the exported property, never changed by a skill or by gear) plus every
 effect's bonus to it, plus the armor's for defense. Everything that wants a character's stat reads
-`total()`: `Unit._take_character()` for all seven, so a bonus goes into battle with the unit;
+`total()`: `Combatant.take_character()` for all seven, so a bonus goes into battle with the unit;
 `Character.health` (`total(&"max_health")` less `wounds`), so a level of Ambition raises the most
 health and what is left alike, and a wounded character stays as wounded; and the Details page, which
 refreshes as it comes into view. A unit copies its stats as the map loads, which is why learning is
 refused during a mission.
 
 The second question is `gold_after_combat()`, which `CombatGold` answers with its `amount` and
-`Character.combat_gold()` adds up. `PlayerSquad.award_survivors()` asks it of each member's character
-as the battle is decided, beside their experience, and pays it into `Campaign.gold` at once. Who it
-asks is the whole rule, decided with the user: only the squad's members, so a character left out of
-the battle finds nothing however many levels they have, and only those still in `members`, which the
-fallen have left, so the character must come through the battle. A defeat leaves nobody standing, so
-it only ever pays on a win, and it is on top of `victory_gold` and the coins. It reads the character
+`Character.combat_gold()` adds up. `Battle._end()` asks it of each unit's character as the battle is
+decided, beside their experience, and pays it into their side's purse, which `Campaign` puts in the
+roster's gold. Who it asks is the whole rule, decided with the user: only those who fought, so a
+character left out of the battle finds nothing however many levels they have, and only those still
+standing, so the character must come through the battle. A defeat leaves nobody standing, so
+it only ever pays on a win, and it is on top of `Battle.VICTORY_GOLD` and the coins. It reads the character
 as the battle ends rather than a copy on the unit: nothing can be learned in between.
 
 The other sort happens once, as the level is taken: `Character.learn()`, having spent the point and
@@ -130,7 +130,8 @@ dimmed while locked, or its rank (its row, from 1). The arrow keys are pointed f
 it takes focus, once the trees are laid out, at the nearest button that way (`_nearest()`): up and
 down within its own tree, left and right on across the trees. With none to the left or right it stays
 put; with none above or below, the key is left to Godot, which takes up back to the sub-tabs and down
-to whatever lies under the page, which in the pause menu is nothing.
+to whatever lies under the page: the buttons along the bottom of the main menu's Characters tab, and in
+the pause menu nothing.
 Down from the sub-tabs goes back to the selected node.
 
 **The trees scroll under their headings** (asked for by the user, for VCOM's squad menu, whose footer left
@@ -240,8 +241,7 @@ Skills page's.
 
 ## Known gaps
 
-- Nothing can be learned in play for now: learning is refused during a battle, and the game is one
-  battle. A character's `learned` and `skill_points` can be set in their `.tres`.
+- Every unit type has the same two trees, a Human's and a Minor Noble's, dwarves and Dark Ones among them.
 - The Human tree's four skills and the Minor Noble tree's three are the only ones there are, and a stat bonus, gold after a combat and a grant of skill points the only kinds of
   effect; every take costs one skill point, and nothing unlearns one. There are no classes.
 - Nothing shows where a stat's total comes from: the Details page gives the total alone. A level's

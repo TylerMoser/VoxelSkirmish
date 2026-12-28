@@ -28,21 +28,19 @@
 ## selector has cut away, or lost inside a house ([method CombatGrid.show_floor_of]).
 ##
 ## A shot that needs a step out plays it: the unit leans out to the tile it
-## found the shot from, fires, and settles back into its cover. Whether the
-## shot lands is [HitChance]'s business, and where the round goes is
-## [Ballistics]'s. While a target is lined up the unit turns to it with its
+## found the shot from, fires, and settles back into its cover ([ShotPlayback]).
+## Whether the shot lands is [HitChance]'s business, and where the round goes is
+## [Ballistics]'s, both asked by the [Battle]. While a target is lined up the unit turns to it with its
 ## gun raised, and keeps facing it as it steps out and back.
 class_name ShootAction
 extends UnitAction
 
 ## Action points a shot costs.
-const COST := 1
+const COST := Battle.SHOOT_COST
 ## Marker on the tile the shooter leans out to, when the shot needs one.
 const STEP_OUT_LAYER := &"shoot_step_out"
 const STEP_OUT_COLOR := Color(1.0, 0.45, 0.35)
 
-## Seconds the unit takes to lean out of cover, and to settle back in.
-@export var step_out_seconds := 0.15
 @export var enemy_group := &"enemies"
 @export var overlay_path: NodePath = ^"../../HUD/ShotOverlay"
 
@@ -50,8 +48,8 @@ var _unit: Unit
 var _shots: Array[LineOfSight.Shot] = []
 ## Index into [member _shots] of the target currently lined up.
 var _index := 0
-## The odds of the shot lined up, worked out once when it is lined up so the
-## number the player is shown is the number that gets rolled.
+## The odds of the shot lined up, worked out once when it is lined up: the number
+## the player is shown goes with the order, and the battle rolls no other.
 var _estimate: HitChance.Estimate
 var _overlay: ShotOverlay
 ## The target lined up, while the shot sees it only where it leans out of its
@@ -126,41 +124,17 @@ func current_shot() -> Variant:
 	return _shots[_index] if not _shots.is_empty() else null
 
 
-## Takes the shot that is lined up: leans out if it needs to, rolls against
-## the odds the player was shown, calls the result once the round lands, and
-## comes back to cover. The action is spent either way.
+## Takes the shot that is lined up, at the odds the player was shown. The action is
+## spent whether it lands or not.
 func _fire() -> void:
 	var shot: Variant = current_shot()
 	if shot == null:
 		return
-	var aimed := shot as LineOfSight.Shot
-	var estimate := _estimate
-	var unit := _unit
-	var cover := unit.global_position
-	# Read where to call the result now: a target that dies is gone by then.
-	var mark := _eye_of(aimed)
-
-	unit.spend_actions(COST)
-	# Drop the aim before anything moves: the target may be about to leave
+	# The aim is dropped before anything moves: the target may be about to leave
 	# the map, and the sight line is drawn from where the unit was.
-	_clear_aim()
-	controller.busy = true
-	# Both ends seen as it fires, whatever floor was chosen since it was lined
-	# up: where the unit steps out to, and where the target leans out.
-	controller.grid.show_shot(unit, aimed)
-
-	if aimed.stepped_out:
-		await unit.walk([controller.grid.tile_position(aimed.from)], step_out_seconds, true)
-
-	var show_rounds := _overlay.show_rounds if _overlay != null else Callable()
-	var outcome: Ballistics.Outcome = await unit.shoot_at(
-		aimed, estimate.chance, controller.grid, show_rounds
-	)
-	if _overlay != null:
-		_overlay.flash_result(mark, "%d" % outcome.damage if outcome.hit else "MISS", outcome.hit)
-
-	if aimed.stepped_out:
-		await unit.walk([cover], step_out_seconds, true)
+	await controller.carry_out({
+		"kind": "shoot", "unit": _unit.id, "target": (shot as LineOfSight.Shot).target.id, "chance": _estimate.chance,
+	}, _clear_aim)
 	completed.emit()
 
 
@@ -194,7 +168,7 @@ func cycles_targets() -> bool:
 ## The cursor moved on to [param tile]: a target standing there is lined up.
 func cursor_moved(tile: Vector3i) -> void:
 	for at in _shots.size():
-		if at != _index and controller.grid.tile_at(_shots[at].target.global_position) == tile:
+		if at != _index and controller.grid.tile_at(_shots[at].target.position) == tile:
 			_index = at
 			_show_shot()
 			return
@@ -205,7 +179,7 @@ func _index_of(target: Unit) -> int:
 	if target == null:
 		return -1
 	for at in _shots.size():
-		if _shots[at].target == target:
+		if _shots[at].target == target.state:
 			return at
 	return -1
 
@@ -217,12 +191,12 @@ func _on_confirmed() -> void:
 
 
 func _find_shots(unit: Unit) -> Array[LineOfSight.Shot]:
-	var enemies: Array[Unit] = []
+	var enemies: Array[Combatant] = []
 	for node in get_tree().get_nodes_in_group(enemy_group):
 		var enemy := node as Unit
 		if enemy != null:
-			enemies.append(enemy)
-	return LineOfSight.new(controller.grid).find_shots(unit, enemies)
+			enemies.append(enemy.state)
+	return LineOfSight.new(controller.grid.board).find_shots(unit.state, enemies)
 
 
 func _show_shot() -> void:
@@ -230,10 +204,11 @@ func _show_shot() -> void:
 	if shot == null:
 		return
 	var aimed := shot as LineOfSight.Shot
-	_estimate = HitChance.for_shot(_unit, aimed)
+	var target := Unit.of(aimed.target)
+	_estimate = HitChance.for_shot(_unit.state, aimed)
 	# The target is seen, on its floor if it is hidden with what is cut away or
 	# inside a house, and the shooter with it: the player sees what they aim at.
-	controller.grid.show_floor_of([aimed.target.global_position, _unit.global_position])
+	controller.grid.show_floor_of([target.global_position, _unit.global_position])
 
 	if aimed.stepped_out:
 		controller.highlights.set_layer(STEP_OUT_LAYER, {aimed.from: STEP_OUT_COLOR})
@@ -243,12 +218,12 @@ func _show_shot() -> void:
 	var eye := controller.grid.cell_center(LineOfSight.eye_cell(aimed.from))
 	# Whoever was lined up before draws back, and this one leans out if that is
 	# where the shot sees it: before the aim, which is taken at where it leans.
-	if _leaning != aimed.target or not aimed.leaning:
+	if _leaning != target or not aimed.leaning:
 		_lean_back()
 	if aimed.leaning:
-		_leaning = aimed.target
-		aimed.target.lean_out(aimed.seen_at, eye, controller.grid)
-	_unit.aim_at(_unit.aim_point(aimed.target, controller.grid))
+		_leaning = target
+		target.lean_out(aimed.seen_at, eye, controller.grid)
+	_unit.aim_at(_unit.aim_point(target, controller.grid))
 	if InputDevice.gamepad and controller.cursor != null:
 		controller.cursor.snap_to(aimed.target_tile)
 	if _overlay != null:
@@ -259,7 +234,7 @@ func _show_shot() -> void:
 ## result called over it: over its tile, or as far out of it as its figure leans
 ## while the shot has it leaning out.
 func _eye_of(shot: LineOfSight.Shot) -> Vector3:
-	return controller.grid.cell_center(LineOfSight.eye_cell(shot.target_tile)) + shot.target.lean()
+	return controller.grid.cell_center(LineOfSight.eye_cell(shot.target_tile)) + Unit.of(shot.target).lean()
 
 
 ## Has the target that was leaning out for the shot lined up draw back behind

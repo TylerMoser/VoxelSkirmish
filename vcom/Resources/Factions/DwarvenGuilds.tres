@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
+[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Initiate.tres" id="3_initiate"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guildgunner.tres" id="4_guildgunner"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Breaker.tres" id="5_breaker"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guardian.tres" id="6_guardian"]
+
+[resource]
+script = ExtResource("1_faction")
+display_name = "Dwarven Guilds"
+description = "placeholder"
+recruits = Array[ExtResource("2_character")]([ExtResource("3_initiate"), ExtResource("4_guildgunner"), ExtResource("5_breaker"), ExtResource("6_guardian")])

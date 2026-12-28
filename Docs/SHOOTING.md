@@ -16,10 +16,10 @@ that is not in this file (Gotchas, Verification, Known gaps, another subsystem's
 A shot goes through four hands. `LineOfSight` finds it (`find_shots()`: from where the shooter can
 fire, a step out of its cover included, to where the target can be seen) as a `Shot`;
 `HitChance.for_shot()` works out its odds, once, as it is lined up; the player confirms it; and
-`Unit.shoot_at()` settles it, `Ballistics` deciding where the round goes. Shots not taken from the
-action bar, reaction fire and the enemies', are played through `ShotPlayback` (aim, step out,
-`shoot_at()`, step back) from the same odds on. A strike is a shot at arm's length, with nothing
-flying and no terrain touched.
+`Battle._fire()` settles it, `Ballistics` deciding where the round goes. The battle finds the shot and its
+odds again before it does, and refuses one that does not match (`Docs/MULTIPLAYER.md`). Every shot is then
+shown by `ShotPlayback` (aim, step out, `Unit.shoot_at()`, step back). A strike is a shot at arm's length,
+with nothing flying and no terrain touched.
 
 ### Seen where it leans out
 
@@ -63,21 +63,21 @@ the hand cursor. With the gamepad the box gives way to an A (`TargetPanel._confi
 
 ### Settled as it is fired, landing as it arrives
 
-**A shot is settled when it is fired and lands when it arrives.** `Unit.shoot_at(shot, chance, grid,
-show_rounds)` first has the shooter's figure take aim at the target's eye (turned to it, gun up: at
-once if the shot was lined up with `aim_at()`, as `ShootAction` and `ShotPlayback` both do before
-anything else), then rolls, then asks `Ballistics` for the round's `Path`: the sight line for a hit;
-for a miss, XCOM 2's placement, an aim point on a ring around the target's body (or, `COVER_SHARE` of
-the time, on the target's cover) traced with `CombatGrid.cast()` until something stops it or it leaves
-the map. The figure kicks and flashes, and `Outcome.muzzle` says where its muzzle was, which
-`ShotOverlay` draws the tracer from: only the drawing, as every path is still flown from the eye. For
-a hit the target's figure then picks where the round is seen to land (`Path.wound`, `Docs/BLOOD.md`),
-which the tracer is drawn to (`Path.drawn_to()`). It then awaits `show_rounds`
-(`ShotOverlay.show_rounds`, which draws the tracer and returns as it lands), and only then damages the
-target (or has it duck a miss), the muzzle as where the hit came from and the wound as where it
-landed, and reports any terrain the round struck through `CombatGrid.strike()` as `terrain_struck`.
-`shoot_at` is a coroutine; always `await` it. A step out walks with `keep_facing`, so the shooter
-sidesteps out and back with its gun on the target.
+**A shot is settled when it is ordered and seen to land when it arrives.** `Battle._fire()` rolls, then
+asks `Ballistics` for the round's `Path`: the sight line for a hit; for a miss, XCOM 2's placement, an aim
+point on a ring around the target's body (or, `COVER_SHARE` of the time, on the target's cover) traced
+with `Board.cast()` until something stops it or it leaves the map; takes the damage off and breaks what is
+struck; and tells everyone. `Unit.shoot_at(shot, outcome, grid, show_rounds)` then shows it: first the
+shooter's figure takes aim at the target's eye (turned to it, gun up: at once if the shot was lined up
+with `aim_at()`, as `ShootAction` and `ShotPlayback` both do before anything else). The figure kicks and
+flashes, and `Outcome.muzzle` says where its muzzle was, which `ShotOverlay` draws the tracer from: only
+the drawing, as every path is still flown from the eye. For a hit the target's figure then picks where the
+round is seen to land (`Path.wound`, `Docs/BLOOD.md`), which the tracer is drawn to (`Path.drawn_to()`).
+It then awaits `show_rounds` (`ShotOverlay.show_rounds`, which draws the tracer and returns as it lands),
+and only then damages the target (or has it duck a miss), the muzzle as where the hit came from and the
+wound as where it landed, and reports any terrain the round struck through `CombatGrid.strike()` as
+`terrain_struck`. `shoot_at` is a coroutine; always `await` it. A step out walks with `keep_facing`, so
+the shooter sidesteps out and back with its gun on the target.
 
 `Ballistics` shoots at a leaning target where it leans to: a hit flies to the eye over `Shot.seen_at`,
 which is the sight line, and a miss is aimed round the body there and kept clear of the target both
@@ -86,7 +86,7 @@ tile. The rest is for show. The target's figure leans out for as long as the sho
 through the shot, as XCOM 2's targeted units hold their peek until the shooter is back in cover:
 `Unit.lean_out(tile, watch, grid)`, called by `ShootAction` as the target is lined up, by
 `ShotPlayback` as the shooter turns to it, and by `Unit.shoot_at()` itself, which waits until the
-target `has_leaned_out()` before it rolls and, for a shot nobody lined up, has it lean back once the
+target `has_leaned_out()` before it fires and, for a shot nobody lined up, has it lean back once the
 round has landed. It leans from the cover standing square to the way it leans (of two, the one more
 toward the shooter), turned to face that cover: `wall_lean_*` at high cover, `crouch_lean_*` on one
 knee at low, its head turned to the shooter. `lean_back()` waits for any flinch or duck to play out,
@@ -117,14 +117,14 @@ rules read, changes.
 living enemies next to the unit, as `Tactics.is_next_to()` has it (the AI's point-blank range, so the
 two cannot drift), nearest first; Tab / Shift+Tab cycle them, Enter / Space strikes (or a click, as
 above), Ctrl opens the breakdown, and `ShotOverlay.show_strike()` draws the same line, reticle and
-target panel (its status line reads "Melee" instead of the cover). It costs `StrikeAction.COST` (1, a
+target panel (its status line reads "Melee" instead of the cover). It costs `Battle.STRIKE_COST` (1, a
 shot's) and is dimmed without an action left or an enemy next to the unit. The odds are
-`HitChance.for_strike()`, worked out once as the target is lined up; `Unit.strike()` rolls them and
-deals `Unit.melee_weapon`'s damage plus the striker's `Unit.strength` through `take_damage()`, so
+`HitChance.for_strike()`, worked out once as the target is lined up; `Battle._order_strike()` rolls them
+and deals the melee weapon's damage plus the striker's `strength` through `Combatant.take_damage()`, so
 defense comes off that sum as it does off a shot's damage. Nothing flies, and the blow touches no
 terrain. Lining a target up has the figure square up to it with its sword out (`Unit.ready_strike()`;
-a rifleman draws it off his back), and `Unit.strike()` is a coroutine: it plays the swing, rolls and
-deals the damage at the swing's `impact` moment (`strike_sword`'s metadata), and returns then, so the
+a rifleman draws it off his back), and `Unit.strike()` is a coroutine: it plays the swing and shows the
+damage at the swing's `impact` moment (`strike_sword`'s metadata), and returns then, so the
 result is called as the blade lands; `StrikeAction` then awaits `Unit.recover()`, the follow-through,
 before it completes. It is busy throughout, so a kill that wins the battle finds the action mid-play
 and leaves it to be put away as it completes.
@@ -158,17 +158,18 @@ and Player5 sees Enemy2 only leaning out of its half cover, past the wall lane. 
 member take such a shot, swap Player3 and Enemy3's positions in a probe (`global_position`), select
 Player3, activate Shoot and cycle to Enemy3 (`ShootAction._cycle()`): `current_shot()` has `leaning`
 and `seen_at`, `Enemy3.is_leaning()` and `model._base` say what its figure is doing
-(`wall_lean_right_rifle`), and `ShotPlayback.new(grid, overlay).play(enemy, shot, estimate)` plays one
-the other way. The rule itself is cheap to check exhaustively: teleport two units to random pairs of
-tiles and compare `find_shot(a, b)` with `find_shot(b, a)` and with `find_shot(a, b, false)`, which is
-the rule as it was before a target could be seen leaning.
+(`wall_lean_right_rifle`), and `ShotPlayback.new(grid, overlay).play(enemy, shot, outcome)` plays one the
+other way, on the map only. The rule itself is cheap to check exhaustively: teleport two units to random
+pairs of tiles and compare `find_shot(a, b)` with `find_shot(b, a)` and with `find_shot(a, b, false)`,
+which is the rule as it was before a target could be seen leaning.
 
 A shot from the action bar is driven as the player takes it: select the shooter
 (`squad.select(unit)`), `controller.activate()` the `Shoot` action, cycle its targets
 (`_cycle(1)`) until `current_shot()` is the one wanted, and `_fire()`; its `_estimate` is the
-`HitChance.Estimate` it rolls (`terms`, `chance`), which a probe can set to 100 to see a hit. A
+`HitChance.Estimate` it was shown at (`terms`, `chance`), and the battle refuses any other, so to be sure of
+a hit raise the shooter's aim, on the map's unit and the battle's `Combatant` alike. A
 strike is the same through `StrikeAction` (`_strike()`), with its target next to the striker and a
-melee weapon given it (`unit.melee_weapon`, and in its `equipment`). `Docs/ANIMATIONS.md` (14.3) has a
+melee weapon equipped on its character before the map loads. `Docs/ANIMATIONS.md` (14.3) has a
 probe that renders both as they play.
 
 ## Known gaps

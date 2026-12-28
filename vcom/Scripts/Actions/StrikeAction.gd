@@ -21,7 +21,7 @@
 ## changed if it must, as a shot's is ([method CombatGrid.show_floor_of]).
 ##
 ## The odds are [method HitChance.for_strike]'s, worked out once when the
-## target is lined up, and the blow is [method Unit.strike]'s. While a target
+## target is lined up, and the blow is played by [Playback]. While a target
 ## is lined up the unit squares up to it, its weapon drawn; the blow lands as
 ## the swing does, with its damage or a miss called over the target, and the
 ## action is done once the swing is through.
@@ -29,7 +29,7 @@ class_name StrikeAction
 extends UnitAction
 
 ## Action points a strike costs: what a shot does.
-const COST := 1
+const COST := Battle.STRIKE_COST
 
 @export var enemy_group := &"enemies"
 @export var overlay_path: NodePath = ^"../../HUD/ShotOverlay"
@@ -38,8 +38,8 @@ var _unit: Unit
 var _targets: Array[Unit] = []
 ## Index into [member _targets] of the target currently lined up.
 var _index := 0
-## The odds of the strike lined up, worked out once when it is lined up so the
-## number the player is shown is the number that gets rolled.
+## The odds of the strike lined up, worked out once when it is lined up: the number
+## the player is shown goes with the order, and the battle rolls no other.
 var _estimate: HitChance.Estimate
 var _overlay: ShotOverlay
 
@@ -110,34 +110,21 @@ func current_target() -> Variant:
 	return _targets[_index] if not _targets.is_empty() else null
 
 
-## Makes the strike that is lined up, rolling against the odds the player was
-## shown, and calls the result over the target as the blow lands. The action
-## is spent either way.
+## Makes the strike that is lined up, at the odds the player was shown. The action
+## is spent whether it lands or not.
 func _strike() -> void:
 	var lined_up: Variant = current_target()
 	if lined_up == null:
 		return
-	var target := lined_up as Unit
-	var unit := _unit
-	var grid := controller.grid
-	# Read where to call the result now: a target that dies is gone by then.
-	var mark := grid.cell_center(LineOfSight.eye_cell(grid.tile_at(target.global_position)))
+	await controller.carry_out({
+		"kind": "strike", "unit": _unit.id, "target": (lined_up as Unit).id, "chance": _estimate.chance,
+	}, _clear_aim)
+	completed.emit()
 
-	unit.spend_actions(COST)
-	# Both seen as the blow is struck, as both ends of a shot are as it fires.
-	grid.show_floor_of([unit.global_position, target.global_position])
+
+func _clear_aim() -> void:
 	if _overlay != null:
 		_overlay.clear()
-	# Busy while the swing plays out, as a shot is while its round flies: a
-	# kill that wins the battle then leaves the action to be put away as it
-	# completes, rather than taken out from under it.
-	controller.busy = true
-	var damage: Variant = await unit.strike(target, _estimate.chance)
-	if _overlay != null:
-		var hit := damage != null
-		_overlay.flash_result(mark, "%d" % damage if hit else "MISS", hit)
-	await unit.recover()
-	completed.emit()
 
 
 func _cycle(step: int) -> void:
@@ -205,7 +192,7 @@ func _show_target() -> void:
 	if lined_up == null:
 		return
 	var target := lined_up as Unit
-	_estimate = HitChance.for_strike(_unit, target)
+	_estimate = HitChance.for_strike(_unit.state, target.state)
 	controller.grid.show_floor_of([target.global_position, _unit.global_position])
 	_unit.ready_strike(target.global_position)
 	if InputDevice.gamepad and controller.cursor != null:

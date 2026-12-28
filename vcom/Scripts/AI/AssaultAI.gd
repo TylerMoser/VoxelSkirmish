@@ -6,7 +6,7 @@
 ## - Next to a squad member it can shoot: shoots them. Once it is there, every
 ##   action it has left goes on them.
 ## - Any action but its last: moves as close as it can to the nearest squad
-##   member, up to [member Unit.move_range] tiles.
+##   member, up to [member Combatant.move_range] tiles.
 ## - Its last action: shoots whoever it has the best odds on, or moves closer
 ##   if it cannot see anyone.
 ##
@@ -27,7 +27,7 @@ func choose_action(tactics: Tactics) -> AIAction:
 		return point_blank
 
 	var easiest: Variant = tactics.best_shot(tactics.foes)
-	if tactics.unit.actions_remaining <= 1 and easiest != null:
+	if tactics.unit.actions <= 1 and easiest != null:
 		return easiest
 	var advance: Variant = tactics.advance(tactics.unit.move_range)
 	if advance != null:

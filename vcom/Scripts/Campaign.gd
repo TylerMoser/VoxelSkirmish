@@ -1,21 +1,32 @@
-## The state that outlives any one battle: who is on the roster, what the party
-## holds and what each of them has equipped, and the party's gold. An autoload,
-## so the menus and combat read and change the same thing, and so saving has one
-## place to look.
+## The state that outlives any one battle: every roster the player has, and the
+## one they have open, with who is on it, what it holds, what each of them has
+## equipped, and its gold. An autoload, so the menus and combat read and change
+## the same thing, and so saving has one place to look.
 ##
-## Equipment moves only through [method equip] and [method unequip], which
-## keep every item either in the inventory or on a character, never both, and
-## skills are learned through [method learn].
+## Everything between battles reads and changes the open roster,
+## [member roster]. Equipment moves only through [method equip] and
+## [method unequip], which keep every item either in the inventory or on a
+## character, never both; characters are taken on through [method hire], items
+## bought and sold through [method buy] and [method sell], and skills learned
+## through [method learn]. Each of these refuses during a battle, and saves the
+## roster ([RosterStore]) once it has changed it.
 ##
-## Battles are fought by the first characters on the roster, up to
-## [constant SQUAD_SIZE] of them ([method squad]), and what happens to them there
-## stays with them: their wounds are written on the character as they are hit, a
-## grenade they throw is gone from their gear for good ([method use_up]), and one
-## who dies is taken off the roster ([method lose]).
+## The main menu starts a battle with [method start_battle], fought by those of
+## the roster chosen for it, up to [constant SQUAD_SIZE] of them, and what
+## happens to them there stays with them: a grenade they throw is gone from their
+## gear for good ([method use_up]), and one who dies is taken off the roster
+## ([method lose]). However the battle ends, won, lost, forfeited or the game
+## closed, [method settle_battle] mends the living and saves what is left.
 ##
-## The game opens straight into a battle and is over with it: nothing leads from
-## one battle to the next yet, so equipment and skills, which hold still during
-## a battle, cannot be changed in play until something does.
+## Until a roster is opened it is [constant STARTING_ROSTER]'s, which is never
+## saved: who fights on a combat map opened on its own, as from the editor.
+##
+## It also has the match being played ([member client]), and runs the
+## [MatchServer] of one hosted here ([method host_match]) or of a battle against
+## the computer ([method battle_on]), which is a match like any other with nobody
+## else in it. What a battle does to the roster is all in what its server tells
+## ([method _record]): in a match with another player it is saved as it is told, so
+## closing the game undoes nothing.
 extends Node
 
 const STARTING_ROSTER := preload("res://Resources/StartingRoster.tres")
@@ -23,21 +34,147 @@ const STARTING_INVENTORY := preload("res://Resources/StartingInventory.tres")
 const STARTING_GOLD := 100
 ## The most characters a battle takes: one per [SquadStart] a combat map has.
 const SQUAD_SIZE := 4
+const MAIN_MENU := "res://Scenes/MainMenu.tscn"
+## The most a battle's clocks move on in one go, after a map has held everything up
+## as it loads.
+const MOST_DELTA := 0.25
+## What a match in progress with another player is found again by, should the game
+## be closed in the middle of it, and how long it is worth trying, in seconds.
+const TICKET := "user://match.cfg"
+const TICKET_SECONDS := 900.0
+## What characters are told apart by until they have looks of their own: a new
+## hire takes one nobody on the roster has, while there is one ([method hire]).
+## None is near red, on which blood barely shows, or the enemies' slate grey.
+const COLORS: Array[Color] = [
+	Color(0.2, 0.45, 0.9), Color(0.25, 0.7, 0.35), Color(0.9, 0.8, 0.25), Color(0.6, 0.35, 0.8),
+	Color(0.25, 0.75, 0.8), Color(1.0, 1.0, 1.0), Color(0.95, 0.6, 0.85), Color(0.6, 0.85, 0.3),
+	Color(0.55, 0.4, 0.25), Color(0.15, 0.25, 0.55),
+]
 
-## Who is on the roster is the campaign's to change; the characters in it are
-## the same resources the combat maps' units point at, so they stay linked.
-var roster: Roster = _copy_roster(STARTING_ROSTER)
-## A copy of [constant STARTING_INVENTORY]: its stacks are the campaign's to
-## change, its items are the shared resources.
-var inventory: Inventory = STARTING_INVENTORY.duplicate_deep()
-## The whole party's gold, one purse. Won battles earn it (see
-## [member TurnManager.victory_gold]), and so do coins and skills; nothing
-## spends it yet.
-var gold := STARTING_GOLD
+## Every roster the player has made, oldest first.
+var rosters: Array[Roster] = []
+## The one open: what the menus show and battles are fought with.
+var roster: Roster = _starting_roster()
+## The open roster's inventory: its stacks are the roster's to change, its items
+## are the shared resources.
+var inventory: Inventory:
+	get:
+		return roster.inventory
+## The open roster's gold, one purse. Won battles earn it (see
+## [constant Battle.VICTORY_GOLD]), and so do coins, skills and selling;
+## hiring and buying spend it.
+var gold: int:
+	get:
+		return roster.gold
+	set(value):
+		roster.gold = value
+## This player's end of the match being played, from the lobby until its battle has
+## been left; null between them.
+var client: MatchClient
+## The port others join the match hosted here by, or 0.
+var port := 0
 ## Whether a battle is being fought. Set by the combat scene's [TurnManager]
 ## while it is in the tree. Equipment and skills cannot change during one: a
 ## unit took its gear when the map loaded, and would not see the change.
 var in_mission := false
+
+## Who was chosen for the battle being fought, or the last one fought; the dead
+## are left in, and [method squad] leaves them out. Empty before the first.
+var _chosen: Array[Character] = []
+## Whether the battle being fought was started from the main menu, and so goes
+## back to it.
+var _from_menu := false
+## The match's server, when it is run here.
+var _server: MatchServer
+## Whether the map is being opened again part way through its battle, which is then
+## not over.
+var _reopening := false
+## Whether the battle's map is to be left for the main menu ([method leave_battle]).
+var _leaving := false
+## What the roster has been paid of what the battle has earned it.
+var _paid := 0
+## Whose unit each is, and what it has used up, by the unit's id.
+var _whose := {}
+var _used_up := {}
+
+
+func _ready() -> void:
+	rosters = RosterStore.load_all()
+
+
+## Moves the match on. While a battle against the computer is paused this is too,
+## and with it the battle.
+func _process(delta: float) -> void:
+	if _leaving:
+		_leaving = false
+		get_tree().change_scene_to_file(MAIN_MENU)
+	Lingering.poll()
+	if _server != null:
+		_server.poll(minf(delta, MOST_DELTA))
+	if client != null:
+		client.poll(minf(delta, MOST_DELTA))
+
+
+## The game is closing: whatever was sent last has to get there.
+func _exit_tree() -> void:
+	leave_match()
+	Lingering.finish()
+
+
+## Whether the match being played has another player in it: then nothing may stop
+## for this one.
+func is_online() -> bool:
+	return client != null and client.is_online
+
+
+## Makes a new roster of [param faction], with nobody on it, nothing in its
+## inventory and [constant STARTING_GOLD] to spend, opens it and saves it.
+func create_roster(faction: Faction, display_name: String) -> Roster:
+	var made := Roster.new()
+	made.id = RosterStore.new_id()
+	made.created = int(Time.get_unix_time_from_system())
+	made.faction = faction
+	made.display_name = display_name
+	made.gold = STARTING_GOLD
+	rosters.append(made)
+	open_roster(made)
+	save()
+	return made
+
+
+## Makes [param which] the roster the menus show and battles are fought with.
+## Not during a battle, which is being fought with the one open.
+func open_roster(which: Roster) -> void:
+	if not in_mission and which != null:
+		roster = which
+
+
+## Deletes [param which] for good, with its save. The open one is then the one
+## never saved, until another is opened. False, changing nothing, during a battle
+## or when its file cannot be deleted, since it would be back at the next launch.
+func delete_roster(which: Roster) -> bool:
+	if in_mission or not rosters.has(which) or not RosterStore.delete(which.id):
+		return false
+	rosters.erase(which)
+	if roster == which:
+		roster = _starting_roster()
+	return true
+
+
+func rename_roster(to: String) -> void:
+	roster.display_name = to
+	save()
+
+
+func rename_character(character: Character, to: String) -> void:
+	character.display_name = to
+	save()
+
+
+## Saves the open roster, unless it is the one never saved.
+func save() -> void:
+	if not roster.id.is_empty():
+		RosterStore.save(roster)
 
 
 ## Takes one [param item] out of the inventory and puts it in [param slot]
@@ -54,6 +191,7 @@ func equip(character: Character, slot: StringName, item: Item) -> bool:
 	if old != null:
 		inventory.add(old)
 	character.set(slot, item)
+	save()
 	return true
 
 
@@ -66,6 +204,7 @@ func unequip(character: Character, slot: StringName) -> bool:
 		return false
 	inventory.add(old)
 	character.set(slot, null)
+	save()
 	return true
 
 
@@ -74,15 +213,419 @@ func unequip(character: Character, slot: StringName) -> bool:
 ## mission, as equipping is: a unit takes what its character is when the map
 ## loads. Also false when the character cannot learn it yet.
 func learn(character: Character, source: SkillSource, node: SkillTreeNode) -> bool:
-	if in_mission or character == null:
+	if in_mission or character == null or not character.learn(source, node):
 		return false
-	return character.learn(source, node)
+	save()
+	return true
 
 
-## Who fights: the first [param count] on the roster, in its order. It is who a
-## combat map spawns ([PlayerSquad]).
+## Pays the [member Character.hire_cost] of [param recruit], one of the open
+## roster's faction's unit types, and puts a new character of it, called
+## [param as_name], at the end of the roster. Null, changing nothing, during a
+## battle, for a type the faction does not have, or when the roster cannot
+## afford one.
+func hire(recruit: Character, as_name: String) -> Character:
+	if in_mission or recruit == null or gold < recruit.hire_cost:
+		return null
+	if roster.faction == null or not roster.faction.recruits.has(recruit):
+		return null
+	gold -= recruit.hire_cost
+	var hired := recruit.hire(as_name)
+	hired.color = _free_color(recruit.color)
+	roster.characters.append(hired)
+	save()
+	return hired
+
+
+## Sends [param character] away for good, for nothing: off the roster, their gear
+## back in the inventory. False, changing nothing, during a battle or when they
+## are not on it.
+func dismiss(character: Character) -> bool:
+	if in_mission or not roster.characters.has(character):
+		return false
+	lose(character)
+	save()
+	return true
+
+
+## Pays [param item]'s [member Item.price] for one of it, into the inventory.
+## The shop never runs out. False, changing nothing, during a battle or when the
+## roster cannot afford it.
+func buy(item: Item) -> bool:
+	if in_mission or item == null or gold < item.price:
+		return false
+	gold -= item.price
+	inventory.add(item)
+	save()
+	return true
+
+
+## Takes one [param item] out of the inventory for good and adds its
+## [method Item.sale_price] to the gold, which may be nothing. False, changing
+## nothing, during a battle or when the inventory has none: an equipped item is
+## not in it, so it cannot be sold until it is unequipped.
+func sell(item: Item) -> bool:
+	if in_mission or item == null or not inventory.take(item):
+		return false
+	gold += item.sale_price()
+	save()
+	return true
+
+
+## Who fights, at most [param count] of them, in roster order: those chosen for
+## the battle being fought, which in between battles is the last one's, less any
+## who died. When that leaves nobody (none fought yet, or not with this roster),
+## the first on the roster. So it is who a combat map spawns ([PlayerSquad]),
+## and who is ticked as the player comes to choose.
 func squad(count := SQUAD_SIZE) -> Array[Character]:
-	return roster.characters.slice(0, maxi(count, 0))
+	var going: Array[Character] = []
+	for character in roster.characters:
+		if going.size() < count and _chosen.has(character):
+			going.append(character)
+	return going if not going.is_empty() else roster.characters.slice(0, maxi(count, 0))
+
+
+## Leaves the main menu for a battle on [param map], a scene's path, fought by
+## [param chosen]. False, changing nothing, when that is nobody, more than
+## [constant SQUAD_SIZE], or anyone not on the open roster.
+func start_battle(map: String, chosen: Array[Character]) -> bool:
+	if not _can_field(chosen):
+		return false
+	leave_match()
+	if get_tree().change_scene_to_file(map) != OK:
+		return false
+	_chosen = chosen.duplicate()
+	_from_menu = true
+	return true
+
+
+## Hosts a match for another player to join, fought here by [param chosen]: runs
+## its server and joins it. False, changing nothing, when it cannot be: in a battle,
+## with nobody or too many chosen, or with nowhere to listen for the other player.
+func host_match(chosen: Array[Character]) -> bool:
+	if not _can_field(chosen):
+		return false
+	leave_match()
+	var server := MatchServer.new()
+	port = Transport.listen(server)
+	if port == 0:
+		return false
+	_server = server
+	var ends := LocalLink.pair()
+	_server.add_line(ends[0])
+	_take_up(MatchClient.new(), chosen)
+	client.join(func() -> Link: return ends[1], Settings.player_name, chosen)
+	return true
+
+
+## Joins the match hosted at [param address], fought here by [param chosen]. What
+## comes of it is [member client]'s to say. False, changing nothing, if there is no
+## trying.
+func join_match(address: String, chosen: Array[Character]) -> bool:
+	var at := Transport.parse(address)
+	if at.is_empty() or not _can_field(chosen):
+		return false
+	leave_match()
+	_take_up(MatchClient.new(), chosen)
+	_ticket = {"address": at[0], "port": at[1]}
+	client.join(Transport.reach.bind(at[0], at[1]), Settings.player_name, chosen)
+	return true
+
+
+## Whether there is a match this game was closed in the middle of, that may still
+## be waiting for it.
+func can_rejoin() -> bool:
+	return not in_mission and not _read_ticket().is_empty()
+
+
+## Goes back to it, with the roster it is being fought with. False if there is
+## none, or that roster has gone.
+func rejoin_match() -> bool:
+	var ticket := _read_ticket()
+	if in_mission or ticket.is_empty():
+		return false
+	for each in rosters:
+		if each.id == ticket.roster:
+			leave_match()
+			open_roster(each)
+			_take_up(MatchClient.new(), [] as Array[Character])
+			_paid = ticket.paid
+			_ticket = ticket
+			client.join_again(Transport.reach.bind(ticket.address, ticket.port), ticket.token)
+			return true
+	forget_ticket()
+	return false
+
+
+## Leaves the match being played, if any, for good: one hosted here is over for
+## everyone, and a battle not yet decided is given up.
+func leave_match() -> void:
+	if client != null:
+		client.leave()
+		client = null
+	if _server != null:
+		# Hears what was just sent, and has whoever is left told of it.
+		_server.poll(0.0)
+		_server.close("The host has gone.")
+		_server = null
+	port = 0
+
+
+## The match the battle on the map just opened, [param map]'s root, belongs to:
+## the one being played, or, for a battle against the computer, one made for it out
+## of what the map has on it, [param level] as it stands and whoever is to fight.
+func battle_on(map: Node, level: VoxelLevel) -> MatchClient:
+	if client != null and not client.start.is_empty():
+		return client
+	leave_match()
+	var laid_out := BattleMap.from_tree(map)
+	if laid_out.level == null:
+		return null
+	# On the global generator, so a fight seeded by a probe comes out the same.
+	var battle := Battle.new(laid_out.make_board(level.volume.copy()), randi())
+	battle.map_path = laid_out.path
+	var ours := battle.add_side(Settings.player_name)
+	var theirs := battle.add_side("Enemy", true)
+	for unit in laid_out.placed_players:
+		battle.add_unit(unit, ours)
+	if not laid_out.starts.is_empty():
+		battle.add_squad(squad(laid_out.starts[0].size()), ours, laid_out.starts[0])
+	for unit in laid_out.placed_enemies:
+		battle.add_unit(unit, theirs)
+	var ends := LocalLink.pair()
+	_server = MatchServer.new()
+	_take_up(MatchClient.of(ends[1]), _chosen)
+	_server.play(battle, ends[0], ours)
+	# It has begun, and has said so.
+	client.poll(0.0)
+	return client
+
+
+## Goes back to the main menu once a battle started there is over, and what it
+## came to has been seen. One opened on
+## its own stays open, as it stands.
+func end_battle() -> void:
+	if _from_menu:
+		leave_battle()
+
+
+## Gives up the battle being fought: it stops there and then, and once the
+## player has seen what it came to, is left ([method leave_battle]).
+func forfeit_battle() -> void:
+	if client == null or client.is_cut_off:
+		leave_battle()
+	else:
+		client.forfeit()
+
+
+## Leaves whatever battle is being fought for the main menu: a battle not yet
+## decided is forfeited, and pays nothing for being fought. The map goes in
+## [method _process], as late in a frame as anything can: taken away by a key press,
+## it would be out of the tree but not yet freed as the frame starts, and whatever on
+## it was waiting for that would carry on with no tree.
+func leave_battle() -> void:
+	_from_menu = false
+	get_tree().paused = false
+	_leaving = true
+
+
+## Closes the books on a battle: everyone left on the roster is mended, and the
+## roster saved as the battle left it. The [TurnManager] calls it as its map
+## goes, whatever the reason, so closing the game mid-battle keeps the losses
+## as forfeiting does. Not when the map is only being opened again, back in a
+## battle the line to had dropped.
+func settle_battle() -> void:
+	if _reopening:
+		_reopening = false
+		return
+	leave_match()
+	forget_ticket()
+	for character in roster.characters:
+		character.wounds = 0
+	save()
+
+
+## What a battle whose server has gone comes to, for whoever is left of it: a win,
+## with [param coins] still lying on the map to sweep up. As the server would have
+## told it ([code]over[/code]), and recorded as if it had.
+func claim_battle(coins: Array) -> Dictionary:
+	var report := BattleReport.new()
+	var experience := {}
+	var found := {}
+	for unit: Dictionary in client.units.values():
+		if unit.side != client.side:
+			report.enemies += 1
+			report.enemies_killed += 1 if client.seen[unit.id].health <= 0 else 0
+			continue
+		var last: Dictionary = client.own[unit.id]
+		var who: Character = _whose.get(unit.id)
+		var fighter := BattleReport.Fighter.new()
+		fighter.display_name = unit.name
+		fighter.color = unit.color
+		fighter.max_health = unit.max_health
+		fighter.health = last.health
+		fighter.killed = last.health <= 0
+		fighter.damage_taken = last.tally[0]
+		fighter.damage_dealt = last.tally[1]
+		fighter.kills = last.tally[2]
+		fighter.left_gear = fighter.killed and not last.equipment.is_empty()
+		fighter.used_up.assign(_used_up.get(unit.id, []))
+		fighter.take_character(who)
+		if who != null and not fighter.killed:
+			fighter.earn(who, Battle.SURVIVAL_EXPERIENCE)
+			experience[unit.id] = Battle.SURVIVAL_EXPERIENCE
+			var gold := who.combat_gold()
+			if gold > 0:
+				found[unit.id] = gold
+				report.skill_gold += gold
+		report.fighters.append(fighter)
+	report.turns = client.turns_begun
+	# What was taken up before the end: the purse holds nothing else until then.
+	report.coin_gold = _paid + coins.size() * Battle.COIN_GOLD
+	report.victory_gold = Battle.VICTORY_GOLD
+	var over := {
+		"kind": "over", "outcome": Battle.Outcome.WON, "swept": coins, "experience": experience, "found": found,
+		"report": report.facts(), "gave_up": [], "purse": report.total_gold(),
+	}
+	_record(over)
+	return over
+
+
+func _can_field(chosen: Array[Character]) -> bool:
+	return (
+		not in_mission and not chosen.is_empty() and chosen.size() <= SQUAD_SIZE
+		and chosen.all(func(who: Character) -> bool: return roster.characters.has(who))
+	)
+
+
+func _take_up(match_client: MatchClient, chosen: Array[Character]) -> void:
+	client = match_client
+	_chosen = chosen.duplicate()
+	_paid = 0
+	_whose.clear()
+	_used_up.clear()
+	_ticket = {}
+	client.told.connect(_record)
+	client.begun.connect(_on_begun)
+	client.turned_away.connect(func(_why: String) -> void:
+		if client != null and client.was_refused:
+			forget_ticket())
+
+
+## The battle has begun, or is told anew: opens its map, which puts what there is on
+## it ([PlayerSquad]). A battle against the computer has its map open already.
+func _on_begun() -> void:
+	TimeOfDay.hour = client.start.hour
+	if not client.is_online:
+		return
+	var map: String = client.start.map
+	if not map.begins_with("res://Scenes/") or map != map.simplify_path() or not ResourceLoader.exists(map):
+		push_error("Campaign: the host has a map this game does not, '%s'." % map)
+		leave_match()
+		return
+	_reopening = in_mission
+	_from_menu = true
+	get_tree().paused = false
+	get_tree().change_scene_to_file(map)
+
+
+## Puts on the roster what the battle says has come of it, as soon as it says so,
+## though it may not have been seen yet: wounds, gear used up, deaths, gold and
+## experience. All of it as it stands rather than what changed, so being told twice,
+## or told only what is left after a dropped line, comes out the same.
+func _record(message: Dictionary) -> void:
+	var lasting := false
+	var own: Dictionary = message.get("own", {})
+	if message.kind == "start":
+		for unit: Dictionary in message.units:
+			if unit.side == message.side:
+				own[unit.id] = unit
+	for id: int in own:
+		var facts: Dictionary = own[id]
+		var who := roster.find(facts.character)
+		if who == null:
+			continue
+		_whose[id] = who
+		who.wounds = maxi(who.total(&"max_health") - int(facts.health), 0)
+		for slot in Character.slots:
+			var item: Item = who.get(slot[1])
+			if item != null and _count_of(who, item) > (facts.equipment as Array).count(Combatant.path_of(item)):
+				if use_up(who, item):
+					_used_up.get_or_add(id, []).append(item)
+					lasting = true
+		if facts.health <= 0:
+			lose(who)
+			lasting = true
+	for uid: String in message.get("fallen", []):
+		var who := roster.find(uid)
+		if who != null:
+			lose(who)
+			lasting = true
+	if message.has("purse") and message.purse > _paid:
+		gold += message.purse - _paid
+		_paid = message.purse
+		lasting = true
+	for id: int in message.get("experience", {}):
+		if _whose.has(id):
+			(_whose[id] as Character).gain_experience(message.experience[id])
+			lasting = true
+	if not is_online():
+		return
+	if lasting:
+		save()
+	if message.kind == "over":
+		forget_ticket()
+	else:
+		_write_ticket(message.kind == "start" or lasting)
+
+
+## How many of [param item] [param who] has equipped.
+static func _count_of(who: Character, item: Item) -> int:
+	return Character.slots.filter(func(slot: Array) -> bool: return who.get(slot[1]) == item).size()
+
+
+# --- Coming back to a match ------------------------------------------------
+
+
+## Where the match being played is, while it is on another machine; empty for one
+## hosted here, which goes when this game does.
+var _ticket := {}
+
+
+func _write_ticket(now: bool) -> void:
+	if _ticket.is_empty() or roster.id.is_empty() or not now:
+		return
+	var file := ConfigFile.new()
+	file.set_value("match", "address", _ticket.address)
+	file.set_value("match", "port", _ticket.port)
+	file.set_value("match", "token", client.token())
+	file.set_value("match", "roster", roster.id)
+	file.set_value("match", "paid", _paid)
+	file.set_value("match", "at", Time.get_unix_time_from_system())
+	file.save(TICKET)
+
+
+## The ticket on disk, if it is whole and not too old to be worth trying.
+func _read_ticket() -> Dictionary:
+	var file := ConfigFile.new()
+	if not FileAccess.file_exists(TICKET) or file.load(TICKET) != OK:
+		return {}
+	var ticket := {}
+	for key: String in ["address", "port", "token", "roster", "paid", "at"]:
+		ticket[key] = file.get_value("match", key, null)
+	var whole: bool = (
+		ticket.address is String and ticket.port is int and ticket.token is String and ticket.roster is String
+		and ticket.paid is int and ticket.at is float
+	)
+	if not whole or Time.get_unix_time_from_system() - ticket.at > TICKET_SECONDS:
+		return {}
+	return ticket
+
+
+func forget_ticket() -> void:
+	_ticket = {}
+	if FileAccess.file_exists(TICKET):
+		DirAccess.remove_absolute(TICKET)
 
 
 ## Takes [param item], used up in battle, off [param character] for good: out
@@ -100,7 +643,8 @@ func use_up(character: Character, item: Item) -> bool:
 	return false
 
 
-## Takes [param character], killed in battle, off the roster for good. What
+## Takes [param character], killed in battle or dismissed ([method dismiss]), off
+## the roster for good. What
 ## they had equipped goes back to the inventory, whatever the battle's
 ## outcome. Beside [method use_up], this is the one way gear leaves a
 ## character during a battle, which [method unequip] refuses: the unit that
@@ -116,7 +660,24 @@ func lose(character: Character) -> void:
 			character.set(slot[1], null)
 
 
-static func _copy_roster(from: Roster) -> Roster:
+## [param wanted] if nobody on the roster has it, else the first of
+## [constant COLORS] nobody has, else [param wanted] after all.
+func _free_color(wanted: Color) -> Color:
+	var taken := roster.characters.map(func(who: Character) -> String: return who.color.to_html(false))
+	for color: Color in [wanted] + COLORS:
+		if not taken.has(color.to_html(false)):
+			return color
+	return wanted
+
+
+## The roster a combat map opened on its own is fought with. Its list and its
+## stacks are its own, but its characters are the loaded [code].tres[/code].
+static func _starting_roster() -> Roster:
 	var copy := Roster.new()
-	copy.characters = from.characters.duplicate()
+	copy.characters = STARTING_ROSTER.characters.duplicate()
+	for character in copy.characters:
+		if character.uid.is_empty():
+			character.uid = Character.new_uid()
+	copy.inventory = STARTING_INVENTORY.duplicate_deep()
+	copy.gold = STARTING_GOLD
 	return copy

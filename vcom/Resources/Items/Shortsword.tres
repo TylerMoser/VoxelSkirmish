@@ -8,4 +8,5 @@ script = ExtResource("1_weapon")
 model = ExtResource("2_model")
 display_name = "Shortsword"
 description = "A simple melee weapon"
+price = 4
 tags = Array[StringName]([&"melee"])

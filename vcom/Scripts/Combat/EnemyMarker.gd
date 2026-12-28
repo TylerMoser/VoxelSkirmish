@@ -1,0 +1,85 @@
+## The red marker floating over another player's unit, so the sides are never
+## mistaken: their squad keeps its characters' own colours, which may be the same
+## as the player's. The computer's units are all slate grey and have none.
+##
+## Under it is what the unit is seen to be doing, on overwatch or hunkered down:
+## all a player is told of another's unit besides who it is and how hurt.
+##
+## A child of its unit, so it goes where the unit goes, hides with it when the view
+## is cut away, and is gone when it is. Built in code, and only for show.
+class_name EnemyMarker
+extends Node3D
+
+const COLOR := Color(1.0, 0.16, 0.12)
+## How far over the unit's feet it floats, in cells, and how far it bobs and how
+## long that takes.
+const HEIGHT := 2.4
+const BOB_HEIGHT := 0.06
+const BOB_SECONDS := 1.6
+## As wide as a figure's shoulders: it has to be made out from across the map, where
+## a colour both sides wear is all there is to see of anyone.
+const SIZE := Vector3(0.5, 0.4, 0.5)
+
+var _pointer: MeshInstance3D
+var _words: Label3D
+var _age := 0.0
+
+
+func _init() -> void:
+	name = &"EnemyMarker"
+	position.y = HEIGHT
+	# A pyramid on its tip, pointing down at the unit.
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = SIZE.x * 0.5
+	mesh.bottom_radius = 0.0
+	mesh.height = SIZE.y
+	mesh.radial_segments = 4
+	mesh.rings = 0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	_pointer = MeshInstance3D.new()
+	_pointer.mesh = mesh
+	_pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_pointer)
+
+	_words = Label3D.new()
+	_words.position.y = SIZE.y * 0.5 + 0.12
+	_words.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_words.shaded = false
+	# As large on the screen however far off the camera is.
+	_words.fixed_size = true
+	_words.pixel_size = 0.0008
+	_words.font_size = 36
+	_words.outline_size = 14
+	_words.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_words.modulate = Color(1.0, 0.86, 0.82)
+	_words.outline_modulate = Color(0.25, 0.02, 0.02)
+	_words.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_words)
+
+
+func _ready() -> void:
+	var unit := get_parent() as Unit
+	if unit == null:
+		return
+	unit.overwatch_changed.connect(_show_stance.unbind(1))
+	unit.hunker_changed.connect(_show_stance.unbind(1))
+	_show_stance()
+
+
+func _process(delta: float) -> void:
+	_age = fmod(_age + delta, BOB_SECONDS)
+	_pointer.position.y = sin(_age / BOB_SECONDS * TAU) * BOB_HEIGHT
+
+
+func _show_stance() -> void:
+	_words.text = stance_of(get_parent() as Unit)
+
+
+## What [param unit] is seen to be doing, in a word or two; empty for nothing.
+static func stance_of(unit: Unit) -> String:
+	if unit.overwatching:
+		return "Overwatch"
+	return "Hunkered" if unit.hunkered else ""

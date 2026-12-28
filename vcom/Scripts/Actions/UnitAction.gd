@@ -2,6 +2,9 @@
 ## action bar. Actions are children of the ActionController, which starts and
 ## stops them; while one is active it receives the map input the HUD and the
 ## squad do not use.
+##
+## An action works out what the unit could do, by the same rules as the [Battle],
+## and shows it; done, it is only an order ([method ActionController.carry_out]).
 class_name UnitAction
 extends Node
 
@@ -116,6 +119,8 @@ func clicked_unit(event: InputEvent) -> Unit:
 
 ## The unit under the mouse, or null.
 func hovered_unit() -> Unit:
+	if InputDevice.menu_up:
+		return null
 	return controller.squad.unit_at(get_viewport().get_mouse_position())
 
 

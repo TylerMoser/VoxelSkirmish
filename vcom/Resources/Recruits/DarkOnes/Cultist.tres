@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_character"]
+[ext_resource type="Resource" uid="uid://boolev5y0joc4" path="res://Resources/Species/Human.tres" id="human"]
+[ext_resource type="Resource" uid="uid://dicls3ejtfpe4" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+
+[resource]
+script = ExtResource("1_character")
+display_name = "Cultist"
+color = Color(0.6, 0.85, 0.3, 1)
+species = ExtResource("human")
+sub_species = ExtResource("minor_noble")
+hire_cost = 20

@@ -120,11 +120,10 @@ const POOL_BELOW := 3.0
 const FACES := BloodFlow.FACES
 
 ## Whether there is blood at all. Off, battles are fought clean: no wounds,
-## drops, stains or pools, on anything. Set from the pause menu's System tab
-## ([SystemTab]), which only lets it change between battles;
-## each combat map reads it once, as it loads, so a battle keeps what it began
-## with. Kept here, as [member TileGrid.shown] is, so it holds from battle to
-## battle until the game closes; nothing saves it.
+## drops, stains or pools, on anything. Set from the main menu's Settings
+## page, through the [code]Settings[/code] autoload, which saves it; each combat
+## map reads it once, as it loads, so a battle keeps what it began with. Kept
+## here rather than read from there, so a probe can still name this class.
 static var enabled := true
 
 @export_group("Nodes")

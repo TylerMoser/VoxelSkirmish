@@ -26,16 +26,17 @@ floor to the centre of the target tile's lower cell, rising `ARC_RISE` per tile 
 with `CombatGrid.cast()`; the first solid cell any piece meets blocks it, and `points` then ends
 there. Those constants decide what a throw gets over (half cover in front of the target from the full
 range, the thrower's own full cover; never the tile right behind full cover), so check them with a
-probe if they change. The throw costs `ThrowGrenadeAction.COST` (1) and goes through
-`Unit.throw_at()`. While the action is up the figure holds a grenade ready, turned to the tile under
-the cursor (`Unit.ready_throw()`). The throw winds up and lets go at its `release` moment, where the
-grenade is used up as it leaves the hand; `_fly` gets where the hand was and shows a `ThrownGrenade`
-from there, easing on to the arc in its first `EASE_IN` of the flight (timed as a fall under
-`ThrownGrenade.GRAVITY`), and an `Explosion` where it goes off, and the blast lands as the grenade
-arrives: `take_damage()` on everyone caught, then `CombatGrid.blast()` with the cube's cells. Results
+probe if they change. The throw costs `Battle.THROW_COST` (1): `Battle._order_throw()` plans it again,
+uses the grenade up and settles the blast, and `Playback._throw()` shows it through `Unit.throw_at()`.
+While the action is up the figure holds a grenade ready, turned to the tile under the cursor
+(`Unit.ready_throw()`). The throw winds up and lets go at its `release` moment, where the grenade is seen
+to be used up as it leaves the hand; `Playback`'s flight gets where the hand was and shows a
+`ThrownGrenade` from there, easing on to the arc in its first `EASE_IN` of the flight (timed as a fall
+under `ThrownGrenade.GRAVITY`), and an `Explosion` where it goes off, and the blast lands as the grenade
+arrives: `Unit.take_hit()` on everyone caught, then `CombatGrid.blast()` with the cube's cells. Results
 are called together (`ShotOverlay.flash_results()`, over the heads). The action stays busy
-`AFTERMATH_SECONDS` and until no unit is moving, so anyone the blast dropped has landed before the
-next throw is worked out. The 3D effects go under `effects_path`, the map root.
+`Playback.AFTERMATH_SECONDS` and until no unit is moving, so anyone the blast dropped has landed before
+the next throw is worked out. The 3D effects go under the map root.
 
 **Windows are thrown through, and a blast shatters glass round it** (`Docs/GLASS.md`). A window
 (`PieceKind.window`) is no cell or edge to the rules, so an arc's casts pass it, and only the wall
@@ -67,15 +68,15 @@ tiles across.
 
 A throw is probed headless, as the rest is (`CLAUDE.md`'s Verification). The rules need no action:
 `Throwing.new(grid)` plans a throw from one tile at another (`plan(from, target)`, a `Throw`: its
-arc's `points`, `is_clear()`, and `blocked`, the `CombatGrid.RayHit` that stops it), lists every
-throw a unit can make by the tile it is thrown at (`throws_for(unit)`), and says whom a blast catches
-(`caught(target, size)`); `Throwing.blast_cells(target, size)` is the cells it takes. To throw, give
-the unit a grenade (`unit.equipment.append(grenade); unit.grenade = grenade; unit._dress()`),
-activate `ThrowGrenade`, stop its `_process` (it follows the real cursor), then `_aim(tile)` (within
-`Throwing.RANGE`) and `_throw_lined_up()`: the blast lands as the grenade arrives, and the action
-stays busy until nobody is moving. After changing `RELEASE_HEIGHT`, `ARC_RISE`, `ARC_MIN_HEIGHT` or
-`TRACE_STEP`, plan throws over half cover from the full range, out of the thrower's own full cover,
-and at the tile right behind full cover, which must stay out of reach.
+arc's `points`, `is_clear()`, and `blocked`, the `Board.RayHit` that stops it), lists every throw a unit
+can make by the tile it is thrown at (`throws_for(unit)`), and says whom a blast catches (`caught(target,
+size)`); `Throwing.blast_cells(target, size)` is the cells it takes. To throw, give the character a
+grenade before the map loads (`Docs/ROSTER.md`, "Probing it"), activate `ThrowGrenade`, stop its
+`_process` (it follows the real cursor), then `_aim(tile)` (within `Throwing.RANGE`) and
+`_throw_lined_up()`: the blast lands as the grenade arrives, and the action stays busy until nobody is
+moving. After changing `RELEASE_HEIGHT`, `ARC_RISE`, `ARC_MIN_HEIGHT` or `TRACE_STEP`, plan throws over
+half cover from the full range, out of the thrower's own full cover, and at the tile right behind full
+cover, which must stay out of reach.
 
 ## Known gaps
 

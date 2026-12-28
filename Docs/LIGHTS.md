@@ -48,9 +48,9 @@ to the shape that glows and goes out when the shape breaks.
 
 **Every combat map has a `TimeOfDay` node** (`Scripts/Combat/TimeOfDay.gd`), which as the map loads
 picks the battle's time of day, `TimeOfDay.Period`: `DAY` half the time, `DUSK` a quarter and `NIGHT`
-a quarter (`TimeOfDay.ODDS`, in `pick(roll)`). It rolls on a `RandomNumberGenerator` of its own,
-seeded at random, never the global generator, so a seeded fight replays the same whatever the time
-of day. `TimeOfDay.forced` (static, -1) makes every battle one time of day, for probes and
+a quarter (`TimeOfDay.ODDS`, in `pick(roll)`). The roll is the battle's (`Battle.hour`, handed over in
+`TimeOfDay.hour`), so two players see the same hour, or for a map with no battle one of its own; nothing
+in the rules reads it. `TimeOfDay.forced` (static, -1) makes every battle one time of day, for probes and
 harnesses; nothing in play sets it, and nothing else decides it yet.
 
 By day the map is exactly as it was made: its `WorldEnvironment`, sky and sun (style 05, Colour
@@ -222,12 +222,11 @@ of two kinds, as `Lamps.area_lights` says:
   two, 0.68 at four). A wall above a lamp stays dark in its light, as the research showed. It costs
   far more (below), and its shadows are drawn from fine copies of the level (below).
 
-**The pause menu's System tab switches between them**: **Lamp Lights: Omni** / **Area**
-(`SystemTab`), beside **Blood**, and like it only between battles: greyed out while
-`Campaign.in_mission`, the note under them saying "Blood and lamp lights can only be changed
-between battles." There is nothing between battles yet, so for now it is always locked. `Lamps.area_lights` is static, as `Blood.enabled` is; each map's `Lamps` reads it once,
-as it loads, so a battle keeps what it began with, and nothing saves it: every launch starts with
-omni lights. `Lamps` must not name `Campaign` (no probe could name it); the lock is the menu's.
+**The main menu's Settings page switches between them** (**Lamp Lights**: Omni / Area), beside
+**Blood**, and like it only between battles, the main menu being where it is. `Lamps.area_lights` is
+static, as `Blood.enabled` is, set from the player's saved settings as the game starts
+(`Docs/MENUS.md`); each map's `Lamps` reads it once, as it loads, so a battle keeps what it began
+with. `Lamps` must not name `Campaign` or `Settings` (no probe could name it then).
 
 ## Shadows from a lamp's own frame
 
@@ -368,7 +367,7 @@ shadowless voxels are a third surface only in the sections that have any.
   `lamp_shadows`, `is_lamp_pass()`.
 - `Scripts/Terrain/VoxelModel.gd` (`paint()` leaves glowing colours), `Scripts/Characters/VoxelRig.gd`
   (`load_vox()` reads Emit), `Scripts/Terrain/TerrainDestruction.gd` (`_drop_whole()` falls dark).
-- `Scripts/UI/SystemTab.gd`: Lamp Lights; `addons/level_editor/LevelEditorDock.gd`: the palette
+- `Scripts/UI/MainMenu/SettingsPage.gd`: Lamp Lights; `addons/level_editor/LevelEditorDock.gd`: the palette
   notes a lamp ("corner, lamp").
 - `project.godot`: the `voxel_glow` global; the four maps: their `TimeOfDay` and `Lamps` nodes.
 - `MagicaVoxel/Lamps/`: the street lamp and its script.

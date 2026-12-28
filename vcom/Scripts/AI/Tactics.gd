@@ -15,24 +15,24 @@ extends RefCounted
 const SEARCH_STEPS := 200
 
 ## The unit deciding.
-var unit: Unit
+var unit: Combatant
 ## The living units it is fighting.
-var foes: Array[Unit] = []
+var foes: Array[Combatant] = []
 
-var _grid: CombatGrid
+var _board: Board
 var _line_of_sight: LineOfSight
 var _tile: Vector3i
 ## Everywhere the unit can walk, found the first time it is needed.
-var _reach: CombatGrid.Reach
+var _reach: Board.Reach
 
 
-func _init(deciding: Unit, grid: CombatGrid, against: Array[Unit]) -> void:
+func _init(deciding: Combatant, board: Board, against: Array[Combatant]) -> void:
 	unit = deciding
-	_grid = grid
-	_line_of_sight = LineOfSight.new(grid)
-	_tile = grid.tile_at(deciding.global_position)
+	_board = board
+	_line_of_sight = LineOfSight.new(board)
+	_tile = board.tile_at(deciding.position)
 	for foe in against:
-		if is_instance_valid(foe) and foe.health > 0:
+		if foe.is_alive():
 			foes.append(foe)
 
 
@@ -45,18 +45,18 @@ static func is_next_to(a: Vector3i, b: Vector3i) -> bool:
 
 
 ## The foes standing next to the unit.
-func adjacent_foes() -> Array[Unit]:
-	var adjacent: Array[Unit] = []
+func adjacent_foes() -> Array[Combatant]:
+	var adjacent: Array[Combatant] = []
 	for foe in foes:
-		if is_next_to(_tile, _grid.tile_at(foe.global_position)):
+		if is_next_to(_tile, _board.tile_at(foe.position)):
 			adjacent.append(foe)
 	return adjacent
 
 
 ## Every shot the unit has at [param targets], each as an action with its
 ## odds, nearest target first. None with its magazine empty
-## ([method Unit.can_fire]).
-func shots_at(targets: Array[Unit]) -> Array[AIAction]:
+## ([method Combatant.can_fire]).
+func shots_at(targets: Array[Combatant]) -> Array[AIAction]:
 	var shots: Array[AIAction] = []
 	if not unit.can_fire():
 		return shots
@@ -67,7 +67,7 @@ func shots_at(targets: Array[Unit]) -> Array[AIAction]:
 
 ## The shot with the best odds at any of [param targets], or null if the unit
 ## cannot see any of them. Even odds go to the nearer target.
-func best_shot(targets: Array[Unit]) -> Variant:
+func best_shot(targets: Array[Combatant]) -> Variant:
 	var best: AIAction = null
 	for option in shots_at(targets):
 		if best == null or option.estimate.chance > best.estimate.chance:
@@ -79,7 +79,7 @@ func best_shot(targets: Array[Unit]) -> Variant:
 ## its gun's reload costs; null otherwise. [param only_when_empty] asks for
 ## one only once there is nothing left to fire.
 func reload(only_when_empty := false) -> Variant:
-	if not unit.can_reload() or unit.actions_remaining < unit.reload_cost():
+	if not unit.can_reload() or unit.actions < unit.reload_cost():
 		return null
 	if only_when_empty and unit.can_fire():
 		return null
@@ -106,7 +106,7 @@ func path_to_nearest_foe() -> Array[Vector3i]:
 	var reach := _reachable()
 	var goal: Variant = null
 	for foe in foes:
-		for tile in _tiles_next_to(_grid.tile_at(foe.global_position)):
+		for tile in _tiles_next_to(_board.tile_at(foe.position)):
 			if not reach.steps.has(tile):
 				continue
 			if goal == null or reach.steps[tile] < reach.steps[goal]:
@@ -136,15 +136,15 @@ func _path_closer_as_the_crow_flies(max_steps: int) -> Array[Vector3i]:
 func _distance_to_nearest_foe(tile: Vector3i) -> float:
 	var nearest := INF
 	for foe in foes:
-		var foe_tile := _grid.tile_at(foe.global_position)
+		var foe_tile := _board.tile_at(foe.position)
 		nearest = minf(nearest, Vector2(tile.x - foe_tile.x, tile.z - foe_tile.z).length())
 	return nearest
 
 
 ## Everywhere the unit can walk to, around the other units in the way.
-func _reachable() -> CombatGrid.Reach:
+func _reachable() -> Board.Reach:
 	if _reach == null:
-		_reach = _grid.find_reachable(_tile, SEARCH_STEPS, _grid.occupied_tiles(unit))
+		_reach = _board.find_reachable(_tile, SEARCH_STEPS, _board.occupied_tiles(unit))
 	return _reach
 
 

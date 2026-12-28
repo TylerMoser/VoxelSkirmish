@@ -154,14 +154,22 @@ func bind(shot: LineOfSight.Shot, estimate: HitChance.Estimate, confirmable := f
 	var status := LineOfSight.cover_name(shot.cover, shot.flanked)
 	if shot.stepped_out:
 		status += "  ·  Stepping Out"
-	_show(shot.target, status, estimate, confirmable, "Fire")
+	_show(Unit.of(shot.target), status + _stance_of(shot.target), estimate, confirmable, "Fire")
 
 
 ## Shows [param target] as the target of a melee strike, with its odds of
 ## being hit, and the tick box to strike if [param confirmable]. Its cover
 ## counts for nothing in melee, so the panel says it is a strike instead.
 func bind_strike(target: Unit, estimate: HitChance.Estimate, confirmable := false) -> void:
-	_show(target, "Melee", estimate, confirmable, "Strike")
+	_show(target, "Melee" + _stance_of(target.state), estimate, confirmable, "Strike")
+
+
+## What the target is seen to be doing, to go after the rest of its status: on
+## overwatch, or hunkered down.
+static func _stance_of(target: Combatant) -> String:
+	if target.overwatching:
+		return "  ·  On Overwatch"
+	return "  ·  Hunkered" if target.hunkered else ""
 
 
 ## Shows [param target] as the ally a medkit is lined up on: its health, what

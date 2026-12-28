@@ -37,7 +37,7 @@ const EYE_HEIGHT := 1
 ## One unit's shot at another: where it is taken from, and what the target
 ## has going for it.
 class Shot:
-	var target: Unit
+	var target: Combatant
 	var target_tile: Vector3i
 	## The tile the shot is taken from: the shooter's own, or the one it
 	## leans out to.
@@ -60,12 +60,34 @@ class Shot:
 	## Distance from [member from] to the tile the target stands on, in tiles.
 	var distance: float
 
+	## All of it as plain values, to send, the target by its id.
+	func facts() -> Dictionary:
+		return {
+			"target": target.id, "target_tile": target_tile, "from": from, "stepped_out": stepped_out,
+			"seen_at": seen_at, "leaning": leaning, "cover": cover, "flanked": flanked, "distance": distance,
+		}
 
-var _grid: CombatGrid
+	## The shot [param told], another's [method facts], tells of, at
+	## [param at].
+	static func told(told: Dictionary, at: Combatant) -> Shot:
+		var shot := Shot.new()
+		shot.target = at
+		shot.target_tile = told.target_tile
+		shot.from = told.from
+		shot.stepped_out = told.stepped_out
+		shot.seen_at = told.seen_at
+		shot.leaning = told.leaning
+		shot.cover = told.cover
+		shot.flanked = told.flanked
+		shot.distance = told.distance
+		return shot
 
 
-func _init(grid: CombatGrid) -> void:
-	_grid = grid
+var _board: Board
+
+
+func _init(board: Board) -> void:
+	_board = board
 
 
 ## The cell a unit standing on [param tile] sights from.
@@ -92,9 +114,9 @@ func cover_at(tile: Vector3i) -> Dictionary:
 	var sides := {}
 	for direction in COVER_DIRECTIONS:
 		var beside := tile + Vector3i(direction.x, 0, direction.y)
-		if not (_grid.is_solid(beside) or _grid.has_edge(tile, direction)):
+		if not (_board.is_solid(beside) or _board.has_edge(tile, direction)):
 			continue
-		var high := _grid.is_solid(beside + Vector3i.UP) or _grid.has_edge(tile + Vector3i.UP, direction)
+		var high := _board.is_solid(beside + Vector3i.UP) or _board.has_edge(tile + Vector3i.UP, direction)
 		sides[direction] = Cover.HIGH if high else Cover.LOW
 	return sides
 
@@ -117,8 +139,8 @@ func cover_against(tile: Vector3i, from: Vector3i) -> Cover:
 ## The tiles [param unit] can shoot from: the one it stands on first, then
 ## the tiles beside its cover it can lean out to ([method lean_tiles]), so a
 ## unit in the open only ever shoots from where it is.
-func firing_positions(unit: Unit) -> Array[Vector3i]:
-	var positions: Array[Vector3i] = [_grid.tile_at(unit.global_position)]
+func firing_positions(unit: Combatant) -> Array[Vector3i]:
+	var positions: Array[Vector3i] = [_board.tile_at(unit.position)]
 	positions.append_array(lean_tiles(unit))
 	return positions
 
@@ -128,19 +150,19 @@ func firing_positions(unit: Unit) -> Array[Vector3i]:
 ## Cover is what makes the lean possible, so a unit in the open has none, and
 ## it never leans out across a piece standing on the edge it would lean
 ## through.
-func lean_tiles(unit: Unit) -> Array[Vector3i]:
-	var tile := _grid.tile_at(unit.global_position)
+func lean_tiles(unit: Combatant) -> Array[Vector3i]:
+	var tile := _board.tile_at(unit.position)
 	var leans: Array[Vector3i] = []
-	var occupied := _grid.occupied_tiles(unit)
+	var occupied := _board.occupied_tiles(unit)
 	for direction: Vector2i in cover_at(tile):
 		# Lean out along the cover, to one side of it and then the other.
 		for side: Vector2i in [
 			Vector2i(-direction.y, direction.x), Vector2i(direction.y, -direction.x)
 		]:
 			var peek := tile + Vector3i(side.x, 0, side.y)
-			if peek in leans or occupied.has(peek) or not _grid.is_tile(peek):
+			if peek in leans or occupied.has(peek) or not _board.is_tile(peek):
 				continue
-			if _grid.has_edge(tile, side) or _grid.has_edge(tile + Vector3i.UP, side):
+			if _board.has_edge(tile, side) or _board.has_edge(tile + Vector3i.UP, side):
 				continue
 			leans.append(peek)
 	return leans
@@ -157,9 +179,9 @@ func lean_tiles(unit: Unit) -> Array[Vector3i]:
 ## shot's distance and height, are still its own tile's. [param leans] false
 ## leaves its leans out, for a target on the move, which leans nowhere: a
 ## reaction has to see it where it stands.
-func find_shot(shooter: Unit, target: Unit, leans := true) -> Variant:
-	var shooter_tile := _grid.tile_at(shooter.global_position)
-	var target_tile := _grid.tile_at(target.global_position)
+func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
+	var shooter_tile := _board.tile_at(shooter.position)
+	var target_tile := _board.tile_at(target.position)
 	var positions := firing_positions(shooter)
 	var seen_at := target_tile
 	var sighted: Variant = _sight_tile(shooter_tile, positions, target_tile, shooter.sight_range)
@@ -191,11 +213,11 @@ func find_shot(shooter: Unit, target: Unit, leans := true) -> Variant:
 ## Every tile [param unit] could shoot someone standing on, as a set. This is
 ## the ground a unit on overwatch covers: a reaction's target is on the move,
 ## so where it could lean out to from there counts for nothing.
-func watched_tiles(unit: Unit) -> Dictionary:
-	var tile := _grid.tile_at(unit.global_position)
+func watched_tiles(unit: Combatant) -> Dictionary:
+	var tile := _board.tile_at(unit.position)
 	var positions := firing_positions(unit)
 	var watched := {}
-	for target_tile in _grid.tiles():
+	for target_tile in _board.tiles():
 		if target_tile == tile:
 			continue
 		if _sight_tile(tile, positions, target_tile, unit.sight_range) != null:
@@ -206,17 +228,17 @@ func watched_tiles(unit: Unit) -> Dictionary:
 ## Whether [param unit] could shoot someone standing on [param tile], seen
 ## where they stand, as reaction fire must see a target on the move: one tile
 ## of [method watched_tiles], and what [method find_shot] with no leans finds.
-func watches(unit: Unit, tile: Vector3i) -> bool:
-	var at := _grid.tile_at(unit.global_position)
+func watches(unit: Combatant, tile: Vector3i) -> bool:
+	var at := _board.tile_at(unit.position)
 	return tile != at and _sight_tile(at, firing_positions(unit), tile, unit.sight_range) != null
 
 
 ## Every shot [param shooter] has at the living units in [param targets],
 ## nearest first.
-func find_shots(shooter: Unit, targets: Array[Unit]) -> Array[Shot]:
+func find_shots(shooter: Combatant, targets: Array[Combatant]) -> Array[Shot]:
 	var shots: Array[Shot] = []
 	for target in targets:
-		if target.health <= 0:
+		if not target.is_alive():
 			continue
 		var shot: Variant = find_shot(shooter, target)
 		if shot != null:
@@ -235,7 +257,7 @@ func _sight_tile(
 	if _tile_distance(tile, target_tile) > sight_range:
 		return null
 	for from in positions:
-		if _grid.is_line_clear(eye_cell(from), eye_cell(target_tile)):
+		if _board.is_line_clear(eye_cell(from), eye_cell(target_tile)):
 			return from
 	return null
 
@@ -245,7 +267,7 @@ func _sight_tile(
 func _nearest_in_sight(from: Vector3i, tiles: Array[Vector3i]) -> Variant:
 	var nearest: Variant = null
 	for tile in tiles:
-		if not _grid.is_line_clear(eye_cell(from), eye_cell(tile)):
+		if not _board.is_line_clear(eye_cell(from), eye_cell(tile)):
 			continue
 		if nearest == null or _tile_distance(from, tile) < _tile_distance(from, nearest as Vector3i):
 			nearest = tile

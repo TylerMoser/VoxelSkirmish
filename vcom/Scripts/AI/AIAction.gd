@@ -1,5 +1,5 @@
 ## One action a computer-controlled unit has settled on: walk somewhere, take
-## a shot, load a fresh magazine, or stop for the turn. An [EnemyAI] picks it and the [TurnManager]
+## a shot, load a fresh magazine, or stop for the turn. An [EnemyAI] picks it and the [Battle]
 ## carries it out, charging it the same actions the squad would pay.
 class_name AIAction
 extends RefCounted
@@ -8,7 +8,7 @@ enum Kind { MOVE, SHOOT, RELOAD, END_TURN }
 
 var kind := Kind.END_TURN
 ## For a move: the tiles walked through, in order, ending where the unit
-## stops. It costs an action per [member Unit.move_range] tiles, like the
+## stops. It costs an action per [member Combatant.move_range] tiles, like the
 ## squad's moves.
 var path: Array[Vector3i] = []
 ## For a shot: who it is aimed at, and from where.

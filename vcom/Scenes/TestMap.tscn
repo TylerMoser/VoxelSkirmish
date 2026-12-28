@@ -172,6 +172,26 @@ script = ExtResource("6_uy8py")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -1.5)
 script = ExtResource("6_uy8py")
 
+[node name="SquadStart5" type="Marker3D" parent="SquadStarts" unique_id=1520340817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 1, -47.5)
+script = ExtResource("6_uy8py")
+side = 1
+
+[node name="SquadStart6" type="Marker3D" parent="SquadStarts" unique_id=1520340818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 1, -47.5)
+script = ExtResource("6_uy8py")
+side = 1
+
+[node name="SquadStart7" type="Marker3D" parent="SquadStarts" unique_id=1520340819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 1, -47.5)
+script = ExtResource("6_uy8py")
+side = 1
+
+[node name="SquadStart8" type="Marker3D" parent="SquadStarts" unique_id=1520340820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1, -47.5)
+script = ExtResource("6_uy8py")
+side = 1
+
 [node name="CombatGrid" type="Node" parent="." unique_id=1000019]
 script = ExtResource("7_j8ysf")
 
@@ -186,7 +206,6 @@ script = ExtResource("10_icamf")
 
 [node name="PlayerSquad" type="Node" parent="." unique_id=1000018]
 script = ExtResource("11_dop2q")
-starts_path = NodePath("../SquadStarts")
 unit_scene = ExtResource("12_jeiyq")
 
 [node name="ActionController" type="Node" parent="." unique_id=1000021]

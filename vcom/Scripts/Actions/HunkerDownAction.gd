@@ -20,7 +20,7 @@ class_name HunkerDownAction
 extends UnitAction
 
 ## Action points hunkering down costs.
-const COST := 1
+const COST := Battle.HUNKER_COST
 
 var _unit: Unit
 
@@ -40,7 +40,7 @@ func is_available(unit: Unit) -> bool:
 ## Whether [param unit] has cover on any side of the tile it stands on, high
 ## or low, which is what hunkering down needs.
 static func is_in_cover(unit: Unit, grid: CombatGrid) -> bool:
-	return not LineOfSight.new(grid).cover_at(grid.tile_at(unit.global_position)).is_empty()
+	return not LineOfSight.new(grid.board).cover_at(grid.tile_at(unit.global_position)).is_empty()
 
 
 func begin(unit: Unit) -> void:
@@ -54,7 +54,10 @@ func end() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if not event.is_action_pressed(&"confirm_action"):
 		return false
-	_unit.spend_actions(COST)
-	_unit.hunkered = true
-	completed.emit()
+	_hunker_down()
 	return true
+
+
+func _hunker_down() -> void:
+	await controller.carry_out({"kind": "hunker", "unit": _unit.id})
+	completed.emit()

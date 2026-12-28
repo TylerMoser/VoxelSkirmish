@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
+[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Cultist.tres" id="3_cultist"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Legionnaire.tres" id="4_legionnaire"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Chosen.tres" id="5_chosen"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Lord.tres" id="6_lord"]
+
+[resource]
+script = ExtResource("1_faction")
+display_name = "Dark Ones"
+description = "placeholder"
+recruits = Array[ExtResource("2_character")]([ExtResource("3_cultist"), ExtResource("4_legionnaire"), ExtResource("5_chosen"), ExtResource("6_lord")])

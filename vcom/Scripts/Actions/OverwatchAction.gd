@@ -40,7 +40,7 @@ func is_available(unit: Unit) -> bool:
 func begin(unit: Unit) -> void:
 	_unit = unit
 	var tiles := {}
-	for tile: Vector3i in LineOfSight.new(controller.grid).watched_tiles(unit):
+	for tile: Vector3i in LineOfSight.new(controller.grid.board).watched_tiles(unit.state):
 		tiles[tile] = HIGHLIGHT_COLOR
 	controller.highlights.set_layer(HIGHLIGHT_LAYER, tiles, HIGHLIGHT_FILL)
 
@@ -53,7 +53,10 @@ func end() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if not event.is_action_pressed(&"confirm_action"):
 		return false
-	_unit.spend_actions(_unit.actions_remaining)
-	_unit.overwatching = true
-	completed.emit()
+	_go_on_overwatch()
 	return true
+
+
+func _go_on_overwatch() -> void:
+	await controller.carry_out({"kind": "overwatch", "unit": _unit.id})
+	completed.emit()

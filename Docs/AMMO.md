@@ -11,28 +11,30 @@ pulled"). The reload's clip is `Docs/ANIMATIONS.md`'s. A section named here that
 **A gun counts its rounds, and the unit holds them.** A `Weapon` has a `magazine` (shots, 5 for the
 Rifle; 0 for a gun that never runs dry) and a `reload` (actions, 1 for the Rifle), both the user's
 names for them; `has_magazine()` is a gun with one. The weapon stays a stateless shared resource: the
-rounds left are `Unit.rounds`, filled to `magazine_size()` in `Unit._ready()`, so every battle starts
-full and nothing is kept on the character (the user's call). `Unit.shoot_at()` takes one off as the
-trigger is pulled, after the aim and before the roll, so every shot spends a round, hit or miss, the
-squad's, the enemies' and reaction fire alike, and a magazine never goes below empty. Nothing lines a
-shot up without a round: `Unit.can_fire()` (a round left, or a gun with no magazine) is asked by
-`ShootAction.is_available()`, `OverwatchAction.is_available()`, `Reactions._find_offers()` and
-`Tactics.shots_at()`, so an empty gun gets no Shoot, no Overwatch, no reaction prompt and no AI shot.
-`ReloadAction` is offered to a gun with a magazine (`is_granted`) and available while
-`Unit.can_reload()` (rounds short of full) with `reload_cost()` actions left, dimmed otherwise (the
-user's: "when the magazine is full, the action is disabled"). Like Hunker Down it marks nothing on the
-map; Enter / Space or A spends the cost and plays `Unit.reload()`, a coroutine that awaits the
-figure's `CharacterModel.reload()` and fills the magazine at the clip's `seat` moment, then waits out
-the clip (`Unit.recover()`) before completing; full again, it is put away. Nothing is called over the
-unit's head: a "Reloaded" call came first and was taken out at the user's request, the animation being
-enough for now. Enemies have magazines too (the user's call): the assault AI reloads first when empty
+rounds left are `Combatant.rounds` in the battle, filled as it begins (`Combatant.ready_up()`), and
+`Unit.rounds` on the map, so every battle starts full and nothing is kept on the character (the user's
+call). `Battle._fire()` takes one off before the roll, and `Unit.shoot_at()` as the trigger is seen to be
+pulled, so every shot spends a round, hit or miss, the squad's, the enemies' and reaction fire alike, and
+a magazine never goes below empty. Nothing lines a shot up without a round: `Unit.can_fire()` (a round
+left, or a gun with no magazine) is asked by `ShootAction.is_available()`,
+`OverwatchAction.is_available()`, `Reactions._find_offers()` and `Tactics.shots_at()`, so an empty gun
+gets no Shoot, no Overwatch, no reaction prompt and no AI shot. `ReloadAction` is offered to a gun with a
+magazine (`is_granted`) and available while `Unit.can_reload()` (rounds short of full) with
+`reload_cost()` actions left, dimmed otherwise (the user's: "when the magazine is full, the action is
+disabled"). Like Hunker Down it marks nothing on the map; Enter / Space or A orders it, and once the
+battle has done it `Playback` plays `Unit.reload()`, a coroutine that awaits the figure's
+`CharacterModel.reload()` and fills the magazine at the clip's `seat` moment, then waits out the clip
+(`Unit.recover()`) before completing; full again, it is put away. Nothing is called over the unit's head:
+a "Reloaded" call came first and was taken out at the user's request, the animation being enough for now.
+Enemies have magazines too (the user's call): the assault AI reloads first when empty
 (`Tactics.reload(true)`), and with nothing to shoot and nowhere nearer to go tops up a part-spent one
-(`Tactics.reload()`) before ending its turn; `TurnManager` carries an `AIAction.Kind.RELOAD` out as
-the action does. `AmmoIndicator`, a HUD node in each map, draws the selected squad member's magazine
-in the bottom-right corner, following `PlayerSquad.selection_changed` and the unit's `rounds_changed`;
+(`Tactics.reload()`) before ending its turn; `Battle._play_computer()` carries an `AIAction.Kind.RELOAD`
+out as it does the player's. Another player's rounds are never sent, so nothing can show them.
+`AmmoIndicator`, a HUD node in each map, draws the selected squad member's magazine in the bottom-right
+corner, following `PlayerSquad.selection_changed` and the unit's `rounds_changed`;
 `ActionController._place_hints()` stands the gamepad's prompt column on top of it while it shows (the
-user's choice of corner). The action bar refreshes on the controller's `changed`, as for actions: a
-round spent through an action, or on the enemies' turn, is caught then.
+user's choice of corner). The action bar refreshes on the controller's `changed`, as for actions: a round
+spent through an action, or on the enemies' turn, is caught then.
 
 ## Its scripts
 
@@ -47,14 +49,13 @@ rounds themselves are `Unit.gd`'s, the gun's `Weapon.gd`'s, and the action is `R
 
 ## Probing it
 
-Ammo is probed headless, as the rest is (`CLAUDE.md`'s Verification): set `unit.rounds` directly (0 to
-empty it), read `can_fire()` / `can_reload()` and the actions' `is_available()`, fire through
-`ShootAction._fire()` and reload by activating `Reload` and sending Enter (or
-`ReloadAction._reload()`); `HUD/AmmoIndicator`'s `_rounds` and `_magazine` are what it draws. An
-enemy's choice is `unit.ai.choose_action(Tactics.new(unit, grid, squad.members))` (its `kind`), and
-`TurnManager._take_enemy_turn(enemy)` plays a turn out (await it through a lambda, sharing a
-dictionary flag, as `CLAUDE.md`'s Gotchas say of lambdas). The reload clip is seen with
-`PreviewAnimations.gd -- reload_rifle --over <base pose>`.
+Ammo is probed headless, as the rest is (`CLAUDE.md`'s Verification): set `unit.rounds` and the battle's
+own, `Campaign._server.battle.board.combatant(unit.id).rounds` (0 to empty it), read `can_fire()` /
+`can_reload()` and the actions' `is_available()`, fire through `ShootAction._fire()` and reload by
+activating `Reload` and sending Enter (or `ReloadAction._reload()`); `HUD/AmmoIndicator`'s `_rounds` and
+`_magazine` are what it draws. An enemy's choice is `it.ai.choose_action(Tactics.new(it, battle.board,
+foes))` (its `kind`), `it` and `foes` being the battle's `Combatant`s, and its turn comes by ending the
+player's. The reload clip is seen with `PreviewAnimations.gd -- reload_rifle --over <base pose>`.
 
 ## Known gaps
 

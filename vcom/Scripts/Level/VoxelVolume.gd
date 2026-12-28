@@ -239,6 +239,8 @@ var _bare_boxes: Array[Vector3i] = []
 ## place; and each colour and flags' place, by both.
 var _mapped := {}
 var _places := {}
+## The chunks worn so far, as a set by key ([method settle]).
+var _worn := {}
 ## The chunk looked up last, which is most often the next.
 var _last_key := Vector3i.MAX
 var _last_chunk: Chunk
@@ -255,6 +257,86 @@ func _init(level: LevelData, pieces: PieceLibrary) -> void:
 	flags[BLOOD] = FLAG_WET
 	_places[_place_key(VoxelShape.BLOOD_COLOR, FLAG_WET)] = BLOOD
 	sync_kinds()
+
+
+## Another volume the same as this one is now, to be worn on its own: what a
+## battle fought on the same machine it is watched on wears ([Battle]), without
+## stamping every piece again. The chunks' arrays are only copied once either
+## side changes them.
+func copy() -> VoxelVolume:
+	var other := VoxelVolume.new(data, library)
+	other.palette = palette.duplicate()
+	other.flags = flags.duplicate()
+	other.whole = whole.duplicate()
+	other.counts = counts.duplicate()
+	other.glass_whole = glass_whole.duplicate()
+	other.glass_counts = glass_counts.duplicate()
+	other.glow_whole = glow_whole.duplicate()
+	other.glow_counts = glow_counts.duplicate()
+	other.floor_y = floor_y
+	other._cell_counts = _cell_counts.duplicate()
+	other._stamps = _stamps
+	other._mapped = _mapped.duplicate()
+	other._places = _places.duplicate()
+	for key: Vector3i in chunks:
+		var from: Chunk = chunks[key]
+		var to := Chunk.new(key)
+		to.colors = from.colors.duplicate()
+		to.slots = from.slots.duplicate()
+		to.owners = from.owners.duplicate()
+		to.rows_x = from.rows_x.duplicate()
+		to.rows_z = from.rows_z.duplicate()
+		to.glass_x = from.glass_x.duplicate()
+		to.glass_z = from.glass_z.duplicate()
+		to.shadowless_x = from.shadowless_x.duplicate()
+		to.shadowless_z = from.shadowless_z.duplicate()
+		other.chunks[key] = to
+	return other
+
+
+## Lets go of what is only kept for drawing the volume again, for one nobody
+## draws, noting which chunks have been worn ([method remains]).
+func settle() -> void:
+	_worn.merge(dirty)
+	dirty.clear()
+	dirty_colors.clear()
+	_bare_next = PackedInt32Array()
+	_bare_gone = PackedInt32Array()
+	_bare_boxes.clear()
+
+
+## What is left of every chunk worn so far, by key, as [member Chunk.rows_x]:
+## enough for a level just built to be worn the same ([method wear_to]). Only of
+## a volume that is settled ([method settle]) as it is worn.
+func remains() -> Dictionary:
+	var left := {}
+	for key: Vector3i in _worn:
+		if chunks.has(key):
+			left[key] = chunks[key].rows_x
+	return left
+
+
+## Takes away every voxel that is not in [param left], another volume of the
+## same level's [method remains], from the chunks it tells of. What that lays bare
+## is recoloured as ever.
+func wear_to(left: Dictionary) -> void:
+	var gone := PackedInt32Array()
+	for key: Vector3i in left:
+		var chunk: Chunk = chunks.get(key)
+		var rows: PackedInt64Array = left[key]
+		if chunk == null or rows.size() != AREA:
+			continue
+		for row_at in AREA:
+			var lost := chunk.rows_x[row_at] & ~rows[row_at]
+			for x in SIZE if lost != 0 else 0:
+				if (lost >> x) & 1 == 1:
+					gone.append(chunk.origin.x + x)
+					gone.append(chunk.origin.y + (row_at >> SHIFT))
+					gone.append(chunk.origin.z + (row_at & MASK))
+	var places := PackedByteArray()
+	var owners := PackedInt32Array()
+	remove_many(gone, places, owners)
+	lay_bare(gone)
 
 
 ## Reads the voxels of every kind the level has come to use since this was

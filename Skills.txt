@@ -1,23 +1,28 @@
-Tactician
-Sharpshooter
-Gunslinger
-Assault
-Scout/Ranger
-Monk
-Heavy
-Barbarian
-Guardian: Shield/Armor
+Freemen
+Freemen Infantry     Basic soldier
+Freemen Raider       Assault/Shock troop
+Freemen Marksman     Gun specialist
+Freemen Freeknight   Elite
+
+Dark Ones (Chaos)
+Dark Ones Cultist      Super basic soldier
+Dark Ones Legionnaire  Elite with standard abilities
+Dark Ones Chosen       Elite with weird abilities
+Dark Ones Lord         Super Elite
+
+Dwarven Guilds
+Dwarven Guilds Initiate     Basic soldier
+Dwarven Guilds Guildgunner  Gun specialist
+Dwarven Guilds Breakers     Melee specialist
+Dwarven Guilds Guardian     Shield/Armor/Defense specialist
+  
+Scout
 Support
-Psychic
-White Mage
-Nature Mage
-Elementalist: Fire, Water, Air, Earth
-Necromancer
-Apothecary
+Sharpshooter
+Heavy (Barbarian & Gunner pathways)
 
-Don't forget to look at Pathfinder/Starfinder abilities
 
-Extra $
+
 Stat buffs of all kinds
 +5 defense per visible enemy, max +20
 +10% crit chance per visible enemy, max +30

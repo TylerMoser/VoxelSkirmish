@@ -69,7 +69,7 @@ class Throw:
 	var points := PackedVector3Array()
 	## Where the arc first runs into something solid, or null if nothing
 	## stands in its way.
-	var blocked: CombatGrid.RayHit
+	var blocked: Board.RayHit
 	## How far it is thrown, in tiles across the ground.
 	var distance := 0.0
 
@@ -87,11 +87,11 @@ class Throw:
 		return start.lerp(end, along) + Vector3.UP * (4.0 * height * along * (1.0 - along))
 
 
-var _grid: CombatGrid
+var _board: Board
 
 
-func _init(grid: CombatGrid) -> void:
-	_grid = grid
+func _init(board: Board) -> void:
+	_board = board
 
 
 ## Whether a grenade thrown from [param from] can be thrown at [param target]
@@ -114,8 +114,8 @@ func plan(from: Vector3i, target: Vector3i) -> Throw:
 	var throw := Throw.new()
 	throw.from = from
 	throw.target = target
-	throw.start = _grid.tile_position(from) + Vector3.UP * RELEASE_HEIGHT
-	throw.end = _grid.cell_center(target)
+	throw.start = _board.tile_position(from) + Vector3.UP * RELEASE_HEIGHT
+	throw.end = _board.cell_center(target)
 	throw.distance = ground_distance(from, target)
 	var across := Vector2(throw.end.x - throw.start.x, throw.end.z - throw.start.z).length()
 	throw.height = maxf(across * ARC_RISE, ARC_MIN_HEIGHT)
@@ -127,7 +127,7 @@ func plan(from: Vector3i, target: Vector3i) -> Throw:
 	# slips between two blocks that meet at a corner.
 	for piece in pieces:
 		var along := throw.points[piece + 1] - throw.points[piece]
-		var hit: Variant = _grid.cast(throw.points[piece], along, along.length())
+		var hit: Variant = _board.cast(throw.points[piece], along, along.length())
 		if hit != null:
 			throw.blocked = hit
 			throw.points.resize(piece + 1)
@@ -138,10 +138,10 @@ func plan(from: Vector3i, target: Vector3i) -> Throw:
 
 ## Every throw [param thrower] can make, by the tile it is thrown at: to every
 ## tile in range whose arc nothing blocks.
-func throws_for(thrower: Unit) -> Dictionary:
-	var from := _grid.tile_at(thrower.global_position)
+func throws_for(thrower: Combatant) -> Dictionary:
+	var from := _board.tile_at(thrower.position)
 	var throws := {}
-	for tile in _grid.tiles():
+	for tile in _board.tiles():
 		if not is_in_range(from, tile):
 			continue
 		var throw := plan(from, tile)
@@ -178,7 +178,7 @@ static func is_caught(tile: Vector3i, target: Vector3i, size: int) -> bool:
 		absi(tile.x - target.x) <= reach
 		and absi(tile.z - target.z) <= reach
 		and tile.y <= target.y + reach
-		and tile.y + CombatGrid.UNIT_HEIGHT - 1 >= target.y - reach
+		and tile.y + Board.UNIT_HEIGHT - 1 >= target.y - reach
 	)
 
 
@@ -186,11 +186,10 @@ static func is_caught(tile: Vector3i, target: Vector3i, size: int) -> bool:
 ## catches, friend and foe, whoever threw it included. The throw shows these
 ## as it is lined up and the blast hurts the same ones, so the two cannot
 ## disagree.
-func caught(target: Vector3i, size: int) -> Array[Unit]:
-	var units: Array[Unit] = []
-	for node in _grid.get_tree().get_nodes_in_group(Unit.GROUP):
-		var unit := node as Unit
-		if unit != null and unit.health > 0 and is_caught(_grid.tile_at(unit.global_position), target, size):
+func caught(target: Vector3i, size: int) -> Array[Combatant]:
+	var units: Array[Combatant] = []
+	for unit in _board.combatants:
+		if unit.is_alive() and is_caught(_board.tile_at(unit.position), target, size):
 			units.append(unit)
 	return units
 
@@ -203,8 +202,8 @@ func blast_tiles(target: Vector3i, size: int) -> Array[Vector3i]:
 	var tiles: Array[Vector3i] = []
 	for dx in range(-reach, reach + 1):
 		for dz in range(-reach, reach + 1):
-			for y in range(target.y - reach - CombatGrid.UNIT_HEIGHT + 1, target.y + reach + 1):
+			for y in range(target.y - reach - Board.UNIT_HEIGHT + 1, target.y + reach + 1):
 				var cell := Vector3i(target.x + dx, y, target.z + dz)
-				if _grid.is_tile(cell):
+				if _board.is_tile(cell):
 					tiles.append(cell)
 	return tiles

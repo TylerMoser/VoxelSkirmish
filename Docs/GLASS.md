@@ -156,16 +156,16 @@ up and breaks them asks, read them as any piece. So:
   wall round it as by any wall: a throw through a window under a lintel clears only where the arc
   crosses at the window's height, coming down steeply from across a room.
 - **Clicks pass through it**: `pick_tile()` lands on the tile beyond.
-- **A round traced voxel by voxel meets its frame and never its glass** (`CombatGrid._trace_cell()`
+- **A round traced voxel by voxel meets its frame and never its glass** (`Board._trace_cell()`
   passes a glass voxel unless `every_block`): a miss can strike the frame, the mullion or the sill and
   bite them, a window wearing away as a wall does, or fly on through a pane. A miss is never aimed at
   a window (`Ballistics._cover_faces()` reads edges), only at its sill. Blood's trace meets glass.
 - **It stands, holds up and breaks as any piece does.** It stands on what is under it and holds up
-  the course of wall resting on it (`TerrainDestruction._unsupported()` asks `has_slot()`), breaks in a
+  the course of wall resting on it (`Board` asks `has_slot()`), breaks in a
   blast with a side of it in the blast's cells, and wears away, falling when worn past standing and
   bringing down what it held.
 - **Nothing reads its glass.** Whole or shattered, the rules see a window the same (5), and its going
-  changes no step (`CombatGrid._on_piece_removed()` passes a window, as a corner).
+  changes no step (`Board._on_piece_removed()` passes a window, as a corner).
 
 A piece with glass that is not a window, a block of glass, is whole to the rules like any other: it
 blocks sight, throws and steps and gives cover. Only a round, traced voxel by voxel, passes its glass.
@@ -173,7 +173,7 @@ blocks sight, throws and steps and gives cover. Only a round, traced voxel by vo
 ### Vaulting through
 
 **A vault needs only the level above the low piece open** (the user's "Relax every vault").
-`CombatGrid._crossing()` gives the level a step crosses an edge at and the highest level it fills, as
+`Board._crossing()` gives the level a step crosses an edge at and the highest level it fills, as
 `Vector2i(level, highest)`: a plain step crosses at the higher of the two tiles and fills that level
 and the next (`UNIT_HEIGHT`); a vault, over a piece a cell high across the edge at that level, climbs
 no more than `MAX_CLIMB`, crosses a level higher and fills only that level, which must be open across
@@ -341,7 +341,7 @@ Measured on TestMap (seven windows) on this laptop (a Ryzen 7 5800H), headless:
     PieceKind.gd           window
     VoxelLevel.gd          is_under_building(): a glass roof shelters too
   Combat/
-    CombatGrid.gd          _crossing(): the vault through the level above alone; a round's trace passes glass
+    Board.gd               _crossing(): the vault through the level above alone; a round's trace passes glass
     ThrownGrenade.gd       GROUP: a grenade in flight, for what it passes through
     Cutaway.gd             hides the shards over what is cut away
   Characters/

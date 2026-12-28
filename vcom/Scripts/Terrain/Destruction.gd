@@ -48,7 +48,7 @@ class Motion:
 ## is null for a block that broke where it stood; for one that fell whole and
 ## broke as it landed it is how the block was falling, which its pieces carry
 ## on. The base destruction leaves nothing behind.
-func shatter(_site: TerrainDestruction, _at: Transform3D, _hit: CombatGrid.RayHit, _motion: Motion = null) -> void:
+func shatter(_site: TerrainDestruction, _at: Transform3D, _hit: Board.RayHit, _motion: Motion = null) -> void:
 	pass
 
 

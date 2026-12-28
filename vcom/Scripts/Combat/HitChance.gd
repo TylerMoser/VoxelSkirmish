@@ -23,7 +23,7 @@ extends RefCounted
 ## Aim the target's cover takes off the shot.
 const HALF_COVER := 20
 const FULL_COVER := 40
-## Aim a target that has hunkered down ([member Unit.hunkered]) takes off a
+## Aim a target that has hunkered down ([member Combatant.hunkered]) takes off a
 ## shot on top of its cover's, for as long as its cover counts against the
 ## shot: flanked, or with its cover shot away, it has nothing to hunker behind.
 const HUNKER := 20
@@ -66,7 +66,7 @@ class Estimate:
 
 ## The chance [param shooter] lands [param shot]. [param reaction] marks a
 ## shot taken as a reaction, out of the shooter's own turn.
-static func for_shot(shooter: Unit, shot: LineOfSight.Shot, reaction := false) -> Estimate:
+static func for_shot(shooter: Combatant, shot: LineOfSight.Shot, reaction := false) -> Estimate:
 	var estimate := Estimate.new()
 	estimate.add("Aim", shooter.aim)
 	estimate.add("Evasion", -shot.target.evasion)
@@ -84,13 +84,13 @@ static func for_shot(shooter: Unit, shot: LineOfSight.Shot, reaction := false) -
 
 
 ## The chance [param striker] lands a melee strike on [param target], standing
-## next to it. The shot's sum, with [member Unit.melee_accuracy] for
-## [member Unit.aim]: the target's evasion counts as it does against a shot,
+## next to it. The shot's sum, with [member Combatant.melee_accuracy] for
+## [member Combatant.aim]: the target's evasion counts as it does against a shot,
 ## but for now cover, flanking, height and distance are worth nothing in
 ## melee, so they are left out as any term worth nothing is, and so is a
 ## hunkered target's cover ([method hunker_penalty]). A strike is never a
 ## reaction.
-static func for_strike(striker: Unit, target: Unit) -> Estimate:
+static func for_strike(striker: Combatant, target: Combatant) -> Estimate:
 	var estimate := Estimate.new()
 	estimate.add("Melee Accuracy", striker.melee_accuracy)
 	estimate.add("Evasion", -target.evasion)
@@ -112,10 +112,11 @@ static func cover_penalty(cover: LineOfSight.Cover) -> int:
 ## [param cover] is what it has against the shot: [constant HUNKER] behind
 ## cover of either height, nothing in the open. Melee counts no cover, so
 ## [method for_strike] counts no hunkering either.
-static func hunker_penalty(target: Unit, cover: LineOfSight.Cover) -> int:
+static func hunker_penalty(target: Combatant, cover: LineOfSight.Cover) -> int:
 	return HUNKER if target.hunkered and cover != LineOfSight.Cover.NONE else 0
 
 
-## Whether a shot with [param chance] of landing does.
-static func roll(chance: int) -> bool:
-	return randi_range(1, 100) <= chance
+## Whether a shot with [param chance] of landing does, rolled on [param rng]: the
+## [Battle]'s own, as nothing else ever rolls one.
+static func roll(chance: int, rng: RandomNumberGenerator) -> bool:
+	return rng.randi_range(1, 100) <= chance

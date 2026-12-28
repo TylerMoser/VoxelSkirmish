@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	if _aiming and not _incoming:
-		_panel.details_shown = Input.is_action_pressed(&"show_shot_details")
+		_panel.details_shown = Input.is_action_pressed(&"show_shot_details") and not InputDevice.menu_up
 	queue_redraw()
 
 

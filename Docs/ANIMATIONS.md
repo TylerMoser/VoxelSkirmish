@@ -184,7 +184,7 @@ what it needs to be seen doing:
 | `OverwatchAction` / `Unit.overwatching` | an overwatch stance | `overwatch_rifle`, `overwatch_crouch_rifle` |
 | `StrikeAction` / `Unit.strike()` | a guard, a swing whose impact the blow lands on, drawing and stowing a sword a rifleman carries | `ready_melee`, `strike_sword`, `draw_sword`, `stow_sword` |
 | `ThrowGrenadeAction` / `Unit.throw_at()` | holding a grenade ready, a throw whose release the grenade leaves at | `ready_throw_*`, `throw_*` |
-| `Unit.take_damage()` | a flinch on a hit, a duck on a miss | `hit_front`, `hit_back`, `dodge` |
+| `Unit.take_hit()` | a flinch on a hit, a duck on a miss | `hit_front`, `hit_back`, `dodge` |
 | `Unit.die()` | a death | breaking apart into voxel debris, not an animation (section 9.8; a ragdoll at first) |
 | `Unit.drop_to()` (the floor broke) | a fall and a landing | `fall` (pose), `land` |
 | `TurnManager` deciding the battle | the winners cheering | `cheer_*` |
@@ -1003,7 +1003,7 @@ without one.
 | `ready_strike(point)` | `Unit.ready_strike(point)` | `StrikeAction._show_target()` | readiness `MELEE`, draws a slung sword, faces the target |
 | `ready_throw(point = null)` | `Unit.ready_throw(point)` | `ThrowGrenadeAction.begin()` (no point) and `_aim()` (the throw's end) | readiness `THROW`, a grenade from the belt into the left hand, faces the point |
 | `attend(point)` | `Unit.attend(target)` | `UseMedkitAction._show_target()` | readiness `NONE`, faces the ally's chest and looks at it, and keeps doing so (not idle) until `stand_easy()`; given null (the unit itself), keeps the way it is turning and looks down `SELF_LOOK` ahead of its feet instead |
-| `celebrate()` | `Unit.celebrate()` | `TurnManager._end_if_decided()` for the winning side | readiness `CHEER` |
+| `celebrate()` | `Unit.celebrate()` | `TurnManager._play_over()` for the winning side | readiness `CHEER` |
 | `stand_easy()` | `Unit.stand_easy()` | each action's `end()`, `ShotPlayback.play()` after a shot | back to `NONE`, at the end of the frame (see below) |
 | `take_aim(point)` (coroutine) | inside `Unit.shoot_at()` | every shot | aims, returns once turned and the gun up; at once if it already was |
 | `fire() -> Vector3` | inside `Unit.shoot_at()` | every shot | plays `fire_rifle`, a `MuzzleFlash` at the gun's `Muzzle`; returns the muzzle's position for the tracer |
@@ -1011,13 +1011,13 @@ without one.
 | `strike(point)` (coroutine) | inside `Unit.strike()` | every strike | squares up, waits out a draw, plays `strike_sword`, returns at `impact` |
 | `throw_toward(point) -> Vector3` (coroutine) | inside `Unit.throw_at()` | every throw | turns, plays `throw_<hands>`, returns at `release` with the hand's position; hides the grenade in hand |
 | `reload()` (coroutine) | inside `Unit.reload()` | `ReloadAction._reload()`, `TurnManager` (an enemy's reload) | stands easy, waits out any act, plays `reload_rifle` over the arms and head, returns at `seat`; at once without a rifle in hand |
-| `use_medkit(point)` (coroutine) | inside `Unit.use_medkit()` | `UseMedkitAction._heal()` | attends the ally, waits out any act, plays `use_medkit` over the left arm, the medkit from the belt into the left hand at `take` and back at `stow`; returns at `apply`. Given null (the unit itself), attends to itself and plays `use_medkit_self`. `use_medkit(point, borrowed)`: a medkit drawn from a squad member beside it; with none on its own belt, a prop of it is made in the left hand at `take` and freed at `stow` (`_borrowed`) |
+| `use_medkit(point)` (coroutine) | inside `Unit.use_medkit()` | `Playback._heal()` | attends the ally, waits out any act, plays `use_medkit` over the left arm, the medkit from the belt into the left hand at `take` and back at `stow`; returns at `apply`. Given null (the unit itself), attends to itself and plays `use_medkit_self`. `use_medkit(point, borrowed)`: a medkit drawn from a squad member beside it; with none on its own belt, a prop of it is made in the left hand at `take` and freed at `stow` (`_borrowed`) |
 | `recover()` (coroutine) | `Unit.recover()` | `StrikeAction._strike()`, `ReloadAction`, `UseMedkitAction`, `TurnManager` after a reload | waits for the act (or arms-and-head or left-arm act) playing to end |
-| `flinch(from)` | inside `Unit.take_damage()` (non-lethal hits) | every hit that does not kill | `hit_front` if `from` is in front of it, else `hit_back` |
+| `flinch(from)` | inside `Unit.take_hit()` (non-lethal hits) | every hit that does not kill | `hit_front` if `from` is in front of it, else `hit_back` |
 | `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` and `Unit.strike()` on a miss | plays `dodge` on the target |
 | `equip(gun, melee, grenades, kits)` | `Unit._dress()` | `Unit._ready()`, `Unit.use_up()` | shows the gear (9.6) |
 | `break_apart()` | `TerrainDestruction.break_figure()`, and `Unit.die()` | every death, once its voxels and gear are taken | marks it `dead`, hides it, stops its tree and aim (9.8) |
-| `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit._take_character()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`) |
+| `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit.take_facts()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`) |
 | `body_box()` | — | `Unit._add_bodies()` | the rest box |
 
 **Standing easy waits for the end of the frame.** An action that ends and begins again at once (Shoot
@@ -1105,7 +1105,7 @@ As a unit dies, its figure breaks apart where it stands, as a block that wears a
 lumps of voxel debris in the unit's colour, knocked the way the killing blow went, with its gear
 dropping whole beside them. Nothing is animated: the pose it died in is what breaks.
 
-1. `Unit.take_damage(amount, from, blasted, at, sweep)` keeps each hit on the unit (`hit_from`,
+1. `Unit.take_hit(taken, from, blasted, at, sweep)` keeps each hit on the unit (`hit_from`,
    `hit_blasted`, `hit_at`, `hit_sweep`). On a death `Unit.die()` emits `died`.
 2. `TerrainDestruction` watches every unit's `died` (`_watch_units()`, deferred until the squad has
    spawned) and calls `break_figure(model, from, blasted, at, sweep)`:
@@ -1205,8 +1205,8 @@ target, 9.13).
 `FIGURE_LIFT` 0.3, `FIGURE_FEET_SHARE` 0.15, `FIGURE_WOUND_PUSH` 2, `FIGURE_WOUND_REACH` 0.4,
 `FIGURE_SPREAD` 0.7, `FIGURE_SCATTER` 0.5, `FIGURE_SPIN` 8.
 
-`Unit`: `PICK_RADIUS` 0.3. `MoveAction.seconds_per_step` 0.2 (was 0.12).
-`TurnManager.seconds_per_enemy_step` 0.2. Step-outs: `ShootAction` and `Reactions` 0.15 s, enemies 0.2.
+`Unit`: `PICK_RADIUS` 0.3. `Battle.STEP_SECONDS` 0.2 a tile, everyone's walks (the squad's were 0.12 once).
+Step-outs: the player's own shots and reactions 0.15 s, everyone else's 0.2.
 
 ### 9.12 Blood on the figure
 
@@ -1741,7 +1741,7 @@ bone's own space (section 6.3).
 
 - **Function:** `_hit(time, way)`, 0.42 s, once; additive on `UPPER_BODY`; `way` -1 thrown back (hit
   from in front), +1 thrown forward (from behind).
-- **When:** a hit that does not kill (`Unit.take_damage()`, including one the defense stops
+- **When:** a hit that does not kill (`Unit.take_hit()`, including one the defense stops
   entirely). Front or back by where the hit came from against the figure's facing.
 - **Shape:** a jolt rising in 0.05 s, easing off by 0.42 s.
   - Spine 16 × way (and 6° roll).
@@ -2546,11 +2546,11 @@ Other drivers used:
 |---|---|
 | a walk | `controller.activate(moving)`, then `moving._move_to(tile)` (the tile from `moving._reach.steps`) |
 | a strike | put a unit next to an enemy (`unit.global_position = ...`); give it a sword (`unit.melee_weapon = sword; unit.equipment.append(sword); unit._dress()`); `controller.activate(strike)`; `strike._estimate.chance = 100`; `strike._strike()` |
-| a throw | give grenades (`unit.equipment.append(grenade); unit.grenade = grenade; unit._dress()`); `controller.activate(throwing)`; `throwing.set_process(false)`; `throwing._aim(tile)` (within 10 tiles); `throwing._throw_lined_up()` |
+| a throw | equip a grenade on a character of the squad's before the map loads (`Docs/ROSTER.md`, "Probing it"); `controller.activate(throwing)`; `throwing.set_process(false)`; `throwing._aim(tile)` (within 10 tiles); `throwing._throw_lined_up()` |
 | a drop and landing | stand a unit on a crate (`grid.tile_position(crate + Vector3i.UP)`), then `map.get_node("TerrainDestruction").break_block(crate)` |
 | a hop | `unit.walk([grid.tile_position(next_level_tile)], 0.2)` with a typed `Array[Vector3]` |
 | an enemy turn with reactions | overwatch the squad (`OverwatchAction.handle_input()` with a pressed `confirm_action` `InputEventAction`), `TurnManager.end_player_turn()`, and when `Reactions.is_open()` call `Reactions._fire(member)` for a member in `Reactions._offers` |
-| the cheer | `take_damage(100, ...)` on every enemy |
+| the cheer | win a battle through the actions, or `unit.celebrate()` |
 | cover stances | look at each unit in `LineOfSightTest.tscn` (its lanes put units in the open, behind half cover and at walls), printing `unit.model.cover` and `unit.model._base` |
 | a target leaning out of high cover | in `LineOfSightTest.tscn` swap `Player3` and `Enemy3` (`global_position`), select `Player3`, `controller.activate(shooting)`, `shooting._cycle(1)` until `current_shot().target` is `Enemy3`: it leans (`model._base` is `wall_lean_right_rifle`); `shooting._fire()` for the shot. Look from the shooter's side (rig yaw about 75) and from behind the target |
 | a target leaning out of low cover | select `Player5` there and line up `Enemy2` (`crouch_lean_right_rifle`) |
@@ -2564,8 +2564,8 @@ deterministic and faster than real time.
 A headless probe that plays whole battles: each squad member shoots if it can, sometimes throws or
 overwatches, else advances; the turn ends; reactions are fired as windows open; until one side is gone.
 With seeds 7, 21 and 99 on `BoundaryMap.tscn` (since removed: TestMap's field without the house) every battle was won in 3-4 turns with no script errors
-(4, 5 and 4 bodies on the ground). Seeding the global generator replays a battle exactly, so a change
-that breaks something shows up as a different result or an error.
+(4, 5 and 4 bodies on the ground). Seeding the global generator before the map loads seeds the battle's
+own, which replays exactly, so a change that breaks something shows up as a different result or an error.
 
 Played again when targets could first be seen leaning out (section 19), with the squad only
 shooting, going on overwatch or advancing: seeds 7, 21 and 99 were won in 3, 3 and 4 turns with no
@@ -2574,7 +2574,7 @@ cover, and nobody left leaning as a turn began.
 
 ### 14.5 A death, headless
 
-A death is probed headless, as the rest is (`CLAUDE.md`'s Verification): `unit.take_damage(100, from,
+A death is probed headless, as the rest is (`CLAUDE.md`'s Verification): `unit.take_hit(100, from,
 false, unit.model.pick_wound(from))` kills with a round (a blast passes `blasted` and no `at`, a blade
 a `sweep` too), and `TerrainDestruction.break_figure()` breaks any figure without its unit dying. Its
 lumps are the `VoxelDebris` entries from `_state.size()` before it to after (`_centers[piece]` where

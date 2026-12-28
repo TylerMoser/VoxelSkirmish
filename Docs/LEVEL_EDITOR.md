@@ -24,7 +24,7 @@ editor were built (2026-10-19/20).
 1. **The plugin is on.** `project.godot` enables it (`res://addons/level_editor/plugin.cfg`) beside
    the MagicaVoxel importer; Project > Project Settings > Plugins lists it as **Level Editor**. An
    editor opened before the plugin existed needs the project reopened to load it.
-2. **Open a combat map:** `Scenes/TestMap.tscn`, the battle the game opens on (the battlefield is its
+2. **Open a combat map:** `Scenes/TestMap.tscn`, the game's one battle (the battlefield is its
    `Level`, the forest round it `Scenery`), or `Scenes/LineOfSightTest.tscn`. A level is built as its
    scene opens, as it is in the game: TestMap takes about a second.
 3. **Select the `Level` node** in the Scene dock. The **Level** panel opens on the right of the 3D
@@ -280,9 +280,10 @@ Top to bottom:
    (x + 0.5, 1, z + 0.5) on the ground.
 6. **Set the floors:** `Level`'s **Cutaway Heights** came with the copy (5, for TestMap's house). Empty
    it on a map with no building, or list the new buildings' floors (`Docs/CUTAWAY.md`).
-7. **Play it** with F6 (Run Current Scene): the first four of the roster fight it, and after "Victory"
-   or "Defeat" it stays as it stands. The game itself opens on `run/main_scene` (Project Settings >
-   Application > Run > Main Scene), `TestMap.tscn`; nothing in the game chooses between maps yet.
+7. **Play it** with F6 (Run Current Scene): the four of `Resources/StartingRoster.tres` fight it, not
+   one of the player's rosters, nothing is saved, and after "Victory" or "Defeat" it stays as it stands.
+   Matches from the main menu are fought on `MainMenu.BATTLE`, `TestMap.tscn`; nothing in the game
+   chooses between maps yet.
 8. **A ring of scenery** round it, as TestMap has, is a second `VoxelLevel` with **Scenery**
    ticked and a `LevelData` of its own, over a ground plane; `Docs/LEVELS.md`, "Scenery", has how deep
    it must be and why. TestMap's fits a battlefield of its size and place alone: one that is bigger or
