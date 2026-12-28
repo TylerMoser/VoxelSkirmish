@@ -13,6 +13,9 @@ extends Node
 signal completed
 
 @export var display_name := "Action"
+## What stands for it on the action bar: white, which the bar tints. Set in the
+## action's [code]_init()[/code] too, as [member display_name] is.
+@export var icon: Texture2D
 ## The tag an item the unit carries must have for the unit to have this
 ## action at all, such as [constant Item.GUN] for Shoot. Empty for an action
 ## every unit has, like Move. Set in the action's [code]_init()[/code], beside
@@ -39,6 +42,31 @@ func is_granted(unit: Unit) -> bool:
 ## ([method is_granted]).
 func is_available(_unit: Unit) -> bool:
 	return true
+
+
+## What the action does, for the caption over the action bar ([ActionCaption]), and
+## what [param _unit] pays for it: a sentence or two.
+func describe(_unit: Unit) -> String:
+	return ""
+
+
+## Why [param _unit], which has the action, cannot take it now
+## ([method is_available]), for the caption over its dimmed button.
+func why_not(_unit: Unit) -> String:
+	return ""
+
+
+## [method why_not]'s first question, for an action costing [param cost]: what to say
+## of a unit with too few actions left, or nothing of one with enough.
+static func too_few_actions(unit: Unit, cost := 1) -> String:
+	if unit.actions_remaining >= cost:
+		return ""
+	return "No actions left this turn." if unit.actions_remaining == 0 else "Needs %s." % actions_text(cost)
+
+
+## [param count] actions, in words.
+static func actions_text(count: int) -> String:
+	return "%d action%s" % [count, "" if count == 1 else "s"]
 
 
 ## Called when the action becomes active for [param _unit].

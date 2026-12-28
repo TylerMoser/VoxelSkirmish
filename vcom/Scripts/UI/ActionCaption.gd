@@ -1,0 +1,95 @@
+## What an action on the action bar is, over the bar: the buttons are only icons, as
+## XCOM 2's are, so this says in words what the one under the mouse, or the one that
+## is up, is called and does. An action that cannot be taken now says why not, and one
+## that is up, with the keyboard in use, which key goes ahead with it (the gamepad's
+## prompts have their own place: [ControlHints]).
+##
+## The [ActionBar] owns it and says what it shows.
+class_name ActionCaption
+extends PanelContainer
+
+const WIDTH := 430.0
+const BG_COLOR := Color(0.1, 0.11, 0.15, 0.88)
+const BORDER_COLOR := Color(0.3, 0.32, 0.4)
+const NAME_COLOR := Color(1.0, 0.9, 0.55)
+const TEXT_COLOR := Color(0.85, 0.86, 0.9)
+const REASON_COLOR := Color(1.0, 0.6, 0.45)
+
+var _name: Label
+var _confirm: HBoxContainer
+var _confirm_words: Label
+var _words: Label
+var _reason: Label
+
+
+func _init() -> void:
+	name = &"ActionCaption"
+	mouse_filter = MOUSE_FILTER_IGNORE
+	visible = false
+	set_anchors_preset(PRESET_CENTER_BOTTOM)
+	grow_horizontal = GROW_DIRECTION_BOTH
+	grow_vertical = GROW_DIRECTION_BEGIN
+	var style := StyleBoxFlat.new()
+	style.bg_color = BG_COLOR
+	style.border_color = BORDER_COLOR
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 5
+	style.content_margin_bottom = 6
+	add_theme_stylebox_override(&"panel", style)
+
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override(&"separation", 2)
+	add_child(rows)
+	var top := HBoxContainer.new()
+	top.mouse_filter = MOUSE_FILTER_IGNORE
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override(&"separation", 16)
+	rows.add_child(top)
+	_name = _label(17, NAME_COLOR)
+	top.add_child(_name)
+	_confirm = HBoxContainer.new()
+	_confirm.mouse_filter = MOUSE_FILTER_IGNORE
+	_confirm.add_theme_constant_override(&"separation", 6)
+	top.add_child(_confirm)
+	_confirm.add_child(KeyCap.new(KeyCap.label_of(&"confirm_action")))
+	_confirm_words = _label(14, TEXT_COLOR)
+	_confirm.add_child(_confirm_words)
+	_words = _paragraph(TEXT_COLOR)
+	rows.add_child(_words)
+	_reason = _paragraph(REASON_COLOR)
+	rows.add_child(_reason)
+
+
+## Shows [param action] as it is for [param unit]: just its name if [param briefly],
+## else what it does as well, with why it cannot be taken now, if it cannot, and
+## [param confirm], what the confirming key does, if anything.
+func show_action(action: UnitAction, unit: Unit, briefly: bool, why_not: String, confirm: String) -> void:
+	_name.text = action.display_name
+	_words.text = action.describe(unit)
+	_words.visible = not briefly
+	_reason.text = why_not
+	_reason.visible = not why_not.is_empty()
+	_confirm_words.text = confirm
+	_confirm.visible = not confirm.is_empty()
+	# Shrunk to the middle of its bottom edge, to take the size of what it says now.
+	offset_left = 0.0
+	offset_right = 0.0
+	offset_top = offset_bottom
+
+
+func _label(font_size: int, color: Color) -> Label:
+	var label := MenuStyle.label("", font_size, color)
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	return label
+
+
+func _paragraph(color: Color) -> Label:
+	var label := MenuStyle.paragraph("", 14, color)
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size.x = WIDTH
+	return label

@@ -29,7 +29,8 @@ a "Reloaded" call came first and was taken out at the user's request, the animat
 Enemies have magazines too (the user's call): the assault AI reloads first when empty
 (`Tactics.reload(true)`), and with nothing to shoot and nowhere nearer to go tops up a part-spent one
 (`Tactics.reload()`) before ending its turn; `Battle._play_computer()` carries an `AIAction.Kind.RELOAD`
-out as it does the player's. Another player's rounds are never sent, so nothing can show them.
+out as it does the player's. Another player's rounds are told as
+one's own are, and Additional Info shows them (`Docs/HUD.md`).
 `AmmoIndicator`, a HUD node in each map, draws the selected squad member's magazine in the bottom-right
 corner, following `PlayerSquad.selection_changed` and the unit's `rounds_changed`;
 `ActionController._place_hints()` stands the gamepad's prompt column on top of it while it shows (the

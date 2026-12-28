@@ -334,6 +334,12 @@ func clear() -> void:
 
 ## Whether there is nothing left to draw: no aim or throw up, no tracer still
 ## drawing in, no mark where a round struck, and no result or pickup showing.
+## Where the target panel is on the screen, for whatever has to keep off it; empty
+## while it is not up.
+func panel_rect() -> Rect2:
+	return _panel.get_global_rect() if visible and _panel.visible else Rect2()
+
+
 func _is_idle() -> bool:
 	return (
 		not _aiming

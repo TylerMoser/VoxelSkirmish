@@ -26,6 +26,7 @@ var _unit: Unit
 
 func _init() -> void:
 	display_name = "Overwatch"
+	icon = preload("res://UI/Icons/overwatch.png")
 	required_tag = Item.GUN
 
 
@@ -35,6 +36,20 @@ func confirm_hint() -> String:
 
 func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining > 0 and unit.reaction_available and not unit.overwatching and unit.can_fire()
+
+
+func describe(_unit: Unit) -> String:
+	return "Watch the ground marked, and choose whether to fire as an enemy moves across it, at -%d to hit. " % \
+		HitChance.REACTION_PENALTY + "Costs every action left."
+
+
+func why_not(unit: Unit) -> String:
+	if unit.overwatching:
+		return "Already on overwatch."
+	var tired := too_few_actions(unit)
+	if not tired.is_empty():
+		return tired
+	return "Out of rounds: reload first." if not unit.can_fire() else "Already reacted: ready again next turn."
 
 
 func begin(unit: Unit) -> void:

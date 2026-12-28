@@ -59,6 +59,7 @@ var _leaning: Unit
 
 func _init() -> void:
 	display_name = "Shoot"
+	icon = preload("res://UI/Icons/shoot.png")
 	required_tag = Item.GUN
 
 
@@ -79,6 +80,17 @@ func _process(_delta: float) -> void:
 
 func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining >= COST and unit.can_fire() and not _find_shots(unit).is_empty()
+
+
+func describe(unit: Unit) -> String:
+	return "Fire at an enemy in sight, for %d damage. Costs %s." % [unit.weapon.damage, actions_text(COST)]
+
+
+func why_not(unit: Unit) -> String:
+	var tired := too_few_actions(unit, COST)
+	if not tired.is_empty():
+		return tired
+	return "Out of rounds: reload first." if not unit.can_fire() else "No enemy in sight."
 
 
 func begin(unit: Unit) -> void:

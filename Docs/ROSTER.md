@@ -39,13 +39,42 @@ should differ per character moves to `Character`, gets copied in `Combatant.take
 `Character.experience` (out of `Character.EXPERIENCE_TO_LEVEL`, 100) is the character's alone and never
 copied to the unit. It only goes up through `Character.gain_experience()`, where every 100 becomes a
 `skill_points` and the rest carries over (97 + 10 is 7 and a point; a big award gives several); any new
-way to earn experience calls that. So far the one way is surviving a battle: `Battle._end()` gives
-everyone still standing `Battle.SURVIVAL_EXPERIENCE` (50), unless their side gave up, and pays whatever
+way to earn experience calls that (see "Experience" below). As a battle ends, `Battle._end()` pays whatever
 gold each one's skills find after a combat (`Character.combat_gold()`, `Docs/SKILLS.md`), which
 `TurnManager` calls as "+N Gold" over that unit's head as a coin it picked up would be
 (`ShotOverlay.flash_pickup()`). A win also pays `Battle.VICTORY_GOLD` (10), and for every coin still lying
 on the map, which `Coins.sweep()` shows (`CLAUDE.md`, "Coins are rolled as blocks break and go by tiles").
 `Campaign._record()` adds the experience and the gold to the roster as the battle says so.
+
+### Experience
+
+Every way there is to earn it, each a constant of `Battle`'s and a call to `Battle._earn()`:
+
+| What earns it | How much | Constant | Where |
+|---|---|---|---|
+| Hitting an enemy with a shot, reaction fire included, short of killing | 1 | `HIT_EXPERIENCE` | `_land()`, from `_fire()` |
+| Hitting an enemy with a melee strike, short of killing | 1 | `HIT_EXPERIENCE` | `_land()`, from `_order_strike()` |
+| Killing an enemy, by any means, for each one | 10 | `KILL_EXPERIENCE` | `_hit()` |
+| Throwing a grenade | 1 | `ITEM_EXPERIENCE` | `_order_throw()` |
+| Healing with a medkit | 1 | `ITEM_EXPERIENCE` | `_order_medkit()` |
+| Standing at the end of a battle one's side did not forfeit | 50 | `SURVIVAL_EXPERIENCE` | `_end()` |
+
+- **A kill is worth 10 in all**, its hit included: a shot or strike that kills earns 10, not 11. The item's 1
+  is for using it, whatever it goes on to do, so a grenade that kills two earns 1 + 2 × 10 = 21.
+- A hit counts even if defense stops all of it. A miss earns nothing.
+- A grenade's blast is no "hit": one that only hurts earns the 1 for the item.
+- Whoever *uses* a medkit earns for it, not whoever lent it. Reloading, overwatch and hunkering earn nothing.
+- Killing one's own side earns nothing (`_hit()` counts it as nobody's kill), nor does what a fall or a
+  collapse does. A unit with no character (the computer's) earns nothing.
+
+It is earned at once and kept whatever comes of the battle, a forfeit included, by whoever lives.
+`_earn()` adds to the unit's `BattleReport.Fighter.experience`, and `Battle._standing_of()` tells everyone
+the total so far, never a difference; `Campaign._record()` gives the character what it has not had yet
+(`_earned`, by unit id), so a message told twice, or a battle told anew to a player who dropped out, pays
+nothing twice. For a game closed in the middle of a match, `_earned` is in the ticket beside `paid`.
+
+**Another way to earn it** is a constant and an `_earn()` where the battle settles the thing, a row in this
+table and the one in `README.md` ("Battles"), and `MatchServer.VERSION` raised.
 
 What happens in battle goes the other way, through `Campaign._record()` as each message arrives, not at
 the end: every change to a member's health is written to `Character.wounds` (health missing, so a
@@ -136,12 +165,20 @@ loads and its `PlayerSquad` spawns what it finds: equip it (`Campaign.equip(char
 item)`), wound it (`wounds`), and `Campaign.squad(count)` says who would fight. In battle
 `squad.members` are the units, and `Campaign._server.battle.board.combatants` the battle's own: a hit is
 on the character's `wounds` as soon as the battle tells of it, and as it is decided each survivor's
-`experience` goes up by `Battle.SURVIVAL_EXPERIENCE`, a skill point for every 100. The Roster tab's clicks
+`experience` goes up by `Battle.SURVIVAL_EXPERIENCE`, a skill point for every 100; what it earned before
+that came as it was earned (`battle._tally(unit).experience` is all of it). The Roster tab's clicks
 have to be driven in a window (`CLAUDE.md`'s Gotchas, "Headless quirks").
+
+## Decided without asking
+
+The user's: 1 for a hit and 1 for an item (2026-12-27), and 10 in total for a kill (2026-12-28; it was 2 on top
+of its hit). Not said: that a grenade's 1 comes on top of its kills, that a hit stopped by defense counts,
+that a blast is an item used and not a hit, and that a borrowed medkit's 1 goes to its user.
 
 ## Known gaps
 
-- The only experience is for surviving a battle. There are no classes. Grenades are the only items used up in
+- Nothing calls out experience on the battlefield as it is earned: it shows in Additional Info and the
+  battle report. There are no classes. Grenades are the only items used up in
   battle.
 - Dropped gear is only for show: it cannot be picked up, and a squad member's is back in the
   inventory already.

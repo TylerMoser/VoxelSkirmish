@@ -245,6 +245,17 @@ func pointed_tile() -> Variant:
 	return tile_under_cursor(get_viewport().get_mouse_position())
 
 
+## The unit standing where the gamepad's cursor is, seen and alive, or null.
+func unit_under_cursor() -> Unit:
+	if cursor == null or not cursor.shown or cursor.current() == null:
+		return null
+	for each in grid.board.combatants:
+		var unit := Unit.of(each)
+		if unit != null and unit.visible and unit.health > 0 and grid.tile_at(unit.global_position) == cursor.current():
+			return unit
+	return null
+
+
 ## The tile whose floor is under [param screen_position], or null.
 func tile_under_cursor(screen_position: Vector2) -> Variant:
 	var camera := get_viewport().get_camera_3d()
@@ -366,6 +377,8 @@ func _show_hints() -> void:
 			rows.append([[&"LT"], "Hold: odds breakdown"])
 	else:
 		rows.append([[&"LB", &"RB"], "Squad member"])
+	if unit_under_cursor() != null:
+		rows.append([[&"Y"], "Additional info"])
 	rows.append([[&"LS"], "Move cursor"])
 	rows.append([[&"L3"], "Cursor to squad member"])
 	rows.append([[&"RS"], "Turn and zoom"])

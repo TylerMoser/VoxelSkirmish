@@ -84,17 +84,12 @@ func shot_of(event: Dictionary) -> LineOfSight.Shot:
 func settle(event: Dictionary, walking: Unit = null) -> void:
 	while anyone_falling(walking):
 		await _grid.get_tree().process_frame
-	var seen: Dictionary = event.get("public", {})
-	var own: Dictionary = event.get("own", {})
-	for id: int in seen:
+	var changed: Dictionary = event.get("changed", {})
+	for id: int in changed:
 		var unit := _grid.unit(id)
 		if unit != null:
-			unit.settle(seen[id], {})
-	for id: int in own:
-		var unit := _grid.unit(id)
-		if unit != null:
-			unit.settle({}, own[id])
-	for id: int in seen:
+			unit.settle(changed[id])
+	for id: int in changed:
 		var unit := _grid.unit(id)
 		if unit != null and unit != walking:
 			unit.stand_in_place()

@@ -8,7 +8,7 @@
 ## and only opens this menu once nothing is left to cancel.
 ## The gamepad's Menu button opens it too, and Menu or B closes it.
 ##
-## Its tabs are Campaign, Roster, Inventory and System, refilled from
+## Its tabs are Campaign, Roster, Inventory, Controls and System, refilled from
 ## [code]Campaign[/code] (and the System tab from [code]TileGrid[/code]) each
 ## time it opens.
 extends TabbedMenu
@@ -29,6 +29,8 @@ func _init() -> void:
 
 	_inventory = InventoryTab.new()
 	tabs.add_child(_inventory)
+
+	tabs.add_child(ControlsTab.new())
 
 	_system = SystemTab.new()
 	_system.return_requested.connect(close)

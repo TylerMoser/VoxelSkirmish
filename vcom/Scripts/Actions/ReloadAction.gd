@@ -19,6 +19,7 @@ var _unit: Unit
 
 func _init() -> void:
 	display_name = "Reload"
+	icon = preload("res://UI/Icons/reload.png")
 	required_tag = Item.GUN
 
 
@@ -34,6 +35,15 @@ func is_granted(unit: Unit) -> bool:
 
 func is_available(unit: Unit) -> bool:
 	return unit.can_reload() and unit.actions_remaining >= unit.reload_cost()
+
+
+func describe(unit: Unit) -> String:
+	return "Fill the magazine: %d of %d rounds left. Costs %s." % [
+		unit.rounds, unit.magazine_size(), actions_text(unit.reload_cost())]
+
+
+func why_not(unit: Unit) -> String:
+	return "The magazine is full." if not unit.can_reload() else too_few_actions(unit, unit.reload_cost())
 
 
 func begin(unit: Unit) -> void:

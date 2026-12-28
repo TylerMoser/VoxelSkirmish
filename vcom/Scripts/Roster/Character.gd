@@ -85,9 +85,9 @@ const TREES := [
 ## [member total_defense], which is what their unit takes into battle.
 @export var defense := 0
 ## Earned in play, out of [constant EXPERIENCE_TO_LEVEL], only through
-## [method gain_experience]; for now surviving a battle is the one way (see
-## [PlayerSquad]). Not copied onto the unit: it is the character's, not the
-## battle's.
+## [method gain_experience]: by hitting and killing enemies, using items and
+## surviving battles (the [code]*_EXPERIENCE[/code] constants of [Battle]). Not
+## copied onto the unit: it is the character's, not the battle's.
 @export var experience := 0
 ## Points to spend on the skill trees, one for every
 ## [constant EXPERIENCE_TO_LEVEL] experience earned, and one spent on every

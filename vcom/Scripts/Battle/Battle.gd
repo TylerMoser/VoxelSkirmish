@@ -1,8 +1,7 @@
 ## A battle, from its first turn to its last: the one place its rules are carried
 ## out. It keeps the only true state of the fight ([Board], [Combatant],
 ## [BattleTerrain]), checks every order it is given, rolls every die, plays the
-## computer's sides ([EnemyAI]) and tells each player what they may know of what
-## happened.
+## computer's sides ([EnemyAI]) and tells each player what happened.
 ##
 ## It is not on any map. It needs no scene, camera, sound or autoload, so it runs
 ## the same inside a player's game, for a battle against the computer or one they
@@ -24,10 +23,10 @@
 ## plays them out one after another and says as it finishes each
 ## ([code]played[/code]). The battle itself never waits to be seen, only for the
 ## next thing to start: the computer's next action, and a player's clock, wait
-## until what came before has been played. What changed is in every message as it
-## now stands, never as a difference: [code]public[/code], what anyone may know of
-## a unit, and [code]own[/code], what only its own side may. [method _tell] is the
-## one place that decides who is told what, and so where fog of war would go.
+## until what came before has been played. Every message has how each unit that has
+## changed now stands, never the difference ([code]changed[/code]), and everyone is
+## told as much of the other side's as of their own. [method _tell] is the one place
+## that decides who is told what, and so where fog of war would go.
 ##
 ## [b]Walks[/b] are told whole as they start. If anyone on overwatch will see one,
 ## the battle waits for their game to say how it went: at which point of the walk
@@ -59,7 +58,15 @@ const HUNKER_COST := 1
 ## Gold a side earns for winning, and for each coin.
 const VICTORY_GOLD := 10
 const COIN_GOLD := 1
-## Experience each of a side still standing earns as the battle is decided.
+## Experience a unit that is someone's character earns ([method _earn]). As it does
+## it: for each shot, reaction or strike that hits an enemy and does not kill,
+## whatever defense left of it; for each enemy killed, by whatever means, the hit that
+## did it included; and for each item used, a grenade thrown or a medkit, whoever's
+## medkit it was, whatever it went on to do. And as
+## the battle is decided, for still standing. Docs/ROSTER.md lists every way there is.
+const HIT_EXPERIENCE := 1
+const KILL_EXPERIENCE := 10
+const ITEM_EXPERIENCE := 1
 const SURVIVAL_EXPERIENCE := 50
 ## How long a tile of a walk takes, in seconds, and how much of its pace a walk
 ## keeps while someone may react to it.
@@ -96,10 +103,8 @@ class Team:
 	var over := {}
 	## Whether its player is gone for now.
 	var away := false
-	## What it was last told of each unit, by id: what anyone may know, and what
-	## only its own side may.
-	var known_public := {}
-	var known_own := {}
+	## What it was last told of each unit ([method Battle._standing_of]), by id.
+	var known := {}
 
 
 ## A unit on its way along a path.
@@ -394,7 +399,7 @@ func _order_strike(unit: Combatant, at: Variant, chance: Variant) -> String:
 	unit.actions -= STRIKE_COST
 	var damage: Variant = null
 	if HitChance.roll(estimate.chance, _rng):
-		damage = _hit(unit, target, unit.melee_weapon.damage + unit.strength)
+		damage = _land(unit, target, unit.melee_weapon.damage + unit.strength)
 	_tell_all({"kind": "strike", "unit": unit.id, "target": target.id, "damage": damage})
 	return ""
 
@@ -413,6 +418,7 @@ func _order_throw(unit: Combatant, at: Variant) -> String:
 	unit.actions -= THROW_COST
 	unit.use_up(grenade)
 	_tally(unit).used_up.append(grenade)
+	_earn(unit, ITEM_EXPERIENCE)
 	var landed := []
 	for caught in throwing.caught(throw.target, grenade.blast_size):
 		landed.append([caught.id, _hit(unit, caught, grenade.damage)])
@@ -439,6 +445,7 @@ func _order_medkit(unit: Combatant, at: Variant, lent_by: Variant) -> String:
 	unit.actions -= MEDKIT_COST
 	var kit: Medkit = from.medkits.pop_front()
 	var gained := target.heal(kit.heal)
+	_earn(unit, ITEM_EXPERIENCE)
 	_tell_all({
 		"kind": "heal", "unit": unit.id, "target": target.id, "from": from.id, "kit": Combatant.path_of(kit),
 		"gained": gained,
@@ -509,22 +516,30 @@ func _fire(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate
 		unit.rounds -= 1
 	var hit := HitChance.roll(estimate.chance, _rng)
 	var path := Ballistics.new(board, _rng).path_for(unit, shot, hit)
-	var damage := _hit(unit, shot.target, unit.weapon.damage) if hit else 0
+	var damage := _land(unit, shot.target, unit.weapon.damage) if hit else 0
 	var toll := terrain.shoot(path, unit.weapon.environment_damage)
 	_drop_stranded()
 	var message := {
 		"kind": "shot", "unit": unit.id, "shot": shot.facts(), "hit": hit, "damage": damage, "path": path.facts(),
-		"toll": toll.facts(),
+		"toll": toll.facts(), "chance": estimate.chance,
 	}
 	message.merge(more)
-	# The odds say how good a shot it is, which only its own side knows.
-	_tell_all(message, {unit.side: {"chance": estimate.chance}})
+	_tell_all(message)
 
 
 func _reload(unit: Combatant) -> void:
 	unit.actions -= unit.reload_cost()
 	unit.rounds = unit.magazine_size()
 	_tell_all({"kind": "reload", "unit": unit.id})
+
+
+## A shot or a strike that hit, and what [param from] earns for it: a kill's
+## experience is the whole of it ([method _hit]). Returns what the hit was worth.
+func _land(from: Combatant, target: Combatant, amount: int) -> int:
+	var taken := _hit(from, target, amount)
+	if target.is_alive():
+		_earn(from, HIT_EXPERIENCE)
+	return taken
 
 
 ## Every hit, whoever's and whatever with. Returns what it was worth, defense off,
@@ -542,7 +557,16 @@ func _hit(from: Combatant, target: Combatant, amount: int) -> int:
 		_tally(target).left_gear = target.who != null and not target.equipment.is_empty()
 		if target.side != from.side:
 			_tally(from).kills += 1
+			_earn(from, KILL_EXPERIENCE)
 	return taken
+
+
+## Notes [param amount] of experience for [param unit], if it is anyone's character.
+## Everyone is told what it has earned so far ([method _standing_of]), and its
+## roster is given it from that, at once, whatever comes of the battle.
+func _earn(unit: Combatant, amount: int) -> void:
+	if unit.who != null:
+		_tally(unit).earn(amount)
 
 
 func _tally(unit: Combatant) -> BattleReport.Fighter:
@@ -842,7 +866,7 @@ func _decide() -> void:
 
 
 ## Pays out and tells everyone how it went. Whoever is left of a side that did not
-## give up earns their experience and the gold their skills find; a win earns the
+## give up earns the experience for it and the gold their skills find; a win earns the
 ## victory's gold and every coin still on the map.
 func _end(results: Array[Outcome]) -> void:
 	outcomes = results
@@ -850,7 +874,6 @@ func _end(results: Array[Outcome]) -> void:
 	for side in sides.size():
 		var result := results[side]
 		var report := sides[side].report
-		var earned := {}
 		var found := {}
 		for unit in board.combatants:
 			if unit.side != side:
@@ -860,8 +883,7 @@ func _end(results: Array[Outcome]) -> void:
 			_tally(unit).max_health = unit.max_health
 			if result == Outcome.FORFEITED or unit.who == null or not unit.is_alive():
 				continue
-			earned[unit.id] = SURVIVAL_EXPERIENCE
-			_tally(unit).earn(unit.who, SURVIVAL_EXPERIENCE)
+			_earn(unit, SURVIVAL_EXPERIENCE)
 			var gold := unit.who.combat_gold()
 			if gold > 0:
 				found[unit.id] = gold
@@ -874,7 +896,7 @@ func _end(results: Array[Outcome]) -> void:
 			report.victory_gold = VICTORY_GOLD
 			sides[side].purse += VICTORY_GOLD
 		sides[side].over = {
-			"kind": "over", "outcome": result, "swept": swept, "experience": earned, "found": found,
+			"kind": "over", "outcome": result, "swept": swept, "found": found,
 			"report": report.facts(), "gave_up": gave_up,
 		}
 		_tell(side, sides[side].over.duplicate())
@@ -921,36 +943,26 @@ func _lose_patience(delta: float) -> void:
 				player.unplayed.erase(seq)
 
 
-## Tells every player [param message], and each side in [param only] what is there
-## for it besides.
-func _tell_all(message: Dictionary, only := {}) -> void:
+## Tells every player [param message].
+func _tell_all(message: Dictionary) -> void:
 	for side in sides.size():
-		var theirs := message.duplicate()
-		theirs.merge(only.get(side, {}))
-		_tell(side, theirs)
+		_tell(side, message.duplicate())
 
 
-## Tells [param side]'s player [param message], with whatever they may know that
-## has changed since they were last told anything. Everything a player is told
-## comes through here, or [method _tell_state].
+## Tells [param side]'s player [param message], with how every unit stands that has
+## changed since they were last told anything, whoever's it is. Everything a player is
+## told comes through here, or [method _tell_state].
 func _tell(side: int, message: Dictionary) -> void:
 	var to := sides[side]
 	if to.ai or to.away:
 		return
-	var seen := {}
-	var own := {}
+	var changed := {}
 	for unit in board.combatants:
-		var known := _public_facts(unit)
-		if to.known_public.get(unit.id) != known:
-			to.known_public[unit.id] = known
-			seen[unit.id] = known
-		if unit.side == side:
-			var private := _own_facts(unit)
-			if to.known_own.get(unit.id) != private:
-				to.known_own[unit.id] = private
-				own[unit.id] = private
-	message["public"] = seen
-	message["own"] = own
+		var standing := _standing_of(unit)
+		if to.known.get(unit.id) != standing:
+			to.known[unit.id] = standing
+			changed[unit.id] = standing
+	message["changed"] = changed
 	message["purse"] = to.purse
 	if side == _answering and _answer != 0:
 		message["answers"] = _answer
@@ -966,26 +978,20 @@ func _send(side: int, message: Dictionary) -> void:
 	told.emit(side, message)
 
 
-## What of [param unit] changes in a battle, as anyone may know it.
-func _public_facts(unit: Combatant) -> Dictionary:
+## What of [param unit] changes in a battle, as it now is.
+func _standing_of(unit: Combatant) -> Dictionary:
+	var tally := _tally(unit)
 	return {
 		"position": unit.position, "health": unit.health, "hunkered": unit.hunkered,
-		"overwatching": unit.overwatching,
-	}
-
-
-## And as only its own side may.
-func _own_facts(unit: Combatant) -> Dictionary:
-	return {
-		"character": unit.character, "health": unit.health, "actions": unit.actions, "rounds": unit.rounds,
+		"overwatching": unit.overwatching, "actions": unit.actions, "rounds": unit.rounds,
 		"reaction": unit.reaction_available, "medkits": unit.medkits.size(),
 		"equipment": unit.equipment.map(Combatant.path_of),
-		"tally": [_tally(unit).damage_taken, _tally(unit).damage_dealt, _tally(unit).kills],
+		"tally": [tally.damage_taken, tally.damage_dealt, tally.kills], "experience": tally.experience,
 	}
 
 
-## Tells [param side]'s player everything they may know, as the battle starts or
-## as they come back to it.
+## Tells [param side]'s player everything, as the battle starts or as they come back
+## to it.
 func _tell_state(side: int) -> void:
 	var to := sides[side]
 	if to.ai or to.away:
@@ -993,13 +999,10 @@ func _tell_state(side: int) -> void:
 	var units := []
 	var fallen := []
 	for unit in board.combatants:
-		to.known_public[unit.id] = _public_facts(unit)
-		if unit.side == side:
-			to.known_own[unit.id] = _own_facts(unit)
+		to.known[unit.id] = _standing_of(unit)
 		if unit.is_alive():
 			var facts := unit.facts(unit.side == side)
-			if unit.side == side:
-				facts.merge(_own_facts(unit))
+			facts.merge(to.known[unit.id])
 			units.append(facts)
 		elif unit.side == side:
 			fallen.append(unit.character)

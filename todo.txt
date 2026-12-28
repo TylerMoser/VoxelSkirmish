@@ -1,16 +1,15 @@
 --FOR INITIAL RELEASE
-Epic services, multiple players on this PC
 Fog of war in tactical combat for multi-player. Maybe make it sections of the map, and obvious.
-3 factions: costs/datasheets, character models, abilities, upgrade trees
-4 classes w/ skills
 Overhauled reactions
-
 Action cam & Better battle UI more-like XCOM
 Magic the Gathering Arena-style turn timers
+Music/Ambiance, Sound Effects
+
+3 factions: costs/datasheets, character models, abilities, upgrade trees
+4 classes w/ skills
+Enemy AI
 Plot and parcel battle map generation, with several of each for a single biome
 Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
-Music/Ambiance, Sound Effects
-Enemy AI
 
 --FACTIONS
 Freemen
@@ -45,6 +44,7 @@ Armor: Leather, Chainmail, Half-Plate, Full-Plate
 
 --POST RELEASE
 Recoloring/Repainting
+Alternative to Epic services, multiple players on this PC
 Balancing
 Additional Biomes
 Magic

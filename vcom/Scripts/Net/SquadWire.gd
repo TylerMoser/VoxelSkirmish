@@ -7,6 +7,9 @@
 ## slots that take them, skills in an order they can be learned. Anything else is
 ## refused, which also keeps out every path that is not one of the game's own
 ## resources. Rosters kept by a server, with accounts, would settle the rest.
+##
+## Each player's game reads the other's characters the same way, a sheet at a time,
+## out of what the battle tells of their units ([method Combatant.facts]).
 class_name SquadWire
 
 const RECRUITS := "res://Resources/Recruits/"

@@ -47,10 +47,19 @@ func _process(_delta: float) -> void:
 
 func _init() -> void:
 	display_name = "Move"
+	icon = preload("res://UI/Icons/move.png")
 
 
 func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining > 0
+
+
+func describe(unit: Unit) -> String:
+	return "Up to %d tiles for each action. Hold right-click to see the way there, and let go to walk it." % unit.move_range
+
+
+func why_not(unit: Unit) -> String:
+	return too_few_actions(unit)
 
 
 func begin(unit: Unit) -> void:

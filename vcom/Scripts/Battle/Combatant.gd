@@ -10,10 +10,9 @@
 ## worked out by the same rules that will settle them, and never have to be asked
 ## for over a network.
 ##
-## What a side is told of another's units is only what [method facts] gives
-## without [code]private[/code]: who they are, how hurt, what they hold in their
-## hands, and whether they are on overwatch or hunkered down. Their rounds,
-## grenades, medkits, actions, reactions and marksmanship are never sent.
+## A side is told as much of another's units as of its own: their stats, gear, rounds
+## and actions, and for someone of a roster's their sheet, with the skills they have
+## learned ([method facts]).
 class_name Combatant
 extends RefCounted
 
@@ -35,7 +34,8 @@ var node := ""
 ## Whose unit it is on the roster it came from ([member Character.uid]). Empty
 ## without a character. Only its own side is told.
 var character := ""
-## The character itself, in the game or server that has it. Never sent.
+## The character itself, in the game or server that has it. The other side is sent
+## a copy, to look at ([method facts]).
 var who: Character
 var display_name := "Unit"
 var color := Color.WHITE
@@ -275,57 +275,38 @@ func use_up(item: Item) -> bool:
 	return true
 
 
-## What a player's game is told of it, to send: with [param private], for its own
-## side, everything; without, only what its enemies may know.
-func facts(private: bool) -> Dictionary:
-	var told := {
+## What a player's game is told of it, to send. For its [param own] side it says
+## which of their characters it is; for another, who has no such character, the
+## character's whole sheet, less the id only its own roster knows it by.
+func facts(own: bool) -> Dictionary:
+	var sheet := {}
+	if not own and who != null:
+		sheet = RosterStore.write_character(who)
+		sheet["uid"] = ""
+	return {
 		"id": id, "side": side, "node": node, "name": display_name, "color": color,
+		"character": character if own else "", "sheet": sheet,
 		"position": position, "health": health, "max_health": max_health, "defense": defense,
-		"evasion": evasion, "overwatching": overwatching, "hunkered": hunkered,
-		"weapon": Combatant.path_of(weapon), "melee": Combatant.path_of(melee_weapon),
+		"evasion": evasion, "aim": aim, "melee_accuracy": melee_accuracy, "strength": strength,
+		"move_range": move_range, "sight_range": sight_range, "height_bonus": height_bonus,
+		"distance_penalty": distance_penalty, "actions_per_turn": actions_per_turn, "actions": actions,
+		"reaction": reaction_available, "overwatching": overwatching, "hunkered": hunkered, "rounds": rounds,
+		"medkits": medkits.size(), "equipment": equipment.map(Combatant.path_of),
 	}
-	if private:
-		told.merge({
-			"character": character, "aim": aim, "melee_accuracy": melee_accuracy, "strength": strength,
-			"move_range": move_range, "sight_range": sight_range, "height_bonus": height_bonus,
-			"distance_penalty": distance_penalty, "actions_per_turn": actions_per_turn, "actions": actions,
-			"reaction": reaction_available, "rounds": rounds, "medkits": medkits.size(),
-			"equipment": equipment.map(Combatant.path_of),
-		})
-	return told
 
 
-## Becomes what [param told], another's [method facts], says it is. What it does
-## not say is left as it was, which for an enemy's is unknown. A unit its map
+## Becomes what [param told], another's [method facts], says it is. A unit its map
 ## places keeps the gear the map gave it.
 func take_facts(told: Dictionary) -> void:
 	id = told.id
 	side = told.side
 	node = told.node
+	character = told.character
 	display_name = told.name
 	color = told.color
 	max_health = told.max_health
 	defense = told.defense
 	evasion = told.evasion
-	overwatching = told.overwatching
-	hunkered = told.hunkered
-	position = told.position
-	var private := told.has("equipment")
-	if node.is_empty():
-		if private:
-			equipment = []
-			for path: String in told.equipment:
-				var item := Combatant.item_at(path)
-				if item != null:
-					equipment.append(item)
-			take_in_hand()
-		else:
-			weapon = Combatant.item_at(told.weapon) as Weapon
-			melee_weapon = Combatant.item_at(told.melee) as Weapon
-	health = told.health
-	if not private:
-		return
-	character = told.character
 	aim = told.aim
 	melee_accuracy = told.melee_accuracy
 	strength = told.strength
@@ -334,8 +315,19 @@ func take_facts(told: Dictionary) -> void:
 	height_bonus = told.height_bonus
 	distance_penalty = told.distance_penalty
 	actions_per_turn = told.actions_per_turn
+	position = told.position
+	if node.is_empty():
+		equipment = []
+		for path: String in told.equipment:
+			var item := Combatant.item_at(path)
+			if item != null:
+				equipment.append(item)
+		take_in_hand()
+	health = told.health
 	actions = told.actions
 	reaction_available = told.reaction
+	overwatching = told.overwatching
+	hunkered = told.hunkered
 	rounds = told.rounds
 	medkits = []
 	for item in equipment:

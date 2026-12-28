@@ -51,6 +51,7 @@ var _overlay: ShotOverlay
 
 func _init() -> void:
 	display_name = "Throw Grenade"
+	icon = preload("res://UI/Icons/throw_grenade.png")
 	required_tag = Item.GRENADE
 
 
@@ -73,6 +74,17 @@ func confirm_hint() -> String:
 
 func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining >= COST and unit.grenade != null
+
+
+func describe(unit: Unit) -> String:
+	if unit.grenade == null:
+		return ""
+	return "Hits everyone in %d by %d tiles, friend or foe, for %d damage, and breaks cover. Costs %s and the grenade." % [
+		unit.grenade.blast_size, unit.grenade.blast_size, unit.grenade.damage, actions_text(COST)]
+
+
+func why_not(unit: Unit) -> String:
+	return too_few_actions(unit, COST)
 
 
 func begin(unit: Unit) -> void:

@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://Scripts/Blood/Blood.gd" id="32_blood"]
 [ext_resource type="Script" path="res://Scripts/Combat/Cutaway.gd" id="60_cutaway"]
 [ext_resource type="Script" path="res://Scripts/UI/FloorSelector.gd" id="61_floors"]
+[ext_resource type="Script" path="res://Scripts/UI/UnitInfoPrompt.gd" id="62_info"]
 [ext_resource type="Script" path="res://Scripts/Combat/TileGrid.gd" id="40_tile_grid"]
 [ext_resource type="Script" path="res://Scripts/Level/VoxelLevel.gd" id="50_level_script"]
 [ext_resource type="Resource" path="res://Blocks/Pieces.tres" id="51_pieces"]
@@ -365,6 +366,9 @@ script = ExtResource("9_ammo")
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("61_floors")
+
+[node name="UnitInfoPrompt" type="PanelContainer" parent="HUD"]
+script = ExtResource("62_info")
 
 [node name="EndTurnPrompt" type="VBoxContainer" parent="HUD" unique_id=1000025]
 anchors_preset = 7

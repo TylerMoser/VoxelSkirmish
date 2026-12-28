@@ -87,7 +87,7 @@ has to be both written and read there.
 which goes back to the main menu. **Forfeit Match**, on the pause menu's System tab, asks and then calls
 `Campaign.forfeit_battle()`, which tells the battle's server; once it answers, the `TurnManager` stops
 the battle there (its `outcome` is `FORFEITED`), shows the report and calls `Campaign.leave_battle()`: no
-victory gold, no experience. However the map goes, `TurnManager._exit_tree()` calls
+victory gold and none of the experience for surviving, though what was earned on the way is kept. However the map goes, `TurnManager._exit_tree()` calls
 `Campaign.settle_battle()`, which mends everyone left and saves, so closing the game mid-battle keeps
 its losses as forfeiting does. Against the computer nothing is written to disk before then; in a battle
 with another player every loss is, as it happens (`Docs/MULTIPLAYER.md`, "What is saved, and when").
@@ -107,7 +107,7 @@ came to; and the gold from coins, the victory and the survivors' skills, the tot
 has now. Two scripts:
 
 - **`BattleReport`** (`Scripts/Combat/`) is the tally, one for each side, kept by the `Battle` as it
-  settles each thing (`_hit()`, `_order_throw()`, `_pay_for()`, `_end()`) and sent, as plain values, in
+  settles each thing (`_hit()`, `_earn()`, `_order_throw()`, `_pay_for()`, `_end()`) and sent, as plain values, in
   its last message. It holds a `Fighter` for each unit, the dead included. Damage
   is health really lost: what a killing blow had to spare does not count, healing takes nothing back
   off, and hurting one's own side is damage taken by them and dealt by nobody.

@@ -55,6 +55,7 @@ var _overlay: ShotOverlay
 
 func _init() -> void:
 	display_name = "Use Medkit"
+	icon = preload("res://UI/Icons/use_medkit.png")
 	required_tag = Item.MEDKIT
 
 
@@ -101,6 +102,22 @@ func supplier(unit: Unit) -> Unit:
 		return unit
 	var lenders := _lenders(unit)
 	return lenders[0] if not lenders.is_empty() else null
+
+
+func describe(unit: Unit) -> String:
+	var from := supplier(unit)
+	var kit: Medkit = from.medkits[0] if from != null else null
+	if kit == null:
+		return "Heal %s, or a wounded ally standing beside them. Costs %s." % [unit.display_name, actions_text(COST)]
+	return "Heal %s, or a wounded ally standing beside them, by up to %d HP. Costs %s." % [
+		unit.display_name, kit.heal, actions_text(COST)]
+
+
+func why_not(unit: Unit) -> String:
+	if supplier(unit) == null:
+		return "Every medkit here has been used this battle."
+	var tired := too_few_actions(unit, COST)
+	return tired if not tired.is_empty() else "Nobody within reach is wounded."
 
 
 func begin(unit: Unit) -> void:

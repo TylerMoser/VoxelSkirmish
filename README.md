@@ -81,8 +81,8 @@ there is nothing left to back out of does it open the pause menu, and pressed ag
 
 ### Menus
 
-The main menu is what the game opens on, and the pause menu (its Campaign, Roster, Inventory and
-System tabs) pauses a battle behind it, unless it is against another player: that one goes on, and the
+The main menu is what the game opens on, and the pause menu (its Campaign, Roster, Inventory,
+Controls and System tabs) pauses a battle behind it, unless it is against another player: that one goes on, and the
 System tab says so. They work the same way. What can only be changed between
 battles, as the table says, is changed from the main menu's Roster Management.
 
@@ -103,6 +103,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Hire, buy or sell | On a roster's Hire and Shop tabs, select who or what, then hold the button at the bottom for 2 seconds, with the mouse or `Enter` / `Space`. A double-click, or `Enter` / `Space`, on an item or a character moves the keyboard to that button |
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
 | Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds. Neither can be done during a battle |
+| Look up the controls | The pause menu's Controls tab: **Keyboard & Mouse** and **Controller**, opening on whichever is in use. `↓` from the sub-tabs scrolls a page too tall for the window |
 | Close the pause menu | `Esc`, or **Return to Game** on the System tab |
 | Show or hide the tile grid | **Tile Grid** on the pause menu's System tab. The lines show in combat, and stay as set until the game closes |
 | Give up a battle | **Forfeit Match** on the pause menu's System tab. It counts as a loss, and whatever happened to the roster stays |
@@ -117,7 +118,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Turn the camera | Hold `Q` / `E` |
 | Zoom | Mouse wheel |
 | Select a squad member | `Tab` / `Shift+Tab`, left-click them, or click their card on the squad panel (bottom left) |
-| Choose an action | Click its button on the action bar (bottom middle). Click it again, or press `Esc`, to put it away. **Move** is taken up whenever a squad member is selected |
+| Choose an action | Click its icon on the action bar (bottom middle). Over the bar is what the one up, or the one under the mouse, is called, does and costs, and if it is greyed out, why. Click it again, or press `Esc`, to put it away. **Move** is taken up whenever a squad member is selected |
 | Move | Hold right-click to preview the path to the tile under the cursor, and let go to walk it. Let go off the tinted tiles, or press `Esc` while holding, to call it off |
 | Shoot / Strike | `Tab` / `Shift+Tab` cycle targets, or click another target (left or right button) to line it up. Fire or strike with `Enter` / `Space`, by clicking the target lined up, or by clicking the tick beside its odds. The cursor turns to a hand over a target |
 | Overwatch | `Enter` / `Space` goes on overwatch, for every action the squad member has left |
@@ -125,6 +126,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Reload | `Enter` / `Space` loads a fresh magazine, for one action (the gun's Reload). Greyed out while the magazine is full. The rounds left show in the bottom-right corner |
 | Throw Grenade | Point at a tile to see the arc and the blast. Click it (left or right button), or press `Enter` / `Space`, to throw. A left click on a squad member still selects them |
 | Use Medkit | `Tab` / `Shift+Tab` cycle the wounded allies next to the squad member, then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
+| See Additional Info on anyone | Point at a squad member, on the map or on their card, or at an enemy, and press `F`: their stats, equipment and skills. `F`, `Esc` or **Close** closes it (see [Additional Info](#additional-info)) |
 | Show the hit breakdown | Hold `Ctrl` while a shot or a strike is lined up |
 | React | During a reaction window, `1`–`4` fires the squad member with that number beside them (their place on the squad panel), and `0` lets the move carry on |
 | End the turn early | Hold `Shift` for a second. Letting go, or pressing any other key, calls it off |
@@ -133,7 +135,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Open the pause menu | `Esc`, with no action up |
 
 While Shoot, Strike or Use Medkit is up, `Tab` cycles targets rather than squad members. During the enemies'
-turn only the camera, the reaction keys and the pause menu answer. The camera moves itself then: to
+turn only the camera, the reaction keys, Additional Info with the mouse and the pause menu answer. The camera moves itself then: to
 each enemy as it acts, unless it is in view already, after any walk that would leave the view, and to
 show both ends of a shot, pulling back if it must; panning it yourself takes it over until it next has
 something to show. Another player's turn plays the same way (see
@@ -178,6 +180,7 @@ closes it again.
 | Overwatch / Hunker Down / Reload | `A` |
 | Throw Grenade | The arc and the blast follow the cursor; `A` throws |
 | Use Medkit | `LB` / `RB` cycle the wounded allies next to the squad member, and the squad member themselves if wounded, the cursor going with them, or put the cursor on one. `A` heals |
+| See Additional Info on anyone | `Y`, with the cursor on them. `LB` / `RB` change tab, d-pad down scrolls or goes into the skill trees, and `Y`, `B` or `Menu` closes it |
 | React | In a reaction window, one squad member's odds have an `A` beside them: `LB` / `RB` pick another, `A` fires, `B` lets the move carry on |
 | End the turn early | Hold `View` for a second. Letting go, or pressing any other button, calls it off |
 | Show or hide the tile grid | `R3` (press the right stick) |
@@ -241,7 +244,8 @@ Across the internet the host has a little to set up first: see
   counted down at the top of the screen, and ends when they are up. The clock stops while anything
   plays out.
 - **The other player's soldiers** are in their own colours with a red marker over each, which says who
-  is on overwatch or hunkered down. Their rounds, gear and actions left are theirs to know.
+  is on overwatch or hunkered down. [Additional Info](#additional-info) shows the rest: their stats,
+  gear, skills, rounds and actions left. They can see the same of yours.
 - **Overwatch works both ways.** Your walk slows where theirs can see it, and the screen says they are
   deciding; it never stops for them.
 - **A dropped connection** stops the battle, and the game keeps trying to get back. Whoever is cut off has
@@ -270,11 +274,23 @@ and earned, who died, and the gold it brought in. Forfeiting it, or closing the 
 
 What happens to a character in battle stays with them: a grenade thrown is gone, and a death takes
 them off the roster and puts their gear back in the inventory (what they are seen to drop on the
-battlefield is only for show). Wounds heal once the battle is over. Everyone still standing at the end
-earns 50 experience, and a victory earns the roster 10 gold, plus a gold for every coin still lying on
+battlefield is only for show). Wounds heal once the battle is over. A victory earns the roster 10 gold, plus a gold for every coin still lying on
 the field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
-head as "+5 Gold". Forfeiting earns none of these. Every 100 experience becomes a skill point (the
-rest carries over), shown on the Skills tab as "Skills (1)".
+head as "+5 Gold". Forfeiting earns none of these.
+
+Characters earn experience, and every 100 becomes a skill point (the rest carries over), shown on the
+Skills tab as "Skills (1)". These are all the ways to earn it:
+
+| | Experience |
+|---|---|
+| Hitting an enemy with a shot, a reaction or a strike, even one their defense stops | 1 |
+| Killing an enemy, with a shot, a strike or a grenade, for each one killed | 10, the hit's 1 included |
+| Using an item: throwing a grenade, or healing with a Medkit, whoever's Medkit it was | 1 |
+| Still standing at the end of a battle, won, lost or drawn, but not forfeited | 50 |
+
+So a shot that kills earns 10, and a grenade that kills two enemies earns 21: 1 for the throw and 10 for each. A grenade's blast is no hit
+of its own: one that only hurts earns the 1 for being thrown. Killing one's own side earns nothing. It is
+earned there and then, and kept however the battle goes, by whoever lives to the end of it.
 
 That tab lays out a skill tree for each of the character's Species, Sub-Species, Main Class and
 Multi-Class, headed by its name. A skill point learns any skill once every skill linked above it is
@@ -328,6 +344,14 @@ went: back from a shot, along a sword's swing, outward from a grenade. What they
 beside them, and later shots and grenades wear it away like a crate's boards. It all stays for the
 rest of the fight, and a grenade throws it about. None of it changes the rules: a shot, strike or throw
 is settled exactly as below, the moment the gun fires, the blade lands or the grenade leaves the hand.
+
+### Additional Info
+
+Pointing at anyone in a battle, friend or enemy, offers **Additional Info** (`F`, or `Y` on a gamepad). It
+shows what each of their stats is and does, what is in each of their equipment slots and what the battle
+has left of it, their skill trees, what they have left this turn and have done this battle, and their
+experience. It shows all of that for another player's soldiers as it does for your own; the computer's
+units have no skills or experience. It pauses a battle against the computer.
 
 ### Action points
 
@@ -850,8 +874,8 @@ debris in the same moment, the way a crumbling block does, so nothing of it is l
 rules to see.
 
 **A battle is run by a server, always.** The rules, the dice and the true state of a fight are in one
-piece of code with no screen in it, which checks what each player asks for and tells each only what they
-may know. Hosting runs it in the host's game, a battle against the computer in the player's own, and a
+piece of code with no screen in it, which checks what each player asks for and tells each what came of
+it. Hosting runs it in the host's game, a battle against the computer in the player's own, and a
 dedicated server on its own, so there is one set of rules, not one for each.
 
 **Voxels are never sent.** The server sends which blocks broke and the number their wear was worked out
@@ -924,10 +948,11 @@ MagicaVoxel/              source .vox art
                           three pieces
   Characters/             the figure every unit wears, Character_Bigger.vox, and the first one,
                           BaseCharacter.vox, which it replaced
-Icons/                    placeholder icons, black and white, for the UI to draw on
+Icons/                    placeholder icons, black and white, for the UI to draw on; those it uses are
+                          copied to vcom/UI/Icons/
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the combat
-                          camera, destruction, the gamepad, glass and windows, grenades, hunkering
-                          down, levels, the level editor, lights and the time of day, medkits, menus,
+                          camera, destruction, the gamepad, glass and windows, grenades, the HUD,
+                          hunkering down, levels, the level editor, lights and the time of day, medkits, menus,
                           multiplayer, the roster, seeing inside buildings, shooting, skills and voxel models
 Docs/ANIMATIONS.md        the figure's rig and animations, in full
 ```

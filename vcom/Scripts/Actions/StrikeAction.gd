@@ -46,6 +46,7 @@ var _overlay: ShotOverlay
 
 func _init() -> void:
 	display_name = "Strike"
+	icon = preload("res://UI/Icons/strike.png")
 	required_tag = Item.MELEE
 
 
@@ -65,6 +66,16 @@ func _process(_delta: float) -> void:
 
 func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining >= COST and not _adjacent_enemies(unit).is_empty()
+
+
+func describe(unit: Unit) -> String:
+	return "Hit an enemy next to %s, for %d damage. Costs %s." % [
+		unit.display_name, unit.melee_weapon.damage + unit.strength, actions_text(COST)]
+
+
+func why_not(unit: Unit) -> String:
+	var tired := too_few_actions(unit, COST)
+	return tired if not tired.is_empty() else "No enemy next to %s." % unit.display_name
 
 
 func begin(unit: Unit) -> void:

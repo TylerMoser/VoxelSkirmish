@@ -46,12 +46,9 @@ var side := 0
 ## Every unit that has been in the battle, by id, the dead included, as it was when
 ## first told of.
 var units := {}
-## What only this side may know of each of its units ([method Battle._own_facts]), by
-## id, as last told.
-var own := {}
-## What everyone may know of each unit, by id, as last told, and how many turns this
-## side has begun.
-var seen := {}
+## How each unit stands, whoever's it is, by id, as last told
+## ([method Battle._standing_of]); and how many turns this side has begun.
+var known := {}
 var turns_begun := 0
 ## The number of the turn being shown, which may be behind the one being taken. Every
 ## order says it was given in this one.
@@ -363,16 +360,12 @@ func _on_start(message: Dictionary) -> void:
 		here[unit.id] = true
 		if not units.has(unit.id):
 			units[unit.id] = unit
-		seen[unit.id] = unit
-		if unit.side == side:
-			own[unit.id] = unit
+		known[unit.id] = unit
 	# Only the living are told of again: whoever is not died while this player was
 	# away.
 	for id: int in units:
 		if not here.has(id):
-			seen[id] = (seen[id] as Dictionary).merged({"health": 0}, true)
-			if own.has(id):
-				own[id] = (own[id] as Dictionary).merged({"health": 0}, true)
+			known[id] = (known[id] as Dictionary).merged({"health": 0}, true)
 	# Turns go round, so this side has begun half of them, and the odd one if it is
 	# the one being taken.
 	turns_begun = message.number / 2 + (message.number % 2 if message.turn == side else 0)
@@ -395,8 +388,7 @@ func _on_event(message: Dictionary) -> void:
 	if not message.has("seq"):
 		return
 	_events.append(message)
-	own.merge(message.get("own", {}), true)
-	seen.merge(message.get("public", {}), true)
+	known.merge(message.get("changed", {}), true)
 	match message.kind:
 		"turn":
 			clock_side = message.side

@@ -33,25 +33,33 @@ class Fighter:
 	var left_gear := false
 	## Items gone for good, such as grenades thrown, in the order used.
 	var used_up: Array[Item] = []
+	## Experience the battle has earned them so far, all told.
 	var experience := 0
 	## Skill points that experience came to, and what is left over toward the
 	## next.
 	var skill_points := 0
 	var toward_next := 0
+	## What they had toward it as the battle began. Kept, as the character may be
+	## given what they earn as they earn it.
+	var _before := 0
 
-	func take_character(who: Character) -> void:
+	## Takes on [param who], who has been given [param earned] experience for this
+	## battle already.
+	func take_character(who: Character, earned := 0) -> void:
 		if who == null:
 			return
 		is_character = true
 		type_name = who.unit_type.display_name if who.unit_type != null else ""
 		portrait = who.portrait
-		toward_next = who.experience
+		_before = posmod(who.experience - earned, Character.EXPERIENCE_TO_LEVEL)
+		experience = 0
+		earn(earned)
 
-	## Notes [param amount] of experience [param who] is about to be given.
-	func earn(who: Character, amount: int) -> void:
+	## Notes [param amount] more experience.
+	func earn(amount: int) -> void:
 		experience += amount
-		var total := who.experience + amount
-		skill_points += floori(float(total) / Character.EXPERIENCE_TO_LEVEL)
+		var total := _before + experience
+		skill_points = floori(float(total) / Character.EXPERIENCE_TO_LEVEL)
 		toward_next = total % Character.EXPERIENCE_TO_LEVEL
 
 	func facts() -> Dictionary:

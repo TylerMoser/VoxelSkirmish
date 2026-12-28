@@ -294,7 +294,7 @@ func _hear() -> void:
 ## until the shot has played out.
 func _play_reaction(event: Dictionary) -> void:
 	var shooter := _grid.unit(event.unit)
-	var own: Dictionary = event.get("own", {})
+	var changed: Dictionary = event.get("changed", {})
 	# Another player may have fired at it further on than it is seen to have got.
 	while _is_walking() and _along() < event.along - 0.01:
 		_walk.set_speed_scale(1.0)
@@ -305,8 +305,8 @@ func _play_reaction(event: Dictionary) -> void:
 		_prompts.clear()
 	_set_deciding(false)
 	if shooter != null and is_instance_valid(_mover):
-		if own.has(shooter.id):
-			shooter.take_actions(own[shooter.id])
+		if changed.has(shooter.id):
+			shooter.take_actions(changed[shooter.id])
 		shooter.overwatching = false
 		_offers.erase(shooter)
 		_mover.state.pinned = null

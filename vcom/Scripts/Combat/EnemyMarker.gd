@@ -2,8 +2,8 @@
 ## mistaken: their squad keeps its characters' own colours, which may be the same
 ## as the player's. The computer's units are all slate grey and have none.
 ##
-## Under it is what the unit is seen to be doing, on overwatch or hunkered down:
-## all a player is told of another's unit besides who it is and how hurt.
+## Under it is what the unit is seen to be doing, on overwatch or hunkered down. The
+## rest of it is a [UnitInfoScreen] away.
 ##
 ## A child of its unit, so it goes where the unit goes, hides with it when the view
 ## is cut away, and is gone when it is. Built in code, and only for show.

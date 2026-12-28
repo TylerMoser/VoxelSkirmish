@@ -96,6 +96,9 @@ var _paid := 0
 ## Whose unit each is, and what it has used up, by the unit's id.
 var _whose := {}
 var _used_up := {}
+## What each has been given of the experience the battle has earned it, by the unit's
+## id.
+var _earned := {}
 
 
 func _ready() -> void:
@@ -350,6 +353,7 @@ func rejoin_match() -> bool:
 			open_roster(each)
 			_take_up(MatchClient.new(), [] as Array[Character])
 			_paid = ticket.paid
+			_earned = ticket.earned
 			_ticket = ticket
 			client.join_again(Transport.reach.bind(ticket.address, ticket.port), ticket.token)
 			return true
@@ -450,14 +454,14 @@ func settle_battle() -> void:
 ## told it ([code]over[/code]), and recorded as if it had.
 func claim_battle(coins: Array) -> Dictionary:
 	var report := BattleReport.new()
-	var experience := {}
+	var changed := {}
 	var found := {}
 	for unit: Dictionary in client.units.values():
 		if unit.side != client.side:
 			report.enemies += 1
-			report.enemies_killed += 1 if client.seen[unit.id].health <= 0 else 0
+			report.enemies_killed += 1 if client.known[unit.id].health <= 0 else 0
 			continue
-		var last: Dictionary = client.own[unit.id]
+		var last: Dictionary = client.known[unit.id]
 		var who: Character = _whose.get(unit.id)
 		var fighter := BattleReport.Fighter.new()
 		fighter.display_name = unit.name
@@ -470,10 +474,10 @@ func claim_battle(coins: Array) -> Dictionary:
 		fighter.kills = last.tally[2]
 		fighter.left_gear = fighter.killed and not last.equipment.is_empty()
 		fighter.used_up.assign(_used_up.get(unit.id, []))
-		fighter.take_character(who)
+		fighter.take_character(who, _earned.get(unit.id, 0))
 		if who != null and not fighter.killed:
-			fighter.earn(who, Battle.SURVIVAL_EXPERIENCE)
-			experience[unit.id] = Battle.SURVIVAL_EXPERIENCE
+			fighter.earn(Battle.SURVIVAL_EXPERIENCE)
+			changed[unit.id] = last.merged({"experience": fighter.experience}, true)
 			var gold := who.combat_gold()
 			if gold > 0:
 				found[unit.id] = gold
@@ -484,8 +488,8 @@ func claim_battle(coins: Array) -> Dictionary:
 	report.coin_gold = _paid + coins.size() * Battle.COIN_GOLD
 	report.victory_gold = Battle.VICTORY_GOLD
 	var over := {
-		"kind": "over", "outcome": Battle.Outcome.WON, "swept": coins, "experience": experience, "found": found,
-		"report": report.facts(), "gave_up": [], "purse": report.total_gold(),
+		"kind": "over", "outcome": Battle.Outcome.WON, "swept": coins, "found": found,
+		"report": report.facts(), "gave_up": [], "purse": report.total_gold(), "changed": changed,
 	}
 	_record(over)
 	return over
@@ -504,6 +508,7 @@ func _take_up(match_client: MatchClient, chosen: Array[Character]) -> void:
 	_paid = 0
 	_whose.clear()
 	_used_up.clear()
+	_earned = {}
 	_ticket = {}
 	client.told.connect(_record)
 	client.begun.connect(_on_begun)
@@ -535,14 +540,16 @@ func _on_begun() -> void:
 ## or told only what is left after a dropped line, comes out the same.
 func _record(message: Dictionary) -> void:
 	var lasting := false
-	var own: Dictionary = message.get("own", {})
+	var changed: Dictionary = message.get("changed", {})
 	if message.kind == "start":
 		for unit: Dictionary in message.units:
-			if unit.side == message.side:
-				own[unit.id] = unit
-	for id: int in own:
-		var facts: Dictionary = own[id]
-		var who := roster.find(facts.character)
+			changed[unit.id] = unit
+	for id: int in changed:
+		# Nobody else's is on this roster, whatever they are called.
+		if client.units[id].side != client.side:
+			continue
+		var facts: Dictionary = changed[id]
+		var who := roster.find(client.units[id].character)
 		if who == null:
 			continue
 		_whose[id] = who
@@ -553,6 +560,11 @@ func _record(message: Dictionary) -> void:
 				if use_up(who, item):
 					_used_up.get_or_add(id, []).append(item)
 					lasting = true
+		var earned: int = facts.experience - _earned.get(id, 0)
+		if earned > 0:
+			who.gain_experience(earned)
+			_earned[id] = facts.experience
+			lasting = true
 		if facts.health <= 0:
 			lose(who)
 			lasting = true
@@ -565,10 +577,6 @@ func _record(message: Dictionary) -> void:
 		gold += message.purse - _paid
 		_paid = message.purse
 		lasting = true
-	for id: int in message.get("experience", {}):
-		if _whose.has(id):
-			(_whose[id] as Character).gain_experience(message.experience[id])
-			lasting = true
 	if not is_online():
 		return
 	if lasting:
@@ -601,6 +609,7 @@ func _write_ticket(now: bool) -> void:
 	file.set_value("match", "token", client.token())
 	file.set_value("match", "roster", roster.id)
 	file.set_value("match", "paid", _paid)
+	file.set_value("match", "earned", _earned)
 	file.set_value("match", "at", Time.get_unix_time_from_system())
 	file.save(TICKET)
 
@@ -611,11 +620,11 @@ func _read_ticket() -> Dictionary:
 	if not FileAccess.file_exists(TICKET) or file.load(TICKET) != OK:
 		return {}
 	var ticket := {}
-	for key: String in ["address", "port", "token", "roster", "paid", "at"]:
+	for key: String in ["address", "port", "token", "roster", "paid", "earned", "at"]:
 		ticket[key] = file.get_value("match", key, null)
 	var whole: bool = (
 		ticket.address is String and ticket.port is int and ticket.token is String and ticket.roster is String
-		and ticket.paid is int and ticket.at is float
+		and ticket.paid is int and ticket.earned is Dictionary and ticket.at is float
 	)
 	if not whole or Time.get_unix_time_from_system() - ticket.at > TICKET_SECONDS:
 		return {}

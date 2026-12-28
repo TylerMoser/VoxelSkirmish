@@ -28,7 +28,8 @@ combat map with floors (`FloorSelector`, `Docs/CUTAWAY.md`) and do nothing anywh
 `menu_next_tab` / `menu_previous_tab` (RB / LB), `menu_next_subtab` / `menu_previous_subtab` (RT / LT),
 `reaction_fire` / `reaction_next` / `reaction_previous` (A, RB, LB), and the on-screen keyboard's
 `keyboard_delete` (X), `keyboard_space` (Y), `keyboard_shift` (L3) and `keyboard_caret_left` /
-`keyboard_caret_right` (LB / RB). Godot's own `ui_*` already
+`keyboard_caret_right` (LB / RB), and `unit_info` (Y, `F` on the keyboard; the on-screen keyboard's Y is
+only while it is up, when it takes every button). Godot's own `ui_*` already
 had the d-pad and the left stick, so the menus' focus moves as with the arrow keys, and the Skills
 page's trees, where they scroll, scroll to follow it (`Docs/SKILLS.md`).
 
@@ -50,7 +51,8 @@ there. Switching device begins the active action again, so it starts from the ne
 
 The prompts are `ControlHints` panels of rows, a `ButtonGlyph` or two and the words: down the right in
 combat (`ActionController._show_hints()`, A's words from the active action's `confirm_hint()`, and a
-"Floor" row for the d-pad's up / down on a map with floors) and along the bottom of every `TabbedMenu` (`_gamepad_hints()`), shown only
+"Floor" row for the d-pad's up / down on a map with floors, and "Additional info" for Y while the cursor is on
+someone, `ActionController.unit_under_cursor()`) and along the bottom of every `TabbedMenu` (`_gamepad_hints()`), shown only
 with the gamepad. A menu's row is compact (`ControlHints.new(false, true)`), as its frame leaves it a
 strip only 3.8% of the window high under it (`TabbedMenu.MARGIN`), 27 px at the least, a window 720
 high: its glyphs are drawn 20 px high rather than 24 (`ButtonGlyph`'s height scales its pills, its
@@ -64,7 +66,7 @@ A menu's A words come from the focused control: its own `gamepad_hint(focused)` 
 has one (a `SkillButton`: "Hold: Learn" while learnable, else nothing), else the first ancestor's that
 says something (`ItemBrowser`'s action), else the text on a button A presses, and nothing on a
 toggle the focus alone selects. Elsewhere the HUD swaps a key for a glyph: the target panel's tick
-becomes an A, the action bar gains d-pad arrows at its ends, and a reaction window picks out one
+becomes an A, the action bar gains d-pad arrows at its ends, the Additional Info prompt's `F` becomes a Y, and a reaction window picks out one
 prompt with an A (`Reactions._focus`, first in squad order, moved by LB / RB) instead of numbering
 them all. Decided without asking the user: the Xbox layout and
 its labels; the d-pad choosing actions rather than moving the cursor (its up / down, which zoomed,

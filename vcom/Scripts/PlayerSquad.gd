@@ -145,7 +145,12 @@ func _enlist(unit: Unit, facts: Dictionary) -> void:
 	unit.remove_from_group(BattleMap.PLAYERS)
 	unit.add_to_group(BattleMap.PLAYERS if facts.side == client.side else BattleMap.ENEMIES)
 	unit.arriving = facts
-	unit.character = Campaign.roster.find(facts.get("character", ""))
+	if facts.side == client.side:
+		unit.character = Campaign.roster.find(facts.character)
+	else:
+		# Another player's, to look at: a copy, on no roster here.
+		var sheets := SquadWire.read([facts.sheet], 1)
+		unit.character = sheets[0] if not sheets.is_empty() else null
 	var name_from := (facts.name as String).validate_node_name()
 	unit.name = name_from if not name_from.is_empty() else "SquadMember"
 

@@ -10,7 +10,7 @@ Verification) is `CLAUDE.md`'s.
 
 | Part | Where | What it does |
 |---|---|---|
-| **The battle** | `Scripts/Battle/` | The rules and the one true state of a fight. Checks every order, rolls every die, plays the computer's sides, says what each player may know |
+| **The battle** | `Scripts/Battle/` | The rules and the one true state of a fight. Checks every order, rolls every die, plays the computer's sides, tells each player what came of it |
 | **The match** | `Scripts/Net/` | Players: who is here, starting, passing orders and messages on, waiting for whoever drops out |
 | **The map** | the combat scene's nodes | Shows a player what they are told, and sends what they ask for |
 
@@ -75,15 +75,22 @@ the turn it was waiting to show. That happened, one match in a few with a tenth 
 
 A **message** says what happened. `Battle._tell()` is the one place deciding who is told what:
 
-- `public`: what anyone may know of a unit: where it is, its health, on overwatch, hunkered down.
-- `own`: what only its own side may: actions, rounds, reaction, medkits, equipment, its tally.
+- `changed`: how every unit now stands that has changed since that player was last told, by id, whoever's
+  it is (`_standing_of()`): where it is, health, stances, actions, rounds, reaction, medkits, equipment,
+  its tally and the experience it has earned.
 - `purse`: what the battle has earned that player so far.
 - `seq`: its number, counted for each player apart. `answers`: the order it is the first answer to.
 
 Everything is told as it now stands, never as a difference, so a message heard twice, or a whole battle
-told anew, comes out the same. **The other side's rounds, grenades, medkits, actions and skills are never
-sent**, so no altered game can show them. Fog of war goes in `_tell()` too: leave out of `public` what a
-side cannot see, and the messages about it.
+told anew, comes out the same.
+
+**Everyone is told as much of the other side as of their own** (the user's, 2026-12-28, reversing the day
+before's: only stances shown, and nothing else sent). As a battle starts, or is told anew, each unit comes
+whole (`Combatant.facts()`), and another player's with its character's sheet (`RosterStore.write_character()`),
+which the game reads as the server reads a squad (`SquadWire`). Only a character's `uid` stays with its own
+side: it is what a roster finds them by, and two copies of one roster would answer to the same. For the
+same reason `Campaign._record()` goes by a unit's side before it looks anyone up. Fog of war, when it comes,
+goes in `_tell()` and `_tell_state()`: leave out the units a side cannot see, and the messages about them.
 
 A game plays its messages one after another (`TurnManager._play_next()`) and says `played` as each ends.
 The battle has settled everything already and waits for nobody to have *seen* it, only for the next
@@ -157,25 +164,25 @@ over and over as each way back loads it again. The battle then stops for everyon
   running games failed, both take it: the user chose that knowingly.
 
 **A game that crashed can come back too.** Whoever joined has a ticket, `user://match.cfg`: address,
-token, roster, and the gold already paid. The main menu offers **Rejoin Match** first while it is less
+token, roster, and the gold and experience already given. The main menu offers **Rejoin Match** first while it is less
 than 15 minutes old. There is none for the host, whose server went with the game.
 
 ### What is saved, and when
 
 `Campaign._record()` puts every message on the roster as it *arrives*, before it is seen: wounds, deaths,
-gear used up, coins, and experience at the end. In a battle with another player it saves each time
+gear used up, coins and experience. In a battle with another player it saves each time
 something lasting changed, so killing the game undoes nothing. Against the computer it saves as the
 battle is left, as before. Wounds are never written to disk.
 
 ### Menus do not stop an online battle
 
-`TabbedMenu._stops_game()` is false for the pause menu and the battle report over one. Pausing the tree
+`TabbedMenu._stops_game()` is false for the pause menu, Additional Info and the battle report over one. Pausing the tree
 would stop the server for both players. `InputDevice.menu_up` is set instead, and:
 
 - `TabbedMenu` takes every key in `_shortcut_input()`, before the battle's nodes can.
 - Whatever *polls* input for the battle (`Input.is_action_pressed()`, `get_axis()`, the mouse's place)
-  has to ask `menu_up` first: `CameraRig`, `TileCursor`, `TurnManager`, `UnitAction.hovered_unit()` and
-  `ShotOverlay` do. So must anything new that polls.
+  has to ask `menu_up` first: `CameraRig`, `TileCursor`, `TurnManager`, `UnitAction.hovered_unit()`,
+  `UnitInfoPrompt` and `ShotOverlay` do. So must anything new that polls.
 
 ## A dedicated server
 
@@ -207,8 +214,8 @@ will come back to this"). What waits for it:
 - **A new action.** An order in `Battle.ORDERS` with an `_order_...()` that checks everything it is sent,
   changes the `Combatant`s and tells everyone; a branch in `Playback.play()` that shows it from the
   message alone; and a `UnitAction` whose confirm calls `controller.carry_out()`. Raise `VERSION`.
-- **Something new about a unit.** On `Combatant`, then in `Battle._public_facts()` if an opponent may see
-  it or `_own_facts()` if not, and in `Unit.settle()`.
+- **Something new about a unit.** On `Combatant`, then in `Combatant.facts()` and `take_facts()`; if it changes in
+  a battle, in `Battle._standing_of()` and `Unit.settle()` too. Everyone is told it. Raise `VERSION`.
 - **Another way a battle pays.** Into the side's `purse` and its `BattleReport`; the client pays the
   roster the difference.
 - **Another map.** It needs `SquadStart`s with `side` 0 and `side` 1, four each, out of each other's
@@ -262,7 +269,8 @@ whoever is left; losses saved as they happen; any size of squad against any othe
 player's name shown; who goes first drawn by lot; a plain two-minute turn, shown for its last 30
 seconds, its clock stopped while things play out; reactions as they are, the walk slowed on both
 screens; everyone visible, but with the server deciding what each is told, for fog of war later;
-opponents in their own colours with a red marker over them; only their stances shown, nothing else sent;
+opponents in their own colours with a red marker over them, showing only their stances (all the rest of
+them is Additional Info's to show, and is sent, since 2026-12-28);
 the second squad's starts at TestMap's north edge, the ends drawn by lot; Windows only; joining by address
 until Epic; and no rematch, chat or pings for now.
 

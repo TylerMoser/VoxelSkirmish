@@ -23,7 +23,7 @@ crate, ground, trees and props; `Buildings/` the building pieces, all four in th
 drawn whole and cut into the game's three pieces by its `make_street_lamp.py` (`Lamps/README.md`);
 `Characters/` the figure every unit wears, `Character_Bigger.vox`, and the first one it
 replaced, `BaseCharacter.vox`, no longer in the game. The fence, the stone wall and the tall grass have
-their only copies in `vcom/Blocks/`. `Icons/` holds placeholder icons for the UI, none in the game yet.
+their only copies in `vcom/Blocks/`. `Icons/` holds placeholder icons for the UI; those in the game are copied to `vcom/UI/Icons/`.
 `todo.txt` is the user's own plan for the game.
 
 The look is style 05 of VCOM's visual styles, Colour Bounce: in every combat map's Environment, sky and
@@ -38,7 +38,8 @@ gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the combat camera mo
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
 breakable block, voxel wear, loose models, the physics of debris), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
-shards, the window piece, the importer's part), `GRENADES.md`,
+shards, the window piece, the importer's part), `GRENADES.md`, `HUD.md` (the action bar's icons and caption,
+Additional Info on a unit, the Controls tab),
 `HUNKER.md`, `LEVELS.md` (combat maps as levels of voxel pieces: the volume, drawing it, edges),
 `LEVEL_EDITOR.md` (the level editor that paints them: every control, making a map, adding pieces),
 `LIGHTS.md` (glowing voxels, lamps and the light they cast, the time of day: making a lamp in
@@ -101,7 +102,7 @@ vcom/Scripts/
   Battle/              the rules and the one true state of a battle, no scene or screen in it (Docs/MULTIPLAYER.md,
                        its scripts and Net/'s in a line each)
     Battle.gd          order() checks and carries out what a player asks, rolls, plays the computer's sides, keeps
-                       turns and their clock; _tell(): what each side may know of what happened
+                       turns and their clock; _tell(): the one place that tells each side what happened
     Combatant.gd       a unit to the rules: tile, health, actions, rounds, stats, gear; take_damage(), heal()
     Board.gd           tiles and pathfinding over a level's LevelRules, on a walking graph kept from load (redone round
                        what breaks: Docs/LEVELS.md); edges: has_edge(), stepped over a level high (vaults_along());
@@ -238,7 +239,7 @@ vcom/Scripts/
     SkillTreeNode.gd   a place in a tree: id, skill, cell, requires
     SkillTree.gd       Resource: nodes; find(), extent(), is_open()
     SkillSource.gd     Resource base for whatever gives a character a tree: display_name, tree
-  Actions/             UnitAction base (required_tag, is_granted; uses_left() (the count on its button),
+  Actions/             UnitAction base (required_tag, is_granted; icon, describe(), why_not() for the bar; uses_left() (the count on its button),
                        takes_click_on() (a left click on a squad member as its target, not a selection); for the
                        gamepad confirm_hint(), cycles_targets(), shows_odds(), cursor_moved()) + ActionController
                        (the tile cursor, the prompts, pointed_tile(), the d-pad's next / previous action) +
@@ -261,6 +262,11 @@ vcom/Scripts/
     TextEntry.gd       a line typed in, by a real keyboard or the gamepad's: the only kind of text box to use
     OnScreenKeyboard.gd the gamepad's keyboard, a TextEntry's child, given every pad event while up (Docs/GAMEPAD.md)
     HoldButton.gd      a button held for 2 seconds; PurchaseBar.gd (a message, the gold and one, for Hire and Shop)
+    ActionBar.gd       HUD node: an ActionButton (icon) an action; ActionCaption.gd, over it: name, words, why not
+                       (Docs/HUD.md)
+    UnitInfoPrompt.gd  HUD node: offers Additional Info (F / Y) on whoever is pointed at; opens a UnitInfoScreen.gd
+                       (TabbedMenu; static showing) of UnitStatsPage, UnitGearPage and SkillsPage (Docs/HUD.md)
+    KeyCap.gd          a key drawn as a cap, named from the input map; ScrollPage.gd (a page to read, scrolling)
     MatchStatus.gd     a battle with another player: the turn's last seconds, who is waited for, a reaction being decided
     AmmoIndicator.gd   HUD node, bottom-right: the selected squad member's magazine (Docs/AMMO.md)
     FloorSelector.gd   HUD node, left edge: the map's floors as a stack of sheets (UI/floor_top.svg,
@@ -269,7 +275,8 @@ vcom/Scripts/
                        L3 / R3, View, Menu, the d-pad's arms; draw_glyph() on any canvas; any height (24 unless said)
     ControlHints.gd    a panel of [buttons, words] rows, a column or a row, shown only with the gamepad; compact
                        (smaller, no box) for the menus' row
-    PauseMenu.gd       autoload TabbedMenu, the menu over a battle (Campaign, Roster, Inventory, System)
+    PauseMenu.gd       autoload TabbedMenu, the menu over a battle (Campaign, Roster, Inventory, Controls, System)
+    ControlsTab.gd     SubTabs: every control, keyboard's or controller's, opening on the one in use (Docs/HUD.md)
     BattleReportScreen.gd TabbedMenu over a finished battle: a row a squad member, and the gold (Docs/MENUS.md)
     CampaignTab.gd     the tab it opens on: a placeholder line, the party's gold bottom-right
     CharacterBrowser.gd strip of CharacterButtons across the top; under it SubTabs of CharacterPages
@@ -311,7 +318,7 @@ two sheets, white SVGs it tints (`Docs/CUTAWAY.md`, "The art").
 **A battle is decided in one place and shown in another** (`Docs/MULTIPLAYER.md`: read it before touching
 a rule, an action or anything that plays out). The `Battle` (`Scripts/Battle/`) holds the one true state
 of a fight, on its own copy of the level: it checks what a player asks (`order()`), rolls, settles it at
-once, plays the computer's sides, and tells each side what it may know (`_tell()`). It runs in a
+once, plays the computer's sides, and tells each side what came of it (`_tell()`). It runs in a
 `MatchServer`, in the same game for a battle against the computer, in the host's for one between two
 players, or in none (`Scenes/DedicatedServer.tscn`): nothing in `Scripts/Battle/` or `Scripts/Net/` may
 name an autoload with a screen behind it (`Campaign`, `Settings`, `PauseMenu`) or read a map's nodes.
@@ -320,12 +327,13 @@ brings, in order, through `Reactions` (walks) and `Playback` (the rest). So a ne
 `Combatant`, `Board` or `BattleTerrain`, with a message for what came of it; what a map's own code works
 out (a move's range, a shot's odds, a reaction's prompts) it works out by those same scripts, on the same
 ground, and the battle refuses whatever does not match, or was given in another turn. **Raise `MatchServer.VERSION` when a rule or a
-message changes.** Another player's rounds, gear, actions and skills are never sent.
+message changes.** Each player is told as much of the other's units as of their own.
 
 **Actions are nodes.** `ActionController` takes its `UnitAction` children as the actions offered on
 the action bar; `ActionBar` builds one button per child. The first child is the default activated on
 selection. Add an action by writing a `UnitAction` subclass and adding it as a child in the scene —
-no UI code changes needed.
+no UI code changes needed. Its button is only its `icon`; `describe()` and `why_not()` are the words over the
+bar (`Docs/HUD.md`).
 
 An action gets `begin(unit)` / `end()` / `handle_input(event)` / `is_available(unit)`, sets
 `controller.busy = true` while it plays out, and emits `completed` when done. The controller then
@@ -509,9 +517,10 @@ rules read it, never the character. What happens in battle goes back as each mes
 is seen, in `Campaign._record()`: health to `Character.wounds`, a thrown grenade off the character for good
 (`Campaign.use_up()`), a death off the roster (`Campaign.lose()`, their gear back to the inventory),
 gold into the roster's; in a battle with another player it is saved then too, so closing the game undoes
-nothing. Experience only goes up through `Character.gain_experience()`, every 100 a skill point; surviving a
-battle is the one way to earn it so far (`Battle._end()`, which also pays the gold the
-survivors' skills find). An `Item` (`Weapon`, `Armor`, `BattleItem`) is a stateless `.tres`, the same
+nothing. Experience only goes up through `Character.gain_experience()`, every 100 a skill point. A battle
+gives it through `Battle._earn()`, at once: 1 for a hit, 10 for a kill, its hit included, 1 for an item
+used, 50 for surviving (every way there is, `Docs/ROSTER.md`, "Experience": keep its table and `README.md`'s whole).
+`Battle._end()` also pays the gold the survivors' skills find. An `Item` (`Weapon`, `Armor`, `BattleItem`) is a stateless `.tres`, the same
 `Rifle.tres` for every unit and the inventory, whose `tags` say what sort of thing it is; how many the
 party holds is `Campaign.inventory`, the open roster's. Every item is in the inventory or in one of a character's six
 slots, never both, so equipment changes only through `Campaign.equip()` / `unequip()`, which refuse
@@ -849,7 +858,7 @@ decided without asking. Read it before touching the floor selector or anything a
 - Every key, click and hold the player can use is in `README.md`'s Controls, under Menus (every
   `TabbedMenu`) or Combat, and every gamepad button under Gamepad. A new input
   action, a new use of an existing one, or a widget that reads keys or clicks itself gets a row
-  there, and a gamepad binding: the game must stay playable with the pad alone, with what each button
+  there and in the pause menu's `ControlsTab`, and a gamepad binding: the game must stay playable with the pad alone, with what each button
   does on screen (a `confirm_hint()`, a `gamepad_hint()`, or a row in the prompts that list the rest).
 - A line the player types is a `TextEntry`, never a plain `LineEdit`, so the gamepad can type it; what
   cannot be undone asks first, with a `MenuDialog` (`TabbedMenu.show_dialog()`).
@@ -859,8 +868,10 @@ decided without asking. Read it before touching the floor selector or anything a
 - **The battle decides, and only the battle** (`Scripts/Battle/`). Nothing on the map rolls, hurts,
   breaks, pays or moves anyone by its own say: it sends an order and shows what it is told. An order is
   checked as if its sender might be cheating or behind, and refused with a reason, never half done.
-- **A player is told only what they may know** (`Battle._tell()`): of an opponent's unit where it is, its
-  health and its stances, never its rounds, grenades, medkits, actions or skills (the user's, 2026-12-27).
+- **Everything about an opponent's unit is told and may be shown**: stats, gear, skills, rounds, actions,
+  experience (the user's, 2026-12-28, reversing 2026-12-27's). `Battle._tell()` stays the one place that
+  tells a player anything, for fog of war later. Their characters are copies, to look at: never put one on a
+  roster or write to it, and only their own side is sent a character's `uid` (`Docs/MULTIPLAYER.md`).
 - **Nothing about a match waits on one player for good:** every wait on a game playing something out, a
   reaction or a dropped line has a limit the server keeps (`Docs/MULTIPLAYER.md`).
 - A unit fills **two cells** (`CombatGrid.UNIT_HEIGHT`) and sights from the centre of the upper one
@@ -1303,8 +1314,6 @@ passes `[]` to `CharacterModel.equip()`'s `Array[Item]`, or a literal list of po
 - Players find each other by address, which across the internet needs the host's router to forward a port;
   joining by code waits for Epic's services, put off by the user (`Docs/MULTIPLAYER.md`). Every battle is
   on TestMap (`Docs/MENUS.md` has the menus' other gaps).
-- With all eight actions on it (a gun, a sword, a grenade and a medkit carried), the action bar runs over
-  the squad panel's third and fourth cards at 1280x720.
 
 The gaps of each subsystem split out into `Docs/` are in its file, under "Known gaps", voxel wear's and
 loose models' among them, and the figure's are `Docs/ANIMATIONS.md`'s (section 15); the rest are here.

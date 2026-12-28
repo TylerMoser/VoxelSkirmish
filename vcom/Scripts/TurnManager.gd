@@ -215,11 +215,11 @@ func _play_next() -> void:
 			await get_tree().process_frame
 	else:
 		# What it cost is spent as it starts to be seen.
-		var own: Dictionary = event.get("own", {})
-		for id: int in own:
+		var changed: Dictionary = event.get("changed", {})
+		for id: int in changed:
 			var unit := _grid.unit(id)
 			if unit != null:
-				unit.take_actions(own[id])
+				unit.take_actions(changed[id])
 	_controller.on_begun(answers)
 	match event.kind:
 		"turn":
@@ -470,6 +470,8 @@ func _show_report(event: Dictionary) -> void:
 	_reported = true
 	# Open over a battle that went on behind it, if at all.
 	PauseMenu.close()
+	if UnitInfoScreen.showing != null:
+		UnitInfoScreen.showing.close()
 	var screen := BattleReportScreen.new(
 		BattleReport.told(event.report), BANNERS[outcome], outcome == Battle.Outcome.WON)
 	add_child(screen)

@@ -12,9 +12,9 @@
 ## A squad member is someone on the roster ([member character]); its name,
 ## colour, stats and equipment are theirs, as the battle took them. An enemy of
 ## the map's own, or the test harness's units, start out with what the scene
-## gives them, and carry only their [member weapon]. Of another player's units
-## only what anyone may see is known: the rest is left at nothing, and nothing
-## asks for it.
+## gives them, and carry only their [member weapon]. Another player's units are
+## told of as whole as the player's own, and their [member character] is a copy,
+## only to be looked at ([UnitInfoScreen]).
 ## UI reads [member color] until real portraits exist.
 ##
 ## It is seen as its [member model], a rigged figure that plays out what it
@@ -241,7 +241,7 @@ var rounds: int:
 
 ## Everything the unit carries into battle, whose tags decide which actions it
 ## has ([method UnitAction.is_granted]). It only ever changes as the unit uses
-## something up ([method use_up]). Unknown, and empty, for another player's.
+## something up ([method use_up]).
 var equipment: Array[Item]:
 	get:
 		return state.equipment
@@ -345,38 +345,34 @@ func take_facts(facts: Dictionary) -> void:
 
 
 ## Puts right whatever of the unit is not as the battle says it now stands, once
-## something has played out: [param seen], what anyone may know of it, and
-## [param own], what only its own side may, each empty if nothing changed. What
-## was played out has nearly always left it so already.
-func settle(seen: Dictionary, own: Dictionary) -> void:
-	if not seen.is_empty():
-		state.position = seen.position
-		if seen.health != health:
-			health = seen.health
-			if health <= 0:
-				die()
-				return
-		hunkered = seen.hunkered
-		overwatching = seen.overwatching
-	if own.is_empty():
-		return
-	take_actions(own)
-	if own.rounds != rounds:
-		rounds = own.rounds
-	while medkits.size() > int(own.medkits):
+## something has played out: all of it, in [param told]. What was played out has
+## nearly always left it so already.
+func settle(told: Dictionary) -> void:
+	state.position = told.position
+	if told.health != health:
+		health = told.health
+		if health <= 0:
+			die()
+			return
+	hunkered = told.hunkered
+	overwatching = told.overwatching
+	take_actions(told)
+	if told.rounds != rounds:
+		rounds = told.rounds
+	while medkits.size() > int(told.medkits):
 		medkits.pop_back()
 	for item: Item in equipment.duplicate():
-		if equipment.count(item) > (own.equipment as Array).count(Combatant.path_of(item)):
+		if equipment.count(item) > (told.equipment as Array).count(Combatant.path_of(item)):
 			use_up(item)
 
 
-## Takes what the battle says it has left to act and react with, as [param own] has
-## it: as what it spent them on starts to play out, not once it has.
-func take_actions(own: Dictionary) -> void:
-	if own.actions != actions_remaining:
-		actions_remaining = own.actions
-	if own.reaction != reaction_available:
-		reaction_available = own.reaction
+## Takes what the battle says it has left to act and react with, in [param told]:
+## as what it spent them on starts to play out, not once it has.
+func take_actions(told: Dictionary) -> void:
+	if told.actions != actions_remaining:
+		actions_remaining = told.actions
+	if told.reaction != reaction_available:
+		reaction_available = told.reaction
 
 
 ## Stands the unit where the battle has it, if it is anywhere else and not on its
@@ -660,10 +656,6 @@ func throw_at(
 ) -> Array:
 	var release := throw.start
 	if model != null:
-		# Not known to be carrying one, being another player's: it is seen as it is
-		# taken in hand.
-		if not equipment.has(thrown):
-			model.equip(weapon, melee_weapon, [thrown] as Array[Item], [] as Array[Item])
 		release = await model.throw_toward(throw.end)
 		_dress()
 	use_up(thrown)

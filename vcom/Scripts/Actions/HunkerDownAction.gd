@@ -27,6 +27,7 @@ var _unit: Unit
 
 func _init() -> void:
 	display_name = "Hunker Down"
+	icon = preload("res://UI/Icons/hunker_down.png")
 
 
 func confirm_hint() -> String:
@@ -41,6 +42,18 @@ func is_available(unit: Unit) -> bool:
 ## or low, which is what hunkering down needs.
 static func is_in_cover(unit: Unit, grid: CombatGrid) -> bool:
 	return not LineOfSight.new(grid.board).cover_at(grid.tile_at(unit.global_position)).is_empty()
+
+
+func describe(_unit: Unit) -> String:
+	return "Get down behind cover: shots it counts against are %d less likely to hit, until next turn or a move. Costs %s." % [
+		HitChance.HUNKER, actions_text(COST)]
+
+
+func why_not(unit: Unit) -> String:
+	if unit.hunkered:
+		return "Already hunkered down."
+	var tired := too_few_actions(unit, COST)
+	return tired if not tired.is_empty() else "Only behind cover."
 
 
 func begin(unit: Unit) -> void:
