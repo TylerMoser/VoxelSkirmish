@@ -96,8 +96,8 @@ the new selection, but the camera follows it there only on the player's turn
 **The reaction view** (`Reactions`, see `CLAUDE.md`'s "Enemies walk through `Reactions.walk()`") is
 framed once, as a window opens: `Reactions._frame_view()` frames the mover where it is, the rest of its
 walk, and everyone ready to react (on overwatch, holding their reaction, with a round and a key to fire
-them) who will see it on a tile of the rest of the walk (`_watchers()`, through `LineOfSight.watches()`,
-the test `_find_offers()` makes as the mover reaches each tile), at `Reactions.camera_pitch` (62),
+them) who may react to it on a tile of the rest of the walk (`_yet_to_react()`, from the `ReactionWatch` the
+battle told with it), at `Reactions.camera_pitch` (62),
 pulled back to fit, no nearer than `min_frame_distance` and no further than `max_frame_distance`. So the
 camera has no need to move again as the enemy goes, nor as prompts come and go. Every point framed is
 kept in a set (`_framed`), and the view is framed again only when a point is added, so it only ever
@@ -161,8 +161,8 @@ the ground at the middle of the screen moves on screen in one (`unproject_positi
 pivot) say how smooth it is better than pictures do. A glide sent somewhere else mid-way never stops,
 so count where the camera is sent (`_pivot` changing) and how far it travels against how far it ends up
 from where it started, not runs of motion. The whole squad on overwatch (`member.overwatching = true`
-before the turn) opens reaction windows; `reactions._passed.merge(reactions._offers)` then
-`reactions._set_open(false)` is pressing 0; `reactions._viewing` says whether the reaction view holds
+before the turn, in the battle and on the map) opens reaction windows; `reactions._let_pass()` is pressing
+0, and they let themselves pass after 5 s; `reactions._viewing` says whether the reaction view holds
 the camera, `_framed` what it has framed and `_shut_for` how long the window has been shut. The
 overlay's `_incoming` and `_aiming` are true while an enemy's sight line shows, `_from` and `_to` its
 ends. For more than one enemy turn, set overwatch again and call `end_player_turn()` again each time

@@ -128,7 +128,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Use Medkit | `Tab` / `Shift+Tab` cycle the wounded allies next to the squad member, then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
 | See Additional Info on anyone | Point at a squad member, on the map or on their card, or at an enemy, and press `F`: their stats, equipment and skills. `F`, `Esc` or **Close** closes it (see [Additional Info](#additional-info)) |
 | Show the hit breakdown | Hold `Ctrl` while a shot or a strike is lined up |
-| React | During a reaction window, `1`–`4` fires the squad member with that number beside them (their place on the squad panel), and `0` lets the move carry on |
+| React | During a reaction window, `1`–`4` fires the squad member with that number beside them (their place on the squad panel), and `0` lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen |
 | End the turn early | Hold `Shift` for a second. Letting go, or pressing any other key, calls it off |
 | Show or hide the tile grid | `G`, or **Tile Grid** on the pause menu's System tab: faint lines along the edges of the ground's tiles. Off until turned on |
 | See inside a building | On a map with floors, a stack of sheets halfway down the left edge: click a sheet, or press `PageUp` / `PageDown` to go up or down a floor. The top sheet shows everything; a floor under it hides every wall, gable and roof at that height and above, and whatever stands on them, units included. Only the view changes: the hidden units still see, shoot and can be shot |
@@ -181,7 +181,7 @@ closes it again.
 | Throw Grenade | The arc and the blast follow the cursor; `A` throws |
 | Use Medkit | `LB` / `RB` cycle the wounded allies next to the squad member, and the squad member themselves if wounded, the cursor going with them, or put the cursor on one. `A` heals |
 | See Additional Info on anyone | `Y`, with the cursor on them. `LB` / `RB` change tab, d-pad down scrolls or goes into the skill trees, and `Y`, `B` or `Menu` closes it |
-| React | In a reaction window, one squad member's odds have an `A` beside them: `LB` / `RB` pick another, `A` fires, `B` lets the move carry on |
+| React | In a reaction window, one squad member's odds have an `A` beside them: `LB` / `RB` pick another, `A` fires, `B` lets the move carry on. There are 5 seconds to choose |
 | End the turn early | Hold `View` for a second. Letting go, or pressing any other button, calls it off |
 | Show or hide the tile grid | `R3` (press the right stick) |
 | Open the pause menu | `Menu` |
@@ -246,8 +246,8 @@ Across the internet the host has a little to set up first: see
 - **The other player's soldiers** are in their own colours with a red marker over each, which says who
   is on overwatch or hunkered down. [Additional Info](#additional-info) shows the rest: their stats,
   gear, skills, rounds and actions left. They can see the same of yours.
-- **Overwatch works both ways.** Your walk slows where theirs can see it, and the screen says they are
-  deciding; it never stops for them.
+- **Overwatch works both ways.** Your walk slows where theirs can see it, and the top of the screen says they
+  are choosing and how long they have left: 5 seconds, as you have for yours. The turn's clock stops meanwhile.
 - **A dropped connection** stops the battle, and the game keeps trying to get back. Whoever is cut off has
   three minutes in all over the battle; after that whoever is still there wins. If the joiner's game
   crashes it can go back with **Rejoin Match**. The host's game runs the battle, so a match whose host
@@ -381,11 +381,16 @@ see it, a *reaction window* opens:
 - Pressing a number fires that squad member: the enemy freezes while the shot plays out, then carries
   on. Their reaction is spent and their prompt goes.
 - Pressing `0` lets the move play out at normal speed without firing.
+- **There are 5 seconds to choose**, counted down at the top of the screen. Once they are up, it is as if
+  `0` had been pressed. The count goes back to 5 when someone else gets a shot, and, after a reaction is
+  fired, for whoever is left.
+- **You always get all 5.** If the enemy is about to leave the sight of someone who could fire, or to stop
+  moving, it freezes there until you have chosen or the time is up.
 
-Prompts come and go as the enemy moves in and out of sight, and the window closes when no one has a
-shot left or the enemy stops moving; a standing enemy cannot be fired on. Every move is a new
-trigger with the prompts back up, so the player can let an enemy come closer, or out of cover,
-before choosing to fire. Half a second after the window closes, or as the enemy stops, the camera
+Whoever lets an enemy go by is not asked again while they go on seeing it, but is if it leaves their sight
+and comes back during the same move; and the window closes when no one is left to ask. A standing enemy cannot
+be fired on. Every move is a new trigger with the prompts back up, so the player can let an enemy come closer,
+or out of cover, before choosing to fire. Half a second after the window closes, or as the enemy stops, the camera
 goes back to following the enemy, or to its normal view. Another player's overwatch works the same way
 against your moves.
 

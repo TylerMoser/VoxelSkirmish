@@ -132,7 +132,7 @@ asks it for every shot, so a floor
 the player chose between lining a shot up and taking it is changed back if it hides either end;
 `Playback._strike()` does the same for the striker and the target. `Reactions._show_offers()`,
 as the window's prompts go up or change, shows the enemy walking, everyone with a prompt and, as the
-view first opens, whoever could fire further along the walk (`_watchers()`): everyone the reaction
+view first opens, whoever could fire further along the walk (`_yet_to_react()`): everyone the reaction
 view frames. `ShootAction._show_shot()`,
 `StrikeAction._show_target()` and `UseMedkitAction._show_target()` show the one each lines up, and
 the unit acting with it, however a target is lined up: as the action begins, cycled, clicked or
@@ -203,9 +203,9 @@ camera being `get_viewport().get_camera_3d()` once the rig has run a few frames.
 of sight behind the house (one `_is_seen()` with null says is not seen, not `is_under_building()`)
 changes nothing; `grid.show_floor_of([roof_tile_feet, inside_feet])` (a typed `Array[Vector3]`)
 leaves the view whole. For a reaction, put a squad member on overwatch on the roof
-(`start_turn()`, `overwatching`, `reaction_available`), cut from 5, walk an enemy past through
-`reactions.walk(enemy, points, 0.4)` (two ground tiles in its sight, found with
-`LineOfSight.find_shot(member, enemy, false)`), and once `reactions.is_open()` read the cut, cut
+(`start_turn()`, `overwatching`, `reaction_available`), cut from 5, walk an enemy past with
+`Campaign._server.battle._move(enemy, path)` (two ground tiles in its sight, found with
+`LineOfSight.find_shot(member, enemy, false)`; `Docs/MULTIPLAYER.md`, "Probing it"), and once `reactions.is_open()` read the cut, cut
 again, and push the member's key (`KEY_2` for the second): it is shown again as it fires. For a shot
 taken after the player cuts again, `controller.activate()` Shoot, `selector.choose(1)`, then
 `_fire()`; Strike set up by hand completes into a controller with no action up, which errors in a

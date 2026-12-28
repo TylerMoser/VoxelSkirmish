@@ -174,8 +174,7 @@ func _process(delta: float) -> void:
 		and Input.is_action_pressed(&"end_turn")
 		and not _hold_spoiled
 		and not InputDevice.menu_up
-		and _controller.enabled
-		and not _controller.busy
+		and not _controller.is_closed()
 	)
 	_set_hold(_hold + delta if holding else 0.0)
 	if _hold >= end_turn_hold_time:
@@ -189,7 +188,7 @@ func _process(delta: float) -> void:
 
 ## Ends the player's turn: the battle says whose is next.
 func end_player_turn() -> void:
-	if side != Side.PLAYER or _controller.busy or is_over():
+	if side != Side.PLAYER or _controller.busy or _controller.interrupted or is_over():
 		return
 	_set_hold(0.0)
 	_controller.deactivate()
@@ -209,6 +208,7 @@ func _play_next() -> void:
 	_playing = true
 	var event := _match.take_event()
 	var answers: int = event.get("answers", 0)
+	_controller.interrupted = _cuts_in(event)
 	if event.kind == "turn":
 		# Refused already, or about to be: an order given as its time ran out.
 		while _controller.busy and answers == 0:
@@ -243,8 +243,19 @@ func _play_next() -> void:
 	if event.kind == "walk":
 		_walk_answers = answers
 	else:
+		_controller.interrupted = false
 		_controller.on_played(answers)
 	_playing = false
+
+
+## Whether [param event] is something happening on the player's own turn that they did
+## not order: an enemy's doing, or a walk of their own they are back in the middle of.
+## They can do nothing else until it is over, but react.
+func _cuts_in(event: Dictionary) -> bool:
+	if not _controller.enabled or not event.has("unit"):
+		return false
+	var unit := _grid.unit(event.unit)
+	return not _controller.busy or (unit != null and not unit in _squad.members)
 
 
 ## Something a unit has done: the player's own played as they lined it up, anyone

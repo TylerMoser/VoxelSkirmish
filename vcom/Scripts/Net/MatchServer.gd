@@ -25,7 +25,7 @@ extends RefCounted
 enum Stage { LOBBY, LOADING, BATTLE, OVER }
 
 ## Raised whenever what is said, or a rule both ends have to agree on, changes.
-const VERSION := 4
+const VERSION := 5
 const SEATS := 2
 const MOST_IN_SQUAD := 4
 const MAP := "res://Scenes/TestMap.tscn"

@@ -1,10 +1,11 @@
-## Walks, and the squad's reactions to an enemy on one.
+## Walks, and reactions to them: the squad's to an enemy's, and another player's to
+## the squad's.
 ##
 ## Every walk the [Battle] tells of is played here ([method walk]). Reactions never
 ## go off on their own. While an enemy walks where squad members on overwatch can
 ## see it, a reaction window is open: the walk drops to [constant Battle.SLOW] of
 ## its speed, the camera pulls up to look down on the enemy, the rest of its walk
-## and everyone who could fire at it on the way, and each of them with a shot now
+## and everyone who could fire at it on the way, and each of them who may fire now
 ## gets a prompt with the odds of it. The player picks their moment, or lets it
 ## pass:
 ##
@@ -18,14 +19,21 @@
 ##   Choose   - LB / RB: pick out the one before or after it.
 ##   Continue - B.
 ##
-## Firing spends that member's reaction. The enemy is held where it stands
-## while the shot plays out, then the walk carries on. Prompts come and go as
-## the enemy moves in and out of sight, and the window closes when no one has
-## a shot left or the walk ends. Each walk is a new trigger, so letting one go
-## by does not let the next go by: the player can hold their fire for a
-## better moment.
+## [b]There are only so many seconds to choose[/b], [constant Battle.REACTION_SECONDS],
+## counted down by a [ReactionNotice]; once they are up it is let pass, as if with 0.
+## They start as the window opens, and start again when someone else gets a shot, and
+## for whoever is left once a reaction has been fired. And the player always gets all
+## of them: a walk about to leave the sight of anyone who has yet to say, or to end
+## there, stops just short of it until they have, or the time is up
+## ([method ReactionWatch.stops_at]).
 ##
-## The view is framed once, as the window opens: who could fire is worked out
+## Firing spends that member's reaction. The enemy is held where it stands
+## while the shot plays out, then the walk carries on. Whoever lets it pass gets no
+## other chance at that walk while they go on seeing it, but does if it leaves their
+## sight and comes back, and at the next one: the player can hold their fire for a
+## better moment. The window closes when no one is left with anything to say.
+##
+## The view is framed once, as the window opens: who could fire is known
 ## for every tile left of the walk, so the camera need not move again as the
 ## enemy goes. After that it only ever widens, for someone with a shot it could
 ## not foresee (cover shot away on the way). Once the window has stayed shut
@@ -38,16 +46,28 @@
 ## or lost inside a house, and again for both ends of each shot as it is fired
 ## ([method CombatGrid.show_floor_of], [method CombatGrid.show_shot]).
 ##
-## Who has a shot, and at what odds, is worked out here, by the same rules on the
+## Who may react on which tile the battle says as the walk starts ([ReactionWatch]). The
+## shot they have there, and its odds, are worked out here, by the same rules on the
 ## same ground as the battle has, so a prompt never waits on the line to it. The
 ## choice is only asked for: the battle is told who fires and how far along the walk
 ## ([code]react[/code]), or that the player lets it pass ([code]pass[/code]), checks
 ## it, and says what came of it.
 ##
-## In a battle with another player it goes the other way as well: a squad member
-## walking in sight of their overwatch slows just as much, on the tiles the battle
-## says ([member _slow]), while they make up their mind, and is held still when they
-## fire.
+## [b]In a battle with another player it goes the other way as well[/b]: a squad member
+## walking in sight of their overwatch slows and stops at just the same places, by the
+## same [ReactionWatch], with the notice saying that they are choosing. Their game may
+## be a little behind, so it says as each of their windows opens ([code]choosing[/code]),
+## and only then are the seconds counted here. Nothing is let pass when the time is up:
+## it is theirs to say, and the walk goes no further than it may until the battle passes
+## it on.
+##
+## [b]None of it goes by whose turn it is[/b]. Anything that has an enemy walk on the
+## player's own turn opens the same window, whatever they were lining up put away for as
+## long as it takes ([member ActionController.interrupted]).
+##
+## The walk is moved here, a frame at a time ([method _advance]), and not left to its
+## tween: a slow frame would carry it past the end of a window, or over a short one
+## whole.
 class_name Reactions
 extends Node
 
@@ -57,8 +77,8 @@ const FIRE_ACTIONS: Array[StringName] = [
 	&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4",
 ]
 
-## Whether someone else is making up their mind about a walk of the squad's.
-signal deciding_changed(someone: bool)
+## How far short of the last tile anyone waits on a walk stops for them, in tiles.
+const STOP_SHORT := 0.01
 
 ## How far below horizontal the camera looks down while a window is open, in
 ## degrees.
@@ -95,6 +115,7 @@ var _squad: PlayerSquad
 var _grid: CombatGrid
 var _camera_rig: CameraRig
 var _prompts: ReactionPrompts
+var _notice: ReactionNotice
 ## The squad's reactions, and other players' to the squad.
 var _shots: ShotPlayback
 var _incoming: ShotPlayback
@@ -108,15 +129,35 @@ var _playback: Playback
 var _mover: Unit
 var _walk: Tween
 var _tiles: Array[Vector3i] = []
+## How far along them it is, in tiles, and the one it is on: the nearest, as the battle
+## takes it.
+var _along := 0.0
+var _tile := 0
 ## The number of the message that told of the walk, which a reaction to it goes by.
 var _told_by := 0
-## Whether it is one of the squad.
+## Whether it is one of the squad, so that it is someone else who may react.
 var _ours := false
-## The tiles another player may react to a squad member's walk on, by how many along
-## it they are, as a set.
-var _slow := {}
-## Whether anyone is making up their mind about it, as last said.
-var _deciding := false
+## Who may yet react to it on each tile, and that as the battle last said, for when it
+## will not have what the player said since.
+var _watch := ReactionWatch.new()
+var _told_watch := ReactionWatch.new()
+## Those the window has been up for, by id, as a set, and seconds left for them to
+## choose. Anyone else turning up starts it again.
+var _choosing := {}
+var _left := 0.0
+## Which window it is, as both games know it ([member MatchClient.choosing]): the walk's
+## number, the tile whoever was new to it saw the walk come to, or -1 for whoever was
+## left after a shot, and how many shots there have been at it.
+var _number := 0
+var _trigger := 0
+var _shot_at := 0
+var _after_shot := false
+## The number of the last thing the player said about the walk, until the battle has
+## answered it. What it says of an earlier one is out of date.
+var _asked := 0
+## Whether the battle has yet to say who may react after a shot: nothing moves until it
+## has.
+var _untold := false
 ## Whether the battle has said how the walk ends: there is no more reacting to it.
 var _decided := false
 ## Whether the walk is stopped where it is, the walker's player having dropped out in
@@ -126,19 +167,15 @@ var _held := false
 ## Squad member (Unit) -> [Offer], for everyone who could fire at the mover
 ## where it stands right now.
 var _offers := {}
-## The tile the offers were worked out for, by how many along the walk it is. -1 to
-## work them out again.
-var _offers_at := -1
-## Whether the window is open: the walk slowed and the prompts up.
+## The tile they were worked out for and whose they are, so it is done once for each.
+## Empty to do it again.
+var _offers_for := []
+## Whether the window is open: the walk slowed, and the player, or another, choosing.
 var _open := false
-## Squad members the player let go by with 0 during this walk, as a set. The
-## window only opens again for someone new coming into sight.
-var _passed := {}
 ## True from the moment a squad member is told to fire until the shot has played out,
 ## or the battle has refused it.
 var _firing := false
-## The order to fire, and the odds it was given at.
-var _asked := 0
+## The odds it was told to at.
 var _asked_odds: HitChance.Estimate
 ## Whether the camera is on the reaction view, and so needs handing back.
 var _viewing := false
@@ -165,6 +202,10 @@ func _ready() -> void:
 	_prompts = get_node_or_null(prompts_path) as ReactionPrompts
 	if _prompts == null:
 		push_error("Reactions: no ReactionPrompts at '%s'." % prompts_path)
+	else:
+		_notice = ReactionNotice.new()
+		# The HUD is still adding its own children.
+		_prompts.get_parent().add_child.call_deferred(_notice)
 	var overlay := get_node_or_null(overlay_path) as ShotOverlay
 	if overlay == null:
 		push_error("Reactions: no ShotOverlay at '%s'." % overlay_path)
@@ -179,13 +220,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _open or _firing:
+	if not _open or _ours or _firing or _untold:
 		return
 	if event.is_action_pressed(&"reaction_continue"):
 		get_viewport().set_input_as_handled()
-		_passed.merge(_offers)
-		_match.order({"kind": "pass", "walk": _told_by, "along": _along()})
-		_set_open(false)
+		_let_pass()
 		return
 	if event.is_action_pressed(&"reaction_next") or event.is_action_pressed(&"reaction_previous"):
 		get_viewport().set_input_as_handled()
@@ -205,34 +244,45 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Plays out the walk [param event] tells of, giving the squad the chance to react
-## to an enemy's on the way. Await it: it returns once the walk is over and the
-## battle has said so, or once the mover has fallen to a reaction and the shot that
-## felled it has played out, with the camera let go. What is said of the walk while
-## it goes on, each shot at it and each change in who may react, is taken from
-## [param from_match] and played here, up to the message that it is over, which is
-## left for the [TurnManager].
+## to an enemy's on the way, and another player theirs to the squad's. Await it: it
+## returns once the walk is over and the battle has said so, or once the mover has
+## fallen to a reaction and the shot that felled it has played out, with the camera let
+## go. What is said of the walk while it goes on, each shot at it and each change in who
+## may react, is taken from [param from_match] and played here, up to the message that
+## it is over, which is left for the [TurnManager].
 func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> void:
 	_match = from_match
 	_playback = playback
 	_mover = _grid.unit(event.unit)
 	if _mover == null:
 		return
-	_ours = _squad != null and _mover in _squad.members
-	_tiles = [_grid.tile_at(_mover.global_position)]
+	_ours = _mover in _squad.members
+	_tiles = [event.from]
 	for tile: Vector3i in event.path:
 		_tiles.append(tile)
+	# Part of the way already, for a player just back in the battle.
+	_tile = event.along
+	_along = event.along
 	var points: Array[Vector3] = []
-	for tile in _tiles.slice(1):
+	for tile in _tiles.slice(_tile + 1):
 		points.append(_grid.tile_position(tile))
 	_told_by = event.seq
-	_offers_at = -1
-	_passed.clear()
+	_number = event.number
+	_shot_at = 0
+	_after_shot = false
 	_decided = false
 	_held = false
 	_firing = false
-	_take_slow(event.slow)
+	_untold = false
+	_asked = 0
+	_focus = null
+	_choosing.clear()
+	_take_told(event.watch)
+	_watch = _told_watch.copy()
 	_walk = _mover.start_walk(
-		points, Battle.STEP_SECONDS, false, _grid.vaults_along(_tiles[0], _tiles.slice(1)))
+		points, Battle.STEP_SECONDS, false, _grid.vaults_along(_tiles[_tile], _tiles.slice(_tile + 1)))
+	if _walk != null:
+		_walk.set_speed_scale(0.0)
 	if not _match.order_refused.is_connected(_on_refused):
 		_match.order_refused.connect(_on_refused)
 
@@ -241,13 +291,18 @@ func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> voi
 	var said_over := false
 	while true:
 		await _hear()
+		# With the server gone for good, nothing more will be said.
+		if not _match.has_event() and _match.stage != MatchClient.Stage.BATTLE:
+			_decide()
 		if _decided and not _is_walking():
 			break
 		_hold(_match.is_held() and not _decided)
-		if _held:
+		if _held or get_tree().paused:
 			pass
 		elif _is_walking():
 			_refresh()
+			_count_down(get_process_delta_time())
+			_advance(get_process_delta_time())
 			_release_when_shut()
 		elif not said_over and not _firing:
 			# Seen to the end: there is no more this player could do about it.
@@ -257,7 +312,6 @@ func walk(event: Dictionary, from_match: MatchClient, playback: Playback) -> voi
 		await get_tree().process_frame
 
 	_set_open(false)
-	_set_deciding(false)
 	_offers.clear()
 	if is_instance_valid(_mover):
 		_mover.state.pinned = null
@@ -278,16 +332,26 @@ func _hear() -> void:
 			_match.played(event.seq)
 		elif event.kind == "pace":
 			_match.take_event()
-			_take_slow(event.slow)
+			_untold = false
+			_take_told(event.watch)
+			# Said of something the player has since said more about, it would open a
+			# window again that they have already let go by.
+			if _asked == 0 or event.get("answers", 0) == _asked:
+				_asked = 0
+				_watch = _told_watch.copy()
 			await _playback.settle(event, _mover if is_instance_valid(_mover) else null)
 			_match.played(event.seq)
 		else:
 			# "walked", or something that means there will be no such thing.
-			_decided = true
-			_firing = false
-			_set_open(false)
-			_set_deciding(false)
-			_apply_speed()
+			_decide()
+
+
+## There is no more reacting to the walk: what is left of it is walked.
+func _decide() -> void:
+	_decided = true
+	_firing = false
+	_untold = false
+	_set_open(false)
 
 
 ## A reaction to the walk: the mover is held where it stood when it was fired at,
@@ -295,15 +359,16 @@ func _hear() -> void:
 func _play_reaction(event: Dictionary) -> void:
 	var shooter := _grid.unit(event.unit)
 	var changed: Dictionary = event.get("changed", {})
-	# Another player may have fired at it further on than it is seen to have got.
-	while _is_walking() and _along() < event.along - 0.01:
-		_walk.set_speed_scale(1.0)
-		await get_tree().process_frame
-	_firing = true
-	_apply_speed()
 	if _prompts != null:
 		_prompts.clear()
-	_set_deciding(false)
+	if _notice != null:
+		_notice.hide()
+	# Another player may have fired at it further on than it is seen to have got.
+	while _is_walking() and _along < event.along - 0.001:
+		if not get_tree().paused:
+			_step_to(minf(_along + get_process_delta_time() / Battle.STEP_SECONDS, event.along))
+		await get_tree().process_frame
+	_firing = true
 	if shooter != null and is_instance_valid(_mover):
 		if changed.has(shooter.id):
 			shooter.take_actions(changed[shooter.id])
@@ -325,20 +390,25 @@ func _play_reaction(event: Dictionary) -> void:
 		_set_open(false)
 		_offers.clear()
 		return
-	# Everything is worked out again from scratch: whoever fired has only just
-	# settled back into cover.
-	_offers_at = -1
-	_apply_speed()
+	# Everything is worked out again from scratch, once the battle has said who may
+	# react now: whoever fired has only just settled back into cover. Whoever is left
+	# has all their time again.
+	_untold = true
+	_choosing.clear()
+	_shot_at += 1
+	_after_shot = true
+	_offers_for = []
 
 
-## The battle would not have the reaction asked for: the walk goes on, and the
-## prompts with it.
+## The battle would not have what the player said last: the window is as it was, with
+## the time that was left.
 func _on_refused(number: int, _why: String) -> void:
-	if _asked != 0 and (number == _asked or number == 0):
-		_asked = 0
-		_firing = false
-		_offers_at = -1
-		_apply_speed()
+	if _asked == 0 or (number != _asked and number != 0):
+		return
+	_asked = 0
+	_firing = false
+	_watch = _told_watch.copy()
+	_offers_for = []
 
 
 func _hold(held: bool) -> void:
@@ -347,38 +417,98 @@ func _hold(held: bool) -> void:
 	_held = held
 	if held:
 		_set_open(false)
-		_set_deciding(false)
-	# Whoever had a shot has it still.
-	_offers_at = -1
-	_apply_speed()
+		# Whoever had a shot has it still, and all their time again.
+		_choosing.clear()
 
 
 ## Whether the mover is still on its way.
 func _is_walking() -> bool:
-	return is_instance_valid(_mover) and _mover.health > 0 and _walk != null and _walk.is_running()
+	return is_instance_valid(_mover) and _mover.health > 0 and _walk != null and _along < _tiles.size() - 1
 
 
-## How far along the walk the mover is, in tiles.
-func _along() -> float:
-	var length := float(_tiles.size() - 1)
-	return clampf(_walk.get_total_elapsed_time() / Battle.STEP_SECONDS, 0.0, length) if _is_walking() else length
+## Takes what the battle says of who may yet react on which tile. For the squad's own
+## reactions, only those with a key to fire them: nobody else can be asked.
+func _take_told(tiles: Dictionary) -> void:
+	_told_watch = ReactionWatch.new(tiles, _tiles.size() - 1)
+	if not _ours:
+		var able := _ready_to_react().map(func(member: Unit) -> int: return member.id)
+		for at: int in _told_watch.tiles.keys():
+			_told_watch.let_pass(at, _told_watch.waiting(at).filter(func(id: int) -> bool: return not able.has(id)))
 
 
-## The tile of the walk the mover is nearest, by how many along it that is.
-func _at() -> int:
-	return clampi(floori(_along() + 0.5), 0, _tiles.size() - 1)
+# --- Moving the walk on ----------------------------------------------------
 
 
-func _take_slow(tiles: Variant) -> void:
-	_slow.clear()
-	for at: int in tiles:
-		_slow[at] = true
+## Moves the walk on by [param delta] seconds: slowly while the window is open, looking
+## again at who may react on every tile it comes to, however short a frame it is there
+## for, and stopping where it has to wait for them.
+func _advance(delta: float) -> void:
+	while delta > 0.0 and _is_walking() and not _firing and not _untold:
+		var last := _tiles.size() - 1
+		# Where the next tile starts being the nearest, or the walk ends.
+		var next := minf(_tile + 0.5, last)
+		var stops := _open and _watch.stops_at(_tile)
+		if stops:
+			next -= STOP_SHORT
+		var pace := (Battle.SLOW if _open else 1.0) / Battle.STEP_SECONDS
+		if _along + delta * pace < next:
+			_step_to(_along + delta * pace)
+			return
+		delta -= maxf(next - _along, 0.0) / pace
+		_step_to(maxf(next, _along))
+		if stops:
+			return
+		_refresh()
 
 
-func _set_deciding(someone: bool) -> void:
-	if _deciding != someone:
-		_deciding = someone
-		deciding_changed.emit(someone)
+## Moves the mover to [param along] the walk.
+func _step_to(along: float) -> void:
+	var seconds := (along - _along) * Battle.STEP_SECONDS
+	_along = along
+	_tile = clampi(floori(along + 0.5), 0, _tiles.size() - 1)
+	if not _is_walking():
+		# To the end, and past any rounding: the tween has to finish.
+		seconds += Battle.STEP_SECONDS
+	_walk.set_speed_scale(1.0)
+	_walk.custom_step(seconds)
+	if _walk.is_valid():
+		# It moves nowhere but by this.
+		_walk.set_speed_scale(0.0)
+
+
+## Runs down the time there is to choose. The player's own runs out here, and lets the
+## walk pass; another's is theirs to say, however late it is heard.
+func _count_down(delta: float) -> void:
+	if not _open or _firing or _untold:
+		return
+	if _ours and _match.choosing != [_number, _trigger, _shot_at]:
+		# They have yet to get to it.
+		return
+	_left = maxf(_left - delta, 0.0)
+	if _left <= 0.0 and not _ours:
+		_let_pass()
+	else:
+		_show_time()
+
+
+func _show_time() -> void:
+	if _notice == null:
+		return
+	var total: float = _match.start.reaction_seconds
+	if not _ours:
+		_notice.show_ours(_left, total)
+		return
+	var choosing := _grid.board.combatant(_choosing.keys()[0])
+	if choosing != null:
+		_notice.show_theirs(_match.start.sides[choosing.side].name, _left, total)
+
+
+## The player lets the walk pass, or has run out of time to do anything else: for all
+## who might have fired, for as long as they go on seeing it.
+func _let_pass() -> void:
+	_asked = _match.order({"kind": "pass", "walk": _told_by, "along": _along})
+	_watch.let_pass(_tile, _watch.waiting(_tile))
+	_refresh()
 
 
 ## Puts the camera back the way it was, if a reaction window moved it: back to
@@ -398,28 +528,31 @@ func is_open() -> bool:
 	return _open
 
 
-## Works out the offers again once the mover reaches a new tile, and opens or
-## closes the window to match. A squad member's own walk slows where the battle says
-## another player may react to it.
+## Opens or closes the window to match who may react where the mover is, and starts the
+## time to choose again if anyone new may. For the squad's own reactions, works out the
+## shots they have.
 func _refresh() -> void:
-	if _ours or _decided or _firing:
-		_set_deciding(_ours and not _decided and not _firing and _slow.has(_at()))
-		_apply_speed()
+	if _decided or _firing or _untold:
 		return
-	var at := _at()
-	if at == _offers_at:
-		return
-	_offers_at = at
-	_offers = _find_offers()
-
-	if _offers.is_empty():
+	var offers_changed := not _ours and _find_offers()
+	var waiting := _watch.waiting(_tile)
+	if waiting.is_empty():
+		_choosing.clear()
 		_set_open(false)
-	elif not _open:
-		for member: Unit in _offers:
-			if not _passed.has(member):
-				_set_open(true)
-				break
-	if _open:
+		return
+	var anyone_new := waiting.any(func(id: int) -> bool: return not _choosing.has(id))
+	_choosing.clear()
+	for id: int in waiting:
+		_choosing[id] = true
+	if anyone_new:
+		_left = _match.start.reaction_seconds
+		_trigger = -1 if _after_shot else _tile
+		if not _ours and _match.is_online:
+			_match.order({"kind": "choosing", "walk": _told_by, "trigger": _trigger, "shots": _shot_at})
+	_after_shot = false
+	_set_open(true)
+	_show_time()
+	if offers_changed:
 		_show_offers()
 
 
@@ -434,21 +567,31 @@ func _release_when_shut() -> void:
 		release_view()
 
 
-## Everyone who could fire at the mover from where they are, holding their
-## reaction for it. They have to see it where it stands: it is on the move,
-## not leaning out of anything. It is taken to stand on the tile it is nearest, as
-## the battle takes it.
-func _find_offers() -> Dictionary:
-	var offers := {}
+## Works out the shot, and its odds, of everyone who may react to the mover where it is,
+## and returns whether it had to: not if they were for this tile and these squad
+## members already. They have to see it where it stands: it is on the move, not leaning
+## out of anything. It is taken to stand on the tile it is nearest, as the battle takes
+## it.
+func _find_offers() -> bool:
+	var waiting := _watch.waiting(_tile).duplicate()
+	if _offers_for == [_tile, waiting]:
+		return false
+	_offers_for = [_tile, waiting]
+	_offers = {}
 	var line_of_sight := LineOfSight.new(_grid.board)
-	_mover.state.pinned = _grid.tile_position(_tiles[_at()])
-	for member in _ready_to_react():
-		var shot: Variant = line_of_sight.find_shot(member.state, _mover.state, false)
+	_mover.state.pinned = _grid.tile_position(_tiles[_tile])
+	for id: int in waiting:
+		var member := _grid.unit(id)
+		var shot: Variant = line_of_sight.find_shot(member.state, _mover.state, false) if member != null else null
 		if shot != null:
 			var aimed := shot as LineOfSight.Shot
-			offers[member] = Offer.new(aimed, HitChance.for_shot(member.state, aimed, true))
+			_offers[member] = Offer.new(aimed, HitChance.for_shot(member.state, aimed, true))
+		else:
+			# Never seen to happen: the battle and the map would have to disagree.
+			push_warning("Reactions: the battle says unit %d may react, but it has no shot." % id)
+			_watch.let_pass(_tile, [id])
 	_mover.state.pinned = null
-	return offers
+	return true
 
 
 ## The squad members who would fire at the mover if they saw it: on overwatch,
@@ -485,7 +628,7 @@ func _show_offers() -> void:
 	for member: Unit in _offers:
 		seen.append(member.global_position)
 	if not _viewing:
-		for member in _watchers(_rest_of_walk()):
+		for member in _yet_to_react():
 			seen.append(member.global_position)
 	_grid.show_floor_of(seen)
 	_frame_view()
@@ -501,10 +644,9 @@ func _frame_view() -> void:
 	for member: Unit in _offers:
 		wanted.append_array(_body_points(member))
 	if not _viewing:
-		var rest := _rest_of_walk()
-		for point in rest:
+		for point in _rest_of_walk():
 			wanted.append_array(CameraRig.standing(point))
-		for member in _watchers(rest):
+		for member in _yet_to_react():
 			wanted.append_array(_body_points(member))
 	var grew := false
 	for point in wanted:
@@ -522,22 +664,19 @@ func _frame_view() -> void:
 ## Where the mover is, and every point of its walk still ahead of it.
 func _rest_of_walk() -> Array[Vector3]:
 	var rest: Array[Vector3] = [_mover.global_position]
-	for tile in _tiles.slice(maxi(_at(), 1)):
+	for tile in _tiles.slice(maxi(_tile, 1)):
 		rest.append(_grid.tile_position(tile))
 	return rest
 
 
-## Everyone ready to react who will see the mover on one of [param rest], the
-## rest of its walk, where [method _find_offers] will find them a shot.
-func _watchers(rest: Array[Vector3]) -> Array[Unit]:
-	var line_of_sight := LineOfSight.new(_grid.board)
-	var watchers: Array[Unit] = []
-	for member in _ready_to_react():
-		for point in rest:
-			if line_of_sight.watches(member.state, _grid.tile_at(point)):
-				watchers.append(member)
-				break
-	return watchers
+## Everyone who may react to the mover on what is left of its walk, this tile included.
+func _yet_to_react() -> Array[Unit]:
+	var units: Array[Unit] = []
+	for id: int in _watch.still_to_come(_tile):
+		var member := _grid.unit(id)
+		if member != null:
+			units.append(member)
+	return units
 
 
 ## Everyone with a shot on offer, in squad panel order: the order the gamepad
@@ -561,27 +700,22 @@ func _move_focus(step: int) -> void:
 	_show_offers()
 
 
-## Opens or closes the window: the walk's speed and the prompts.
+## Opens or closes the window: the prompts, and the notice with the time left.
 func _set_open(open: bool) -> void:
 	if _open == open:
 		return
 	_open = open
-	if not open and _prompts != null:
-		_prompts.clear()
-	_apply_speed()
-
-
-## Sets the walk's speed for the state the window is in: held still while a
-## shot plays out, slowed while the window is open.
-func _apply_speed() -> void:
-	if _walk == null or not _walk.is_valid():
-		return
-	if _firing or _held:
-		_walk.set_speed_scale(0.0)
-	elif _open or (_ours and not _decided and _slow.has(_at())):
-		_walk.set_speed_scale(Battle.SLOW)
-	else:
-		_walk.set_speed_scale(1.0)
+	if not open:
+		_offers_for = []
+		if _prompts != null:
+			_prompts.clear()
+		if _notice != null:
+			_notice.hide()
+	elif not _ours and _match.is_online:
+		# Nothing stops for a menu there, and the choice would be gone unseen behind it.
+		PauseMenu.close()
+		if UnitInfoScreen.showing != null:
+			UnitInfoScreen.showing.close()
 
 
 ## Has [param member] take its offered shot at the mover, at the odds its prompt
@@ -590,14 +724,15 @@ func _apply_speed() -> void:
 func _fire(member: Unit) -> void:
 	var offer: Offer = _offers[member]
 	_firing = true
-	_apply_speed()
 	_asked_odds = offer.estimate
 	_asked = _match.order({
-		"kind": "react", "walk": _told_by, "unit": member.id, "along": _along(), "chance": offer.estimate.chance,
+		"kind": "react", "walk": _told_by, "unit": member.id, "along": _along, "chance": offer.estimate.chance,
 	})
-	# The prompts are no use while the shot plays out: nothing else can fire.
+	# Neither is any use while the shot plays out: nothing else can fire.
 	if _prompts != null:
 		_prompts.clear()
+	if _notice != null:
+		_notice.hide()
 
 
 ## Points spanning [param unit] from its feet to the top of its head, for

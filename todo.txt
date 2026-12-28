@@ -1,8 +1,5 @@
 --FOR INITIAL RELEASE
-Fog of war in tactical combat for multi-player. Maybe make it sections of the map, and obvious.
-Overhauled reactions
 Action cam & Better battle UI more-like XCOM
-Magic the Gathering Arena-style turn timers
 Music/Ambiance, Sound Effects
 
 3 factions: costs/datasheets, character models, abilities, upgrade trees

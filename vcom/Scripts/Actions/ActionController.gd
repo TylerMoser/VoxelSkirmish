@@ -94,6 +94,27 @@ var enabled := true:
 		changed.emit()
 
 
+## True while something that is not the player's doing plays out on their own turn, as
+## an enemy's walk they may react to does. Whatever they were lining up is put away,
+## and taken up again after. An order already on its way is left to be answered.
+var interrupted := false:
+	set(value):
+		if interrupted == value:
+			return
+		interrupted = value
+		if value and not busy and active != null:
+			_put_by = active
+			active.end()
+			active = null
+		_update_lock()
+		if not value and enabled and not busy:
+			_take_up()
+		changed.emit()
+
+## The action [member interrupted] put away.
+var _put_by: UnitAction
+
+
 func _ready() -> void:
 	squad = get_node_or_null(squad_path) as PlayerSquad
 	grid = get_node_or_null(grid_path) as CombatGrid
@@ -145,7 +166,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if busy or not enabled:
+	if is_closed():
 		return
 	if event.is_action_pressed(&"next_action") or event.is_action_pressed(&"previous_action"):
 		_cycle_action(1 if event.is_action_pressed(&"next_action") else -1)
@@ -173,11 +194,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Whether the player can do nothing with the squad now: it is not their turn, or
+## something is playing out.
+func is_closed() -> bool:
+	return busy or interrupted or not enabled
+
+
 ## Makes [param action] the active action for the selected unit, if the unit
 ## has it and can take it now.
 func activate(action: UnitAction) -> void:
 	var unit := squad.selected
-	if busy or not enabled or unit == null or action == active:
+	if is_closed() or unit == null or action == active:
 		return
 	if not action.is_granted(unit) or not action.is_available(unit):
 		return
@@ -286,8 +313,10 @@ func _on_action_completed() -> void:
 	var action := active
 	action.end()
 	active = null
+	if interrupted:
+		_put_by = action
 	# Disabled while it played out (it won the battle), it stays put away.
-	if enabled:
+	elif enabled:
 		if not is_instance_valid(_acting) or unit != _acting:
 			# The unit fell to its own action, as a thrower can to its own
 			# grenade, and the selection moved on while it played out: whoever
@@ -297,6 +326,17 @@ func _on_action_completed() -> void:
 			active = action
 			action.begin(unit)
 	changed.emit()
+
+
+## Goes back to the action put away as something cut in, if whoever it was for is
+## still selected and can still take it, or to the default.
+func _take_up() -> void:
+	var action := _put_by
+	_put_by = null
+	if action != null and is_instance_valid(_acting) and _acting == squad.selected:
+		activate(action)
+	if active == null:
+		_activate_default()
 
 
 func _activate_default() -> void:
@@ -335,20 +375,20 @@ func _put_cursor_on_selected() -> void:
 func _update_cursor() -> void:
 	if cursor == null:
 		return
-	cursor.shown = InputDevice.gamepad and enabled and not busy and squad.selected != null
+	cursor.shown = InputDevice.gamepad and not is_closed() and squad.selected != null
 	if cursor.shown and cursor.tile == null:
 		_put_cursor_on_selected()
 
 
 func _on_cursor_moved(tile: Vector3i) -> void:
-	if active != null and enabled and not busy and InputDevice.gamepad:
+	if active != null and not is_closed() and InputDevice.gamepad:
 		active.cursor_moved(tile)
 	_show_hints()
 
 
 func _on_device_changed(_gamepad: bool) -> void:
 	_update_cursor()
-	if active != null and enabled and not busy:
+	if active != null and not is_closed():
 		# An action showing what the mouse points at shows the cursor's now,
 		# and the other way round: begun again, it starts from the pointer.
 		var action := active
@@ -363,7 +403,7 @@ func _on_device_changed(_gamepad: bool) -> void:
 func _show_hints() -> void:
 	if hints == null:
 		return
-	if not enabled or busy or squad.selected == null:
+	if is_closed() or squad.selected == null:
 		hints.show_hints([])
 		return
 	var rows := []
@@ -404,7 +444,7 @@ func _place_hints() -> void:
 
 
 func _update_lock() -> void:
-	squad.locked = busy or not enabled
+	squad.locked = is_closed()
 	_mark_selected_tile()
 	_update_cursor()
 	_show_hints()
@@ -412,7 +452,7 @@ func _update_lock() -> void:
 
 func _mark_selected_tile() -> void:
 	var unit := squad.selected
-	if unit == null or busy or not enabled:
+	if unit == null or is_closed():
 		highlights.clear_layer(SELECTED_LAYER)
 	else:
 		highlights.set_layer(SELECTED_LAYER, {grid.tile_at(unit.global_position): SELECTED_COLOR})

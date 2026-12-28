@@ -79,8 +79,9 @@ vcom/Scripts/
                        the camera on the enemy; the banner, Coins.sweep(), the survivors' skill gold called over their
                        heads, the battle report (_show_report(), after a forfeit too) and Campaign.end_battle(), and
                        settle_battle() as its map goes, however it does
-  Reactions.gd         plays every walk (walk()); the reaction window: slow motion, number prompts, asking for reaction
-                       fire; the gamepad's focus on one prompt (_focus: A fires it, LB / RB move it)
+  Reactions.gd         plays every walk (walk()), moving it itself (_advance()); the reaction window: slow motion, its
+                       seconds counted down, the walk stopped where it would run out, number prompts, asking for
+                       reaction fire; the gamepad's focus on one prompt (_focus: A fires it, LB / RB move it)
   CameraRig.gd         orbiting tactical camera; the player's moves ease, the game's glide as XCOM 2's do
                        (Glide): focus_on(), bring_into_view(), follow() (a walk not in view), frame() /
                        release_frame() (reactions, an enemy's shot); is_in_view() / will_be_in_view();
@@ -110,6 +111,7 @@ vcom/Scripts/
                        every_block too: of every piece, for blood; RayHit.voxel / piece / on_edge; passing: pieces
                        passed by); bring_down() (what falls with a broken piece)
     BattleTerrain.gd   breaks and wears the battle's own level, its coins too -> Toll (what went, and wear's seed)
+    ReactionWatch.gd   who has yet to say whether they react to a walk, on which tiles: its triggers and where it stops
     VoxelWear.gd       which voxels a bite, crater or break takes, the same for the battle and every map showing it
     BattleMap.gd       a map's level, SquadStarts and placed units, read without opening it
   Net/                 matches: MatchServer (seats, lobby, passing orders and messages, waiting for the dropped),
@@ -267,7 +269,8 @@ vcom/Scripts/
     UnitInfoPrompt.gd  HUD node: offers Additional Info (F / Y) on whoever is pointed at; opens a UnitInfoScreen.gd
                        (TabbedMenu; static showing) of UnitStatsPage, UnitGearPage and SkillsPage (Docs/HUD.md)
     KeyCap.gd          a key drawn as a cap, named from the input map; ScrollPage.gd (a page to read, scrolling)
-    MatchStatus.gd     a battle with another player: the turn's last seconds, who is waited for, a reaction being decided
+    MatchStatus.gd     a battle with another player: the turn's last seconds, who is waited for
+    ReactionNotice.gd  at the top while a reaction window is open: that the player, or another, is choosing, and for how long
     AmmoIndicator.gd   HUD node, bottom-right: the selected squad member's magazine (Docs/AMMO.md)
     FloorSelector.gd   HUD node, left edge: the map's floors as a stack of sheets (UI/floor_top.svg,
                        UI/floor_level.svg); a click, PageUp / PageDown or the d-pad cuts the level away (Docs/CUTAWAY.md)
@@ -337,7 +340,9 @@ bar (`Docs/HUD.md`).
 
 An action gets `begin(unit)` / `end()` / `handle_input(event)` / `is_available(unit)`, sets
 `controller.busy = true` while it plays out, and emits `completed` when done. The controller then
-re-`begin`s it if it is still available, or drops it. If the unit that took it is no longer the one
+re-`begin`s it if it is still available, or drops it. Something that is not the player's doing playing out on
+their own turn sets `controller.interrupted`, which puts the active action away until it is over; ask
+`controller.is_closed()` whether the player can do anything. If the unit that took it is no longer the one
 selected (it fell to its own grenade and the selection moved on while the action was busy), the new
 selection gets the default action instead. Confirmed, an action only awaits
 `controller.carry_out(order)`, which sends the order to the battle and returns once what came of it has
@@ -603,15 +608,19 @@ unit can afford), `Battle.SHOOT_COST` for a shot, `reload_cost()` for a reload. 
 `Tactics`, not in one AI. AI resources are shared between units, so they must stay stateless (the same
 rule as `Weapon`). An enemy with no `ai` sits its turn out with a warning.
 
-**Every walk is played by `Reactions.walk()`.** The battle tells a walk whole as it starts, with the tiles
-it slows on. `walk()` starts it with `Unit.start_walk()` so it holds the tween, then polls it each frame:
-for an enemy's, on every new tile it works out who on overwatch could fire (`_find_offers`), opens or
-closes the window, slows the tween (`Battle.SLOW`), and holds it at speed 0 while a reaction shot plays
-out. Firing sends `react` with how far along the walk is, passing `pass`; a squad member walking in sight
-of another player's overwatch slows the same, while they decide. It lets the camera go once the window
+**Every walk is played by `Reactions.walk()`, and nobody is ever waited on for more than
+`Battle.REACTION_SECONDS` (5) a trigger** (`Docs/MULTIPLAYER.md`, "Reactions": read it before touching
+any of this). The battle tells a walk whole as it starts, with a `ReactionWatch`: who may react to it on
+which tile. Both players' games open the same windows from it: the walk drops to `Battle.SLOW`, and stops
+just short of leaving the sight of anyone who has yet to say, or of ending there, until they have or their
+time is up. `walk()` holds the tween `Unit.start_walk()` gives it at speed 0 and moves it itself, a frame at a
+time (`_advance()`), looking again on every tile it comes to, so no slow frame can carry it over a window.
+Firing sends `react` with how far along the walk is, passing, or running out of time, `pass`; whoever's
+unit is walking goes no further than the watch lets it until the battle has said what came of it. A
+`ReactionNotice` counts the seconds down on both screens. It lets the camera go once the window
 stays shut or the walk ends (`Docs/CAMERA.md`). A window only exists during a walk; nothing else opens
-one. The walker's figure runs at whatever speed the tween goes, so it slows with the window and freezes
-mid-stride while held, and nothing here has to tell it.
+one yet, and nothing about one goes by whose turn it is. The walker's figure runs at whatever speed it is
+moved, so it slows with the window and freezes mid-stride while held, and nothing here has to tell it.
 
 **A combat map is a level of voxel pieces, painted in the level editor.** Its `Level` node
 (`VoxelLevel`, `@tool`) holds a `LevelData` (`Levels/<Map>.tres`: every piece placed, in order, as a
@@ -990,10 +999,15 @@ decided without asking. Read it before touching the floor selector or anything a
   `for_shot(..., reaction = true)`.
 - **Enemy shots roll the odds their AI chose them by.** `Tactics` builds each `AIAction.shoot` with
   its `HitChance` estimate, and `Battle` rolls that one; it never recomputes.
-- **Reactions are the player's call, never automatic**, against the computer and another player alike,
-  and never stop a walk to wait for it. Only an enemy *walking* in sight opens a
-  window (not leaning out to shoot). Keys `1`-`4` follow `PlayerSquad.members`, which is the squad
-  panel's order; `0` passes on the current move only, and the next move is a new trigger.
+- **Reactions are the player's call, never automatic**, against the computer and another player alike.
+  Only an enemy *walking* in sight opens a window (not leaning out to shoot), on either player's turn.
+  Keys `1`-`4` follow `PlayerSquad.members`, which is the squad panel's order.
+- **Every trigger gives `Battle.REACTION_SECONDS` to choose, all of them and no more** (the user's,
+  2026-12-28). It is the one place that is set. One clock for everyone with a shot, back to the full time
+  when someone new gets one and, after a reaction, for whoever is left. A walk never leaves the sight of anyone
+  who has yet to say, nor ends there: it stops until they have (`ReactionWatch.stops_at()`). Running out of
+  time is `0`: whoever let it go by is not asked again while they go on seeing that walk, but is if it leaves
+  their sight and comes back, and at the next one.
 - Units never block line of sight. Only terrain does.
 - **Cutting the view away is only for show.** A piece cut away from the view is whole to the rules:
   it blocks sight, rounds and throws, gives cover, holds up what is on it and can be shot and worn;
@@ -1133,7 +1147,7 @@ no font yet and measures nothing.
 
 **A unit's tween dies with it, without finishing.** `create_tween()` binds to the node, so a unit
 freed mid-walk leaves `await tween.finished` hanging forever. Anything that can kill a walker on the
-way (a reaction) must poll `tween.is_running()` instead, as `Reactions.walk()` does. A tween is still
+way (a reaction) must poll instead, as `Reactions.walk()` does. A tween is still
 `is_valid()` on the frame it finishes, so `is_running()` is the test for "still going".
 
 **`is_action_pressed` ignores extra modifiers but honours required ones.** `Shift+Tab` matches both

@@ -38,6 +38,7 @@ can read what the server knows. Only a server on another machine settles that.)
     Board.gd           the ground to the rules: tiles, pathfinding, edges, sight lines, cast(), what is held up
     BattleTerrain.gd   what shots and blasts do to a Board: breaks, falls, wear, glass, coins -> a Toll
     VoxelWear.gd       which voxels go: bites, craters, what is cut loose, rims, shattered glass
+    ReactionWatch.gd   who has yet to say whether they react to a walk, tile by tile: its triggers, where it stops
     Toll.gd            what a shot or blast did to the ground: the pieces that went, coins, and the seeds wear drew
     BattleMap.gd       what a battle needs of a map's scene, read without opening it: level, starts, placed units
   Net/
@@ -136,15 +137,62 @@ game opening the map, as the battle begins or as it comes back to it, is given a
 
 ### Reactions
 
-A walk is told whole as it starts, with the tiles it slows on: those someone on overwatch sees it from.
-Both games walk it at the same pace. The defender's works out the prompts and their odds itself, and
-sends `react` with how far along the walk is and the odds shown, or `pass`; the server puts the walker
-there, checks the shot and rolls it. The walker's player sees the slow walk and "... is deciding whether
-to react". It never stops for a decision, so it cannot be held up. The server only counts the walk as
-over once the watching game has seen its end, or its limit has run out.
+**There are `Battle.REACTION_SECONDS` (5) to choose at every trigger** (the user's, 2026-12-28): always all of
+them, and never more. That constant is the only place it is set; the server tells it to each game
+(`start.reaction_seconds`), so two copies of the game with different ones still agree, by the host's.
+
+A walk is told whole as it starts, with its `watch`: the ids of whoever may react to it on each tile, by how
+many along it is (0 where it set off from). Both games make a `ReactionWatch` of it, as the server has, and
+everything about a window follows from that, so both open the same ones in the same places:
+
+- **A window is open** on every tile someone is waiting on. The walk goes at `Battle.SLOW` there.
+- **A trigger** is a tile someone waits on who did not on the one before. The time to choose starts there, or
+  starts again for whoever was choosing already: there is one clock for everyone with a shot.
+- **The walk stops** on the last tile anyone waits on (`stops_at()`), `Reactions.STOP_SHORT` (0.01 of a tile)
+  before the next is nearer, or before its end, until they have said or their time is up. So a glimpse of one
+  tile still gives all 5 seconds.
+- **Letting it go by**, with `0` or because time ran out, takes whoever was waiting off every tile they go on
+  seeing it from without a break (`let_pass()`). If it leaves their sight and comes back, that is a new trigger.
+- **After a reaction**, the server works out again who sees what, since cover may be gone, and whoever is left
+  waiting has all their time again.
+
+The game of whoever may react works out the prompts and their odds itself, and sends `react` with how far
+along the walk is and the odds shown, or `pass`; it counts the time, and sends the `pass` as it runs out. The
+server puts the walker there, checks it and rolls, and tells everyone who may still react (`pace`). It refuses
+a `react` from anyone who has let the walk go by.
+
+The walker's game shows "... is choosing" (`ReactionNotice`) and never lets a walk past a stop on its own say:
+only `pace` or the end of the walk moves it on. The other game is often a second or two behind, having to bring
+the walker into view first, so it says as each of its windows opens (`choosing`), which the server passes on
+without a `seq`; until then the walker's count stays full, and after that the two agree to within the time a
+message takes. A window is known to both by the walk's `number`, its trigger's tile (-1 for whoever is left
+after a shot) and how many shots there have been at it. Should the two ever not match, the count stays full,
+which is only for show.
+
+**The server has the last word on time** (`Battle._set_limit()`): what is left of the walk at full speed, all the
+time to choose at every trigger left, and `WALK_GRACE`. A game that has hung, or keeps quiet, has its chance
+taken away when that is up. Against the computer nobody is hurried but by the 5 seconds, which stop while the
+game is paused. The turn's clock stops for the whole of a walk.
 
 If the walker's player drops out in the middle, the walk stops where it is (`Reactions._hold()`) and goes
-on, with whatever shots there were at it, once they are back: leaving is no way past overwatch.
+on, with whatever shots there were at it and all the time to choose again, once they are back: leaving is no
+way past overwatch. They are told what is left of the walk anew (`walk` with `along`), after the battle, so they
+see who is choosing as they would have. If it is whoever may react who drops out, the walk is walked.
+
+**A window opens over whatever the player has up.** In a battle with another player the pause menu and Additional
+Info close as one does, since nothing stops for them and the time would run out unseen.
+
+**Nothing goes by whose turn it is** (the user's, 2026-12-28: groundwork for reactions on a player's own turn).
+Nothing in the rules yet has an enemy walk on the turn of whoever is watching it, but if anything does, the same
+window opens: `TurnManager._cuts_in()` sees that it is not the player's doing and sets
+`ActionController.interrupted`, which puts what they were lining up away, holds every order and the end of the
+turn, and gives it all back after.
+
+**Another trigger, or another reaction** (a shot fired, say, or a strike back) has these to keep to: the battle
+says who may react and waits (`Walk.deciding`), with a limit; it takes `react` or `pass` whoever's turn it is;
+both games show the notice for as long as it is open; and what set it off is held until everyone has said. The
+clock, the notice and `interrupted` can be used as they are. `ReactionWatch` is about tiles, so something with
+none is a watch of one tile, which stops at once.
 
 ### A line that drops
 
@@ -240,6 +288,14 @@ will come back to this"). What waits for it:
 - **The server on its own**, with no map and in one process: a `MatchServer` with `Transport.listen()`, and
   `MatchClient`s polled beside it. Joining, leaving and being turned away over and over, malformed packets,
   and orders made of junk all run in seconds this way; compare the state before and after each refusal.
+- **A reaction on the player's own turn:** `Campaign._server.battle._move(enemy, path)` on it, after putting a
+  squad member on overwatch and the enemy at the start of the path in both the battle and the map. A path with a
+  chosen pattern of sight (a glimpse, a gap) is found by trying tiles with
+  `LineOfSight.find_shot(watcher, enemy, false)`, the enemy `pinned` on each. `reactions._left`, `_along`, `_open`
+  and `_watch.tiles` say the rest, and with `--fixed-fps 60` a window nobody answers is 5 s to the frame.
+- **Whether two games keep step:** log each change of `reactions._open` with the time, `_along`, `_left` and
+  `_number` in both. The walker's must never shut a window before the other player has chosen, or run out of time;
+  after a shot it may shut it a little sooner, having seen the shot played out first. `battle.reaction_seconds` can be set before a battle starts.
 - **Every wait has to have an end:** watch for a game whose `TurnManager._playing` and next message have
   stayed the same for some seconds, and print what it is waiting for.
 - **Who starts where** is drawn by lot and cannot be seeded: a probe wanting one end runs until it has it.
@@ -259,8 +315,10 @@ will come back to this"). What waits for it:
 - A player told the battle anew sees it as it stands: worn, broken and bloodless. Blood, debris and
   dropped gear from before are not sent.
 - Closing the game's window mid-battle forfeits at once. Only a crash or a dropped line is waited for.
-- A reaction chosen as the walker leaves sight can be refused, if the two games are a frame apart; the
-  prompt then comes back or closes, and no reaction is spent.
+- A walk with several triggers can take several times 5 seconds: four squad members coming to see it one after
+  another, and each firing, start the clock seven times, and more if the walk is lost sight of and seen again.
+- The server does not time each window, only the walk: a game altered to answer late could take all the time the
+  walk's other triggers would have had, and no more.
 
 ## Decided with the user (2026-12-27)
 
@@ -268,13 +326,18 @@ The same stakes as against the AI for both players; three minutes or so to come 
 whoever is left; losses saved as they happen; any size of squad against any other, with only the other
 player's name shown; who goes first drawn by lot; a plain two-minute turn, shown for its last 30
 seconds, its clock stopped while things play out; reactions as they are, the walk slowed on both
-screens; everyone visible, but with the server deciding what each is told, for fog of war later;
+screens (and since 2026-12-28 no more than 5 seconds to choose at each trigger, one clock for everyone with a
+shot, asked again only if the walk is seen again); everyone visible, but with the server deciding what each is told, for fog of war later;
 opponents in their own colours with a red marker over them, showing only their stances (all the rest of
 them is Additional Info's to show, and is sent, since 2026-12-28);
 the second squad's starts at TestMap's north edge, the ends drawn by lot; Windows only; joining by address
 until Epic; and no rematch, chat or pings for now.
 
 ## Decided without asking
+
+The same 5 seconds against the computer as against a player; the notice, its words and where it is; the walker
+seeing the count too; a window closing any menu over it; whoever let a walk go by not being offered it again when
+someone else's shot opens the window anew; and the turn's clock standing still for reactions. From before that:
 
 Both squads can pick up coins, and a win sweeps up the rest; two squads that fall together draw; the
 three minutes are for the whole battle, so dropping again and again gains nothing; how the strip and the

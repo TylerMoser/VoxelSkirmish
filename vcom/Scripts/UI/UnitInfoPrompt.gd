@@ -122,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pointed_at(card: UnitCard) -> Unit:
 	if InputDevice.menu_up or _turns.is_over() or _controller.busy or _controller.squad == null:
 		return null
+	if _controller.interrupted:
+		return null
 	if _reactions != null and _reactions.visible:
 		return null
 	if InputDevice.gamepad:

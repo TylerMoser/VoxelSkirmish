@@ -28,12 +28,15 @@
 ## told as much of the other side's as of their own. [method _tell] is the one place
 ## that decides who is told what, and so where fog of war would go.
 ##
-## [b]Walks[/b] are told whole as they start. If anyone on overwatch will see one,
-## the battle waits for their game to say how it went: at which point of the walk
-## they fired ([code]react[/code]), or let it pass ([code]pass[/code]), or that the
-## walk is over ([code]played[/code]); each of which is checked, and all of it
-## within the time the walk takes at the pace every game slows it to
-## ([constant SLOW]), so nobody can hold one up.
+## [b]Walks[/b] are told whole as they start, with who may react to it on each tile
+## ([ReactionWatch]). If anyone on overwatch will see one, the battle waits for their
+## game to say how it went: at which point of the walk they fired ([code]react[/code]),
+## or let it pass ([code]pass[/code]), as their game says for them once their
+## [constant REACTION_SECONDS] are up, or that the walk is over ([code]played[/code]);
+## and as each time to choose starts ([code]choosing[/code]). Each of them is checked,
+## and all of it within the time the walk and every choice on it may take, so nobody can
+## hold one up. Nothing about it goes by whose turn it is: a unit walking on the turn of
+## whoever is watching it is reacted to just the same.
 class_name Battle
 extends RefCounted
 
@@ -47,7 +50,7 @@ enum Outcome { UNDECIDED, WON, LOST, DRAWN, FORFEITED }
 ## Every kind of order.
 const ORDERS: Array[String] = [
 	"move", "shoot", "strike", "throw", "medkit", "reload", "overwatch", "hunker", "end_turn", "react", "pass",
-	"played",
+	"choosing", "played",
 ]
 ## What each action costs, in actions.
 const SHOOT_COST := 1
@@ -72,6 +75,10 @@ const SURVIVAL_EXPERIENCE := 50
 ## keeps while someone may react to it.
 const STEP_SECONDS := 0.2
 const SLOW := 0.1
+## Seconds a player has to choose at every trigger for a reaction, whoever's turn it
+## is and whoever they are up against. Not choosing in time lets it go by. The one
+## place it is set: every game is told it by the server ([code]start[/code]).
+const REACTION_SECONDS := 5.0
 ## While [member hurried], how much longer than a walk and each shot at it could
 ## take someone may be before their reactions to it are over; and how long
 ## anything else may take to be played before it is no longer waited for.
@@ -113,14 +120,17 @@ class Walk:
 	## The tiles it walks through, and where it set off from.
 	var path: Array[Vector3i] = []
 	var from: Vector3i
+	## Which walk of the battle it is, counted from 1.
+	var number := 0
 	## How far it has got, in tiles: 0 where it set off, 1 on the first of
 	## [member path]; and up to which tile what it passes has been dealt with.
 	var along := 0.0
 	var reached := 0
 	## Whoever on overwatch would see it on each tile, by how many along it that
-	## tile is: their ids.
-	var watched := {}
-	## Whoever has let it pass, as a set of ids.
+	## tile is: their ids; and who of them have yet to say whether they react.
+	var seen := {}
+	var watch := ReactionWatch.new()
+	## Whoever has let it pass and has seen it ever since, as a set of ids.
 	var passed := {}
 	## The sides whose word on it is waited for, with the number of the message
 	## that told them of it.
@@ -147,6 +157,9 @@ var turn_seconds := 0.0
 ## paused for a week.
 var hurried := false
 var outcomes: Array[Outcome] = []
+## Seconds a player has to choose at every trigger: [constant REACTION_SECONDS], but
+## for a probe in a hurry.
+var reaction_seconds := REACTION_SECONDS
 ## The time of day, as a point in it from 0 to 1, for every player's game to show
 ## the same ([TimeOfDay]). Nothing here reads it.
 var hour := 0.0
@@ -157,6 +170,7 @@ var _rng := RandomNumberGenerator.new()
 ## Each unit's part of its side's report, by its id.
 var _tallies := {}
 var _walk: Walk
+var _walks := 0
 ## The computer's units yet to finish acting this turn, and whether the first of
 ## them has done anything.
 var _waiting: Array[Combatant] = []
@@ -235,6 +249,10 @@ func tick(delta: float) -> void:
 		return
 	_lose_patience(delta)
 	if _walk != null:
+		if _clock_running:
+			# However long is spent on reactions, it is not the turn's.
+			_clock_running = false
+			_tell_clock()
 		_wait_for_walk(delta)
 		return
 	if sides[turn].ai:
@@ -276,7 +294,7 @@ func order(side: int, what: Dictionary) -> String:
 		return "it was given in another turn"
 	_answering = side
 	_answer = what.n if what.get("n") is int else 0
-	var refused := _react(side, what) if kind == "react" or kind == "pass" else _act(side, kind, what)
+	var refused := _react(side, what) if kind in ["react", "pass", "choosing"] else _act(side, kind, what)
 	_answering = -1
 	return refused
 
@@ -316,6 +334,11 @@ func welcome_back(side: int) -> void:
 	sides[side].waited = 0.0
 	_clock_running = false
 	_tell_state(side)
+	if _walk != null:
+		# It has yet to be reacted to, and whoever may has been held up as well: their
+		# time starts again.
+		_set_limit()
+		_tell(side, _walk_facts())
 	if is_over():
 		_tell(side, sides[side].over.duplicate())
 
@@ -612,27 +635,47 @@ func _move(unit: Combatant, path: Array[Vector3i]) -> void:
 		return
 	unit.hunkered = false
 	_walk = Walk.new()
+	_walks += 1
+	_walk.number = _walks
 	_walk.unit = unit
 	_walk.path = path
 	_walk.from = board.tile_at(unit.position)
 	_find_watchers()
-	var slow := _slow_tiles()
-	_walk.limit = path.size() * STEP_SECONDS + (slow.size() + 1) * STEP_SECONDS / SLOW + WALK_GRACE
-	_tell_all({"kind": "walk", "unit": unit.id, "path": path, "slow": slow})
-	for ids: Array in _walk.watched.values():
-		for id: int in ids:
-			var side := board.combatant(id).side
-			if not sides[side].away:
-				_walk.deciding[side] = sides[side].seq
+	_set_limit()
+	_tell_all(_walk_facts())
+	for id: int in _walk.watch.still_to_come(0):
+		var side := board.combatant(id).side
+		if not sides[side].away:
+			_walk.deciding[side] = sides[side].seq
 	if _walk.deciding.is_empty():
 		_finish_walk()
 
 
+## What the players are told of the walk as it starts, or as one of them is back in the
+## middle of it: every tile of it, the one it set off from first, how many of them it
+## has done, and who may yet react to it on which.
+func _walk_facts() -> Dictionary:
+	return {
+		"kind": "walk", "unit": _walk.unit.id, "from": _walk.from, "path": _walk.path, "along": _walk.reached,
+		"watch": _walk.watch.tiles, "number": _walk.number,
+	}
+
+
+## Gives whoever is watching the walk the time that what is left of it could take them,
+## from now: every tile, all the time to choose at every trigger, and [param more].
+func _set_limit(more := 0.0) -> void:
+	_walk.limit = (
+		_walk.waited + (_walk.path.size() - _walk.reached) * STEP_SECONDS
+		+ _walk.watch.triggers(_walk.reached) * reaction_seconds + WALK_GRACE + more
+	)
+
+
 ## Works out who on overwatch would see the walk on each tile left of it, the one
-## it is on included. They have to see it where it stands: it is on the move, not
+## it is on included, and so who may react there: all but those who have let it pass
+## and see it still. They have to see it where it stands: it is on the move, not
 ## leaning out of anything.
 func _find_watchers() -> void:
-	_walk.watched.clear()
+	_walk.seen.clear()
 	var line_of_sight := LineOfSight.new(board)
 	for unit in board.combatants:
 		if not _could_react(unit):
@@ -640,9 +683,11 @@ func _find_watchers() -> void:
 		for at in range(_walk.reached, _walk.path.size() + 1):
 			_walk.unit.pinned = board.tile_position(_walk.tile(at))
 			if line_of_sight.find_shot(unit, _walk.unit, false) != null:
-				var seen_by: Array = _walk.watched.get_or_add(at, [])
+				var seen_by: Array = _walk.seen.get_or_add(at, [])
 				seen_by.append(unit.id)
 	_walk.unit.pinned = null
+	_walk.watch = ReactionWatch.new(_walk.seen, _walk.path.size())
+	_walk.watch.let_pass(_walk.reached, _walk.passed.keys())
 
 
 func _could_react(unit: Combatant) -> bool:
@@ -652,42 +697,35 @@ func _could_react(unit: Combatant) -> bool:
 	)
 
 
-## The tiles left of the walk that it slows on, by how many along they are: from
-## one where someone sees it who has not let it pass, for as long as anyone does.
-func _slow_tiles() -> PackedInt32Array:
-	var slow := PackedInt32Array()
-	var open := false
-	for at in range(_walk.reached, _walk.path.size() + 1):
-		var seen_by: Array = _walk.watched.get(at, [])
-		var by_someone_new := seen_by.any(func(id: int) -> bool: return not _walk.passed.has(id))
-		open = by_someone_new or (open and not seen_by.is_empty())
-		if open:
-			slow.append(at)
-	return slow
-
-
 ## A player's word on a walk their units are watching: one of them fires at it
-## where it has got to, or all who see it there let it pass.
+## where it has got to, or all who may there let it pass, for as long as they go on
+## seeing it.
 func _react(side: int, what: Dictionary) -> String:
 	if _walk == null or not (what.get("walk") is int) or _walk.deciding.get(side, -1) != what.walk:
 		return "nothing to react to"
+	if what.kind == "choosing":
+		return _pass_on_choosing(side, what.get("trigger"), what.get("shots"))
 	var along: Variant = what.get("along")
 	if not (along is float) or not is_finite(along):
 		return "nowhere"
 	# Never back to somewhere it has been.
 	var at := clampf(along, _walk.along, _walk.path.size())
 	var index := floori(at + 0.5)
+	var waiting := _walk.watch.waiting(index).filter(func(id: int) -> bool: return board.combatant(id).side == side)
 	if what.kind == "pass":
+		if waiting.is_empty():
+			return "nobody to let it pass"
 		_walk.along = at
 		_walk_to(index)
-		for id: int in _walk.watched.get(index, []):
-			if board.combatant(id).side == side:
-				_walk.passed[id] = true
-		_tell_all({"kind": "pace", "slow": _slow_tiles()})
+		for id: int in waiting:
+			_walk.passed[id] = true
+		_walk.watch.let_pass(index, waiting)
+		_set_limit()
+		_tell_all({"kind": "pace", "watch": _walk.watch.tiles})
 		return ""
 
 	var watcher := _unit_of(side, what.get("unit"))
-	if watcher == null or not _could_react(watcher):
+	if watcher == null or not _could_react(watcher) or not waiting.has(watcher.id):
 		return "no reaction"
 	var mover := _walk.unit
 	mover.pinned = board.tile_position(_walk.tile(index))
@@ -708,7 +746,6 @@ func _react(side: int, what: Dictionary) -> String:
 	watcher.reaction_available = false
 	watcher.overwatching = false
 	_fire(watcher, shot, estimate, {"along": at})
-	_walk.limit += SHOT_GRACE
 	if not mover.is_alive():
 		_finish_walk()
 		_after_action()
@@ -716,12 +753,26 @@ func _react(side: int, what: Dictionary) -> String:
 	mover.position = board.tile_position(_walk.tile(index))
 	# Who sees it now: whoever fired has done, and cover may have been shot away.
 	_find_watchers()
-	_tell_all({"kind": "pace", "slow": _slow_tiles()})
+	_set_limit(SHOT_GRACE)
+	_tell_all({"kind": "pace", "watch": _walk.watch.tiles})
+	return ""
+
+
+## [param side]'s game says that its player's time to choose has started: whoever is
+## walking is told, to count the same seconds. It changes nothing, and is nothing to
+## play out, so it has no [code]seq[/code].
+func _pass_on_choosing(side: int, trigger: Variant, shots: Variant) -> String:
+	if not (trigger is int) or not (shots is int):
+		return "nothing to choose"
+	for other in sides.size():
+		if other != side and not sides[other].ai and not sides[other].away:
+			told.emit(other, {"kind": "choosing", "window": [_walk.number, trigger, shots]})
 	return ""
 
 
 ## Brings the walk on to its [param index]th tile: through any window on the way,
-## over any coins.
+## over any coins. Whoever let it pass and no longer sees it may react if they see it
+## again.
 func _walk_to(index: int) -> void:
 	while _walk.reached < index:
 		var before := _walk.tile(_walk.reached)
@@ -730,6 +781,9 @@ func _walk_to(index: int) -> void:
 		_walk.unit.position = board.tile_position(tile)
 		terrain.pass_through(before, tile)
 		_take_coins(_walk.unit, tile)
+		for id: int in _walk.passed.keys():
+			if not (_walk.seen.get(_walk.reached, []) as Array).has(id):
+				_walk.passed.erase(id)
 
 
 ## Ends a walk whose watchers have had all the time it could take them to say what
@@ -1011,6 +1065,7 @@ func _tell_state(side: int) -> void:
 		"sides": sides.map(func(each: Team) -> Dictionary: return {"name": each.name, "ai": each.ai}),
 		"coins": terrain.coin_list(), "gone": terrain.gone, "remains": board.volume.remains(),
 		"purse": to.purse, "turn": turn, "number": turns, "time_left": time_left, "turn_seconds": turn_seconds,
+		"reaction_seconds": reaction_seconds,
 	})
 	to.told_whole = to.seq
 

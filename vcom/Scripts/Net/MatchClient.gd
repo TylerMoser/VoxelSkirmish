@@ -76,6 +76,11 @@ var clock_side := -1
 var clock_left := 0.0
 var clock_running := false
 
+## The last reaction window another player's time to choose is known to have started
+## in: which walk's, by its number, which trigger's and after how many shots at it
+## ([Reactions]).
+var choosing: Array = []
+
 var _link: Link
 ## Makes a new line to the server: a callable giving a [Link], or null.
 var _reach := Callable()
@@ -337,6 +342,8 @@ func _on_received(message: Dictionary) -> void:
 			clock_side = message.side
 			clock_left = message.left
 			clock_running = message.running
+		"choosing":
+			choosing = message.window
 		"start":
 			_on_start(message)
 		_:
@@ -370,6 +377,7 @@ func _on_start(message: Dictionary) -> void:
 	# the one being taken.
 	turns_begun = message.number / 2 + (message.number % 2 if message.turn == side else 0)
 	_events.clear()
+	choosing = []
 	turn = message.number
 	is_cut_off = false
 	waiting_for = -1

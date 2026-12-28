@@ -66,7 +66,8 @@ func _ready() -> void:
 
 # An action starts to play out without the controller saying anything has changed.
 func _process(_delta: float) -> void:
-	_caption.visible = _captioned() != null and not _controller.busy and not _ending_turn
+	_caption.visible = (
+		_captioned() != null and not _controller.busy and not _controller.interrupted and not _ending_turn)
 
 
 func _on_button_pressed(action: UnitAction) -> void:
@@ -94,14 +95,15 @@ func _on_end_turn_hold_changed(progress: float) -> void:
 
 func _refresh() -> void:
 	var unit := _controller.squad.selected
-	_left.visible = InputDevice.gamepad and unit != null and _controller.enabled
+	_left.visible = InputDevice.gamepad and unit != null and _controller.enabled and not _controller.interrupted
 	_right.visible = _left.visible
 	for child in get_children():
 		var button := child as ActionButton
 		if button == null:
 			continue
 		button.visible = unit == null or button.action.is_granted(unit)
-		button.available = _controller.enabled and unit != null and button.action.is_available(unit)
+		button.available = (
+			_controller.enabled and not _controller.interrupted and unit != null and button.action.is_available(unit))
 		button.active = button.action == _controller.active
 		button.uses = button.action.uses_left(unit) if unit != null else -1
 	_show_caption()
