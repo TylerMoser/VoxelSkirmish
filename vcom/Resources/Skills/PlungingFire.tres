@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_jt8kf"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_28eys"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_efus3"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_51leg"]
+
+[sub_resource type="Resource" id="Resource_yeqwh"]
+script = ExtResource("3_efus3")
+ability = &"plunging_fire"
+
+[sub_resource type="Resource" id="Resource_qexr5"]
+script = ExtResource("1_jt8kf")
+description = "Sniper Rifle shots do +1 damage for every 2 levels this character is above their target"
+effects = Array[ExtResource("2_28eys")]([SubResource("Resource_yeqwh")])
+
+[sub_resource type="Resource" id="Resource_kwomh"]
+script = ExtResource("3_efus3")
+ability = &"plunging_fire"
+
+[sub_resource type="Resource" id="Resource_7fbkc"]
+script = ExtResource("1_jt8kf")
+description = "Sniper Rifle shots do +1 damage for every level this character is above their target (up from 1 for every 2)"
+effects = Array[ExtResource("2_28eys")]([SubResource("Resource_kwomh")])
+
+[sub_resource type="Resource" id="Resource_b510t"]
+script = ExtResource("3_efus3")
+ability = &"plunging_fire"
+
+[sub_resource type="Resource" id="Resource_1xp2r"]
+script = ExtResource("1_jt8kf")
+description = "Sniper Rifle shots do +3 damage for every 2 levels this character is above their target (up from 1 for every level)"
+effects = Array[ExtResource("2_28eys")]([SubResource("Resource_b510t")])
+
+[sub_resource type="Resource" id="Resource_tb4xo"]
+script = ExtResource("3_efus3")
+ability = &"plunging_fire"
+
+[sub_resource type="Resource" id="Resource_ldyr8"]
+script = ExtResource("1_jt8kf")
+description = "Sniper Rifle shots do +2 damage for every level this character is above their target (up from 3 for every 2)"
+effects = Array[ExtResource("2_28eys")]([SubResource("Resource_tb4xo")])
+
+[resource]
+script = ExtResource("4_51leg")
+display_name = "Plunging Fire"
+flavor = "Gravity never misses."
+levels = Array[ExtResource("1_jt8kf")]([SubResource("Resource_qexr5"), SubResource("Resource_7fbkc"), SubResource("Resource_1xp2r"), SubResource("Resource_ldyr8")])

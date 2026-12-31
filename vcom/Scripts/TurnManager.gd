@@ -80,6 +80,7 @@ const BANNERS := {
 @export var reactions_path: NodePath = ^"../Reactions"
 @export var coins_path: NodePath = ^"../Coins"
 @export var hud_path: NodePath = ^"../HUD"
+@export var director_path: NodePath = ^"../CameraDirector"
 
 var side := Side.PLAYER
 ## How the battle went, once that has been played. No turn starts or ends after
@@ -96,20 +97,25 @@ var _reactions: Reactions
 var _coins: Coins
 var _playback: Playback
 var _overlay: ShotOverlay
+## Shows attacks from close to. Null in a scene without one: all is seen from above.
+var _director: CameraDirector
 ## Whether a message is being played out.
 var _playing := false
 ## The enemy acting, by its id; 0 between them.
 var _acting := 0
-## The number of the order a walk being played answers, and whether anything of it was
-## seen.
-var _walk_answers := 0
+## The number of the order that what is being played answers, until there is no more of it to come: a
+## walk goes on until the battle says it is over, or the strike at the end of it has been struck, and
+## a strike that is parried until whoever did has struck back.
+var _answering := 0
+## Whether anything of the walk being played was seen.
 var _walk_seen := false
 ## Whether the player has been shown what the battle came to.
 var _reported := false
 
 var _hold := 0.0
 ## Set when another key is pressed during a hold, so Shift+Tab and the like
-## never end the turn. Cleared once Shift is released.
+## never end the turn, and once a hold has ended one: still held as the next
+## begins, it would end that too. Cleared once Shift is released.
 var _hold_spoiled := false
 
 
@@ -137,8 +143,14 @@ func _ready() -> void:
 		set_process(false)
 		return
 
-	_playback = Playback.new(_grid, _overlay, get_parent())
+	_director = get_node_or_null(director_path) as CameraDirector
+	if _director == null:
+		push_error("TurnManager: no CameraDirector at '%s'." % director_path)
+	_playback = Playback.new(_grid, _overlay, get_parent(), _director)
 	_playback.set_aim_seconds(enemy_aim_seconds)
+	_playback.use_shields(_reactions.shields)
+	_reactions.shields.listen(_match)
+	_reactions.first.listen(_match, _playback)
 	_match.order_refused.connect(_controller.on_refused)
 	_match.abandoned.connect(_on_abandoned)
 	# Until a turn is played, nobody can act.
@@ -187,6 +199,7 @@ func _process(delta: float) -> void:
 	)
 	_set_hold(_hold + delta if holding else 0.0)
 	if _hold >= end_turn_hold_time:
+		_hold_spoiled = true
 		end_player_turn()
 
 	if _match.has_given_up and not _match.result.is_empty():
@@ -216,6 +229,8 @@ func is_over() -> bool:
 func _play_next() -> void:
 	_playing = true
 	var event := _match.take_event()
+	if event.kind == "landed":
+		event = _playback.whole(event)
 	var answers: int = event.get("answers", 0)
 	_controller.interrupted = _cuts_in(event)
 	if event.kind == "turn":
@@ -225,11 +240,14 @@ func _play_next() -> void:
 	else:
 		# What it cost is spent as it starts to be seen.
 		var changed: Dictionary = event.get("changed", {})
+		var regained: Dictionary = event.get("regained", {})
 		for id: int in changed:
 			var unit := _grid.unit(id)
 			if unit != null:
-				unit.take_actions(changed[id])
+				unit.take_actions(changed[id], regained.get(id, Vector2i.ZERO))
 	_controller.on_begun(answers)
+	if not FirstFire.is_for(event):
+		_reactions.first.release_view(side == Side.PLAYER)
 	match event.kind:
 		"turn":
 			await _play_turn(event)
@@ -241,19 +259,20 @@ func _play_next() -> void:
 			await _playback.settle(event)
 		"walked":
 			await _playback.settle(event)
-			answers = _walk_answers
-			_walk_answers = 0
 			if _grid.unit(event.unit) != null and event.unit == _acting and _walk_seen:
 				await _pause()
 		_:
-			await _play_deed(event)
+			if FirstFire.is_for(event):
+				await _play_first(event)
+			else:
+				await _play_deed(event)
 	_match.played(event.seq)
-	# A walk is not over until the battle says so.
-	if event.kind == "walk":
-		_walk_answers = answers
-	else:
+	if _controller.awaits(answers):
+		_answering = answers
+	if not event.get("goes_on", event.kind == "walk"):
 		_controller.interrupted = false
-		_controller.on_played(answers)
+		_controller.on_played(_answering)
+		_answering = 0
 	_playing = false
 
 
@@ -267,6 +286,24 @@ func _cuts_in(event: Dictionary) -> bool:
 	return not _controller.busy or (unit != null and not unit in _squad.members)
 
 
+## Somebody is about to do something, or was, before which somebody else may fire, or has ([FirstFire]).
+func _play_first(event: Dictionary) -> void:
+	var unit := _grid.unit(event.unit)
+	if event.kind == "about" and unit != null and not unit in _squad.members:
+		# The camera comes to them now, and has no need to again as they do it.
+		_reactions.release_view()
+		_acting = event.unit
+	await _reactions.first.play(event)
+	await _playback.settle(event)
+	if event.kind != "undone":
+		return
+	_reactions.first.release_view(side == Side.PLAYER)
+	if not event.goes_on:
+		if side != Side.PLAYER:
+			await _pause()
+		_playback.let_back()
+
+
 ## Something a unit has done: the player's own played as they lined it up, anyone
 ## else's as something to watch.
 func _play_deed(event: Dictionary) -> void:
@@ -276,13 +313,23 @@ func _play_deed(event: Dictionary) -> void:
 		return
 	# Before the camera goes to them.
 	_playback.bring_out(event)
+	if event.get("reaction", false):
+		# Struck back at somebody they have just parried, all in view already.
+		await _play_filmed(event, unit, false)
+		await _playback.settle(event)
+		if not event.goes_on:
+			await _pause()
+			_playback.let_back()
+		return
 	if unit in _squad.members:
 		if event.kind == "walk":
+			_camera_rig.go_up_to(_grid.tile_position(event.path.back()))
 			await _reactions.walk(event, _match, _playback)
 		else:
-			await _playback.play(event, unit, true)
+			await _play_filmed(event, unit, true)
 			await _playback.settle(event)
-			await _playback.let_back(enemy_action_pause)
+			if not event.get("goes_on", false):
+				await _playback.let_back(enemy_action_pause)
 		return
 
 	# What the camera goes to, and whether there is anything there yet.
@@ -298,7 +345,7 @@ func _play_deed(event: Dictionary) -> void:
 		if comes_into_view:
 			event = _reactions.skip(event, seen.x - 1)
 	elif not _grid.shows(unit):
-		watched = _grid.unit(event.target) if event.kind == "heal" else null
+		watched = _grid.unit(event.target) if event.kind in ["heal", "mark"] else null
 		if watched == null or not _grid.shows(watched):
 			await _playback.settle(event)
 			return
@@ -340,14 +387,25 @@ func _play_deed(event: Dictionary) -> void:
 				if opens:
 					# The pause any enemy gets once the camera arrives on it.
 					await _pause()
-				await _playback.play(event, unit, false)
+				await _play_filmed(event, unit, false)
 				if framed:
 					_camera_rig.release_frame(false)
 		_:
-			await _playback.play(event, unit, false)
+			await _play_filmed(event, unit, false)
 	await _playback.settle(event)
-	await _pause()
-	_playback.let_back()
+	if not event.get("goes_on", false):
+		await _pause()
+		_playback.let_back()
+
+
+## Plays [param event] out, seen from close to as far as the [CameraDirector] has it, and
+## returns with the tactical view on its way back, or never gone.
+func _play_filmed(event: Dictionary, unit: Unit, ours: bool) -> void:
+	if _director != null:
+		_director.roll(event)
+	await _playback.play(event, unit, ours)
+	if _director != null:
+		await _director.wrap(event.has("unleashed") and event.get("goes_on", false))
 
 
 ## Walks [param enemy] as [param event] says, through [Reactions] so the squad
@@ -373,9 +431,21 @@ func _play_enemy_walk(event: Dictionary, enemy: Unit) -> void:
 func _play_turn(event: Dictionary) -> void:
 	_reactions.release_view()
 	_acting = 0
+	for each in _grid.board.combatants:
+		# Whoever's turn it was that is over.
+		var unit := Unit.of(each)
+		if unit != null:
+			unit.turn_over()
+			unit.lose_marks_of(event.side)
 	for unit in _units_of(event.side):
+		if unit.stunned and _grid.shows(unit):
+			_call_over(unit, "Stunned: %d Action" % -Battle.STUN_ACTIONS)
 		unit.start_turn()
 	await _playback.settle(event)
+	for id: int in event.dug_in:
+		var unit := _grid.unit(id)
+		if unit != null and _grid.shows(unit):
+			_call_over(unit, "Hunkered Down")
 	if _coins != null:
 		_coins.lay_out(event.coins)
 	if event.side == _match.side:
@@ -429,6 +499,13 @@ func _units_of(of: int) -> Array[Unit]:
 	return units
 
 
+## Calls [param words] over the head of [param unit], in gold, whatever else is being called.
+func _call_over(unit: Unit, words: String) -> void:
+	if _overlay != null:
+		_overlay.flash_pickup(
+			_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), words)
+
+
 ## The pause after the camera arrives on an enemy and after each thing it does,
 ## unless the battle has gone on without waiting, and there is more to see.
 func _pause() -> void:
@@ -468,6 +545,8 @@ func _look_from_our_end() -> void:
 func _play_over(event: Dictionary) -> void:
 	outcome = event.outcome
 	_play_result_music()
+	if _director != null and _director.is_close():
+		_director.finish()
 	if _grid.fog != null:
 		_grid.fog.lift()
 	_reactions.release_view()
@@ -476,9 +555,8 @@ func _play_over(event: Dictionary) -> void:
 	await _playback.settle(event)
 	for id: int in event.found:
 		var unit := _grid.unit(id)
-		if unit != null and _overlay != null:
-			_overlay.flash_pickup(
-				_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), "+%d Gold" % event.found[id])
+		if unit != null:
+			_call_over(unit, "+%d Gold" % event.found[id])
 	if _coins != null and not event.swept.is_empty():
 		_coins.sweep()
 	if outcome == Battle.Outcome.WON or outcome == Battle.Outcome.LOST:
@@ -524,6 +602,8 @@ func _stop_here(event: Dictionary) -> void:
 	if not is_over():
 		outcome = event.outcome
 	_play_result_music()
+	if _director != null:
+		_director.finish()
 	if _grid.fog != null:
 		_grid.fog.lift()
 	_set_hold(0.0)

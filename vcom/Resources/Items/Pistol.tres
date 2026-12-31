@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/Pistol.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/pistol.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+magazine = 7
+reload = 1
+shoot = 1
+damage = 2
+environment_damage = 2
+aim_drop = 5
+sound = &"pistol"
+hold = &"pistol"
+model = ExtResource("2_model")
+display_name = "Pistol"
+description = "Light sidearm. It only does 1–3 damage and barely chips a wall, but it holds 7 shots."
+price = 5
+tags = Array[StringName]([&"gun"])
+action_icon = ExtResource("9_action_icon")

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_p2svg"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_ttop2"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_ltsf4"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_lt8ke"]
+
+[sub_resource type="Resource" id="Resource_pbj4k"]
+script = ExtResource("3_ltsf4")
+amount = 5
+ability = &"covering_fire"
+
+[sub_resource type="Resource" id="Resource_hs8kj"]
+script = ExtResource("1_p2svg")
+description = "Overwatch shots by this character, and by allies within 4 tiles, are at -10 to hit instead of -15"
+effects = Array[ExtResource("2_ttop2")]([SubResource("Resource_pbj4k")])
+
+[sub_resource type="Resource" id="Resource_yarqy"]
+script = ExtResource("3_ltsf4")
+amount = 5
+ability = &"covering_fire"
+
+[sub_resource type="Resource" id="Resource_wy2hf"]
+script = ExtResource("1_p2svg")
+description = "Overwatch shots by this character, and by allies within 4 tiles, are at -5 to hit (down from -10)"
+effects = Array[ExtResource("2_ttop2")]([SubResource("Resource_yarqy")])
+
+[sub_resource type="Resource" id="Resource_jb81b"]
+script = ExtResource("3_ltsf4")
+amount = 5
+ability = &"covering_fire"
+
+[sub_resource type="Resource" id="Resource_rrm2d"]
+script = ExtResource("1_p2svg")
+description = "Overwatch shots by this character, and by allies within 4 tiles, have no penalty to hit (down from -5)"
+effects = Array[ExtResource("2_ttop2")]([SubResource("Resource_jb81b")])
+
+[resource]
+script = ExtResource("4_lt8ke")
+display_name = "Covering Fire"
+flavor = "Breathe out. They will walk into it."
+levels = Array[ExtResource("1_p2svg")]([SubResource("Resource_hs8kj"), SubResource("Resource_wy2hf"), SubResource("Resource_rrm2d")])

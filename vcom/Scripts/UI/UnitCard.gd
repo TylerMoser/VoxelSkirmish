@@ -1,6 +1,11 @@
-## HUD card for one unit: portrait, health bar, a pip per action and one for
-## the reaction, which lights up while the unit is on overwatch. A shield over
-## the portrait's corner shows while the unit is hunkered down.
+## HUD card for one unit: portrait, health bar, a pip per action and one per
+## reaction, which light up while the unit is on overwatch. A shield over
+## the portrait's corner shows while the unit is hunkered down, and another over the other
+## corner, with its defense on it, while it has its own shield raised; a star over a top
+## corner ([StunBadge]) while it is stunned; and over the other a green arrowhead for each free
+## move it has to take ([FreeMoveBadge]). A violet ring over the middle ([MarkBadge]) says it is marked, and
+## a gunsight at the middle of the left edge ([AimBadge]) that it has taken aim. A red blade at the middle of the right
+## one ([AllOutBadge]) says that it has thrown everything into its attacks and nothing protects it.
 ## Clicking it emits [signal pressed]; [member selected] highlights it.
 class_name UnitCard
 extends PanelContainer
@@ -8,9 +13,12 @@ extends PanelContainer
 signal pressed
 
 const PORTRAIT_SIZE := Vector2(72, 72)
-## Gap between pips. With 14px pips, three actions and the reaction come to
-## 71px, inside the portrait's width, so the pips never widen the card.
+## Gap between pips. With 14px pips, three actions and a reaction come to
+## 71px, inside the portrait's width, so the pips never widen the card; any more of
+## them are drawn smaller and closer, to come to no more than that ([method _fit_pips]).
 const PIP_GAP := 5
+const TIGHT_PIP_GAP := 3
+const PIP_SIZE := 14
 ## How far in from the portrait's bottom-right corner the hunker shield sits.
 const BADGE_INSET := 3.0
 
@@ -29,9 +37,16 @@ var selected := false:
 var _style: StyleBoxFlat
 var _portrait: ColorRect
 var _health_bar: ProgressBar
+var _budget_row: HBoxContainer
 var _pips: HBoxContainer
-var _reaction_pip: ReactionPip
+var _reactions: HBoxContainer
 var _hunker_badge: HunkerBadge
+var _shield_badge: HunkerBadge
+var _stun_badge: StunBadge
+var _free_moves: FreeMoveBadge
+var _mark_badge: MarkBadge
+var _aim_badge: AimBadge
+var _all_out_badge: AllOutBadge
 
 
 func _init() -> void:
@@ -63,6 +78,30 @@ func _init() -> void:
 	_hunker_badge.position = PORTRAIT_SIZE - _hunker_badge.size - Vector2(BADGE_INSET, BADGE_INSET)
 	_hunker_badge.visible = false
 	_portrait.add_child(_hunker_badge)
+	_shield_badge = HunkerBadge.new()
+	_shield_badge.words = "+0"
+	_shield_badge.position = Vector2(BADGE_INSET, PORTRAIT_SIZE.y - _shield_badge.size.y - BADGE_INSET)
+	_shield_badge.visible = false
+	_portrait.add_child(_shield_badge)
+	_stun_badge = StunBadge.new()
+	_stun_badge.position = Vector2(PORTRAIT_SIZE.x - _stun_badge.size.x - BADGE_INSET, BADGE_INSET)
+	_stun_badge.visible = false
+	_portrait.add_child(_stun_badge)
+	_free_moves = FreeMoveBadge.new()
+	_free_moves.position = Vector2(BADGE_INSET, BADGE_INSET)
+	_portrait.add_child(_free_moves)
+	_mark_badge = MarkBadge.new()
+	_mark_badge.position = ((PORTRAIT_SIZE - _mark_badge.size) * 0.5).round()
+	_mark_badge.visible = false
+	_portrait.add_child(_mark_badge)
+	_aim_badge = AimBadge.new()
+	_aim_badge.position = Vector2(1.0, roundf((PORTRAIT_SIZE.y - _aim_badge.size.y) * 0.5) - 2.0)
+	_aim_badge.visible = false
+	_portrait.add_child(_aim_badge)
+	_all_out_badge = AllOutBadge.new()
+	_all_out_badge.position = Vector2(PORTRAIT_SIZE.x - _all_out_badge.size.x - 1.0, _aim_badge.position.y)
+	_all_out_badge.visible = false
+	_portrait.add_child(_all_out_badge)
 
 	_health_bar = ProgressBar.new()
 	_health_bar.custom_minimum_size = Vector2(PORTRAIT_SIZE.x, 8)
@@ -73,21 +112,19 @@ func _init() -> void:
 	_health_bar.add_theme_stylebox_override(&"fill", _bar_style(Color(0.3, 0.8, 0.35)))
 	column.add_child(_health_bar)
 
-	# The actions and the reaction are spaced as one row: the gap between the
-	# last action and the reaction is the same as the gap between actions.
-	var budget_row := HBoxContainer.new()
-	budget_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	budget_row.mouse_filter = MOUSE_FILTER_IGNORE
-	budget_row.add_theme_constant_override(&"separation", PIP_GAP)
-	column.add_child(budget_row)
+	# The actions and the reactions are spaced as one row: the gap between the
+	# last action and the first reaction is the same as the gap between actions.
+	_budget_row = HBoxContainer.new()
+	_budget_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_budget_row.mouse_filter = MOUSE_FILTER_IGNORE
+	column.add_child(_budget_row)
 
 	_pips = HBoxContainer.new()
 	_pips.mouse_filter = MOUSE_FILTER_IGNORE
-	_pips.add_theme_constant_override(&"separation", PIP_GAP)
-	budget_row.add_child(_pips)
-
-	_reaction_pip = ReactionPip.new()
-	budget_row.add_child(_reaction_pip)
+	_budget_row.add_child(_pips)
+	_reactions = HBoxContainer.new()
+	_reactions.mouse_filter = MOUSE_FILTER_IGNORE
+	_budget_row.add_child(_reactions)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -104,15 +141,25 @@ func bind(target: Unit) -> void:
 	_portrait.color = unit.color
 	unit.health_changed.connect(_on_health_changed)
 	unit.actions_changed.connect(_on_actions_changed)
-	unit.reaction_changed.connect(_on_reaction_changed)
+	unit.reactions_changed.connect(_on_reactions_changed)
 	unit.overwatch_changed.connect(_on_overwatch_changed)
 	unit.hunker_changed.connect(_on_hunker_changed)
+	unit.aim_changed.connect(_on_aim_changed)
+	unit.all_out_changed.connect(_on_all_out_changed)
+	unit.shield_changed.connect(_on_shield_changed)
+	unit.stun_changed.connect(_on_stun_changed)
+	unit.mark_changed.connect(_on_mark_changed)
 	unit.died.connect(_on_died)
 	_on_health_changed(unit.health, unit.max_health)
 	_on_actions_changed(unit.actions_remaining, unit.actions_per_turn)
-	_on_reaction_changed(unit.reaction_available)
+	_on_reactions_changed(unit.reactions, unit.reactions_per_turn)
 	_on_overwatch_changed(unit.overwatching)
 	_on_hunker_changed(unit.hunkered)
+	_on_aim_changed(unit.aiming)
+	_on_all_out_changed(unit.all_out)
+	_on_shield_changed(unit.shield_raised)
+	_on_stun_changed(unit.stunned)
+	_on_mark_changed(not unit.marks.is_empty())
 
 
 ## The card goes with the unit. It leaves the row at once rather than at the
@@ -142,23 +189,99 @@ func _on_actions_changed(remaining: int, per_turn: int) -> void:
 		var extra := _pips.get_child(_pips.get_child_count() - 1)
 		_pips.remove_child(extra)
 		extra.queue_free()
+	_fit_pips()
 	# Spent actions fill in from the left, so the ones still to use sit next to
-	# the reaction.
+	# the reactions.
 	var spent := per_turn - remaining
 	for i in per_turn:
 		(_pips.get_child(i) as ActionPip).available = i >= spent
+	# Told of with the actions: they are what it has left to do things with too.
+	_free_moves.count = unit.free_moves
+	_update_tooltip()
 
 
-func _on_reaction_changed(available: bool) -> void:
-	_reaction_pip.available = available
+func _on_reactions_changed(left: int, per_turn: int) -> void:
+	fill_reactions(_reactions, left, per_turn, unit.overwatching)
+	_fit_pips()
 
 
 func _on_overwatch_changed(watching: bool) -> void:
-	_reaction_pip.readied = watching
+	fill_reactions(_reactions, unit.reactions, unit.reactions_per_turn, watching)
+
+
+## Has [param row] show [param per_turn] of them, [param left] of those still to spend, the first ones, and held
+## for overwatch if [param is_readied].
+static func fill_reactions(row: Container, left: int, per_turn: int, is_readied: bool) -> void:
+	# Never fewer than it has.
+	per_turn = maxi(per_turn, left)
+	while row.get_child_count() < per_turn:
+		row.add_child(ReactionPip.new())
+	while row.get_child_count() > per_turn:
+		var extra := row.get_child(row.get_child_count() - 1)
+		row.remove_child(extra)
+		extra.queue_free()
+	for index in per_turn:
+		var pip := row.get_child(index) as ReactionPip
+		pip.available = index < left
+		pip.readied = is_readied
+
+
+## Sizes the pips, however many there are, to come to no more than the portrait's width.
+func _fit_pips() -> void:
+	var pips := _pips.get_children() + _reactions.get_children()
+	var gap := PIP_GAP
+	var across := PIP_SIZE
+	if pips.size() * PIP_SIZE + (pips.size() - 1) * gap > PORTRAIT_SIZE.x:
+		gap = TIGHT_PIP_GAP
+		across = mini(PIP_SIZE, floori((PORTRAIT_SIZE.x - (pips.size() - 1) * gap) / pips.size()))
+	for row: HBoxContainer in [_budget_row, _pips, _reactions]:
+		row.add_theme_constant_override(&"separation", gap)
+	for pip: ActionPip in pips:
+		pip.custom_minimum_size = Vector2.ONE * across
 
 
 func _on_hunker_changed(hunkered: bool) -> void:
 	_hunker_badge.visible = hunkered
+
+
+func _on_aim_changed(aiming: bool) -> void:
+	_aim_badge.visible = aiming
+	_update_tooltip()
+
+
+func _on_all_out_changed(all_out: bool) -> void:
+	_all_out_badge.visible = all_out
+	_update_tooltip()
+
+
+func _on_shield_changed(raised: bool) -> void:
+	_shield_badge.words = "+%d" % unit.state.raised_defense()
+	_shield_badge.visible = raised
+
+
+func _on_stun_changed(stunned: bool) -> void:
+	_stun_badge.visible = stunned
+	_update_tooltip()
+
+
+func _on_mark_changed(marked: bool) -> void:
+	_mark_badge.visible = marked
+	_update_tooltip()
+
+
+func _update_tooltip() -> void:
+	tooltip_text = unit.display_name
+	if unit.stunned:
+		tooltip_text += "\nStunned: %d fewer action next turn" % Battle.STUN_ACTIONS
+	if unit.aiming:
+		tooltip_text += "\nAiming: shots +%d to hit until they move" % unit.state.aim_bonus()
+	if unit.all_out:
+		tooltip_text += "\nAll Out Attack: no Armor, Defense, Evasion or cover until next turn" + (
+			"\nTheir strikes do double damage this turn" if unit.state.doubling else "")
+	for side: int in unit.marks:
+		tooltip_text += "\nMarked: enemies attack at %s" % MarkBadge.words(unit.marks[side])
+	if unit.free_moves > 0:
+		tooltip_text += "\n%s left this turn" % FreeMoveBadge.words(unit.free_moves)
 
 
 static func _bar_style(color: Color) -> StyleBoxFlat:

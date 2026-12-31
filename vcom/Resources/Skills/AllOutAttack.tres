@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_wbjpp"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_li2ke"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_233jv"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_i1f2d"]
+
+[sub_resource type="Resource" id="Resource_pd3xn"]
+script = ExtResource("3_233jv")
+ability = &"all_out_attack"
+
+[sub_resource type="Resource" id="Resource_f7j4m"]
+script = ExtResource("1_wbjpp")
+description = "Action: strikes do double damage for the rest of the turn. Until your next turn this character has no Armor, Defense, Evasion or cover, and cannot raise a shield or hunker down"
+effects = Array[ExtResource("2_li2ke")]([SubResource("Resource_pd3xn")])
+
+[resource]
+script = ExtResource("4_i1f2d")
+display_name = "All Out Attack"
+flavor = "Nobody ever won a fight by standing behind something."
+levels = Array[ExtResource("1_wbjpp")]([SubResource("Resource_f7j4m")])

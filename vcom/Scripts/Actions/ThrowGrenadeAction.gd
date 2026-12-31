@@ -1,10 +1,10 @@
 ## Throw a grenade the unit carries at a tile, for one action point. Only a
-## unit with a grenade equipped has it. It throws the first one it carries,
-## Item 1 before Item 2, and that grenade is gone for good once thrown; with
-## the last one gone, so is the action.
+## unit with a grenade equipped has it. It throws the first one it carries, Item 1 before Item 2, that it has a throw
+## of left: each is good for one a battle, or more with the skill for it ([method Combatant.grenade_uses]), and is
+## there again for the next. The button counts the throws left, and with none it is dimmed.
 ##
 ## While the action is up, every tile the unit can throw to is tinted faintly:
-## those within [constant Throwing.RANGE] tiles whose arc nothing blocks. The
+## those within [method Combatant.throw_range] tiles whose arc nothing blocks. The
 ## tile under the cursor shows the throw there: its arc, the ground its blast
 ## covers, and a bracket on everyone it would catch with the damage each would
 ## take, gold on the squad, whom it hurts as much as anyone, the thrower
@@ -76,15 +76,26 @@ func is_available(unit: Unit) -> bool:
 	return unit.actions_remaining >= COST and unit.grenade != null
 
 
+## The throws the unit has left of all its grenades.
+func uses_left(unit: Unit) -> int:
+	return unit.state.throws_left()
+
+
 func describe(unit: Unit) -> String:
-	if unit.grenade == null:
+	var carried := unit.state.grenades()
+	if carried.is_empty():
 		return ""
-	return "Hits everyone in %d by %d tiles, friend or foe, for %d damage, and breaks cover. Costs %s and the grenade." % [
-		unit.grenade.blast_size, unit.grenade.blast_size, unit.grenade.damage, actions_text(COST)]
+	var grenade: Grenade = unit.grenade if unit.grenade != null else carried[0]
+	return "Hits everyone in %d by %d tiles, friend or foe, for %s damage, and breaks cover. Costs %s." % [
+		grenade.blast_size, grenade.blast_size, Blow.words(Blow.of_blast(grenade, unit.state).span()),
+		actions_text(COST)]
 
 
 func why_not(unit: Unit) -> String:
-	return too_few_actions(unit, COST)
+	if unit.grenade != null:
+		return too_few_actions(unit, COST)
+	return "Every grenade has been thrown this battle." if unit.state.grenades().size() > 1 or unit.state.grenade_uses() > 1 else (
+		"The grenade has been thrown this battle.")
 
 
 func begin(unit: Unit) -> void:
@@ -130,7 +141,7 @@ func _aim(tile: Variant) -> void:
 		return
 	_aimed = tile
 	var from := controller.grid.tile_at(_unit.global_position)
-	if tile == null or not Throwing.is_in_range(from, tile):
+	if tile == null or not Throwing.is_in_range(from, tile, _unit.state.throw_range()):
 		_clear_aim()
 		return
 	_throw = _throws[tile] if _throws.has(tile) else _throwing.plan(from, tile)
@@ -170,7 +181,7 @@ func _show_throw() -> void:
 				continue
 			caught.append([
 				grid.cell_center(LineOfSight.eye_cell(grid.tile_at(unit.position))),
-				"%d" % unit.damage_from(grenade.damage),
+				Blow.words(unit.damage_range(Blow.of_blast(grenade, _unit.state))),
 				unit.side == _unit.state.side,
 			])
 	else:

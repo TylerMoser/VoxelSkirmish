@@ -60,7 +60,10 @@ feet on it. `VoxelLevel.is_cut_away(world)` and `is_tile_cut_away(tile)` ask it,
 cut away.
 
 **`VoxelLevel`** keeps it (`cutaway`, null with nothing cut away; `cut_level()`, `UNCUT` -1 then),
-hands its pieces to the renderer and emits `cut_changed`. `UNCUT` shows everything again. As a piece
+hands its pieces to the renderer and emits `cut_changed`. `UNCUT` shows everything again. While the view is
+down among the units (`Docs/ACTION_CAMERA.md`) `show_whole(true)` shows all of it, whatever it is cut from, and
+`show_whole(false)` cuts it from there again: `cut_level()` goes on saying the floor chosen, a floor chosen
+meanwhile is cut from after, `is_shown_whole()` says it is so, and nobody is hidden. As a piece
 leaves the rules (`LevelRules.removed`) while anything is cut away, it works the cut out again at the
 end of the frame (`_recut()`), redrawing only if the pieces cut changed, and emits `cut_changed` for
 what hides by place. Nothing is cut away in the editor.
@@ -116,13 +119,16 @@ from there.
 - **None lost inside a house.** A unit is inside one when a building piece still stands above its
   tile in its column, to the rules, cut away or not (`VoxelLevel.is_under_building()`). One inside
   that the camera cannot see (`_is_seen()`: a line from its feet, its middle and its head, 0.3, 1.0
-  and 1.7 over its feet, back along the camera's view as far as the camera's height, meets a solid
-  piece not cut away) has the view cut from its floor, the lowest of the floors above the tile it
+  and 1.7 over its feet, back along the camera's view as far up as the camera is, or will be once it has
+  sat back for a unit high up (`CameraRig.height_over()`, `Docs/CAMERA.md`), meets a solid piece not cut away) has the view cut from its floor, the lowest of the floors above the tile it
   stands on, or failing that from each floor below that in turn: the first that shows it and hides
   none of the units given (`_hides_any()`). The view's way, not the camera's place, is used, as the
   camera is about to turn its focus there; sight is traced through whole cells and edges, as
   `cast()` does. A unit outside a house, one already seen, and one no floor shows (behind a tree)
   leave the floor be.
+
+The camera is always the tactical one (that of `CombatGrid.tactical_rig`, the map's `CameraRig`), not whichever has
+the view, and while the level is shown whole for a close view it does nothing, there being no floor to see past.
 
 `TurnManager._play_deed()` shows an enemy before the camera comes to it, for any turn it does more than
 end; `_play_enemy_walk()` the enemy and every tile it will walk, before it sets off; a shot both
@@ -136,7 +142,7 @@ the player chose between lining a shot up and taking it is changed back if it hi
 as the window's prompts go up or change, shows the enemy walking, everyone with a prompt and, as the
 view first opens, whoever could fire further along the walk (`_yet_to_react()`): everyone the reaction
 view frames. `ShootAction._show_shot()`,
-`StrikeAction._show_target()` and `UseMedkitAction._show_target()` show the one each lines up, and
+`StrikeAction._show_target()` and `UseMedkitAction._show_target()` show the one each lines up from above, and
 the unit acting with it, however a target is lined up: as the action begins, cycled, clicked or
 reached by the cursor. `ActionController._on_selection_changed()` shows the squad member selected,
 however they were: Tab, LB / RB, a click on them or their card, A on the cursor, the selection moving
@@ -153,7 +159,8 @@ it finds its tile again, and comes down off one as it is cut.
 **The floor selector** (`FloorSelector`, in each map's HUD, after `AmmoIndicator`) is built in code
 as the HUD is: a `Control` anchored centre-left, `MARGIN` (16) from the edge, sized to its sheets plus
 `PADDING`, on a panel styled as the ammo indicator's. It reads `cutaway_heights` once, as it readies,
-drops repeats and sorts them highest first; with none it never shows and takes no input. It draws
+drops repeats and sorts them highest first; with none it never shows and takes no input, and while the view is
+down among the units it hides and its keys do nothing. It draws
 `UI/floor_top.svg` at the top and `UI/floor_level.svg` for each floor, `STEP` (16) apart from
 `FIRST_FLOOR` (25) down, lowest first, tinted: `CHOSEN_COLOR` gold for the chosen sheet,
 `HOVER_COLOR` for the one under the pointer, `CUT_COLOR` (faint) above the chosen, `SHOWN_COLOR`
@@ -201,7 +208,8 @@ act; an enemy inside on the ground floor acting leaves it.
 For a unit inside, put a squad member on tile (24, 2, -22), under the roof, with the view whole, and
 select it (`squad.select()`): the floor becomes 5, or 3 with heights 3, 4, 5 set before the map
 loads; `grid._is_seen(feet, camera, level.cutaway)` says whether the camera's view reaches them, the
-camera being `get_viewport().get_camera_3d()` once the rig has run a few frames. A tile outside out
+camera being `grid.tactical_rig.camera()` once the rig has run a few frames. Lining an attack up goes over the
+shooter's shoulder, where nothing is cut: set `CameraDirector.targeting` to false first. A tile outside out
 of sight behind the house (one `_is_seen()` with null says is not seen, not `is_under_building()`)
 changes nothing; `grid.show_floor_of([roof_tile_feet, inside_feet])` (a typed `Array[Vector3]`)
 leaves the view whole. For a reaction, put a squad member on overwatch on the roof

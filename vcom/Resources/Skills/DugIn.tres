@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_bdo1o"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_qtaot"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_p3hty"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_shv2s"]
+
+[sub_resource type="Resource" id="Resource_gpssx"]
+script = ExtResource("3_p3hty")
+ability = &"dug_in"
+
+[sub_resource type="Resource" id="Resource_dggaw"]
+script = ExtResource("1_bdo1o")
+description = "This character always hunkers down for free at the end of your turn when in cover, even after attacking"
+effects = Array[ExtResource("2_qtaot")]([SubResource("Resource_gpssx")])
+
+[resource]
+script = ExtResource("4_shv2s")
+display_name = "Dug In"
+flavor = "Shoot, duck, repeat."
+levels = Array[ExtResource("1_bdo1o")]([SubResource("Resource_dggaw")])

@@ -2,7 +2,8 @@
 ## mistaken: their squad keeps its characters' own colours, which may be the same
 ## as the player's. The computer's units are all slate grey and have none.
 ##
-## Under it is what the unit is seen to be doing, on overwatch or hunkered down. The
+## Under it is what the unit is seen to be doing: aiming, all out, on overwatch, hunkered down, or behind its
+## raised shield. The
 ## rest of it is a [UnitInfoScreen] away.
 ##
 ## A child of its unit, so it goes where the unit goes, hides with it when the view
@@ -43,6 +44,8 @@ func _init() -> void:
 	_pointer = MeshInstance3D.new()
 	_pointer.mesh = mesh
 	_pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# For telling sides apart from above: a view from close to leaves it out.
+	_pointer.layers = CameraDirector.TACTICAL_LAYER
 	add_child(_pointer)
 
 	_words = Label3D.new()
@@ -58,6 +61,7 @@ func _init() -> void:
 	_words.modulate = Color(1.0, 0.86, 0.82)
 	_words.outline_modulate = Color(0.25, 0.02, 0.02)
 	_words.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_words.layers = CameraDirector.TACTICAL_LAYER
 	add_child(_words)
 
 
@@ -67,6 +71,11 @@ func _ready() -> void:
 		return
 	unit.overwatch_changed.connect(_show_stance.unbind(1))
 	unit.hunker_changed.connect(_show_stance.unbind(1))
+	unit.aim_changed.connect(_show_stance.unbind(1))
+	unit.all_out_changed.connect(_show_stance.unbind(1))
+	unit.shield_changed.connect(_show_stance.unbind(1))
+	unit.stun_changed.connect(_show_stance.unbind(1))
+	unit.mark_changed.connect(_show_stance.unbind(1))
 	_show_stance()
 
 
@@ -79,8 +88,22 @@ func _show_stance() -> void:
 	_words.text = stance_of(get_parent() as Unit)
 
 
-## What [param unit] is seen to be doing, in a word or two; empty for nothing.
+## What [param unit] is seen to be doing, and whether it is stunned or marked, in a few words; empty
+## for nothing.
 static func stance_of(unit: Unit) -> String:
+	var words: Array[String] = []
+	if not unit.marks.is_empty():
+		words.append("Marked")
+	if unit.stunned:
+		words.append("Stunned")
+	if unit.aiming:
+		words.append("Aiming")
+	if unit.all_out:
+		words.append("All Out")
 	if unit.overwatching:
-		return "Overwatch"
-	return "Hunkered" if unit.hunkered else ""
+		words.append("Overwatch")
+	elif unit.hunkered:
+		words.append("Hunkered")
+	if unit.shield_raised:
+		words.append("Shield Raised")
+	return ", ".join(words)

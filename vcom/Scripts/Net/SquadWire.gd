@@ -4,7 +4,8 @@
 ## Rosters are kept on each player's own machine, so a server cannot know that a
 ## character was honestly hired, equipped and brought up. What it can tell is
 ## whether they could have been: a unit type some faction has for hire, items in
-## slots that take them, skills in an order they can be learned. Anything else is
+## slots that take them, no two of them two-handed weapons, classes they could have
+## chosen, skills in an order they can be learned. Anything else is
 ## refused, which also keeps out every path that is not one of the game's own
 ## resources. Rosters kept by a server, with accounts, would settle the rest.
 ##
@@ -62,7 +63,10 @@ static func _read(sent: Variant) -> Character:
 		if not (value is int) or value < 0 or value > MOST_COUNTED:
 			return null
 		who.set(count, value)
-	return who if _equip(who, sent.get("equipment")) and _teach(who, sent.get("learned")) else null
+	if not _equip(who, sent.get("equipment")) or not _train(who, sent) or not _teach(who, sent.get("learned")):
+		return null
+	# Only now, as whether they may have a second class, or two weapons for both hands, goes by what they have learned.
+	return who if who.has_fair_classes() and who.two_hander_barring(&"weapon_2", who.weapon_2) == null else null
 
 
 static func _equip(who: Character, equipment: Variant) -> bool:
@@ -77,6 +81,17 @@ static func _equip(who: Character, equipment: Variant) -> bool:
 			who.set(slot[1], item)
 		else:
 			return false
+	return true
+
+
+## Gives [param who] the classes [param sent] says. False if either is no class.
+static func _train(who: Character, sent: Dictionary) -> bool:
+	for slot in Character.CLASS_SLOTS:
+		var path: Variant = sent.get(String(slot))
+		var trained := _find(path, RESOURCES) as CharacterClass
+		if trained == null and not (path is String and path.is_empty()):
+			return false
+		who.set(slot, trained)
 	return true
 
 

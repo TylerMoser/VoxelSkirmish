@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_k28gd"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_xuoc4"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_ot8cs"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_jqa36"]
+
+[sub_resource type="Resource" id="Resource_5orf4"]
+script = ExtResource("3_ot8cs")
+ability = &"flanker"
+
+[sub_resource type="Resource" id="Resource_aw2et"]
+script = ExtResource("1_k28gd")
+description = "+1 damage with guns against flanked targets"
+effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_5orf4")])
+
+[sub_resource type="Resource" id="Resource_bhc1l"]
+script = ExtResource("3_ot8cs")
+ability = &"flanker"
+
+[sub_resource type="Resource" id="Resource_2fw3p"]
+script = ExtResource("1_k28gd")
+description = "+2 damage with guns against flanked targets (up from +1)"
+effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_bhc1l")])
+
+[sub_resource type="Resource" id="Resource_mrg2t"]
+script = ExtResource("3_ot8cs")
+amount = 3
+ability = &"flanker"
+
+[sub_resource type="Resource" id="Resource_6okxe"]
+script = ExtResource("1_k28gd")
+description = "+5 damage with guns against flanked targets (up from +2)"
+effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_mrg2t")])
+
+[sub_resource type="Resource" id="Resource_10ae5"]
+script = ExtResource("3_ot8cs")
+amount = 5
+ability = &"flanker"
+
+[sub_resource type="Resource" id="Resource_0pvkk"]
+script = ExtResource("1_k28gd")
+description = "+10 damage with guns against flanked targets (up from +5)"
+effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_10ae5")])
+
+[resource]
+script = ExtResource("4_jqa36")
+display_name = "Flanker"
+flavor = "Everyone's cover has a side they forgot about."
+levels = Array[ExtResource("1_k28gd")]([SubResource("Resource_aw2et"), SubResource("Resource_2fw3p"), SubResource("Resource_6okxe"), SubResource("Resource_0pvkk")])

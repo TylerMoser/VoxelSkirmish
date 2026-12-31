@@ -7,8 +7,8 @@
 class_name Item
 extends Resource
 
-## The tag on every gun. A unit carrying one is offered Shoot and Overwatch,
-## and shoots with the first it carries.
+## The tag on every gun. A unit carrying one is offered Shoot and Overwatch, with
+## two of them for each.
 const GUN := &"gun"
 ## The tag on every grenade. A unit carrying one is offered Throw Grenade.
 const GRENADE := &"grenade"
@@ -17,6 +17,11 @@ const GRENADE := &"grenade"
 const MELEE := &"melee"
 ## The tag on every medkit. A unit carrying one is offered Use Medkit.
 const MEDKIT := &"medkit"
+## The tag on every shield. A unit carrying one may raise it as a reaction to being hit.
+const SHIELD := &"shield"
+## The tag on the Sniper Rifle, a gun as well: what skills for shooting from high up are for
+## ([constant Abilities.HIGH_GROUND]).
+const SNIPER := &"sniper"
 
 @export var display_name := ""
 @export_multiline var description := ""

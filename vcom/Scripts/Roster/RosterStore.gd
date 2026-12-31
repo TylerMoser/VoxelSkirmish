@@ -3,8 +3,8 @@
 ##
 ## Only what is a roster's own is written. Whatever the game defines is named by
 ## the path of its resource and looked up again as it is read: its faction, the
-## type each character was hired as (and so their stats), items, and the skill
-## trees they have learned from. So a change to a type's stats or an item reaches
+## type each character was hired as (and so their stats), items, their classes, and
+## the skill trees they have learned from. So a change to a type's stats or an item reaches
 ## rosters already saved, and one resource gone missing costs only what named it,
 ## said in the log, not the whole roster. JSON rather than a saved [Resource],
 ## which can carry scripts and would run them as it loads.
@@ -112,9 +112,15 @@ static func write_character(character: Character) -> Dictionary:
 		"color": character.color.to_html(false),
 		"experience": character.experience,
 		"skill_points": character.skill_points,
+		"main_class": _path_of(character.main_class),
+		"multi_class": _path_of(character.multi_class),
 		"learned": learned,
 		"equipment": equipment,
 	}
+
+
+static func _path_of(resource: Resource) -> String:
+	return resource.resource_path if resource != null else ""
 
 
 static func _read_roster(data: Dictionary, id: String) -> Roster:
@@ -129,7 +135,12 @@ static func _read_roster(data: Dictionary, id: String) -> Roster:
 		if item != null:
 			roster.inventory.add(item, int(stack.get("count", 0)))
 	for character in _entries(data.get("characters")):
-		roster.characters.append(read_character(character))
+		var who := read_character(character)
+		# Saved before nobody could carry two two-handed weapons: the second is put back.
+		if who.two_hander_barring(&"weapon_2", who.weapon_2) != null:
+			roster.inventory.add(who.weapon_2)
+			who.weapon_2 = null
+		roster.characters.append(who)
 	return roster
 
 
@@ -155,6 +166,10 @@ static func read_character(data: Dictionary) -> Character:
 	character.color = Color.from_string(str(data.get("color", "")), character.color)
 	character.experience = int(data.get("experience", 0))
 	character.skill_points = int(data.get("skill_points", 0))
+	for slot in Character.CLASS_SLOTS:
+		# One saved before there were classes has whatever their type has.
+		if data.has(String(slot)):
+			character.set(slot, _find(str(data[String(slot)]), CharacterClass))
 	var learned: Dictionary = data.get("learned", {})
 	character.learned.clear()
 	for path: String in learned:

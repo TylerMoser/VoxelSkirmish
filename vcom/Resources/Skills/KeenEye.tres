@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_lds7f"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_27acj"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_l3x80"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_58isy"]
+
+[sub_resource type="Resource" id="Resource_haiyy"]
+script = ExtResource("3_l3x80")
+amount = 5
+ability = &"keen_eye"
+
+[sub_resource type="Resource" id="Resource_hfpjd"]
+script = ExtResource("1_lds7f")
+description = "Shots ignore 5 of the Aim that cover and hunkering down take off them"
+effects = Array[ExtResource("2_27acj")]([SubResource("Resource_haiyy")])
+
+[sub_resource type="Resource" id="Resource_t3iqu"]
+script = ExtResource("3_l3x80")
+amount = 5
+ability = &"keen_eye"
+
+[sub_resource type="Resource" id="Resource_tw5ve"]
+script = ExtResource("1_lds7f")
+description = "Shots ignore 10 of the Aim that cover and hunkering down take off them (up from 5)"
+effects = Array[ExtResource("2_27acj")]([SubResource("Resource_t3iqu")])
+
+[sub_resource type="Resource" id="Resource_ywdjk"]
+script = ExtResource("3_l3x80")
+amount = 10
+ability = &"keen_eye"
+
+[sub_resource type="Resource" id="Resource_tjn21"]
+script = ExtResource("1_lds7f")
+description = "Shots ignore 20 of the Aim that cover and hunkering down take off them (up from 10)"
+effects = Array[ExtResource("2_27acj")]([SubResource("Resource_ywdjk")])
+
+[sub_resource type="Resource" id="Resource_rjirj"]
+script = ExtResource("3_l3x80")
+amount = 10
+ability = &"keen_eye"
+
+[sub_resource type="Resource" id="Resource_8br0y"]
+script = ExtResource("1_lds7f")
+description = "Shots ignore 30 of the Aim that cover and hunkering down take off them (up from 20)"
+effects = Array[ExtResource("2_27acj")]([SubResource("Resource_rjirj")])
+
+[resource]
+script = ExtResource("4_58isy")
+display_name = "Keen Eye"
+flavor = "An elbow is plenty."
+levels = Array[ExtResource("1_lds7f")]([SubResource("Resource_hfpjd"), SubResource("Resource_tw5ve"), SubResource("Resource_tjn21"), SubResource("Resource_8br0y")])

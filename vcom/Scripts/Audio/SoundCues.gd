@@ -29,36 +29,46 @@ const CUES := {
 		# Guns. A family is <name>_shot and <name>_reload.
 		&"rifle_shot": [4.0, 0.04, 4, 0.0],
 		&"rifle_reload": [-6.0, 0.03, 3, 0.0],
-		&"pistol_shot": [2.0, 0.04, 4, 0.0],  # waiting
-		&"pistol_reload": [-7.0, 0.03, 3, 0.0],  # waiting
-		&"shotgun_shot": [5.0, 0.04, 4, 0.0],  # waiting
-		&"shotgun_reload": [-6.0, 0.03, 3, 0.0],  # waiting
-		&"sniper_shot": [5.0, 0.03, 4, 0.0],  # waiting
-		&"sniper_reload": [-6.0, 0.03, 3, 0.0],  # waiting
-		&"lmg_shot": [4.0, 0.03, 4, 0.0],  # waiting
-		&"lmg_reload": [-5.0, 0.03, 3, 0.0],  # waiting
-		&"hmg_shot": [6.0, 0.03, 4, 0.0],  # waiting
-		&"hmg_reload": [-4.0, 0.03, 3, 0.0],  # waiting
+		&"pistol_shot": [2.0, 0.04, 4, 0.0],
+		&"pistol_reload": [-7.0, 0.03, 3, 0.0],
+		&"shotgun_shot": [5.0, 0.04, 4, 0.0],
+		&"shotgun_reload": [-6.0, 0.03, 3, 0.0],
+		&"shotgun_pump": [-7.0, 0.03, 3, 0.0],
+		&"sniper_shot": [5.0, 0.03, 4, 0.0],
+		&"sniper_reload": [-6.0, 0.03, 3, 0.0],
+		&"lmg_shot": [4.0, 0.03, 4, 0.0],
+		&"lmg_reload": [-5.0, 0.03, 3, 0.0],
+		&"hmg_shot": [6.0, 0.03, 4, 0.0],
+		&"hmg_reload": [-4.0, 0.03, 3, 0.0],
 		# Blades and the rest. A family is <name>_swing and <name>_hit.
 		&"sword_light_swing": [-6.0, 0.06, 3, 0.0],
 		&"sword_light_hit": [0.0, 0.05, 3, 0.0],
-		&"sword_heavy_swing": [-4.0, 0.06, 3, 0.0],  # waiting
-		&"sword_heavy_hit": [2.0, 0.05, 3, 0.0],  # waiting
-		&"axe_light_swing": [-6.0, 0.06, 3, 0.0],  # waiting
-		&"axe_light_hit": [0.0, 0.05, 3, 0.0],  # waiting
-		&"axe_heavy_swing": [-4.0, 0.06, 3, 0.0],  # waiting
-		&"axe_heavy_hit": [2.0, 0.05, 3, 0.0],  # waiting
-		&"hammer_light_swing": [-6.0, 0.06, 3, 0.0],  # waiting
-		&"hammer_light_hit": [0.0, 0.05, 3, 0.0],  # waiting
-		&"hammer_heavy_swing": [-4.0, 0.06, 3, 0.0],  # waiting
-		&"hammer_heavy_hit": [2.0, 0.05, 3, 0.0],  # waiting
+		&"sword_heavy_swing": [-4.0, 0.06, 3, 0.0],
+		&"sword_heavy_hit": [2.0, 0.05, 3, 0.0],
+		&"axe_light_swing": [-6.0, 0.06, 3, 0.0],
+		&"axe_light_hit": [0.0, 0.05, 3, 0.0],
+		&"axe_heavy_swing": [-4.0, 0.06, 3, 0.0],
+		&"axe_heavy_hit": [2.0, 0.05, 3, 0.0],
+		&"hammer_light_swing": [-6.0, 0.06, 3, 0.0],
+		&"hammer_light_hit": [0.0, 0.05, 3, 0.0],
+		&"hammer_heavy_swing": [-4.0, 0.06, 3, 0.0],
+		&"hammer_heavy_hit": [2.0, 0.05, 3, 0.0],
 		# What a hit lands on, and what is worn: <name>_hit and <name>_move.
 		&"body_hit": [-2.0, 0.07, 4, 0.03],
+		# Over the hit itself: a critical one, and whoever it stuns.
+		&"critical": [-1.0, 0.05, 2, 0.1],
+		&"stun": [-8.0, 0.04, 2, 0.1],
+		# Somebody marked, over the shot that marks them too.
+		&"mark": [-6.0, 0.02, 2, 0.1],
+		# Somebody taking aim.
+		&"aim": [-7.0, 0.03, 2, 0.1],
+		# Somebody throwing everything into their attacks.
+		&"all_out": [-5.0, 0.03, 2, 0.1],
 		&"armor_light_hit": [-5.0, 0.06, 4, 0.03],
 		&"armor_light_move": [-12.0, 0.06, 3, 0.05],
-		&"armor_heavy_hit": [-3.0, 0.06, 4, 0.03],  # waiting
-		&"armor_heavy_move": [-11.0, 0.06, 3, 0.05],  # waiting
-		# Shields, all of them waiting.
+		&"armor_heavy_hit": [-3.0, 0.06, 4, 0.03],
+		&"armor_heavy_move": [-11.0, 0.06, 3, 0.05],
+		# Shields: the wooden ones, the bash and the breaks are waiting.
 		&"shield_raise": [-9.0, 0.05, 3, 0.0],
 		&"shield_wood_block": [0.0, 0.05, 3, 0.0],
 		&"shield_wood_break": [1.0, 0.05, 3, 0.0],

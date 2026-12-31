@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_6au6h")
 display_name = "Light Armor"
-description = "+1 Defense: every hit the wearer takes does 1 less damage."
+description = "1 Armor: every hit the wearer takes does 1 less damage, but for what a weapon's Armor Piercing goes through."
 price = 3
-defense = 1
+armor_value = 1

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_grfa5"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_yrhxn"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_uamb0"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_gtlip"]
+
+[sub_resource type="Resource" id="Resource_fkfds"]
+script = ExtResource("3_uamb0")
+amount = 2
+ability = &"elusive"
+
+[sub_resource type="Resource" id="Resource_44r1q"]
+script = ExtResource("1_grfa5")
+description = "+2 Evasion for each enemy this character can see"
+effects = Array[ExtResource("2_yrhxn")]([SubResource("Resource_fkfds")])
+
+[sub_resource type="Resource" id="Resource_dvni0"]
+script = ExtResource("3_uamb0")
+amount = 3
+ability = &"elusive"
+
+[sub_resource type="Resource" id="Resource_iwx58"]
+script = ExtResource("1_grfa5")
+description = "+5 Evasion for each enemy this character can see (up from +2)"
+effects = Array[ExtResource("2_yrhxn")]([SubResource("Resource_dvni0")])
+
+[resource]
+script = ExtResource("4_gtlip")
+display_name = "Elusive"
+flavor = "The more of them are shooting, the more they get in each other's way."
+levels = Array[ExtResource("1_grfa5")]([SubResource("Resource_44r1q"), SubResource("Resource_iwx58")])

@@ -1,46 +1,53 @@
-## Pick an enemy to fire at, for one action point. Only a unit carrying a gun
-## has it, and it fires [member Unit.weapon], spending one of its rounds: with
+## Pick an enemy to fire at, for the actions the gun's [member Weapon.shoot] says (one, for
+## the rifle). Only a unit carrying a gun
+## has it, one with two guns once for each ([member UnitAction.by_weapon]), and it fires that
+## gun ([member Unit.guns]), the unit changing to it as it is lined up, spending one shot of its magazine, a machine
+## gun's five rounds together: with
 ## the magazine empty it is dimmed until a reload ([ReloadAction]).
 ##
 ## The targets on offer are whatever [LineOfSight] finds the unit a shot at: every
-## enemy it has a clear line to, however far off, but in the fog of war only those
+## enemy it has a clear line to, however far off, unless its gun does no damage from there
+## ([method Weapon.reach]), but in the fog of war only those
 ## somebody in the squad sees. A unit behind high cover leans out around it to find
-## its shot. The tile it leans out to is marked on the map, and the sight line,
-## reticle and target panel all follow the target. A target it can only see where
+## its shot: its figure steps out there as the shot is lined up, and the tile is marked on
+## the map. The sight line and reticle follow the target, with the odds, the damage and
+## the button that fires under them ([AttackPanel]). A target it can only see where
 ## that target leans out of its own cover is seen leaning out there for as long as
 ## it is lined up, and through the shot.
 ##
-##   Cycle targets - Tab, or Shift+Tab to go back; or click another target.
-##   Fire          - Enter or Space, click the target lined up (either
-##                   button), or click the tick beside its odds.
-##   Show the sum  - hold Ctrl to open the breakdown behind the hit chance.
+## The view goes down over the shooter's shoulder, and from target to target
+## ([method CameraDirector.line_up_shot]), as in XCOM 2, unless the player has that turned
+## off or nowhere there shows the target: then it is lined up from above.
+##
+##   Cycle targets - Tab, or Shift+Tab to go back; or click another target, or its head in
+##                   the row of them ([TargetRow]).
+##   Fire          - Enter or Space, click the target lined up or its head, or click Fire.
+##   Go back       - Esc or right-click, to Move and the view from above.
 ##
 ## A click on a target other than the one lined up lines it up rather than
 ## firing at it, so a shot is never taken at odds the player has not seen. The
 ## cursor turns to a hand over any target.
 ##
-## With the gamepad LB / RB cycle the targets, A fires, and holding LT opens
-## the breakdown. The tile cursor goes to the target lined up, taking the
-## camera with it, and moving the cursor on to another target lines that one
-## up.
+## With the gamepad LB / RB cycle the targets, A fires and B goes back. Seen from above,
+## the tile cursor goes to the target lined up, taking the camera with it, and moving the
+## cursor on to another target lines that one up; so does the one the arrow keys move.
 ##
-## A target is seen as it is lined up, however it is, and the shooter with it:
+## From above, a target is seen as it is lined up, however it is, and the shooter with it:
 ## the floor changed to the one it is on if it is hidden with what the floor
 ## selector has cut away, or lost inside a house ([method CombatGrid.show_floor_of]).
-## One out of view has the camera go to it, as XCOM 2's does: it may be a long way off.
+## One out of view has the camera go to it: it may be a long way off.
 ## Not one that was clicked, which is in view already. As the action is put away the
-## camera goes back to whoever is selected.
+## camera goes back to whoever is selected; or out of sight, as soon as the view is over
+## their shoulder again.
 ##
-## A shot that needs a step out plays it: the unit leans out to the tile it
-## found the shot from, fires, and settles back into its cover ([ShotPlayback]).
+## A shot that needs a step out is fired from out there, and the unit settles back into its
+## cover after ([ShotPlayback]).
 ## Whether the shot lands is [HitChance]'s business, and where the round goes is
 ## [Ballistics]'s, both asked by the [Battle]. While a target is lined up the unit turns to it with its
 ## gun raised, and keeps facing it as it steps out and back.
 class_name ShootAction
 extends UnitAction
 
-## Action points a shot costs.
-const COST := Battle.SHOOT_COST
 ## Marker on the tile the shooter leans out to, when the shot needs one.
 const STEP_OUT_LAYER := &"shoot_step_out"
 ## Seconds what came of a shot is looked at before the camera, having gone to its
@@ -62,14 +69,23 @@ var _overlay: ShotOverlay
 ## The target lined up, while the shot sees it only where it leans out of its
 ## cover, and so has its figure leaning out; null for one seen where it stands.
 var _leaning: Unit
-## Whether the camera has gone to a target out of view, and is to come back.
+## Whether the camera has gone to a target, and is to come back ([method _is_to_come_back]).
 var _went := false
+## Whether the view has been over the shooter's shoulder since the action was taken up.
+var _was_close := false
+## What the battle is asked to have the unit do ([method _fire]).
+var _order := "shoot"
+## Whether the targeting camera was switched on as the shot lined up was last shown: the
+## pause menu can switch it meanwhile.
+var _shown_with := false
 
 
 func _init() -> void:
 	display_name = "Shoot"
 	icon = preload("res://UI/Icons/shoot.png")
 	required_tag = Item.GUN
+	by_weapon = true
+	is_attack = true
 
 
 func _ready() -> void:
@@ -84,29 +100,84 @@ func _ready() -> void:
 # Follow the mouse every frame, not only when it moves, as the camera pans and
 # turns under a still cursor.
 func _process(_delta: float) -> void:
+	if _shown_with != CameraDirector.targeting and not controller.busy:
+		_show_shot()
 	point_at_target(not controller.busy and _index_of(hovered_unit()) >= 0)
 
 
+func weapons(unit: Unit) -> Array[Weapon]:
+	return unit.guns
+
+
+## The shots left in each gun, of a unit with two to choose between: the magazine in the
+## corner of the screen is only ever one's.
+func uses_left(unit: Unit) -> int:
+	return unit.rounds_in(which) if has_choice(unit) and unit.has_magazine(which) else -1
+
+
 func is_available(unit: Unit) -> bool:
-	return unit.actions_remaining >= COST and unit.can_fire() and not _find_shots(unit).is_empty()
+	return unit.actions_remaining >= _cost(unit) and unit.can_fire(which) and not _find_shots(unit).is_empty()
+
+
+## What the action costs [param unit] now.
+func _cost(unit: Unit) -> int:
+	return unit.shoot_cost(which)
+
+
+## How many of the shots in the magazine [param _unit_shooting] fires, for an action that fires more than the one;
+## 0 for a shot like any other.
+func _shots_fired(_unit_shooting: Unit) -> int:
+	return 0
 
 
 func describe(unit: Unit) -> String:
-	return "Fire at any enemy your squad can see with nothing in the way, for %d damage. Costs %s." % [
-		unit.weapon.damage, actions_text(COST)]
+	var gun := unit.guns[which]
+	return "Fire %sat any enemy your squad can see with nothing in the way, for %s. %s" % [
+		"%d rounds " % gun.rounds if gun.rounds > 1 else "", _damage_text(unit, gun),
+		_cost_text(unit, gun)]
+
+
+## What each round of [param gun], one of [param unit]'s, does, in words.
+static func _damage_text(unit: Unit, gun: Weapon) -> String:
+	var blow := Blow.of_round(gun)
+	blow.added = unit.state.firepower(gun)
+	var damage := "%s damage" % Blow.words(blow.span())
+	if gun.rounds > 1:
+		damage += " each"
+	if gun.damage_drop > 0:
+		damage += ", %d less for every %d tiles" % [gun.damage_drop, Weapon.DISTANCE_STEP]
+	return damage
+
+
+## What a shot with [param gun] costs [param unit], in words: less for the first of a turn, with the skill for
+## that ([constant Abilities.QUICKDRAW]).
+func _cost_text(unit: Unit, gun: Weapon) -> String:
+	var cost := unit.shoot_cost(which)
+	if cost >= gun.shoot:
+		return attack_cost_text(gun, cost, gun.shoot)
+	return "The first shot this turn costs %s, and each after it %d." % [
+		"no actions" if cost == 0 else actions_text(cost), gun.shoot + gun.additional_attack_actions]
 
 
 func why_not(unit: Unit) -> String:
-	var tired := too_few_actions(unit, COST)
+	var tired := too_few_actions(unit, _cost(unit))
 	if not tired.is_empty():
 		return tired
-	return "Out of rounds: reload first." if not unit.can_fire() else "No clear shot at any enemy your squad can see."
+	if not unit.can_fire(which):
+		return "Out of rounds: reload first."
+	var line_of_sight := LineOfSight.new(controller.grid.board)
+	if _enemies().any(func(enemy: Combatant) -> bool:
+			return enemy.is_alive() and line_of_sight.is_only_too_far(unit.state, enemy, which)):
+		return "Out of range: the %s only does damage under %d tiles away." % [
+			unit.guns[which].display_name, int(unit.guns[which].reach())]
+	return "No clear shot at any enemy your squad can see."
 
 
 func begin(unit: Unit) -> void:
 	_unit = unit
 	_shots = _find_shots(unit)
-	_index = 0
+	_index = maxi(_index_of(first), 0)
+	first = null
 	_show_shot()
 	set_process(true)
 
@@ -114,12 +185,18 @@ func begin(unit: Unit) -> void:
 func end() -> void:
 	set_process(false)
 	point_at_target(false)
-	if _went and controller.squad.selected != null:
-		controller.camera_rig.bring_into_view(controller.squad.selected)
-	_went = false
+	if controller.director != null:
+		controller.director.let_go()
+	_come_back()
 	if _unit != null:
+		_unit.step_back()
 		_unit.stand_easy()
+		# Back to the gun it had out, unless it has fired this one.
+		_unit.show_gun(_unit.state.drawn)
 	_lean_back()
+	if _was_close:
+		controller.put_cursor_back()
+	_was_close = false
 	_unit = null
 	_shots.clear()
 	_index = 0
@@ -158,9 +235,10 @@ func _fire() -> void:
 	# The aim is dropped before anything moves: the target may be about to leave
 	# the map, and the sight line is drawn from where the unit was.
 	var fired := await controller.carry_out({
-		"kind": "shoot", "unit": _unit.id, "target": (shot as LineOfSight.Shot).target.id, "chance": _estimate.chance,
+		"kind": _order, "unit": _unit.id, "gun": which, "target": (shot as LineOfSight.Shot).target.id,
+		"odds": _estimate.odds,
 	}, _clear_aim)
-	if fired and _went:
+	if fired and _is_to_come_back():
 		await get_tree().create_timer(LOOK_SECONDS, false).timeout
 	completed.emit()
 
@@ -171,8 +249,9 @@ func _cycle(step: int) -> void:
 
 
 ## Fires on [param clicked] if it is the target lined up, lines it up if it is
-## another target, and leaves anything else alone, returning false.
-func _click(clicked: Unit) -> bool:
+## another target, and leaves anything else alone, returning false. [param on_map] says it
+## was clicked where it stands, and not on its head in the row.
+func _click(clicked: Unit, on_map := true) -> bool:
 	var at := _index_of(clicked)
 	if at < 0:
 		return false
@@ -180,12 +259,28 @@ func _click(clicked: Unit) -> bool:
 		_fire()
 	else:
 		_index = at
-		_show_shot(true)
+		_show_shot(on_map)
 	return true
 
 
 func confirm_hint() -> String:
 	return "Fire"
+
+
+## A right-click goes back as well, as it does in XCOM 2.
+func goes_back_on(event: InputEvent) -> bool:
+	return super(event) or event.is_action_pressed(&"execute_action")
+
+
+## Back above after a shot, to see what came of it and choose what next: with the view
+## never having gone down, the next target is lined up straight away.
+func stays_up() -> bool:
+	return not CameraDirector.targeting
+
+
+func lined_up() -> Unit:
+	var shot: Variant = current_shot()
+	return Unit.of((shot as LineOfSight.Shot).target) if shot != null else null
 
 
 func cycles_targets() -> bool:
@@ -201,6 +296,10 @@ func cursor_moved(tile: Vector3i) -> void:
 			return
 
 
+func pointer_changed(_shooter: Unit) -> void:
+	_show_shot()
+
+
 ## Where [param target] is among the targets on offer, or -1.
 func _index_of(target: Unit) -> int:
 	if target == null:
@@ -211,38 +310,54 @@ func _index_of(target: Unit) -> int:
 	return -1
 
 
-## The tick on the target panel: fire, if this is what is lined up.
+## The panel's button: fire, if this is what is lined up.
 func _on_confirmed() -> void:
 	if controller.active == self and not controller.busy and current_shot() != null:
 		_fire()
 
 
 func _find_shots(unit: Unit) -> Array[LineOfSight.Shot]:
+	return LineOfSight.new(controller.grid.board).find_shots(unit.state, _enemies(), which)
+
+
+func _enemies() -> Array[Combatant]:
 	var enemies: Array[Combatant] = []
 	for node in get_tree().get_nodes_in_group(enemy_group):
 		var enemy := node as Unit
 		if enemy != null:
 			enemies.append(enemy.state)
-	return LineOfSight.new(controller.grid.board).find_shots(unit.state, enemies)
+	return enemies
+
+
+func odds(unit: Unit) -> Array:
+	if unit.actions_remaining < _cost(unit) or not unit.can_fire(which):
+		return []
+	var line_of_sight := LineOfSight.new(controller.grid.board)
+	return _find_shots(unit).map(func(shot: LineOfSight.Shot) -> Array:
+		return [Unit.of(shot.target), HitChance.for_shot(line_of_sight, unit.state, shot).chance])
+
+
+func pick(target: Unit) -> void:
+	_click(target, false)
 
 
 ## Shows the shot lined up. [param clicked] says it was lined up by a click on the
-## target: the camera stays where it is then, or the next click would miss them.
+## target: from above, the camera stays where it is then, or the next click would miss
+## them.
 func _show_shot(clicked := false) -> void:
 	var shot: Variant = current_shot()
 	if shot == null:
 		return
 	var aimed := shot as LineOfSight.Shot
 	var target := Unit.of(aimed.target)
-	_estimate = HitChance.for_shot(_unit.state, aimed)
-	# The target is seen, on its floor if it is hidden with what is cut away or
-	# inside a house, and the shooter with it: the player sees what they aim at.
-	controller.grid.show_floor_of([target.global_position, _unit.global_position])
+	_estimate = HitChance.for_shot(LineOfSight.new(controller.grid.board), _unit.state, aimed)
 
 	if aimed.stepped_out:
 		controller.highlights.set_layer(STEP_OUT_LAYER, {aimed.from: STEP_OUT_COLOR})
+		_unit.step_out(aimed.from, controller.grid)
 	else:
 		controller.highlights.clear_layer(STEP_OUT_LAYER)
+		_unit.step_back()
 
 	var eye := controller.grid.cell_center(LineOfSight.eye_cell(aimed.from))
 	# Whoever was lined up before draws back, and this one leans out if that is
@@ -252,14 +367,46 @@ func _show_shot(clicked := false) -> void:
 	if aimed.leaning:
 		_leaning = target
 		target.lean_out(aimed.seen_at, eye, controller.grid)
+	_unit.show_gun(which)
 	_unit.aim_at(_unit.aim_point(target, controller.grid))
-	if InputDevice.gamepad and controller.cursor != null:
-		controller.cursor.snap_to(aimed.target_tile)
-	elif controller.camera_rig != null and not clicked:
-		_went = _went or not controller.camera_rig.will_be_in_view(CameraRig.standing(target.global_position))
-		controller.camera_rig.bring_into_view(target)
+	_shown_with = CameraDirector.targeting
+	var stays := clicked and not controller.is_close()
+	if controller.director != null and controller.director.line_up_shot(_unit, aimed):
+		_was_close = true
+		_come_back()
+	else:
+		_look_from_above(target, aimed.target_tile, stays)
 	if _overlay != null:
-		_overlay.show_shot(eye, _eye_of(aimed), aimed, _estimate, true)
+		_overlay.show_shot(eye, _eye_of(aimed), aimed, _estimate, _unit, _shots_fired(_unit))
+
+
+## Has the view from above show [param target], on [param tile], unless it [param stays]
+## where it is.
+func _look_from_above(target: Unit, tile: Vector3i, stays: bool) -> void:
+	# On its floor if it is hidden with what is cut away or inside a house, and the shooter
+	# with it: the player sees what they aim at.
+	controller.grid.show_floor_of([target.global_position, _unit.global_position])
+	var rig := controller.camera_rig
+	if InputDevice.points_with_cursor() and controller.cursor != null:
+		# With the camera, whether they are in view or not.
+		_went = rig != null
+		controller.cursor.snap_to(tile)
+	elif rig != null and not stays:
+		_went = _went or not rig.will_be_in_view(CameraRig.standing(target.global_position))
+		rig.bring_into_view(target)
+
+
+## Whether the camera, having gone to a target, is to go back to whoever is selected. Not
+## with the cursor, which stays on the target with it; but once the view has been over
+## their shoulder the cursor goes back on them, and the camera has to go with it.
+func _is_to_come_back() -> bool:
+	return _went and controller.squad.selected != null and (_was_close or not InputDevice.points_with_cursor())
+
+
+func _come_back() -> void:
+	if _is_to_come_back():
+		controller.camera_rig.go_back_to(controller.squad.selected)
+	_went = false
 
 
 ## Where [param shot]'s target's eye is for the sight line, the reticle and the

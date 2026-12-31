@@ -10,6 +10,10 @@
 [ext_resource type="Script" uid="uid://dlhqeorkn5vv0" path="res://Scripts/UI/AmmoIndicator.gd" id="9_ammo"]
 [ext_resource type="Script" uid="uid://c8amwo7gf0vgk" path="res://Scripts/Actions/HunkerDownAction.gd" id="9_hunker"]
 [ext_resource type="Script" uid="uid://r360v0mpkxs5" path="res://Scripts/Actions/UseMedkitAction.gd" id="9_medkit"]
+[ext_resource type="Script" path="res://Scripts/Actions/MarkAction.gd" id="9_mark"]
+[ext_resource type="Script" path="res://Scripts/Actions/AimAction.gd" id="9_aim"]
+[ext_resource type="Script" path="res://Scripts/Actions/UnleashAction.gd" id="9_unleash"]
+[ext_resource type="Script" path="res://Scripts/Actions/AllOutAttackAction.gd" id="9_all_out"]
 [ext_resource type="Script" uid="uid://c0hgw3p8nbu3v" path="res://Scripts/Actions/ReloadAction.gd" id="9_reload"]
 [ext_resource type="Script" uid="uid://3vbrdug4wc10" path="res://Scripts/Combat/TileHighlights.gd" id="10_icamf"]
 [ext_resource type="Script" uid="uid://fqwua6qridap" path="res://Scripts/PlayerSquad.gd" id="11_dop2q"]
@@ -44,6 +48,12 @@
 [ext_resource type="Script" path="res://Scripts/Combat/TimeOfDay.gd" id="70_time_of_day"]
 [ext_resource type="Script" path="res://Scripts/Combat/Lamps.gd" id="71_lamps"]
 [ext_resource type="Script" path="res://Scripts/Audio/BattleSound.gd" id="73_sound"]
+[ext_resource type="Script" path="res://Scripts/Camera/CameraDirector.gd" id="74_director"]
+[ext_resource type="Script" path="res://Scripts/UI/BattleHud.gd" id="75_hud"]
+[ext_resource type="Script" path="res://Scripts/UI/SoldierPanel.gd" id="76_soldier"]
+[ext_resource type="Script" path="res://Scripts/UI/TargetRow.gd" id="77_targets"]
+[ext_resource type="Script" path="res://Scripts/UI/HealthBars.gd" id="78_health"]
+[ext_resource type="Script" path="res://Scripts/UI/EndTurnButton.gd" id="79_endturn"]
 [ext_resource type="Script" path="res://Scripts/Combat/FogOfWar.gd" id="72_fog"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h16oa"]
@@ -238,6 +248,18 @@ script = ExtResource("17_xia20")
 [node name="UseMedkit" type="Node" parent="ActionController" unique_id=1000037]
 script = ExtResource("9_medkit")
 
+[node name="Mark" type="Node" parent="ActionController" unique_id=1000061]
+script = ExtResource("9_mark")
+
+[node name="Aim" type="Node" parent="ActionController" unique_id=1000062]
+script = ExtResource("9_aim")
+
+[node name="Unleash" type="Node" parent="ActionController" unique_id=1000063]
+script = ExtResource("9_unleash")
+
+[node name="AllOutAttack" type="Node" parent="ActionController" unique_id=1000064]
+script = ExtResource("9_all_out")
+
 [node name="TurnManager" type="Node" parent="." unique_id=1000024]
 script = ExtResource("18_ecjdo")
 
@@ -259,6 +281,9 @@ script = ExtResource("60_cutaway")
 [node name="TimeOfDay" type="Node" parent="."]
 script = ExtResource("70_time_of_day")
 
+[node name="CameraDirector" type="Node" parent="."]
+script = ExtResource("74_director")
+
 [node name="Lamps" type="Node3D" parent="."]
 script = ExtResource("71_lamps")
 
@@ -269,6 +294,17 @@ script = ExtResource("73_sound")
 script = ExtResource("72_fog")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1000016]
+script = ExtResource("75_hud")
+
+[node name="HealthBars" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("78_health")
 
 [node name="ShotOverlay" type="Control" parent="HUD" unique_id=1000028]
 layout_mode = 3
@@ -287,7 +323,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 script = ExtResource("21_kb81w")
 
 [node name="SquadPanel" type="HBoxContainer" parent="HUD" unique_id=1000017]
@@ -301,6 +336,9 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_constants/separation = 8
 script = ExtResource("22_fambm")
+
+[node name="SoldierPanel" type="PanelContainer" parent="HUD"]
+script = ExtResource("76_soldier")
 
 [node name="ActionBar" type="HBoxContainer" parent="HUD" unique_id=1000023]
 anchors_preset = 7
@@ -319,6 +357,9 @@ script = ExtResource("23_joe4o")
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("9_ammo")
+
+[node name="TargetRow" type="HBoxContainer" parent="HUD"]
+script = ExtResource("77_targets")
 
 [node name="FloorSelector" type="Control" parent="HUD"]
 layout_mode = 3
@@ -339,6 +380,9 @@ offset_bottom = -96.0
 grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("24_s3e57")
+
+[node name="EndTurnButton" type="Button" parent="HUD"]
+script = ExtResource("79_endturn")
 
 [node name="TurnBanner" type="PanelContainer" parent="HUD" unique_id=1000026]
 anchors_preset = 5

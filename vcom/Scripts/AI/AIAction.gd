@@ -8,7 +8,7 @@ enum Kind { MOVE, SHOOT, RELOAD, END_TURN }
 
 var kind := Kind.END_TURN
 ## For a move: the tiles walked through, in order, ending where the unit
-## stops. It costs an action per [member Combatant.move_range] tiles, like the
+## stops. It costs an action per [method Combatant.move_tiles] tiles, like the
 ## squad's moves.
 var path: Array[Vector3i] = []
 ## For a shot: who it is aimed at, and from where.

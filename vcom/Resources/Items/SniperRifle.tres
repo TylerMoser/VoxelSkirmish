@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/SniperRifle.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/sniper_rifle.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+magazine = 5
+reload = 1
+shoot = 2
+two_handed = true
+damage = 9
+environment_damage = 10
+aim_drop = 2
+sound = &"sniper"
+hold = &"sniper"
+model = ExtResource("2_model")
+display_name = "Sniper Rifle"
+description = "Long-barreled precision rifle. Each shot takes 2 actions, does 8–10 damage and punches through walls, and distance hardly spoils its aim: 2% for every 4 tiles. Two-handed."
+price = 20
+tags = Array[StringName]([&"gun", &"sniper"])
+action_icon = ExtResource("9_action_icon")

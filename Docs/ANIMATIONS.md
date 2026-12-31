@@ -66,8 +66,8 @@ BakeCharacter: res://Characters/Character_Bigger.vox -> res://Scenes/Character_B
 ```
 
 Bake again after **any** change to `Characters/Character_Bigger.vox`, `Scripts/Characters/VoxelRig.gd`,
-`Scripts/Characters/HumanoidAnimations.gd`, `Scripts/Characters/BakeCharacter.gd`, or the rifle's
-`Foregrip` marker in `Scenes/Props/Rifle.tscn`. Changes to `CharacterModel.gd`, `AimModifier.gd` and
+`Scripts/Characters/HumanoidAnimations.gd`, `Scripts/Characters/BakeCharacter.gd`, or any gun's
+`Foregrip` marker in `Scenes/Props/`. Changes to `CharacterModel.gd`, `AimModifier.gd` and
 `Postures.gd` need no bake: the scene refers to those scripts and they take effect at once.
 
 A script error does not end a `--script` run (Godot sits idle afterwards), so when scripting it give it
@@ -81,9 +81,10 @@ map that is open) rather than saving it over the new one.
 ```bash
 # Render frames of clips to images, with the right props, and a contact sheet of them all.
 # Needs a window: never pass --headless here.
-"$G" --path . --script res://Scripts/Characters/PreviewAnimations.gd --resolution 360x400 -- stand_rifle run_rifle strike_sword
+"$G" --path . --script res://Scripts/Characters/PreviewAnimations.gd --resolution 360x400 -- stand_rifle run_rifle strike_shortsword
 
 # Options: --frames N (default 6), --view three_quarter|side|front|back|top, --out <folder>,
+# --target (another figure on the next tile, to see where a strike lands), --shield steel|tower,
 # --scene <figure scene> (default res://Scenes/Character_Bigger.tscn), --over <base pose> (what an
 # arms-and-head act such as reload_rifle, or a left-arm act such as use_medkit, plays over; default
 # stand_rifle).
@@ -101,7 +102,8 @@ order given.
 
 1. Write a pose function in `HumanoidAnimations.gd` (section 6, recipes in 13).
 2. Register it in `make_library()`, and if the tree must play it, in the list that feeds the tree
-   (`STANCE_POSES`, `RIFLE_POSES`, `MELEE_POSES`, `ACTS`, `UPPER_ACTS`, `LEFT_ACTS` or `REACTS`).
+   (`STANCE_POSES`, `GUN_POSES`, `THROWS`, `UPPER_ACTS`, `LEFT_ACTS` or `REACTS`; a melee weapon's follow from
+   `SWINGS` and `BLADES`).
 3. Bake.
 4. Preview it with `PreviewAnimations.gd`.
 5. Make `CharacterModel.gd` ask for it at the right moment, and the game code call that.
@@ -182,7 +184,7 @@ what it needs to be seen doing:
 | `CombatGrid.MAX_CLIMB` 1 and `MAX_DROP` 2 (a step can climb or drop) | a hop | `hop` (pose), plus a lift arc |
 | `ShootAction`, `ShotPlayback` (player shots, enemy shots, reactions) | aim at the target, the kick, step out and back with the gun up | `aim_rifle`, `fire_rifle`, `back_rifle`, `strafe_left_rifle`, `strafe_right_rifle` |
 | `OverwatchAction` / `Unit.overwatching` | an overwatch stance | `overwatch_rifle`, `overwatch_crouch_rifle` |
-| `StrikeAction` / `Unit.strike()` | a guard, a swing whose impact the blow lands on, drawing and stowing a sword a rifleman carries | `ready_melee`, `strike_sword`, `draw_sword`, `stow_sword` |
+| `StrikeAction` / `Unit.strike()` | a guard, a swing whose impact the blow lands on, drawing and stowing a weapon a rifleman carries; later, reeling when stunned and being knocked back | `ready_sword`, `strike_shortsword`, `draw_sword`, `stow_sword` and the rest (section 10, "The melee weapons"), `stagger`, `shove` |
 | `ThrowGrenadeAction` / `Unit.throw_at()` | holding a grenade ready, a throw whose release the grenade leaves at | `ready_throw_*`, `throw_*` |
 | `Unit.take_hit()` | a flinch on a hit, a duck on a miss | `hit_front`, `hit_back`, `dodge` |
 | `Unit.die()` | a death | breaking apart into voxel debris, not an animation (section 9.8; a ragdoll at first) |
@@ -192,11 +194,12 @@ what it needs to be seen doing:
 | `LineOfSight.Shot.leaning` (a shot that sees its target only where it leans out of its cover; added later, section 19) | the target leaning out round the end of its cover, held while it is in the shooter's sights | `wall_lean_left_*`, `wall_lean_right_*`, `crouch_lean_left_*`, `crouch_lean_right_*` |
 | `HunkerDownAction` / `Unit.hunkered` (added later) | ducking low behind cover of either height | `hunker_*` |
 | `ReloadAction` / `Unit.reload()` (added later) | loading a fresh magazine, kneeling or hunkered as well as standing | `reload_rifle` |
-| `UseMedkitAction` / `Unit.use_medkit()` (added later) | holding a medkit out to an ally, or to itself, in any stance | `use_medkit`, `use_medkit_self` |
+| `UseMedkitAction` / `Unit.use_medkit()` (added later) | holding a medkit out to an ally, or to itself, in any stance; tossing it to one out of reach | `use_medkit`, `use_medkit_self`, `toss_medkit` |
+| `MarkAction` / `Unit.point_out()` (added later) | pointing an enemy out to the squad, in any stance | `point_out` |
 | Standing about | an idle | `stand_*` |
 
 Items decide the three versions of most of these: a unit with a gun is in the **rifle** stance, one
-with a melee weapon and no gun in the **melee** stance, one with neither **unarmed**
+with a melee weapon and no gun in the **melee** stance (**great** if it is a two-handed one), one with neither **unarmed**
 (`Item.GUN`, `Item.MELEE` tags; see `CharacterModel.equip()`).
 
 ### Questions asked before building, and the answers
@@ -496,8 +499,11 @@ grip goes and how it is turned. Origins below are in voxels in the bone's own sp
 | `RightHand/RifleGrip` | RightHand | (-1, 0.5, 0) | (-1, 0, 0): along the hand, as a pistol's barrel runs on from the forearm | (0, 1, 0) | 1 | the gun in hand |
 | `RightHand/SwordGrip` | RightHand | (-1, 0.5, 0) | (0, 0, 1): out of the fist on the thumb side | (0, 1, 0) | 1 | the sword in hand |
 | `LeftHand/GrenadeGrip` | LeftHand | (1, 0.5, 0) | (0, 0, 1) | (0, 1, 0) | 1 | a grenade being thrown |
+| `LeftHand/ShieldGrip` | LeftHand | on the outside of the forearm | (0, 1, 0): out from the arm | (0, 0, 1) | 1 | the shield on its arm (`Docs/SHIELDS.md`) |
+| `Back/ShieldSlot` | Chest | (0, -2.2, -0.3 behind the back) | (0, 0, -1) | (0, 1, 0) | 1 | the shield, while the left hand is wanted |
 | `Back/RifleSlot` | Chest | (-1.25, -0.6, -3.1) | (0.51, 0.86, 0): up to the left shoulder | (0.86, -0.51, 0) | 1 | the gun, slung while the sword is out |
-| `Back/SwordSlot` | Chest | (-3.5, 4.0, -2.7) | (0.45, -0.89, 0): hilt over the right shoulder, blade down to the left | (-0.89, -0.45, 0) | 1 | the sword, slung while the gun is out |
+| `Back/SwordSlot` | Chest | (-3.5, 4.0, -2.7) | (0.45, -0.89, 0): hilt over the right shoulder, blade down to the left | (-0.89, -0.45, 0) | 1 | a melee weapon, slung while the gun is out |
+| `Back/GreatSlot` | Chest | (-6.0, 11.5, -2.7) | (0.5, -0.86, 0): the grip up past the right shoulder, the head down to the left | (-0.86, -0.5, 0) | 1 | a two-handed one, the same: hung further up, or its head would drag |
 | `Belt/Grenade1` | Hips | (2.2, 1.5, -2.6) | (0, 0, 1) | (0.42, 0.91, 0): leaning 25° out to the left | 0.8 | stick grenades tucked into the back of the belt by their handles, heads up |
 | `Belt/Grenade2` | Hips | (-2.2, 1.5, -2.6) | (0, 0, 1) | (-0.42, 0.91, 0): leaning 25° out to the right | 0.8 | |
 | `Belt/Grenade3` | Hips | (0, 1.5, -3.2) | (0, 0, 1) | (0, 1, 0) | 0.8 | |
@@ -521,8 +527,9 @@ The figure shapes its unit's physics bodies (`Unit._add_bodies()`), neither of w
 
 - **Click body**: an upright `CylinderShape3D` of radius `Unit.PICK_RADIUS` (0.3) and the figure's
   height, on `Unit.PICK_LAYER`. Before the rig it was the convex hull of the T-posed mesh, arms out.
-  While the figure leans out of its cover (9.13) it stands where the figure leans to, `Unit.lean()`
-  off its tile, so a click on the target of a shot that sees it there finds it.
+  While the figure leans out of its cover (9.13) or has stepped out of it to aim (9.14) it stands where
+  the figure does, `Unit.lean()` and `Unit.stepped()` off its tile, so a click on the target of a shot
+  that sees it there finds it.
 - **Debris capsule**: as before, as thick as the figure's body (0.252 radius, half the rest box's
   depth, which is the head's; 0.189 on the first figure), starting `Unit.BODY_CLEARANCE` above the
   feet.
@@ -553,7 +560,7 @@ A pose function normally:
 
 1. Moves the hips (`pose.move`) and turns them and the torso (`_torso`).
 2. Plants the feet (`_foot`, `_ankle`).
-3. Puts the hands where they go, or on whatever they hold (`_hand`, `_hold`, `_rifle`, `_carry`).
+3. Puts the hands where they go, or on whatever they hold (`_hand`, `_hold`, `_gun`, `_carry`).
 4. Adjusts the head.
 
 Order matters: hands placed relative to the chest must come **after** the torso is turned, because
@@ -615,8 +622,8 @@ Poles in use:
 |---|---|---|
 | leg (`_foot` default) | the foot's yaw applied to +z, plus a little up | knee over the toes |
 | kneeling leg (`_crouch`) | `Vector3(0, -1, 0.7)` | knee down to the floor |
-| right arm holding the rifle (`_rifle` default) | `Vector3(-1, -1, -0.3)` | elbow down and out to the right, a touch back |
-| left arm on the rifle (`_rifle` default) | `Vector3(1, -1, 0)` | elbow down and out to the left |
+| right arm holding the rifle (`_gun` default) | `Vector3(-1, -1, -0.3)` | elbow down and out to the right, a touch back |
+| left arm on the rifle (`left_pole` in `GUNS`) | `Vector3(1, -1, 0)` | elbow down and out to the left |
 | aim and step poses | right `(-1.2, -1, 0)`, left `(1, -1, 0)` | elbows down and out |
 | hanging and pumping arms | `(±0.3 to 0.6, 0 to -0.2, -1)` | elbows back |
 
@@ -631,9 +638,10 @@ A pole on the wrong side twists the limb 180° or bends it the wrong way; see se
 | `_hand(pose, side, palm, pole, basis)` | IK the arm so the **palm centre** is at `palm`; the hand turned `basis` if given, else straight on from the forearm |
 | `_hold(pose, side, item, grip, pole)` | IK the arm so a prop held through `grip` ends up at `item` (its grip point and orientation): the hand goes to `item * grip.inverse()` |
 | `_item(grip, forward, up)` | a prop's transform: its grip at `grip`, its +z along `forward`, its +y toward `up` (`Basis.looking_at(forward, up, true)`) |
-| `_rifle(pose, rifle_in_chest, right_pole, left_pole)` | the rifle in both hands: placed relative to the **chest** (so it rides the body), the right hand on its grip, the left palm on `rifle_foregrip` |
-| `_low_ready()` | the rifle carried: grip at chest (-1.5, -0.5, 3), muzzle down and to the left `(0.55, -0.35, 0.75)` |
-| `_shouldered()` | the rifle aimed: grip at chest (0, 2, 4.3), muzzle straight ahead |
+| `_gun(pose, gun, in_chest, right_pole)` | a gun in both hands: placed relative to the **chest** (so it rides the body), the right hand on its grip, the left palm on its place in `foregrips`, the left elbow by its `left_pole` |
+| `_of(gun, what)`, `_held(gun, what)` | what `GUNS` says of a gun, or else of the rifle; as a transform in the chest's space |
+| `_low_ready(gun)` | a gun carried (`ready`), the rifle: grip at chest (-1.5, -0.5, 3), muzzle down and to the left `(0.55, -0.35, 0.75)` |
+| `_shouldered(gun, kneeling)` | a gun aimed (`aim`, `kneel_aim`), the rifle: grip at chest (0, 2, 4.3), muzzle straight ahead |
 | `_torso(pose, lean, turn, tilt, steady)` | shares a lean (forward), turn (left) and tilt (right) between spine (45/40/50%) and chest (55/60/50%), and turns the neck and head back by `steady` of it so the head looks where it was |
 | `_carry(pose, stance, sway, left_free)` | what the hands do at rest per stance: rifle at low ready (or one-handed, muzzle down by the hip, if `left_free`), sword low at the right side, or empty hands hanging; `sway` bobs them with the breath |
 | `_head_box` (a field) | the box the head's voxels fill in its own space, in voxels: x ±4.5, y 0 to 8, z -3.5 to 4.5. Whatever is kept clear of the head is placed by it: the cheer's and the fall's fists at `end.x + 3`, the guard's grip at `-(end.x + 0.7)`, the throw's hand at `end.x + 1.5` and `+ 2`, the draw's reach for the hilt and the sword held at a wall at `-(end.x + 1)`, the hunker's weapon at `-(end.x + 1)` |
@@ -651,8 +659,8 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
 - **`sword_grip`**: `Transform3D(identity, right palm)`. The blade stands out of the fist on the
   thumb side (+z), its edges up and down the hand.
 - **`grenade_grip`**: `Transform3D(identity, left palm)`.
-- **`rifle_foregrip`**: read from `Scenes/Props/Rifle.tscn`'s `Foregrip` marker (`read_rifle()`),
-  (0, 1, 3) in the rifle's own voxels: under the receiver, just behind the fore-end. Move the
+- **`foregrips`**: one for each gun, read from its prop scene's `Foregrip` marker (`read_guns()`). The rifle's is
+  (0, 1, 3) in its own voxels: under the receiver, just behind the fore-end. Move the
   marker, rebake, and the left hand follows.
 
 ### 6.5 Time: sine waves and keyframe tables
@@ -712,10 +720,13 @@ Moments the game waits on are stored on the clips (`Animation.set_meta`) and rea
 | Clip | Meta | Value | Read for |
 |---|---|---|---|
 | `run_rifle`, `run_melee`, `run_unarmed` | `speed` | 5.0 (tiles a second) | `run_scale` = actual speed / this |
-| `strike_sword` | `impact` | 0.27 s | `Unit.strike()` rolls and deals damage then |
-| `throw_rifle`, `throw_melee`, `throw_unarmed` | `release` | 0.36 s | the grenade leaves the hand then |
-| `draw_sword` | `swap` | 0.17 s | the sword comes into the hand, the gun goes on the back |
-| `stow_sword` | `swap` | 0.2 s | the reverse |
+| `strike_<hold>` | `impact` | 0.27 to 0.6 s | `Unit.strike()` lands the blow then |
+| | `swing` | 0.13 to 0.4 s | the swing is heard then (`swing_heard_after()`) |
+| | `sweep` | a direction, in the figure's own space | the way blood is thrown and the dead are knocked (`swing()`) |
+| | `guard`, `stance` | names | the way it is swung, whose `ready_`, `draw_` and `stow_` it takes; `melee` or `great` |
+| `throw_<stance>` | `release` | 0.36 s | the grenade leaves the hand then |
+| `draw_<way>` | `swap` | 0.17 s | the weapon comes into the hand, the gun goes on the back |
+| `stow_<way>` | `swap` | 0.2 s | the reverse |
 | `wall_lean_*`, `crouch_lean_*` | `reach` | 0.780 / 0.782 (wall, left / right), 0.750 / 0.754 (crouch), in cells (the first figure's 0.759 and 0.728 / 0.731) | how far out of the middle of its tile the lean puts the middle of the head: `CharacterModel.lean_reach()`, and through it where a shooter aims at a leaning target (`Unit.lean()`) |
 
 Change a moment in **both** places, the key table and the `set_meta` line in `make_library()`. The
@@ -752,7 +763,7 @@ holds the rifle should be checked from the side and the front for this.
 - **The plain importer cannot do it.** It makes a single mesh with greedy faces that span bones, so
   a face cannot be split by bone. Rigid skinning needs each bone meshed on its own (section 5).
 - **Hand-writing a rigged scene is error-prone** (CLAUDE.md: do not hand-write `Transform3D`s), and
-  so is keying 56 animations by hand.
+  so is keying 158 animations by hand.
 - **Animations depend on the model's proportions** (IK targets, hip heights), so they have to be
   generated *for* the rig. One command regenerates all of it consistently whenever the model, the
   rig or the animation code changes.
@@ -769,8 +780,7 @@ holds the rifle should be checked from the side and the front for this.
 5. `make_skeleton()`, then the `Body` `MeshInstance3D` with `make_mesh()`, saved as
    **`<model>Body.res`** beside the model, with its skin.
 6. Adds `Aim`, a `SkeletonModifier3D` with `AimModifier.gd`.
-7. Builds `HumanoidAnimations` for the rig, reads the rifle's foregrip from `RIFLE_SCENE`
-   (`res://Scenes/Props/Rifle.tscn`), and adds the sockets (section 5), each slot's depth measured
+7. Builds `HumanoidAnimations` for the rig, reads every gun's foregrip from its prop scene (`read_guns()`), and adds the sockets (section 5), each slot's depth measured
    back from the back of its bone's voxels (`rig.bone_box()`).
 8. `make_library()`, saved as **`<model>Animations.res`** beside the model, put on an
    `AnimationPlayer` as its default library (`""`).
@@ -790,7 +800,7 @@ Character_Bigger (Node3D)                      CharacterModel.gd
     LeftHand (BoneAttachment3D → LeftHand)
       GrenadeGrip (Node3D)
     Back (BoneAttachment3D → Chest)
-      RifleSlot, SwordSlot (Node3D)
+      RifleSlot, SwordSlot, GreatSlot, ShieldSlot (Node3D)
     Belt (BoneAttachment3D → Hips)
       Grenade1, Grenade2, Grenade3 (Node3D, scale 0.8)
   AnimationPlayer (AnimationPlayer)            library "" = Character_BiggerAnimations.res
@@ -821,7 +831,9 @@ are lost at the next bake (13.9 has how to keep hand-made clips).
 ## 8. The animation tree
 
 Every figure plays its animations through one `AnimationTree`, whose root is the
-`AnimationNodeBlendTree` from `HumanoidAnimations.make_tree()`.
+`AnimationNodeBlendTree` from `HumanoidAnimations.make_tree()`. The drawing has the clips of the first three stances;
+with every gun, shield and melee weapon since, `stance` has 132 inputs (`base_poses()`), `run` 9, `act_pick` 30
+(`acts()`: every strike, draw, stow and throw) and `react_pick` 13, all made from the same lists.
 
 ```
  [34 base-pose clips] ─► stance (Transition, xfade 0.22) ─────────────────────────┐
@@ -856,8 +868,10 @@ Every figure plays its animations through one `AnimationTree`, whose root is the
 | `reload_rifle_clip` | `AnimationNodeAnimation` | — | the one arms-and-head act (`UPPER_ACTS`) |
 | `upper_pick` | `AnimationNodeTransition` | 1 input, xfade 0, reset on | which arms-and-head act |
 | `upper` | `AnimationNodeOneShot` | `MIX_MODE_BLEND`, fade in 0.15, out 0.25; **filter on**: the six arm bones, `Neck` and `Head` (`ARMS_AND_HEAD`) | an act played over the arms and head alone, the rest straight from below |
-| `<left act>_clip` (2) | `AnimationNodeAnimation` | — | the left-arm acts (`LEFT_ACTS`): `use_medkit`, `use_medkit_self` |
-| `left_pick` | `AnimationNodeTransition` | 2 inputs, xfade 0, reset on | which left-arm act |
+| `shield_pick` | `AnimationNodeTransition` | 10 inputs, xfade 0.14, reset off | how the shield is held (`HumanoidAnimations.shield_poses()`) |
+| `shield` | `AnimationNodeBlend2` | **filter on**: `LEFT_ARM` | the arm the shield is on, over whatever is below; its `blend_amount` eases to 1 while it is on the arm |
+| `<left act>_clip` (8) | `AnimationNodeAnimation` | — | the left-arm acts (`LEFT_ACTS`): the medkit's three, `point_out`, `pump_shotgun`, and the shield's three |
+| `left_pick` | `AnimationNodeTransition` | 8 inputs, xfade 0, reset on | which left-arm act |
 | `left` | `AnimationNodeOneShot` | `MIX_MODE_BLEND`, fade in 0.15, out 0.25; **filter on**: `LeftUpperArm`, `LeftLowerArm`, `LeftHand` (`LEFT_ARM`) | an act played over the left arm alone, the right hand keeping its weapon and the head left to the aim modifier |
 | `<react>_clip` (5) | `AnimationNodeAnimation` | — | the reactions |
 | `react_pick` | `AnimationNodeTransition` | 5 inputs, xfade 0, reset on | which reaction |
@@ -942,7 +956,7 @@ frame's:
 |---|---|
 | the unit moving (`Unit.is_moving()`) | `move` blend to 1; `run_scale` = horizontal speed / 5 |
 | moving, and not keeping its facing | turns toward the way it goes, at `TURN_PER_TILE` (600°) per tile walked, so a slowed walk turns slowly too |
-| moving while keeping its facing (a step out) | keeps facing; feeds the direction of travel, in its own space, to `run_rifle`'s blend position (so it sidesteps or backs up with the rifle up) |
+| moving while keeping its facing (a step out), or the figure stepping out alone to aim (9.14) | keeps facing; feeds the direction of travel, in its own space, to `run_rifle`'s blend position (so it sidesteps or backs up with the rifle up) |
 | a step of the walk that climbs or drops | lifts the figure (its own `position.y`, never the unit's) by `along × (1 - along) × (rise + 4 × HOP_UP)` going up, or `× (4 × HOP_DOWN - rise)` going down, and blends in the hop pose by `sin(π along)` |
 | a level step over a piece across the edge on the way (a fence: the walk's `vaults`, from `CombatGrid.vaults_along()`) | lifts the figure by `along × (1 - along) × 4 × (vault + HOP_UP)`, up and over the fence's top in the middle of the step and down the far side, the hop pose blended in by `sin(π along)` as for a climb |
 | the unit no longer moving | drops the walk; if it was falling, plays `land` |
@@ -963,13 +977,13 @@ vault clip of its own (a gap: no hands on the rail, no stride change).
 (`LineOfSight.Cover`) comes from `Postures`. `overwatching` and `hunkered` come from the unit's
 setters. `leaning` (1 to its left, -1 to its right, 0 not) and the cover it leans out from come from
 `lean_out()` (9.13). The **hands**
-are `melee` while a gun carrier has drawn its sword, else the stance. `_base_pose()` picks:
+are `melee` or `great` while a gun carrier has drawn its melee weapon, else the stance. `_base_pose()` picks:
 
 | readiness | other conditions | base pose |
 |---|---|---|
 | `CHEER` | — | `cheer_<hands>` |
 | `AIM` | has a gun | `aim_rifle` (without a gun, AIM falls through to the rows below) |
-| `MELEE` | — | `ready_melee` |
+| `MELEE` | — | `ready_<way>`: the way its melee weapon is swung (`ready_sword`, `ready_axe` ...) |
 | `THROW` | — | `ready_throw_<hands>` |
 | `NONE` | leaning out from high cover, hunkered or not | `wall_lean_left_<hands>` or `wall_lean_right_<hands>` |
 | `NONE` | leaning out from low cover, hunkered or not | `crouch_lean_left_<hands>` or `crouch_lean_right_<hands>` |
@@ -994,13 +1008,17 @@ without one.
 | `fall()` | inside `Unit.drop_to()` | `TerrainDestruction` dropping a stranded unit | falls until the unit stops, then lands |
 | `face(point)` | — | the readiness calls | turns to a point |
 | `settle(cover, yaw, watch, at_once)` | — | `Postures` | cover, facing, what to keep an eye on; `at_once` snaps (first look of a battle) |
-| `is_idle()` | — | `Postures` | not moving, falling, leaning out or dead, nothing ready, nothing attended to, no act playing |
+| `is_idle()` | — | `Postures`, `CameraScout` | not moving, falling, leaning out, stepped out or dead, nothing ready, nothing attended to, no act playing |
 | `lean_out(side, held, yaw, watch)` | `Unit.lean_out(tile, watch, grid)`, which works out the cover, the side and the yaw | `ShootAction._show_shot()`, `ShotPlayback.play()`, and `Unit.shoot_at()` (again, which changes nothing if it was already leaning for this shot), all only for a shot whose `Shot.leaning` is true | leans out round the end of its cover, facing it, looking at the shooter (9.13) |
 | `lean_back()` | `Unit.lean_back()` | `ShootAction` (another target lined up, or `end()`), `ShotPlayback.play()` after the shot, `Unit.shoot_at()` if nobody had lined the shot up | draws back behind its cover, once any flinch or duck is over |
 | `has_leaned_out()` | `Unit.has_leaned_out()` | inside `Unit.shoot_at()`, polled | whether it has turned to its cover and the lean has faded in (`RAISE_SECONDS`), or has been given `TURN_TIMEOUT` to; true of a figure that is not leaning |
 | `lean_reach(side, held)` | inside `Unit.lean_out()`, kept as `Unit.lean()` | `Unit.aim_point()`, `ShootAction`, `ShotPlayback`, `Blood` | how far out the lean puts its head, from the clip's `reach` |
+| `step_out(by)` / `step_back()` | `Unit.step_out(tile, grid)` / `Unit.step_back()` | `ShootAction._show_shot()` for a shot with `Shot.stepped_out`, and its `end()` | the figure alone steps to the tile the shot is to be taken from, or back behind its cover (9.14) |
+| `stepped()` / `is_stepping()` | `Unit.stepped()` | `Unit` (its click body, its footsteps) | how far it has stepped out, and whether it is on its way |
+| `take_up_step()` | `Unit.take_up_step()` | `ShotPlayback.play()`, as the shot is taken | hands the step over to the unit, which goes to where its figure stands (9.14) |
+| `head()` | `Unit.head()` | `ShotOverlay` (the reticle and the name over it), `CameraScout` | the middle of its head in the world, as it is posed |
 | `aim_at(point)` | `Unit.aim_at(point)` | `ShootAction._show_shot()`, `ShotPlayback.play()` | readiness `AIM`, faces the point, the aim modifier pitches to it |
-| `ready_strike(point)` | `Unit.ready_strike(point)` | `StrikeAction._show_target()` | readiness `MELEE`, draws a slung sword, faces the target |
+| `ready_strike(point)` | `Unit.ready_strike(point)` | `StrikeAction._show_target()` | readiness `MELEE`, draws a slung melee weapon, faces the target |
 | `ready_throw(point = null)` | `Unit.ready_throw(point)` | `ThrowGrenadeAction.begin()` (no point) and `_aim()` (the throw's end) | readiness `THROW`, a grenade from the belt into the left hand, faces the point |
 | `attend(point)` | `Unit.attend(target)` | `UseMedkitAction._show_target()` | readiness `NONE`, faces the ally's chest and looks at it, and keeps doing so (not idle) until `stand_easy()`; given null (the unit itself), keeps the way it is turning and looks down `SELF_LOOK` ahead of its feet instead |
 | `celebrate()` | `Unit.celebrate()` | `TurnManager._play_over()` for the winning side | readiness `CHEER` |
@@ -1008,20 +1026,29 @@ without one.
 | `take_aim(point)` (coroutine) | inside `Unit.shoot_at()` | every shot | aims, returns once turned and the gun up; at once if it already was |
 | `fire() -> Vector3` | inside `Unit.shoot_at()` | every shot | plays `fire_rifle`, a `MuzzleFlash` at the gun's `Muzzle`; returns the muzzle's position for the tracer |
 | `muzzle_point()` | — | `fire()` | the `Muzzle` marker's position, or eye height without a gun |
-| `strike(point)` (coroutine) | inside `Unit.strike()` | every strike | squares up, waits out a draw, plays `strike_sword`, returns at `impact` |
+| `strike(point)` (coroutine) | inside `Unit.strike()` | every strike | squares up, waits out a draw, plays its weapon's `strike_<hold>`, returns at `impact` |
+| `parry(from)` (coroutine) | inside `Unit.parry()` | `ShieldReactions` | squares up to the blow, plays its weapon's `parry_<way>`, returns at `up` |
+| `stagger()` | `Unit.reel()` | a critical hit in melee that does not kill | `stagger` |
+| `shove()` | inside `Unit.be_pushed()`, `be_slammed()` | a hammer's hit | `shove`; and it is carried along with its unit without running, or hopping, until that stands still (`_shoved`) |
 | `throw_toward(point) -> Vector3` (coroutine) | inside `Unit.throw_at()` | every throw | turns, plays `throw_<hands>`, returns at `release` with the hand's position; hides the grenade in hand |
 | `reload()` (coroutine) | inside `Unit.reload()` | `ReloadAction._reload()`, `TurnManager` (an enemy's reload) | stands easy, waits out any act, plays `reload_rifle` over the arms and head, returns at `seat`; at once without a rifle in hand |
 | `use_medkit(point)` (coroutine) | inside `Unit.use_medkit()` | `Playback._heal()` | attends the ally, waits out any act, plays `use_medkit` over the left arm, the medkit from the belt into the left hand at `take` and back at `stow`; returns at `apply`. Given null (the unit itself), attends to itself and plays `use_medkit_self`. `use_medkit(point, borrowed)`: a medkit drawn from a squad member beside it; with none on its own belt, a prop of it is made in the left hand at `take` and freed at `stow` (`_borrowed`) |
+| `toss_medkit(point, borrowed) -> Vector3` (coroutine) | inside `Unit.use_medkit()` | `Playback._heal()`, for an ally out of reach | as `use_medkit()`, with the clip `toss_medkit`; returns at `release` with where the hand is, and hides the medkit in it, which is back on the belt once the arm is down |
+| `point_out(point)` (coroutine) | inside `Unit.point_out()` | `Playback._mark()` | turns to the enemy, waits out any act, plays `point_out` over the left arm; returns at `up`, as they are marked |
 | `recover()` (coroutine) | `Unit.recover()` | `StrikeAction._strike()`, `ReloadAction`, `UseMedkitAction`, `TurnManager` after a reload | waits for the act (or arms-and-head or left-arm act) playing to end |
 | `flinch(from)` | inside `Unit.take_hit()` (non-lethal hits) | every hit that does not kill | `hit_front` if `from` is in front of it, else `hit_back` |
+| `raise_shield(from)` (coroutine) | inside `Unit.raise_shield()` | `ShieldReactions` | turns to the attack and brings the shield up, off its arm (`raise_shield`) or its back (`take_shield`); returns at `up` |
+| `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, in place of `flinch()` |
+| `go_at(share)` | `Playback` | a blow held for a shield | has this figure alone go at a share of its speed |
 | `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` and `Unit.strike()` on a miss | plays `dodge` on the target |
-| `equip(gun, melee, grenades, kits)` | `Unit._dress()` | `Unit._ready()`, `Unit.use_up()` | shows the gear (9.6) |
+| `equip(guns, melee, grenades, kits)` | `Unit._dress()` | `Unit._ready()`, `Unit.throw_at()` | shows the gear (9.6) |
+| `hold(gun, blade, at_once)` | `Unit.show_gun()`, `show_blade()` | an attack lined up or put away, `draw_gun()`, `draw_blade()` | changes to another gun or melee weapon it carries (9.6) |
 | `break_apart()` | `TerrainDestruction.break_figure()`, and `Unit.die()` | every death, once its voxels and gear are taken | marks it `dead`, hides it, stops its tree and aim (9.8) |
 | `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit.take_facts()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`) |
 | `body_box()` | — | `Unit._add_bodies()` | the rest box |
 
-**Standing easy waits for the end of the frame.** An action that ends and begins again at once (Shoot
-re-begins after each shot if the unit can shoot again) calls `stand_easy()` then `aim_at()` in the same
+**Standing easy waits for the end of the frame.** An action that ends and begins again at once (as Shoot
+does after each shot the unit can follow with another, while the targeting camera is off) calls `stand_easy()` then `aim_at()` in the same
 frame. The second call cancels the first (`_easing`), so the gun never drops between shots.
 
 ### 9.5 The timing contract with the rules
@@ -1037,12 +1064,13 @@ Where the rules wait for the figure:
   the target's figure, which could be freed meanwhile and never come back. Then the roll, the path,
   the kick and flash, the tracer, the landing.
 - **A strike**: `Unit.strike()` awaits `CharacterModel.strike()`, which squares up (up to 0.5 s),
-  waits for any act still playing (the draw, 0.45 s), plays `strike_sword` and returns at its impact
-  (0.27 s in). Then the roll and the damage. `StrikeAction` calls the result and waits
-  `Unit.recover()` (the remaining 0.48 s) before completing.
+  waits for any act still playing (the draw, 0.45 s), plays its weapon's `strike_<hold>` and returns at its impact
+  (0.27 s in for the Shortsword, 0.6 for the Great Hammer). Then all the blow does is seen (`Docs/MELEE.md`, "How it is
+  seen"), and `Playback` calls the result and waits `Unit.recover()`, the rest of the clip, and until whoever was
+  pushed stands still.
 - **A throw**: `Unit.throw_at()` awaits `throw_toward()`, which turns, waits for any act, plays the
-  throw and returns at release (0.36 s in) with the hand's position. Then the grenade is used up and
-  flown from the hand.
+  throw and returns at release (0.36 s in) with the hand's position. Then a use of the grenade is spent and
+  it is flown from the hand.
 - **A reload**: `Unit.reload()` awaits `CharacterModel.reload()`, which waits for any act, plays
   `reload_rifle` over the arms and head and returns at `seat` (0.78 s in). Then the magazine is full.
   `ReloadAction` (and an enemy's turn) waits `Unit.recover()` (the remaining 0.42 s) before going on.
@@ -1051,27 +1079,34 @@ Where the rules wait for the figure:
   turns to the ally (up to 0.5 s), waits for any act, plays `use_medkit` over the left arm and returns
   at `apply` (0.58 s in). Then the ally mends, and `UseMedkitAction` calls "+N HP" over them and waits
   `Unit.recover()` (the remaining 0.82 s) before completing. On the unit itself there is no turn, and
-  `use_medkit_self` plays to the same moments.
+  `use_medkit_self` plays to the same moments. For an ally out of reach (Long Toss) it awaits `toss_medkit()`, which returns at
+  `release` (0.6 s in), then the medkit's flight, and they mend as it arrives.
+- **A mark**: `Unit.point_out()` awaits `CharacterModel.point_out()`, which returns at `up` (0.32 s in), and the enemy is marked.
 
 Everything else (flinches, ducks, landings, cheers, runs) never makes the rules wait.
 
 ### 9.6 Gear
 
-`equip(gun, melee, grenades, kits)` makes a prop for each item from its `Item.model` scene and calls
+`equip(guns, melee, grenades, kits)` makes a prop for each item from its `Item.model` scene and calls
 `_place_gear()`:
 
 | Item | Where it goes |
 |---|---|
-| gun | `RightHand/RifleGrip`, or `Back/RifleSlot` while the sword is drawn |
-| melee weapon | `RightHand/SwordGrip` if there is no gun (melee stance) or it is drawn; else `Back/SwordSlot` |
+| gun | `RightHand/RifleGrip`, or `Back/RifleSlot` while the sword is drawn; a second gun not in use, `Back/RifleSlot` |
+| melee weapon | `RightHand/SwordGrip` if there is no gun (melee or great stance) or it is drawn; else `Back/SwordSlot`, or `Back/GreatSlot` for a two-handed one, as is a second one not in use |
+| shield | `LeftHand/ShieldGrip`, or `Back/ShieldSlot` while that hand is wanted for something else (`_held_shield()`); a second one on the back |
 | grenades | the first one in `LeftHand/GrenadeGrip` while a throw is readied; the next three on `Belt/Grenade1`..`3`; more are carried unseen |
 | medkits | on the belt slots the grenades leave (`Belt/Grenade<n>` after them), used or not; the first in `LeftHand/GrenadeGrip`, turned a quarter (`MEDKIT_IN_HAND`) so its cross faces forward, from either medkit clip's `take` to its `stow`; a figure with none, using a squad member's, shows a prop of it in that grip meanwhile, made and freed there |
 
-- **Stances.** `rifle` with a gun, else `melee` with a melee weapon, else `unarmed`.
-- **Drawing and stowing.** A rifleman with a sword draws it when a strike is readied (`draw_sword`)
-  and stows it when the readiness ends (`stow_sword`). The props swap at the clip's `swap` moment, the
+- **Stances.** With a gun, how that is held (`Weapon.hold`: `rifle`, `pistol`, `shotgun`, `sniper`, `lmg` or `hmg`), else `melee` with a melee weapon, or `great` if it takes both hands (its clip's `stance`), else `unarmed`.
+- **Drawing and stowing.** A rifleman with a melee weapon draws it when a strike is readied (`draw_<way>`)
+  and stows it when the readiness ends (`stow_<way>`). The props swap at the clip's `swap` moment, the
   hand over the right shoulder.
-- **Refreshing.** `Unit._dress()` calls `equip()` as the unit enters the map and after `Unit.use_up()`.
+- **Changing weapons.** `hold()` plays `change_weapon` over the arms and head: the hand goes over the right shoulder
+  and at `swap` the gun in it and the one on the back change places, and the stance with them. Whatever is asked next
+  (aiming, a reload) waits for it (`_hands_free()`); asked for another first, it takes that one. While an attack is
+  only lined up the figure shows the weapon, and goes back to the one in hand if it is put away.
+- **Refreshing.** `Unit._dress()` calls `equip()` as the unit enters the map and as a grenade leaves the hand, with those that can still be thrown.
   A prop for the same item is kept, and the grenades are rebuilt.
 - **A thrown grenade** is hidden at release (the `ThrownGrenade` takes over). The next one comes off
   the belt only when another throw is readied.
@@ -1198,6 +1233,8 @@ Cover shot away stands a figure back up within 0.2 s. With no foe left, a figure
 | `FIGURE_DESTRUCTION` / `GEAR_DESTRUCTION` | `Figure.tres` / `Gear.tres` | what `crumbles_as` and `gear_wears_as` are unless set, loaded as it readies (a preload would compile a cycle: section 16) |
 | `BELT` | 3 | grenades shown on the belt |
 | `LEAN_REACH` | 0.7 | cells a lean puts the head out of the middle of its tile, for a lean whose clip carries no `reach` (every baked one does) |
+| `STEP_OUT_SECONDS` | 0.25 | seconds a figure takes to step a tile out of its cover to aim, and back (9.14) |
+| `HEAD_MIDDLE` / `HEAD_HEIGHT` | 0.25 / 1.5 | how far over the head's joint its middle is; how high it is taken to be on a figure without that bone (`head()`) |
 
 `HumanoidAnimations.LEAN_STEP` 6.5 (voxels a figure steps along its cover to lean out, 9.13).
 `Unit.LEAN_WOUND_TRIES` 8 and `LEAN_WOUND_CLEARANCE` 0.05 (picking where a hit lands on a leaning
@@ -1208,7 +1245,8 @@ target, 9.13).
 `FIGURE_SPREAD` 0.7, `FIGURE_SCATTER` 0.5, `FIGURE_SPIN` 8.
 
 `Unit`: `PICK_RADIUS` 0.3. `Battle.STEP_SECONDS` 0.2 a tile, everyone's walks (the squad's were 0.12 once).
-Step-outs: the player's own shots and reactions 0.15 s, everyone else's 0.2.
+Step-outs: the squad's reactions 0.15 s, everyone else's shots 0.2; the player's own shot has stepped out as it
+was lined up (9.14). `Unit.SEE_THROUGH` 0.82: how much of a figure in the camera's way is not drawn (9.14).
 
 ### 9.12 Blood on the figure
 
@@ -1234,14 +1272,14 @@ figure that reads its voxels while the game runs. Both go through **`FigureVoxel
   colour, blood red where blood reached it. Until 2026-10-20 blood on a figure was a second skinned
   mesh of red squares over the faces it stained (`FigureStains`); `Docs/VOXELS.md` has why it went.
 - **The calls blood makes:** `pick_wound(from)` (a point on the side facing `from`, mostly the
-  torso; a shot's tracer is drawn to it), `swing()` (the way the blade moves as `strike_sword`
+  torso; a shot's tracer is drawn to it), `swing()` (the way the weapon moves as its strike
   lands) and `gear()` (the props it carries, each a `VoxelModel` of its own that blood recolours, and
   which drop whole when it dies; since `equip()` builds the belt afresh whenever a grenade is used
   up, every grenade left on it comes back clean). None of them change what the figure does.
 
-`swing()` is written for `strike_sword` as it is: at the `impact` key the blade sweeps down across the
-figure's front, from its right to its left (`Vector3(0.75, -0.45, 0.3)` in its own space). Re-author
-the swing and that vector wants changing with it (section 13.11).
+`swing()` is the `sweep` of the clip, written by hand in `SWINGS` beside its keys: at a sword's `impact` the blade
+goes down across the figure's front, from its right to its left (`Vector3(0.75, -0.45, 0.3)` in its own space).
+Re-author the swing and that vector wants changing with it (section 13.11).
 
 ### 9.13 Leaning out of cover
 
@@ -1294,11 +1332,39 @@ targeting method) until the shooter has gone back into cover (`X2Action_EnterCov
   picked plainly were hidden, none of 400 picked this way. It draws only on the figure's own
   generator.
 
+### 9.14 Stepping out to aim, and being looked at from close to
+
+A shot that has to be taken from the tile beside the shooter's cover (`Shot.stepped_out`) shows its
+shooter there from the moment it is lined up, as XCOM 2 does (the user's, 2026-12-28), since the view
+over their shoulder (`Docs/ACTION_CAMERA.md`) would otherwise look into the wall they stand behind.
+
+- **Only the figure goes.** `Unit.step_out(tile, grid)` gives `CharacterModel` how far to step, and it
+  goes there at a tile in `STEP_OUT_SECONDS`, sidestepping as a unit walking with its facing kept does.
+  It moves the figure's own `position` across the ground, as a hop moves it up. The unit stays on its
+  tile, so `tile_at()`, the rules, the coins and the battle know nothing of it.
+- **From one side of its cover to the other** (the next target is seen from there) it goes by way of the
+  middle, not through the cover. `step_back()` brings it back: another target needing no step, the
+  action put away.
+- **As the shot is taken** `ShotPlayback` calls `Unit.take_up_step()`: the unit goes to where its figure
+  stands and the figure's own step becomes nothing, both in one frame, so nothing is seen to move. From
+  then on it is a step out as it always was, walked back into cover after the shot. The part of a step not
+  yet gone, if the player was that quick, is walked.
+- **Its footsteps** are heard as a walker's are, `Unit` counting the figure's step in with its own.
+
+Seen from close to, whoever stands in the camera's way is faded, `Unit.set_see_through()`: the
+`transparency` of every mesh of the figure and its gear, their shadows left. And `head()` is where its
+head really is, kneeling, leaning or stepped out: what the reticle is drawn round, and where the
+camera's scout looks for somebody idle.
+
 ---
 
 ## 10. Catalogue of every animation
 
-56 clips. "Rot tracks" is how many bones are keyed (18 means all); "pos" the position tracks; "keys"
+235 clips. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
+of the eight stances, ten ways of holding a shield, and `raise_shield`, `take_shield`, `stow_shield` and `block`. The
+six `parry_<way>` are under "The melee weapons" too. The other 160: the 58 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
+weapon: `HumanoidAnimations._change()`), and 101 for the other guns ("The other guns", below), which are
+the rifle's by the same functions. "Rot tracks" is how many bones are keyed (18 means all); "pos" the position tracks; "keys"
 the total after `optimize()`. Coordinates are rig voxels. "Chest" and "hip" positions are in that
 bone's own space (section 6.3).
 
@@ -1339,7 +1405,7 @@ bone's own space (section 6.3).
 | `aim_rifle` | base | 3.00 | loop | all + Root, Hips | 302 | |
 | `overwatch_rifle` | base | 4.00 | loop | all + Root, Hips | 1050 | |
 | `overwatch_crouch_rifle` | base | 4.00 | loop | all + Root, Hips | 702 | |
-| `ready_melee` | base | 2.00 | loop | all + Root, Hips | 491 | |
+| `ready_sword` | base | 2.00 | loop | all + Root, Hips | 491 | |
 | `run_rifle` | run | 0.40 | loop | all + Root, Hips | 221 | `speed` 5 |
 | `run_melee` | run | 0.40 | loop | all + Root, Hips | 215 | `speed` 5 |
 | `run_unarmed` | run | 0.40 | loop | all + Root, Hips | 206 | `speed` 5 |
@@ -1348,7 +1414,7 @@ bone's own space (section 6.3).
 | `strafe_right_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 92 | |
 | `hop` | blend pose (legs) | 0.50 | loop | all + Root, Hips | 106 | |
 | `fall` | blend pose | 0.60 | loop | all + Root, Hips | 251 | |
-| `strike_sword` | act | 0.75 | once | all + Root, Hips | 403 | `impact` 0.27 |
+| `strike_shortsword` | act | 0.75 | once | all + Root, Hips | 403 | `impact` 0.27, `swing` 0.13 |
 | `throw_rifle` | act | 0.80 | once | all + Root, Hips | 428 | `release` 0.36 |
 | `throw_melee` | act | 0.80 | once | all + Root, Hips | 404 | `release` 0.36 |
 | `throw_unarmed` | act | 0.80 | once | all + Root, Hips | 403 | `release` 0.36 |
@@ -1357,11 +1423,81 @@ bone's own space (section 6.3).
 | `reload_rifle` | act (arms and head) | 1.20 | once | both arms, Neck, Head | 167 | `seat` 0.78 |
 | `use_medkit` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 62 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
 | `use_medkit_self` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 64 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
+| `toss_medkit` | act (left arm) | 1.05 | once | LeftUpperArm, LeftLowerArm, LeftHand | 49 | `take` 0.24, `release` 0.6 |
+| `point_out` | act (left arm) | 1.15 | once | LeftUpperArm, LeftLowerArm, LeftHand | 73 | `up` 0.32 |
 | `fire_rifle` | react (additive) | 0.30 | once | Spine, Chest, Neck, Head | 40 | |
 | `hit_front` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
 | `hit_back` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
 | `dodge` | react (additive) | 0.40 | once | Spine, Chest, Neck, Head | 52 | |
 | `land` | react (additive) | 0.50 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 177 | |
+
+### The other guns
+
+Five more guns came in on 2026-12-28, each a stance of its own, named by `Weapon.hold`: `pistol`, `shotgun`, `sniper`,
+`lmg`, `hmg`. Each has the rifle's 20 clips with its own name on the end (the ten `STANCE_POSES`; `aim`,
+`overwatch`, `overwatch_crouch`; `run`, `back`, `strafe_left`, `strafe_right`; `throw`, `reload`, `fire`), and
+the shotgun a 21st, `pump_shotgun` (and two more each, behind a shield). **What differs is the table `GUNS`** in `HumanoidAnimations.gd`: where the grip
+is and which way the gun points in each pose, the left elbow's pole, how hard and how long it kicks, how long it
+reloads and when it is loaded. What a gun does not say there is the rifle's. The body and legs are the same for all.
+
+| | Held | Kick, seconds | Reload, `seat` | What the left hand mimes |
+|---|---|---|---|---|
+| `pistol` | in both hands at arm's length | 1.3, 0.26 | 1.25, 0.96 | a magazine up into the grip, the slide pulled |
+| `shotgun` | as the rifle | 2.6, 0.42 | 1.80, 1.50 | two shells into its underside, the pump racked |
+| `sniper` | as the rifle, steeper wherever there is cover in front of its long barrel | 2.8, 0.50 | 1.35, 0.97 | a magazine, a slap on the bolt |
+| `lmg` | as the rifle | 1.1, 0.16 | 1.60, 1.02 | the magazine at its left side, the handle pulled |
+| `hmg` | low at the right hip, the left hand at its belt of rounds | 1.5, 0.18 | 1.90, 1.40 | the cover up, a belt laid in, the cover slammed |
+
+- **Reloads** are `_reload_gun()`, over the arms and head as the rifle's `_reload()`, by `_reload_keys(gun)`: where the
+  gun is held for it, what the left hand goes to and when, and the jolts. The times are the clicks in the gun's
+  sound (`Docs/SOUND.md`).
+- **`pump_shotgun`** (0.95 s, over the left arm alone, among `LEFT_ACTS`) follows every shot: `CharacterModel.fire()`
+  starts it through `_work_gun()`, for any gun with a `pump_<hold>` clip. The hand waits out the kick, then racks from
+  `rack` (0.42 s), when `began` says `pump` and the sound plays. `recover()` waits for it, and so does `ShotPlayback`.
+- **A burst** plays `fire_lmg` or `fire_hmg` again for each round, a flash with each.
+- **Slung**, all of them go in `Back/RifleSlot`, as the rifle does, and in the hand all hang from `RifleGrip`.
+- **Checked:** the 56 clips there were came out of the bake unchanged, key for key; the hands reach their holds as
+  each gun is aimed; none is in the head, or deeper in the cover in front than the rifle is; each pose was
+  rendered and looked at.
+
+**Adding a gun held in a new way:** a prop scene with `Muzzle` and `Foregrip`, an entry in `GUNS` with what differs from
+the rifle, a branch in `_reload_keys()` (the last one, without a name, is the heavy machine gun's), its name in
+`STANCES`, and a bake. One held as another is needs only that one's name in its `hold`.
+
+### The melee weapons
+
+Eight more melee weapons came in on 2026-12-29 (`Docs/MELEE.md`), each with a `hold` of its own as the guns have.
+**Two tables say how each is swung**, and nothing else in the code knows an axe from a sword:
+
+- **`SWINGS`**, six ways of swinging: the body's keys and the weapon's through the blow, its `impact`, `swing`,
+  `sweep` and `stance`. Each has a guard, a draw and a stow made from its first key.
+- **`BLADES`**, the nine weapons: which way it is swung, how far the body lunges into it, and its pace.
+
+| Way | Stance | The blow | Guard, draw and stow | Blows (length, `impact`) |
+|---|---|---|---|---|
+| `sword` | melee | down across the body from the right shoulder | `ready_sword`, `draw_sword`, `stow_sword` | `strike_shortsword` (0.75, 0.27), `strike_longsword` (0.90, 0.32) |
+| `axe` | melee | a flat sweep from the right round to the left | `ready_axe` ... | `strike_handaxe` (0.78, 0.30), `strike_battle_axe` (0.94, 0.37) |
+| `hammer` | melee | up over the shoulder and straight down | `ready_hammer` ... | `strike_light_hammer` (0.81, 0.34), `strike_warhammer` (0.99, 0.42) |
+| `greatsword` | great | a great cut down, the whole body behind it | `ready_greatsword` ... | `strike_greatsword` (1.15, 0.46) |
+| `great_axe` | great | the axe's sweep, wider and slower, the body turning with it | `ready_great_axe` ... | `strike_great_axe` (1.20, 0.50) |
+| `great_hammer` | great | heaved up past the head and brought down | `ready_great_hammer` ... | `strike_great_hammer` (1.35, 0.60) |
+
+- **The `great` stance** is a weapon in both hands, sloped over the right shoulder: the fourteen clips every stance
+  has (`STANCE_POSES`, `run_great`, `throw_great`). The hands are `HANDS_APART` (4 voxels) apart, as far as these arms
+  allow; for a throw, a shield or a cheer the right alone holds it. A shield is on the back meanwhile.
+- **The longer the weapon, the shorter the lunge** (`BLADES`' `lunge`, negative for the greatest): at full lunge its
+  head would come down past whoever is struck.
+- **Slung**, the one-handed go in `Back/SwordSlot` and the two-handed in `Back/GreatSlot`.
+- **`stagger`** (1.1 s) and **`shove`** (0.55 s) are reactions added to whatever the body is doing, hips and legs as well
+  (`REACTS`): reeling round once with the knees gone, and folded over a blow with the hips driven back.
+- **`parry_<way>`** (0.75 s; `PARRIES`, 2026-12-30), one for each of the six ways, is keyed as a swing is, from the guard and back to
+  it: the weapon is up across the face by `up`, the blow meets it, it gives and throws it off to the side. There are two
+  sets of keys, for one hand (`melee`) and two (`great`).
+- **Checked:** the sword's clips came out as they were, key for key; each new one was rendered and looked at with a
+  figure on the next tile (`--target`), and all nine weapons on the back from the side and above.
+
+**Adding one:** a `hold` in `BLADES` with one of the six ways, and a bake; for a new way, an entry in `SWINGS` too. Its
+`Weapon.hold` names it. One swung just as another is needs only that one's name.
 
 ### Base poses: standing (`stand_rifle`, `stand_melee`, `stand_unarmed`)
 
@@ -1513,9 +1649,9 @@ bone's own space (section 6.3).
 - **Pose:** the kneel's legs; torso lean 8°, sweep ±10°, steadied 0.2; rifle shouldered, lowered 5°,
   over the cover; head -6° pitch, ±6° sweep.
 
-### Base pose: sword guard (`ready_melee`)
+### Base pose: sword guard (`ready_sword`)
 
-- **Function:** `_strike(time, -1)`, 2.0 s loop: the strike's first keys, held, with breathing.
+- **Function:** `_ready(time, &"sword")`, 2.0 s loop: the strike's first keys, held, with breathing.
 - **When:** while a strike is lined up (readiness `MELEE`), and between strikes.
 - **Body:** hips (0, -1.6 + 0.12 breath, 0); twist 12° left (hips 35%, torso 65%); lean 6°.
 - **Feet:** left forward (2.4, 0, 2.6) turned 8°; right back (-2.2, 0, -2.4) turned 24°.
@@ -1573,7 +1709,8 @@ bone's own space (section 6.3).
 - **Function:** `_step(time, way)`, 0.4 s loop; `way` (0, -1) back, (1, 0) toward the figure's left,
   (-1, 0) toward its right.
 - **When:** a rifleman walking while keeping its facing: stepping out of cover to shoot and back,
-  through the `run_rifle` blend space at the direction of travel in its own space.
+  through the `run_rifle` blend space at the direction of travel in its own space; and its figure
+  stepping out alone as the shot is lined up (9.14).
 - **Legs:** shuffled steps that never cross: feet at x ±2.4, z ±2 (±1.6 on the first figure, whose
   feet were 2 voxels shorter, so the feet passing each other sideways do not meet), each shifting
   ±2.6 along the way and lifting up to 2.2.
@@ -1601,11 +1738,13 @@ bone's own space (section 6.3).
   - Arms flung up: palms at chest (±7.5, 7 ± 1, 1), clear of the sides of the head as the cheer's.
   - The rifle goes up with the right hand.
 
-### Strike (`strike_sword`)
+### Strike (`strike_shortsword`)
 
-- **Function:** `_strike(time, 1)`, 0.75 s, once; meta `impact` 0.27.
+The other eight are made the same way, by their own keys in `SWINGS`.
+
+- **Function:** `_strike(time, &"shortsword")`, 0.75 s, once; meta `impact` 0.27.
 - **When:** `Unit.strike()`; the blow lands at the impact.
-- **Body keys** `[time, (lunge forward, twist left, lean)]`:
+- **Body keys** `[time, (lunge forward, twist left, lean)]` (in `SWINGS` the lunge is a share of the weapon's, here 5):
 
   | Time | Lunge | Twist | Lean | |
   |---|---|---|---|---|
@@ -1666,10 +1805,10 @@ bone's own space (section 6.3).
 
 ### Draw and stow (`draw_sword`, `stow_sword`)
 
-- **Function:** `_draw(time, drawing)`, 0.45 s, once; meta `swap` 0.17 (draw) and 0.2 (stow).
+- **Function:** `_draw(time, drawing, way)`, 0.45 s, once; one of each for every way in `SWINGS`; meta `swap` 0.17 (draw) and 0.2 (stow).
 - **When:** a rifleman carrying a sword: drawn as a strike is readied, stowed as the readiness ends.
 - **Pose:**
-  - every bone slerped from `stand_rifle` at 0 to `ready_melee` at 0 (the reverse to stow) by
+  - every bone slerped from `stand_rifle` at 0 to `ready_<way>` at 0 (the reverse to stow) by
     smoothstep over 0.45 s, the root and hips lerped the same way;
   - the right palm pulled toward the hilt over the right shoulder, out by the side of the head
     where the slung sword's hilt is, chest (-(head half-width + 1), 5.2, back - 1.2), (-5.5, 5.2,
@@ -1731,6 +1870,18 @@ bone's own space (section 6.3).
 - **The medkit belt slots are at the back** (`Belt/Grenade<n>`), so the reach back to the belt is a
   little short of a slot on the right; the prop moves at `take` and `stow` all the same, as a grenade
   does at a throw.
+
+### Tossing a medkit, and pointing somebody out (`toss_medkit`, `point_out`)
+
+Both over the left arm alone, as the medkit's are, so they go with any stance and gun, and keyed in the chest's space
+with the same pole for the elbow (2026-12-30, for the Support's skills).
+
+- **`toss_medkit`** (`_toss_medkit(time)`, 1.05 s): off the belt at `take` (0.24), a little further back (0.36), down past the hip
+  (3.8, -5.8, 3.4) (0.48) and up in front, underhand, let go at arm's length, (2.4, -0.6, 7.4) (`release`, 0.6), the arm following it
+  up before it drops. What flies is a `ThrownGrenade` with the medkit's model.
+- **`point_out`** (`_point_out(time)`, 1.15 s): the arm flung out level from the shoulder, (2.4, 4.2, 7.8), at `up` (0.32), drawn back
+  and jabbed out once more (0.46, 0.58), held until 0.86. At y 1.2 it pointed at the enemy's feet. It keeps under the head standing and
+  kneeling.
 
 ### Fire (`fire_rifle`)
 
@@ -1809,7 +1960,21 @@ bone's own space (section 6.3).
 - **The source `.vox` lives in `MagicaVoxel/`** with a copy in `vcom/Items/`, as the character's does
   (`MagicaVoxel/Characters/Character_Bigger.vox` and `vcom/Characters/Character_Bigger.vox`).
 
-### The three props
+### The guns' props
+
+`Shotgun`, `Pistol`, `SniperRifle`, `LightMachineGun` and `HeavyMachineGun` (`.vox` in `Items/`, `.tscn` in `Scenes/Props/`), the user's
+own models, are placed as the rifle is: the origin at the middle of the grip, the barrel along +z, with a `Muzzle` at its
+end and a `Foregrip` where the left hand goes, which on the heavy machine gun is its belt.
+
+### The melee weapons' props
+
+The Longsword and the Greatsword are the user's models; the axes and hammers (`Handaxe`, `BattleAxe`, `GreatAxe`,
+`LightHammer`, `Warhammer`, `GreatHammer`) are made to go with them by `MagicaVoxel/Items/make_melee_weapons.py`, which
+draws each a layer at a time in the Longsword's own palette and copies them into the game (`--copy` alone after an edit
+by hand). All are placed as the Shortsword is: the grip on the origin, the haft along +z, the edge or face to +y. On a
+two-handed one the origin is where the right hand goes, the left `HANDS_APART` below it.
+
+### The first three props
 
 Drawn in MagicaVoxel (`Rifle2.vox`, `Shortsword2.vox`, `StickGrenade.vox`), replacing the first
 placeholders, which a throwaway script had written from box lists. Each was left where MagicaVoxel
@@ -2181,8 +2346,8 @@ their health.
      library.add_animation(StringName("wounded_%s" % stance), _loop(3.2, _wounded.bind(stance)))
      ```
 
-   - **Only one stance** (like `aim_rifle`): add the full name to `RIFLE_POSES` or `MELEE_POSES` (or a
-     new list included in `base_poses()`) and add the clip once.
+   - **Only one stance** (like `aim_rifle`): add it to `GUN_POSES` (without the gun, and a clip for each) or the full name to a
+     new list included in `base_poses()`, and add the clip once.
 
    Every name in `base_poses()` must have a clip of that name, or the tree has an input with nothing
    behind it.
@@ -2214,7 +2379,7 @@ too: see the end of this recipe.
    	var pose := _stand(0.0, &"rifle")                                 # start from the carry
    	var keys := [[0.0, 0.0], [0.25, 1.0], [0.55, 1.0], [0.8, 0.0]]    # how far into the reload
    	var tip: float = _keyed(keys, time)
-   	_rifle(pose, _low_ready().rotated_local(Vector3.FORWARD, deg_to_rad(40.0 * tip)))
+   	_gun(pose, &"rifle", _low_ready(&"rifle").rotated_local(Vector3.FORWARD, deg_to_rad(40.0 * tip)))
    	var belt := pose.at(&"Hips") * Vector3(2.6, 1.5, -1.0)
    	var magwell := pose.at(&"Chest") * Vector3(0.2, -1.5, 5.0)
    	_hand(pose, &"Left", magwell.lerp(belt, sin(PI * clampf(time / 0.55, 0.0, 1.0))), Vector3(1, -1, -0.4))
@@ -2229,7 +2394,7 @@ too: see the end of this recipe.
    library.add_animation(&"reload_rifle", reload)
    ```
 
-   and add `&"reload_rifle"` to `ACTS` (the `act_pick` Transition gets an input for it).
+   and add `&"reload_rifle"` to `acts()` (the `act_pick` Transition gets an input for it).
 3. **Bake**, **preview** `-- reload_rifle` (to preview an act from the pose it plays over, the preview
    shows the clip whole, which is what plays at full weight).
 4. **Play it.** In `CharacterModel`, a method like `strike()`:
@@ -2300,12 +2465,11 @@ Example: a "stagger" for a big hit.
 
 ### 13.5 Add locomotion
 
-- **Another direction for the rifleman's step-out:** add a point to `run_rifle`'s blend space in
+- **Another direction for the step-out with a gun:** add a point to each `run_<gun>` blend space in
   `make_tree()` (a clip made with `_step(time, way)`), with `sync` on and the same length as the
   others (`_cycle()`).
 - **A run for a new stance:** make `run_<stance>` (copy `_run`'s `match` arm) and add it to the `run`
-  Transition's inputs in `make_tree()` (the list `[&"run_rifle", &"run_melee", &"run_unarmed"]` and
-  its `connect_node` lines). `CharacterModel` asks for `run_<hands>`.
+  Transition's inputs in `make_tree()` (made from `STANCES`). `CharacterModel` asks for `run_<hands>`.
 - **A walk (slower gait):** a separate cycle authored at a lower speed, blended with the run in a
   `BlendSpace1D` by speed, in place of `run_scale`. That is a tree change and a `CharacterModel` change
   (`_update_tree()` sets the blend from `_speed`); keep the `speed` meta on each so feet keep pace.
@@ -2346,10 +2510,10 @@ Example: `pistol`, held one-handed.
    into the floor or the body: a longer model reaches further than the poses were made for.
 4. **Point the item at it:** `model = ExtResource(...)` in its `.tres`, or set **Model** in the
    inspector.
-5. **Same kind, different shape** (another rifle): the hands use the kind's grip. If its
-   foregrip differs a lot from the rifle's, note that the poses read the foregrip from
-   `Scenes/Props/Rifle.tscn` only (`BakeCharacter.RIFLE_SCENE`). Per-gun foregrips would need the
-   left hand solved at run time, or one foregrip position shared by every rifle.
+5. **Another gun:** section 10, "The other guns".
+   **Same kind, different shape** (another rifle): the hands use the kind's grip. If its
+   foregrip differs a lot from the rifle's, give it an entry of its own in `GUNS`: the poses read the
+   foregrip from the scene named there, one for each `hold`.
 6. **A new kind:** a stance (13.6), or at least a socket and a hold.
 
 ### 13.8 Add a character model
@@ -2471,7 +2635,7 @@ looking at them. Every claim in this file was checked that way.
   This is how the game composes them.
 - **Props:**
   - the rifle for clips with `rifle` in the name, and for `hop`, `fall`, `land`, `hit_*` and `dodge`;
-  - the sword for `melee` and `sword` clips;
+  - the weapon a strike, guard, draw or stow is for; the Shortsword for `melee` clips and the Greatsword for `great` ones;
   - a grenade in hand for throws.
 - Frames are spread over a loop, or from start to end of a one-shot. Ground lines are one cell
   apart, to read strides and lunges off.
@@ -2498,6 +2662,8 @@ var shots := 0
 
 
 func _initialize() -> void:
+	CameraDirector.targeting = false              # seen from the rig, not over a shoulder
+	CameraDirector.often = CameraDirector.Often.NEVER
 	map = load("res://Scenes/LineOfSightTest.tscn").instantiate()
 	root.add_child(map)
 	current_scene = map
@@ -2635,10 +2801,12 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 - **No step into or out of a lean:** the lean cross-fades in and out with the base pose.
 - **No death animations:** deaths are physics only, and the knock is the same for every weapon and
   ignores where the hit landed.
-- **Only one way to throw** (left-handed, overhand) and **one strike** (a diagonal slash).
+- **Only one way to throw** (left-handed, overhand) and **one strike a weapon**, the same every time.
 - **Hand-keyed clips are not supported by the bake** (13.9).
-- **Props are posed by kind** (rifle grip and foregrip, sword grip). A gun shaped very differently (a
-  pistol) needs its own poses, not just a model. The rifle's foregrip comes from `Rifle.tscn` alone.
+- **Props are posed by kind** (each gun's `hold`, the sword's grip). A gun shaped very differently from
+  all of them needs an entry in `GUNS`, not just a model. No gun's model has a moving part, so its magazine, shells,
+  pump and bolt are mimed; and every draw and stow starts and ends at the rifle's ready, whatever
+  gun is carried.
 - **No weapon drop:** a body keeps its gun in its dead hand.
 - **The shortsword's `Tip` marker** is unused (no trails or hit sparks).
 - **No sound** (out of scope for the project).
@@ -2689,8 +2857,13 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
   - its debris capsule stays on its tile, so debris it leans into does not move (its click body goes
     out with it, the full `Unit.lean()` from the start, while the figure takes the 0.22 s cross-fade
     to get there);
-  - nothing on the HUD says a target is leaning but the figure itself, and the sight line going to
-    it.
+  - nothing on the HUD says a target is leaning but the figure itself, and from above the sight line
+    going to it.
+- **Stepping out to aim** (9.14): the step is the strafe cycle of a walk, however short the shuffle, with
+  no planting of the feet at its end; the debris capsule stays with the unit on its tile; and an enemy
+  still steps out only as it shoots, since nobody watches it line one up.
+- **Faded for standing in the way** (9.14), a figure is seen through whole: its far side, and its gear
+  through it, show as well.
 - **Breaking apart:**
   - no fall is played: the figure bursts where it stands and its pieces drop;
   - a bent joint's two bones share a little room, so their lumps can start overlapping and push apart
@@ -2734,7 +2907,7 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 | `Could not find type "CharacterModel"` (or another new class) | a new `class_name` script created outside the editor is not in the class cache | `--headless --path . --import` once |
 | My edit to `Character_Bigger.tscn` or the animations vanished | the bake regenerates the scene and both `.res` | change the scripts, not the outputs; for hand-made clips see 13.9 |
 | The open editor overwrote the new scene | it held the old one and was saved | reload changed scenes in the editor instead of saving them |
-| A new clip never plays | not in the tree (missing from `STANCE_POSES`, `RIFLE_POSES`, `MELEE_POSES`, `ACTS`, `UPPER_ACTS`, `LEFT_ACTS` or `REACTS`), not baked, or never requested by `CharacterModel` | add it, bake, and request it (`_base_pose()`, `_act()`, `_act_upper()`, `_act_left()`, `_react()`) |
+| A new clip never plays | not in the tree (missing from `STANCE_POSES`, `GUN_POSES`, `THROWS`, `UPPER_ACTS`, `LEFT_ACTS` or `REACTS`), not baked, or never requested by `CharacterModel` | add it, bake, and request it (`_base_pose()`, `_act()`, `_act_upper()`, `_act_left()`, `_react()`) |
 | An arms-and-head clip stands a kneeling figure up, or its legs go to the T-pose | played through `act` rather than `upper`: `act` replaces every bone, and the tree's deterministic blend pulls the bones the clip leaves unkeyed toward their rest | add it to `UPPER_ACTS` and play it with `_act_upper()` |
 | A tree input plays nothing (the figure snaps to the rest pose) | a name in `base_poses()` with no clip of that name | add the clip in `make_library()` for every stance |
 | An arm twists 180° or bends backwards | the IK pole points to the wrong side | flip or rotate the pole (section 6.2's table) |
@@ -2775,7 +2948,7 @@ animated figures:
 | All 15 `CharacterModel._process`es | about 0.25 ms |
 | One `Postures` run (every 0.2 s) | 0.13 ms |
 | The skinned mesh | 552 vertices a figure |
-| The library | 56 clips, 545 KB (binary; the first figure's 537); 38 clips and 384 KB before the leans, the hunker, the reload and the medkit |
+| The library | 158 clips, 1.5 MB, since the other guns; 40 figures' trees advance in about 0.4 ms (0.011 a figure), headless. Before them 56 clips, 545 KB (binary; the first figure's 537); 38 clips and 384 KB before the leans, the hunker, the reload and the medkit |
 | A bake | a few seconds (the library itself about 80 ms) |
 | A death, breaking apart (`BoundaryMap.tscn`) | about 1.6 ms on its frame: the lumps cut 0.7, made 0.6, the gear 0.1; about 3.8 with blood, which stains the killing wound at once. Measured again on 2026-11-04, with blood, in that build: 4.1 to 4.8 ms with the first figure (82 to 85 lumps), 4.9 to 5.8 with the bigger one (105 to 116) |
 
@@ -2802,10 +2975,13 @@ each):
     CharacterModel.gd  the figure's runtime (Character_Bigger.tscn's root): drives its AnimationTree from what its unit
                        does, facing, hops, gear in its sockets; lean_out() / lean_back() / leaning / lean_reach()
                        (out round the end of its cover, standing or on one knee, hunkered or not); hunkered;
+                       step_out() / step_back() / take_up_step() (out of its cover to aim, the unit still behind it);
+                       head() (where its head is, as posed);
                        reload() (over the arms and head, _act_upper()); use_medkit() (over the left arm,
                        _act_left(); the medkit from the belt to the hand, or a borrowed one made in it, _borrowed;
-                       given null, pressed to its own middle), attend() (faces and looks at an ally, not idle, until
-                       stand_easy(); given null, keeps its facing and looks down at itself); break_apart() (hides
+                       given null, pressed to its own middle), toss_medkit() and point_out() (the same way), attend() (faces and looks at an ally, not idle, until
+                       stand_easy(); given null, keeps its facing and looks down at itself); stagger() and shove() (stunned, pushed);
+                       swing_heard_after(); break_apart() (hides
                        it once broken apart on death), crumbles_as / gear_wears_as (Figure.tres, Gear.tres); tint /
                        paint() (its body's colour); voxels() (FigureVoxels), pick_wound(), swing(), gear() (its props'
                        VoxelModels)
@@ -2819,7 +2995,7 @@ each):
     VoxelRig.gd        the humanoid skeleton, each model's layout (joints, voxel regions; LAYOUTS by .vox), per-bone
                        mesher (its glass a second surface); flags (each colour's, glass from the .vox's materials)
     HumanoidAnimations.gd  every animation, authored as IK poses in code, and the AnimationNodeBlendTree; UPPER_ACTS
-                           (played over ARMS_AND_HEAD alone: the reload), LEFT_ACTS (over LEFT_ARM alone: a medkit)
+                           (played over ARMS_AND_HEAD alone: the reload), LEFT_ACTS (over LEFT_ARM alone: a medkit, pointing)
     PreviewAnimations.gd   tool: renders clips to images, holding the right props, and a contact sheet of them; an
                            arms-and-head or left-arm clip over a base pose (--over)
 ```
@@ -2853,7 +3029,7 @@ each):
 |---|---|
 | `vcom/Scenes/BaseCharacter.tscn` (`Character_Bigger.tscn` since 2026-11-04) | **generated** now: was a plain `MeshInstance3D` of the imported `.vox`; is the rig |
 | `vcom/Scenes/SquadUnit.tscn`, `CombatMap.tscn`, `BoundaryMap.tscn`, `LineOfSightTest.tscn` | each unit's `Mesh` child is now `Model`, its `surface_material_override/0` now `body_material`; the three maps gained a `Postures` node |
-| `vcom/Scripts/Unit.gd` | `model`; `PICK_RADIUS`; presentational calls (`aim_at`, `aim_point`, `ready_strike`, `ready_throw`, `stand_easy`, `celebrate`, `dodge`, `recover`); `take_damage(amount, from, blasted)`; `shoot_at` takes aim, fires the figure, ducks misses; `strike` is a coroutine landing at the swing's impact; `throw_at` winds up and releases from the hand (`show_flight` gets the release point); `die` leaves the body as a ragdoll (since: the figure breaks apart, 9.8); `walk`/`start_walk` take `keep_facing`; `drop_to` sets the figure falling; `use_up` re-dresses; `_dress`, `_paint`, `_add_bodies` and `color` work through the figure |
+| `vcom/Scripts/Unit.gd` | `model`; `PICK_RADIUS`; presentational calls (`aim_at`, `aim_point`, `ready_strike`, `ready_throw`, `stand_easy`, `celebrate`, `dodge`, `recover`); `take_damage(amount, from, blasted)`; `shoot_at` takes aim, fires the figure, ducks misses; `strike` is a coroutine landing at the swing's impact; `throw_at` winds up and releases from the hand (`show_flight` gets the release point); `die` leaves the body as a ragdoll (since: the figure breaks apart, 9.8); `walk`/`start_walk` take `keep_facing`; `drop_to` sets the figure falling; `throw_at` re-dresses; `_dress`, `_paint`, `_add_bodies` and `color` work through the figure |
 | `vcom/Scripts/Items/Item.gd` | `model: PackedScene` |
 | `vcom/Resources/Rifle.tres`, `Resources/Items/Shortsword.tres`, `Resources/Items/FragGrenade.tres` | `model` points at the prop scenes |
 | `vcom/Scripts/Actions/MoveAction.gd` | `seconds_per_step` 0.12 → 0.2 |
@@ -3142,6 +3318,26 @@ game, updating all animations and documentation accordingly."* The model is the 
 5. **Switched:** every scene with units instances `Scenes/Character_Bigger.tscn`; the first figure's
    files left `vcom/` and its layout `VoxelRig.gd`; its source stays in `MagicaVoxel/Characters/`.
 
+### Later: stepping out as a shot is lined up (2026-12-28)
+
+With the targeting camera (`Docs/ACTION_CAMERA.md`) the user chose, of three ways to show aiming from
+behind cover, the figure stepping out as you aim. No clip is new: the figure alone walks the step
+(9.14) and the unit joins it as the shot is taken. `head()` and `Unit.set_see_through()` came with it.
+Files: `CharacterModel.gd`, `Unit.gd`, `ShotPlayback.gd`, `ShootAction.gd`.
+
+### Later: nine melee weapons (2026-12-29)
+
+`strike_sword` became six ways of swinging and nine blows (section 10, "The melee weapons"), with the `great` stance, its
+slot on the back, `stagger` and `shove`. `ready_melee` is `ready_sword` now and `strike_sword` `strike_shortsword`, their keys
+unchanged. Files: `HumanoidAnimations.gd`, `BakeCharacter.gd`, `CharacterModel.gd`, `PreviewAnimations.gd`, `Unit.gd`,
+`MagicaVoxel/Items/make_melee_weapons.py`.
+
+### Later: parries (2026-12-30)
+
+The Scout's Parry: the six `parry_<way>` clips and `parry()`. Its strikes in the middle of a walk, its own and those at it, came with
+`halted` (`Unit.halt()`): a figure whose unit is on its way somewhere stands where it is while they play, where a shot at it only freezes
+it mid-stride. Files: `HumanoidAnimations.gd`, `CharacterModel.gd`, `PreviewAnimations.gd`, `Unit.gd`.
+
 ---
 
 ## 20. Glossary
@@ -3158,9 +3354,9 @@ game, updating all animations and documentation accordingly."* The model is the 
 | **Lumps** | what a dead unit's figure breaks into, voxel debris (9.8); the dead were ragdolls before |
 | **Effector** | the point on the end bone that IK puts on the target (a palm, an ankle) |
 | **Figure** | a unit's rigged model, `CharacterModel` (a unit's `Model` child) |
-| **Foregrip** | where the off hand holds the rifle (a marker in `Rifle.tscn`) |
+| **Foregrip** | where the off hand holds a gun (a marker in its prop scene) |
 | **Grip** | where a hand holds a prop: the prop's origin; also the hand-to-prop transforms (`rifle_grip`…) |
-| **Hands (stance)** | the stance the hands are in now: `melee` while a gun carrier's sword is drawn, else its stance |
+| **Hands (stance)** | the stance the hands are in now: `melee` or `great` while a gun carrier's melee weapon is drawn, else its stance |
 | **Layout** | a model's joints and voxel regions (`VoxelRig.CHARACTER_BIGGER`) |
 | **Lean** | a figure out round the end of its cover, held while a shot sees its unit only there (9.13); also the forward `lean` of a torso in the pose helpers, which is another thing |
 | **Reach** | how far out of the middle of its tile a lean puts the head, in cells: a lean clip's metadata |
@@ -3173,5 +3369,5 @@ game, updating all animations and documentation accordingly."* The model is the 
 | **Readiness** | what a figure has made ready: `NONE`, `AIM`, `MELEE`, `THROW`, `CHEER` |
 | **Rig voxels** | Godot's axes in voxel units, origin under the figure (section 4) |
 | **Socket** | a node under a `BoneAttachment3D` where a prop is put |
-| **Stance** | what the hands hold: `rifle`, `melee`, `unarmed` |
+| **Stance** | what the hands hold: a gun's `hold` (`rifle`, `pistol`, `shotgun`, `sniper`, `lmg`, `hmg`), `melee`, `great`, `unarmed` |
 | **Swap** | the moment in a draw or stow when the sword and gun change places |

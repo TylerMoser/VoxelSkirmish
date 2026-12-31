@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_dxqoq"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_ohjg4"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_fh72f"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_vq58y"]
+
+[sub_resource type="Resource" id="Resource_tu6kl"]
+script = ExtResource("3_fh72f")
+ability = &"tracer_rounds"
+
+[sub_resource type="Resource" id="Resource_6y8bn"]
+script = ExtResource("1_dxqoq")
+description = "The first enemy this character shoots at each turn is marked, before the shot is fired"
+effects = Array[ExtResource("2_ohjg4")]([SubResource("Resource_tu6kl")])
+
+[sub_resource type="Resource" id="Resource_rfy1j"]
+script = ExtResource("3_fh72f")
+ability = &"tracer_rounds"
+
+[sub_resource type="Resource" id="Resource_4qvug"]
+script = ExtResource("1_dxqoq")
+description = "Every enemy this character shoots at is marked, before the shot is fired"
+effects = Array[ExtResource("2_ohjg4")]([SubResource("Resource_rfy1j")])
+
+[resource]
+script = ExtResource("4_vq58y")
+display_name = "Tracer Rounds"
+flavor = "If you can't hit them, at least show everyone else where they are."
+levels = Array[ExtResource("1_dxqoq")]([SubResource("Resource_6y8bn"), SubResource("Resource_4qvug")])

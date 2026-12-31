@@ -28,8 +28,6 @@ const VoxelRig := preload("res://Scripts/Characters/VoxelRig.gd")
 const HumanoidAnimations := preload("res://Scripts/Characters/HumanoidAnimations.gd")
 const MODEL_SCRIPT := preload("res://Scripts/Characters/CharacterModel.gd")
 const AIM_SCRIPT := preload("res://Scripts/Characters/AimModifier.gd")
-## The rifle whose foregrip the left hand is posed to hold.
-const RIFLE_SCENE := "res://Scenes/Props/Rifle.tscn"
 
 const DEFAULT_VOX := "res://Characters/Character_Bigger.vox"
 const DEFAULT_SCENE := "res://Scenes/Character_Bigger.tscn"
@@ -39,7 +37,8 @@ const LAYOUTS := VoxelRig.LAYOUTS
 ## Where gear is carried when it is not in hand, in rig voxels in the space of
 ## the bone each hangs from: the gun slung across the back, muzzle up over the
 ## left shoulder; the sword across it the other way, its hilt over the right
-## shoulder for the right hand to draw; grenades tucked into the back of the
+## shoulder for the right hand to draw, and one held in both hands the same way but higher,
+## as long as its wearer is tall; grenades tucked into the back of the
 ## belt by their handles, heads up, the outer two leaning out 25 degrees so
 ## the three heads stand apart rather than in one block.
 ## Each is [code][bone, origin, forward (+z of the prop), its left (+x)][/code].
@@ -50,6 +49,8 @@ const LAYOUTS := VoxelRig.LAYOUTS
 const SLOTS := {
 	&"Back/RifleSlot": [&"Chest", Vector3(-1.25, -0.6, -1.6), Vector3(0.5, 0.85, 0.0), Vector3(0, 0, 1)],
 	&"Back/SwordSlot": [&"Chest", Vector3(-3.5, 4.0, -1.2), Vector3(0.45, -0.9, 0.0), Vector3(0, 0, 1)],
+	&"Back/GreatSlot": [&"Chest", Vector3(-6.0, 11.5, -1.2), Vector3(0.5, -0.86, 0.0), Vector3(0, 0, 1)],
+	&"Back/ShieldSlot": [&"Chest", Vector3(0.0, -2.2, -0.3), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
 	&"Belt/Grenade1": [&"Hips", Vector3(2.2, 1.5, -1.1), Vector3(0, 0, 1), Vector3(0.906, -0.423, 0)],
 	&"Belt/Grenade2": [&"Hips", Vector3(-2.2, 1.5, -1.1), Vector3(0, 0, 1), Vector3(0.906, 0.423, 0)],
 	&"Belt/Grenade3": [&"Hips", Vector3(0.0, 1.5, -1.7), Vector3(0, 0, 1), Vector3(1, 0, 0)],
@@ -98,7 +99,7 @@ func _bake(vox_path: String, scene_path: String) -> int:
 	_add(skeleton, aim, root)
 
 	var animations := HumanoidAnimations.new(rig)
-	animations.read_rifle(load(RIFLE_SCENE))
+	animations.read_guns()
 	_sockets(skeleton, root, rig, animations)
 
 	var library := animations.make_library()
@@ -148,6 +149,7 @@ func _sockets(skeleton: Skeleton3D, root: Node, rig: VoxelRig, animations: Human
 	_socket(holders[&"RightHand"], &"RifleGrip", animations.rifle_grip, rig.scale, root)
 	_socket(holders[&"RightHand"], &"SwordGrip", animations.sword_grip, rig.scale, root)
 	_socket(holders[&"LeftHand"], &"GrenadeGrip", animations.grenade_grip, rig.scale, root)
+	_socket(holders[&"LeftHand"], &"ShieldGrip", animations.shield_grip, rig.scale, root)
 	for path: StringName in SLOTS:
 		var spec: Array = SLOTS[path]
 		var forward: Vector3 = (spec[2] as Vector3).normalized()

@@ -63,7 +63,8 @@ writes what the battle says happened on to the roster.
 ### Asking and being told
 
 An **action** never does anything itself. It sends an order (`ActionController.carry_out()`), such as
-`{"kind": "shoot", "unit": 3, "target": 6, "chance": 65}`, and waits until what came of it has been
+`{"kind": "shoot", "unit": 3, "gun": 0, "target": 6, "odds": [65]}` (its gun's place in `Combatant.guns`, as a `reload`
+and an `overwatch` say too, and a `strike` its `blade`; a chance for each round it fires), and waits until what came of it has been
 played, or it is refused. `Battle.order()` checks each as if whoever sent it might be cheating or
 behind. A shot, strike or reaction carries the odds its player was shown, and is refused unless the
 battle works out the same ones, so nothing is ever rolled at odds nobody saw.
@@ -77,8 +78,11 @@ the turn it was waiting to show. That happened, one match in a few with a tenth 
 A **message** says what happened. `Battle._tell()` is the one place deciding who is told what:
 
 - `changed`: how every unit now stands that has changed since that player was last told, by id, whoever's
-  it is (`_standing_of()`): where it is, health, stances, actions, rounds, reaction, medkits, equipment,
-  its tally and the experience it has earned.
+  it is (`_standing_of()`): where it is, health, stances, actions, whether it is stunned, armor shredded, moves made, rounds, reactions left, how often each medkit has been used and each grenade thrown,
+  its tally and the experience it has earned; and of what skills give, free moves left, whether it has slipped an overwatch shot this turn, whether it
+  has shot at anyone in it, or attacked anyone, whether it has taken aim, whether it is all out and doubles its strikes, and its marks (by side: what they add to a hit, and to a critical one).
+- `regained`, only when a kill has just given somebody an action or a reaction back (Clean Kill): how many of each, by id, so that a game can
+  show it spent and then had back. `changed` has how it stands after.
 - `purse`: what the battle has earned that player so far.
 - `seq`: its number, counted for each player apart. `answers`: the order it is the first answer to.
 
@@ -120,8 +124,8 @@ left finish with its port, so hosting again gets the same one: a router forwards
 player types the address (`Campaign.join_match()`), and their game says `hello` with its version, its
 build, a name and a squad. A server turns away another version, another map (`MatchServer.build()`: the
 rules' `VERSION` and TestMap's pieces), a full or started match, and a squad that could not be:
-`SquadWire` accepts only unit types there are for hire, items in slots that take them and skills in an
-order they can be learned. **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
+`SquadWire` accepts only unit types there are for hire, items in slots that take them, no two of them two-handed weapons but for whoever has the skill, classes they
+could have chosen, and skills in an order they can be learned. **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
 versions will disagree in the middle of a battle instead of at the door.
 
 Whoever leads says whether it is fought in the fog of war (`fog`, before it starts; on, until they do), and
@@ -143,6 +147,12 @@ A game that never says it has played something is waited for `Battle.PATIENCE` (
 as long as the walk itself could take (`Walk.limit`), so nobody can stop the clock by keeping quiet. A
 game opening the map, as the battle begins or as it comes back to it, is given a minute
 (`LOADING_PATIENCE`).
+
+**All of it is in real seconds.** A player's own game may show a kill in slow motion, or stay close on an attack the
+other's does not (`Docs/ACTION_CAMERA.md`): that is theirs alone, and slows no clock, theirs or anyone's.
+`Campaign._process()` gives the server and the client `SlowMotion.unslowed(delta)`, and `Reactions` counts a window
+down by it. What it does cost is a second or so before that game says it has played the attack, which the turn's
+clock already stands still for.
 
 ### Reactions
 
@@ -199,11 +209,43 @@ window opens: `TurnManager._cuts_in()` sees that it is not the player's doing an
 `ActionController.interrupted`, which puts what they were lining up away, holds every order and the end of the
 turn, and gives it all back after.
 
-**Another trigger, or another reaction** (a shot fired, say, or a strike back) has these to keep to: the battle
+**Another trigger, or another reaction** has these to keep to: the battle
 says who may react and waits (`Walk.deciding`), with a limit; it takes `react` or `pass` whoever's turn it is;
 both games show the notice for as long as it is open; and what set it off is held until everyone has said. The
 clock, the notice and `interrupted` can be used as they are. `ReactionWatch` is about tiles, so something with
 none is a watch of one tile, which stops at once.
+
+**Bladestorm opens the same windows** (`Docs/MELEE.md`): in the `watch`, the id of whoever would strike is below zero, and a
+shot's is the id itself, so one unit may be waited for twice on one tile, and lets each pass on its own. `react` has
+`blade` and `chance` in place of `odds`, and the `strike` told of it `along`. A strike that knocks the walker away
+ends the walk; one parried by the walker with a hammer may send the attacker on to the rest of the way, and then the message says where
+the walk now ends (`walk_ends`).
+
+**One order may lead to several messages.** A charge is a walk and then a strike, and a parried strike is followed by the
+one back at it; an `unleash` is a `shot` for every one in the magazine. All but the last have `goes_on`, and the order counts as played out only at one without it: `TurnManager` answers
+the action that sent it there.
+
+**Something about to be done is stopped as well**, for Hair Trigger (`Docs/SHOOTING.md`, "Firing first"), by `Battle._about_to()`:
+
+| | |
+|---|---|
+| `about` | Told to everyone: `unit` is about to do `deed` (`shot`, `throw`, `heal`, `strike`), with its `arm`, to `target` or on `tile`; `watch` is who may fire first. `along` in the middle of a walk |
+| `interrupt` | The order that fires: `about` (that message's `seq`), `unit`, `odds` |
+| `pass`, `choosing` with `about` | Nobody fires; a player's prompts are up, which starts the count on the other's screen |
+| `shot` with `interrupts` | The shot fired first. It may be `held` for a shield, and then `landed`, or have an `about` of its own |
+| `undone` | What was about to be done is not. If it is done, its own message comes instead |
+
+All of them but the last `undone` have `goes_on`. An order that is stopped is **answered** by the `about`, and what its own player says meanwhile
+are orders with numbers of their own, whose answers are not its answer: `ActionController.awaits()`. The battle waits
+`reaction_seconds` and `SHOT_GRACE` for each word (`_wait_for_word()`), and the turn's clock stands still. If whoever may fire drops out, or a side gives up, it
+goes ahead at once; if the other player does, the one asked is told it again once they are back, with all their time.
+
+### An attack held for a shield
+
+A hit about to land on someone who may raise a shield is held the same way, by `Battle._hold()`: the `shot`, `strike`
+or `throw` is told with `held`, and once every player asked has said (`raise`, `parry`, `take`), or after `reaction_seconds`
+and `SHOT_GRACE`, `landed` tells what came of it. `choosing` with an `attack` starts the count on the other player's
+screen. All of it is in `Docs/SHIELDS.md`.
 
 ### A line that drops
 
@@ -231,7 +273,7 @@ is no ticket for the host, whose server went with the game.
 ### What is saved, and when
 
 `Campaign._record()` puts every message on the roster as it *arrives*, before it is seen: wounds, deaths,
-gear used up, coins and experience. In a battle with another player it saves each time
+coins and experience. (No gear: nothing is used up for good, `Docs/ROSTER.md`.) In a battle with another player it saves each time
 something lasting changed, so killing the game undoes nothing. Against the computer it saves as the
 battle is left, as before. Wounds are never written to disk.
 
@@ -288,12 +330,18 @@ will come back to this"). What waits for it:
   both would save over it.
 - **Two processes, headless:** call `Campaign.host_match(chosen)` in one and
   `Campaign.join_match("127.0.0.1", chosen)` in the other, then `Campaign.client.begin()` in the host's
-  once `client.names.size()` is 2. `Engine.time_scale` speeds both up.
+  once `client.names.size()` is 2. The squads have to be hired (`Campaign.create_roster()`, `open_roster()`,
+  `hire()`): `StartingRoster.tres`'s characters are of no unit type, and are refused. Never with `--fixed-fps`: its
+  frames run far ahead of the line between the two, which each then gives up on. `Engine.time_scale` speeds
+  both up, clocks and all, slow motion included (`SlowMotion` takes its share of whatever it is). With
+  `CameraDirector.often` at `ALL` in one and `NEVER` in the other, the two fall as far apart as they can.
 - **Whether the two agree:** at each `turn`, compare the server's `battle.board` with the map's
   `grid.board`: every unit's facts, `rules.is_standing(piece)` for each piece, `volume.counts` and each
   chunk's `rows_x`. This is the test that finds a rule run on only one side.
 - **A dropped line:** `client._link._hub._peer.close()`, then `_link._hub.poll()`. Set `client._reach` to a
-  callable returning null to keep it from coming straight back. A crash is a killed process.
+  callable returning null to keep it from coming straight back. A crash is a killed process. The map opened again has
+  to start from above, at the usual pace, whatever was lined up or filmed as the line went: look in its first frame,
+  since a reaction's shot can be playing in slow motion there a moment later.
 - **A slow line:** a `Link` round the one `client._reach` gives, holding each message a while.
 - **A bad line** is worth more than a slow one: a UDP proxy between the two, a page of Python, that loses,
   delays and reorders packets, and goes dark for a while. One packet in ten lost, with 60 to 140 ms each

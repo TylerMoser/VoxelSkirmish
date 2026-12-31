@@ -4,24 +4,27 @@
 ## render):
 ##
 ##   godot --path . --script res://Scripts/Characters/PreviewAnimations.gd --resolution 360x400 -- <clip> [<clip> ...]
-##       [--frames 6] [--view three_quarter|side|front|back|top] [--out <folder>] [--scene <figure scene>]
-##       [--over <base pose>]
+##       [--frames 6] [--view three_quarter|side|right|front|back|top] [--out <folder>] [--scene <figure scene>]
+##       [--over <base pose>] [--target]
 ##
 ## A clip that is a whole pose (a base pose, a run, an act, the hop and the
 ## fall) is shown exactly as baked, through the figure's [AnimationPlayer]. A
 ## reaction, which is a change added on to whatever the body is doing, is
 ## shown as the game plays it, through the figure's [AnimationTree], added on
-## to a pose: the aim for [code]fire_rifle[/code], standing for the rest. A
+## to a pose: the gun's aim for [code]fire_rifle[/code] and the like, standing for the rest. A
 ## clip played over the arms and head alone (the reload), or over the left arm
-## alone (using a medkit), is shown through the tree too, over the base pose
+## alone (using a medkit, pointing somebody out), is shown through the tree too, over the base pose
 ## [code]--over[/code] names ([code]stand_rifle[/code] unless told:
 ## [code]crouch_rifle[/code] or [code]hunker_rifle[/code] show it behind
-## cover). The figure holds what the clip's stance holds: the rifle for a clip
-## whose name has [code]rifle[/code] in it (and for the hop, the fall and the
-## reactions), the sword for [code]melee[/code] and [code]sword[/code] ones, a
+## cover; another gun's clip wants that gun's pose, and [code]pump_shotgun[/code]
+## [code]aim_shotgun[/code]). The figure holds what the clip's stance holds: the gun its
+## name ends in (the rifle for the hop, the fall and the
+## reactions), the melee weapon for a strike, a guard, a parry, a draw or a stow of its own, the
+## shortsword for [code]melee[/code] ones and the greatsword for [code]great[/code] ones, a
 ## grenade in the left hand for throws, and for a medkit what the base pose's
 ## stance holds, with the medkit on the belt, in the left hand between the
-## clip's [code]take[/code] and [code]stow[/code].
+## clip's [code]take[/code] and [code]stow[/code], or the [code]release[/code] of a toss. [code]--target[/code] stands another figure
+## on the next tile, to see where a blow lands.
 ##
 ## A clip's frames are spread evenly over it, the last on its end for a clip
 ## played once. They are saved as [code]<clip>_NN.png[/code] in the out folder
@@ -35,10 +38,31 @@
 extends SceneTree
 
 const HumanoidAnimations := preload("res://Scripts/Characters/HumanoidAnimations.gd")
-const RIFLE := preload("res://Resources/Rifle.tres")
-const SWORD := preload("res://Resources/Items/Shortsword.tres")
+const GUNS := {
+	"rifle": "res://Resources/Rifle.tres",
+	"pistol": "res://Resources/Items/Pistol.tres",
+	"shotgun": "res://Resources/Items/Shotgun.tres",
+	"sniper": "res://Resources/Items/SniperRifle.tres",
+	"lmg": "res://Resources/Items/LightMachineGun.tres",
+	"hmg": "res://Resources/Items/HeavyMachineGun.tres",
+}
+const BLADES := {
+	"shortsword": "res://Resources/Items/Shortsword.tres",
+	"longsword": "res://Resources/Items/Longsword.tres",
+	"greatsword": "res://Resources/Items/Greatsword.tres",
+	"handaxe": "res://Resources/Items/Handaxe.tres",
+	"battle_axe": "res://Resources/Items/BattleAxe.tres",
+	"great_axe": "res://Resources/Items/GreatAxe.tres",
+	"light_hammer": "res://Resources/Items/LightHammer.tres",
+	"warhammer": "res://Resources/Items/Warhammer.tres",
+	"great_hammer": "res://Resources/Items/GreatHammer.tres",
+}
 const GRENADE := preload("res://Resources/Items/FragGrenade.tres")
 const MEDKIT := preload("res://Resources/Items/Medkit.tres")
+const SHIELDS := {
+	"steel": "res://Resources/Items/SteelShield.tres",
+	"tower": "res://Resources/Items/TowerShield.tres",
+}
 
 const DEFAULT_SCENE := "res://Scenes/Character_Bigger.tscn"
 const DEFAULT_OUT := "user://animation_preview"
@@ -49,6 +73,7 @@ const SETTLE := 0.6
 const VIEWS := {
 	"three_quarter": Vector3(3.0, 1.9, 3.4),
 	"side": Vector3(4.6, 0.95, 0.2),
+	"right": Vector3(-4.2, 1.6, -1.6),
 	"front": Vector3(0.0, 1.0, 4.6),
 	"back": Vector3(0.0, 1.4, -4.6),
 	"top": Vector3(0.01, 5.0, 0.0),
@@ -59,7 +84,9 @@ var _model: Node3D
 var _tree: AnimationTree
 ## The base pose an arms-and-head or left-arm clip is shown over.
 var _over := "stand_rifle"
-## How far into the arms-and-head or left-arm clip the tree has been run.
+## The shield it has, "steel" or "tower", or none.
+var _shield := ""
+## How far into the reaction, arms-and-head or left-arm clip the tree has been run.
 var _upper_time := 0.0
 
 
@@ -70,6 +97,7 @@ func _initialize() -> void:
 	var view := "three_quarter"
 	var out := DEFAULT_OUT
 	var scene_path := DEFAULT_SCENE
+	var target := false
 	var index := 0
 	while index < args.size():
 		match args[index]:
@@ -88,6 +116,11 @@ func _initialize() -> void:
 			"--over":
 				index += 1
 				_over = args[index]
+			"--target":
+				target = true
+			"--shield":
+				index += 1
+				_shield = args[index]
 			_:
 				clips.append(args[index])
 		index += 1
@@ -101,9 +134,18 @@ func _initialize() -> void:
 		return
 	var folder := ProjectSettings.globalize_path(out)
 	DirAccess.make_dir_recursive_absolute(folder)
-	_build_stage(view)
+	_build_stage(view, 48.0 if target else 32.0)
 	_model = (load(scene_path) as PackedScene).instantiate()
 	root.add_child(_model)
+	if target:
+		# On a node of its own: a figure keeps itself over whatever it is a child of.
+		var tile := Node3D.new()
+		root.add_child(tile)
+		tile.position = Vector3(0.0, 0.0, 1.0)
+		tile.rotation.y = PI
+		var struck := (load(scene_path) as PackedScene).instantiate() as Node3D
+		tile.add_child(struck)
+		struck.set(&"tint", Color(0.35, 0.5, 0.8))
 	await process_frame
 	_tree = _model.get_node(^"AnimationTree")
 	_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -152,13 +194,20 @@ func _show(clip: String, time: float) -> void:
 		_tree.active = true
 		for blend: StringName in [&"move", &"hop", &"air"]:
 			_tree.set(StringName("parameters/%s/blend_amount" % blend), 0.0)
-		_tree.set(&"parameters/stance/transition_request", "aim_rifle" if clip == "fire_rifle" else "stand_rifle")
-		_tree.set(&"parameters/react/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
-		_tree.advance(SETTLE)
-		_tree.set(&"parameters/react_pick/transition_request", clip)
-		_tree.set(&"parameters/react/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-		_tree.advance(0.0)
-		_tree.advance(time)
+		_tree.set(&"parameters/stance/transition_request", clip.replace("fire_", "aim_") if clip.begins_with("fire_") else "stand_rifle")
+		if clip == "block":
+			_tree.set(&"parameters/stance/transition_request", _over)
+			_hold_shield("guard_low" if _over.contains("low") else "guard")
+		# Fired once and run on, as the ones below are: fired afresh for every frame, it
+		# showed nothing.
+		if time <= 0.0:
+			_tree.advance(SETTLE)
+			_tree.set(&"parameters/react_pick/transition_request", clip)
+			_tree.set(&"parameters/react/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+			_tree.advance(0.0)
+			_upper_time = 0.0
+		_tree.advance(time - _upper_time)
+		_upper_time = time
 	elif clip in HumanoidAnimations.UPPER_ACTS or clip in HumanoidAnimations.LEFT_ACTS:
 		var shot := "upper" if clip in HumanoidAnimations.UPPER_ACTS else "left"
 		player.stop()
@@ -171,6 +220,7 @@ func _show(clip: String, time: float) -> void:
 		# end did not start it again.
 		if time <= 0.0:
 			_tree.set(&"parameters/stance/transition_request", _over)
+			_hold_shield("carry" if clip == "raise_shield" else "")
 			_tree.advance(SETTLE)
 			_tree.set(StringName("parameters/%s_pick/transition_request" % shot), clip)
 			_tree.set(StringName("parameters/%s/request" % shot), AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
@@ -178,12 +228,24 @@ func _show(clip: String, time: float) -> void:
 			_upper_time = 0.0
 		_tree.advance(time - _upper_time)
 		_upper_time = time
-		if clip.begins_with("use_medkit"):
+		if clip.contains("medkit"):
 			# What the game moves at the clip's moments: the medkit in hand.
 			var animation := _tree.get_animation(StringName(clip))
-			var held := time >= float(animation.get_meta(&"take")) and time < float(animation.get_meta(&"stow"))
+			var held := time >= float(animation.get_meta(&"take")) and time < float(animation.get_meta(&"release" if clip == "toss_medkit" else &"stow"))
 			_model.set(&"_holding_medkit", held)
 			_model.call(&"_place_gear")
+		elif clip.ends_with("_shield"):
+			var swap := float(_tree.get_animation(StringName(clip)).get_meta(&"swap", 0.0))
+			_model.set(&"_shield_out", (time >= swap) != (clip == "stow_shield"))
+			_model.call(&"_place_gear")
+	elif clip in HumanoidAnimations.shield_poses():
+		player.stop()
+		_tree.active = true
+		for blend: StringName in [&"move", &"hop", &"air"]:
+			_tree.set(StringName("parameters/%s/blend_amount" % blend), 0.0)
+		_tree.set(&"parameters/stance/transition_request", _over)
+		_hold_shield(clip.left(clip.rfind("_")))
+		_tree.advance(SETTLE + time)
 	else:
 		_tree.active = false
 		player.play(clip)
@@ -194,29 +256,81 @@ func _show(clip: String, time: float) -> void:
 	await RenderingServer.frame_post_draw
 
 
+## Has the figure hold its shield as [param what] has it, or not at all, for "".
+func _hold_shield(what: String) -> void:
+	if not what.is_empty():
+		_tree.set(&"parameters/shield_pick/transition_request", "%s_%s" % [what, _shield])
+	_tree.set(&"parameters/shield/blend_amount", 0.0 if what.is_empty() else 1.0)
+	_model.set(&"_shield_out", not what.is_empty())
+	_model.call(&"_place_gear")
+
+
 ## Gives the figure what [param clip]'s stance holds.
 func _dress(clip: String) -> void:
-	var gun: Item = RIFLE if clip.contains("rifle") or clip in ["hop", "fall", "land", "hit_front", "hit_back", "dodge"] else null
-	# The draw and stow show the sword throughout: a rifleman's gun only goes
+	var gun := _gun_of(clip)
+	if clip in ["hop", "fall", "land", "hit_front", "hit_back", "dodge"]:
+		gun = _gun_of("rifle")
+	# The draw and stow show the weapon throughout: a rifleman's gun only goes
 	# on his back at the clip's swap, which the game does, not the clip.
-	var melee: Item = SWORD if clip.contains("melee") or clip.contains("sword") else null
+	var melee := _blade_of(clip)
 	var grenades: Array[Item] = []
 	if clip.contains("throw"):
 		grenades.append(GRENADE)
 	var kits: Array[Item] = []
-	if clip.begins_with("use_medkit"):
+	if clip.contains("medkit") or clip == "point_out":
 		# Whatever the pose it is shown over holds, and the medkit.
-		gun = RIFLE if _over.contains("rifle") else null
-		melee = SWORD if _over.contains("melee") else null
-		kits.append(MEDKIT)
+		gun = _gun_of(_over)
+		melee = _blade_of(_over)
+		if clip.contains("medkit"):
+			kits.append(MEDKIT)
 	_model.call(&"stand_easy")
-	_model.call(&"equip", gun, melee, grenades, kits)
+	if clip in HumanoidAnimations.shield_poses() or clip.ends_with("_shield") or clip == "block":
+		gun = _gun_of(_over)
+		melee = _blade_of(_over)
+	var shields: Array[Item] = []
+	if not _shield.is_empty():
+		shields.append(load(SHIELDS[_shield]))
+	var guns: Array[Item] = []
+	if gun != null:
+		guns.append(gun)
+	# The one on the back, for a change of weapon: they change places in the game, not here.
+	if clip.begins_with("change"):
+		guns = [_gun_of("rifle"), _gun_of("pistol")]
+	var blades: Array[Item] = []
+	if melee != null:
+		blades.append(melee)
+	_model.call(&"equip", guns, blades, grenades, kits, shields)
 	if clip.contains("throw"):
 		_model.call(&"ready_throw")
 
 
+## The melee weapon [param clip]'s name says it is of, or null: the first swung that way, for a
+## guard, a draw, a stow or a parry, which every weapon swung that way shares.
+func _blade_of(clip: String) -> Item:
+	if clip.ends_with("_melee"):
+		return load(BLADES["shortsword"])
+	if clip.ends_with("_great"):
+		return load(BLADES["greatsword"])
+	for prefix: String in ["strike_", "ready_", "draw_", "stow_", "parry_"]:
+		if not clip.begins_with(prefix):
+			continue
+		var of := clip.trim_prefix(prefix)
+		for blade: String in BLADES:
+			if blade == of or (prefix != "strike_" and HumanoidAnimations.BLADES[StringName(blade)].swing == StringName(of)):
+				return load(BLADES[blade])
+	return null
+
+
+## The gun [param clip]'s name says it is of, or null.
+func _gun_of(clip: String) -> Item:
+	for gun: String in GUNS:
+		if clip.ends_with(gun):
+			return load(GUNS[gun])
+	return null
+
+
 ## A floor, a light and a camera on [param view], the figure at the middle.
-func _build_stage(view: String) -> void:
+func _build_stage(view: String, fov: float) -> void:
 	var world := Node3D.new()
 	root.add_child(world)
 	var environment := WorldEnvironment.new()
@@ -251,7 +365,7 @@ func _build_stage(view: String) -> void:
 			line.position = Vector3(0.0, 0.002, offset + 0.5) if across == 0 else Vector3(offset + 0.5, 0.002, 0.0)
 			world.add_child(line)
 	var camera := Camera3D.new()
-	camera.fov = 32.0
+	camera.fov = fov
 	world.add_child(camera)
 	camera.transform = Transform3D(Basis.IDENTITY, VIEWS[view]).looking_at(LOOK_AT if view != "top" else Vector3(0.0, 0.7, 0.0))
 

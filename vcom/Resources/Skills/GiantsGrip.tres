@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_u558w"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_hwini"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_bvgyy"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_olm78"]
+
+[sub_resource type="Resource" id="Resource_fcw2v"]
+script = ExtResource("3_bvgyy")
+ability = &"giants_grip"
+
+[sub_resource type="Resource" id="Resource_jv8xs"]
+script = ExtResource("1_u558w")
+description = "This character can carry two two-handed melee weapons"
+effects = Array[ExtResource("2_hwini")]([SubResource("Resource_fcw2v")])
+
+[sub_resource type="Resource" id="Resource_sqpx4"]
+script = ExtResource("3_bvgyy")
+ability = &"giants_grip"
+
+[sub_resource type="Resource" id="Resource_nm8gd"]
+script = ExtResource("1_u558w")
+description = "This character can carry any two two-handed weapons, guns included"
+effects = Array[ExtResource("2_hwini")]([SubResource("Resource_sqpx4")])
+
+[resource]
+script = ExtResource("4_olm78")
+display_name = "Giant's Grip"
+flavor = "Two hands is what everyone else needs."
+levels = Array[ExtResource("1_u558w")]([SubResource("Resource_jv8xs"), SubResource("Resource_nm8gd")])

@@ -11,8 +11,11 @@ Known gaps, another subsystem's notes) is `CLAUDE.md`'s.
 **Hunkering down is a state on the unit that one term of the hit chance reads.** `HunkerDownAction`
 needs no item, so every unit has it, but it is only available in cover
 (`HunkerDownAction.is_in_cover()`: `LineOfSight.cover_at()` of the unit's tile not empty, any side,
-either height), with an action left and not hunkered already; out of cover its button is dimmed. Like
-Overwatch it shows nothing on the map while it is up, and Enter / Space spends `Battle.HUNKER_COST`
+either height), with an action left and not hunkered already; out of cover its button is dimmed. **With a Tower Shield
+it is available anywhere** (`Combatant.can_hunker_anywhere()`), and whoever hunkers with one is in full cover from
+every side, never flanked, wherever they are (`Docs/SHIELDS.md`). Like
+Overwatch it shows nothing on the map while it is up, and Enter / Space, the button over the action bar
+(`UnitAction.has_button`: `Docs/HUD.md`) or A spends `Battle.HUNKER_COST`
 (1, the user's call, in place of the rest of the turn it first took) and sets `hunkered`. The
 unit carries on with its turn; shooting, striking, throwing and overwatch leave it hunkered. Moving
 ends it, also the user's call: `Battle._move()` clears it as the walk is ordered, and on the map
@@ -42,6 +45,14 @@ leaning out is aimed where it leans, so the figure leans out there for it, hunke
 again once it draws back (decided in the merge, not asked; the sight rule is untouched, so hunkering
 never hides a unit), and `UnitCard` shows a `HunkerBadge`, a blue shield over its portrait's corner,
 rather than another pip, which would widen the card.
+
+**Some hunker down by themselves** as their side's turn ends (Go to Ground, Dug In: `Docs/SKILLS.md`, "The Sharpshooter"): `Battle._dig_in()`, for no
+action, wherever Hunker Down could have been taken. The next `turn` message names them (`dug_in`), and "Hunkered Down" is called over those the player is shown.
+It is the same state, with the same end. Taking aim ends with it, whenever the unit is moved: `Combatant.lose_footing()` clears both, and is what
+anything new that moves a unit has to call.
+
+**After an All Out Attack nobody hunkers down** until their next turn (`Docs/SKILLS.md`, "The Heavy"), in cover, behind a Tower Shield or by a skill, and
+whoever was hunkered as they made it gets up: the button is dimmed and says why, and the battle refuses it.
 
 `Unit.hunkered` emits `hunker_changed` as it changes, which the unit's `UnitCard` follows to show or
 hide its badge.

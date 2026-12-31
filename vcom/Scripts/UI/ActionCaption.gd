@@ -2,11 +2,15 @@
 ## XCOM 2's are, so this says in words what the one under the mouse, or the one that
 ## is up, is called and does. An action that cannot be taken now says why not, and one
 ## that is up, with the keyboard in use, which key goes ahead with it (the gamepad's
-## prompts have their own place: [ControlHints]).
+## prompts have their own place: [ControlHints]). For one that has only to be confirmed
+## that is a button ([ConfirmButton]), or the mouse would have nothing to click.
 ##
 ## The [ActionBar] owns it and says what it shows.
 class_name ActionCaption
 extends PanelContainer
+
+## Its button was clicked: carry out the action that is up.
+signal confirmed
 
 const WIDTH := 430.0
 const BG_COLOR := Color(0.1, 0.11, 0.15, 0.88)
@@ -18,6 +22,7 @@ const REASON_COLOR := Color(1.0, 0.6, 0.45)
 var _name: Label
 var _confirm: HBoxContainer
 var _confirm_words: Label
+var _button: ConfirmButton
 var _words: Label
 var _reason: Label
 
@@ -58,6 +63,9 @@ func _init() -> void:
 	_confirm.add_child(KeyCap.new(KeyCap.label_of(&"confirm_action")))
 	_confirm_words = _label(14, TEXT_COLOR)
 	_confirm.add_child(_confirm_words)
+	_button = ConfirmButton.new(true)
+	_button.pressed.connect(confirmed.emit)
+	top.add_child(_button)
 	_words = _paragraph(TEXT_COLOR)
 	rows.add_child(_words)
 	_reason = _paragraph(REASON_COLOR)
@@ -66,15 +74,18 @@ func _init() -> void:
 
 ## Shows [param action] as it is for [param unit]: just its name if [param briefly],
 ## else what it does as well, with why it cannot be taken now, if it cannot, and
-## [param confirm], what the confirming key does, if anything.
+## [param confirm], what the confirming key does, if anything, or the button for an action
+## that has one ([member UnitAction.has_button]).
 func show_action(action: UnitAction, unit: Unit, briefly: bool, why_not: String, confirm: String) -> void:
-	_name.text = action.display_name
+	_name.text = action.title(unit)
 	_words.text = action.describe(unit)
 	_words.visible = not briefly
 	_reason.text = why_not
 	_reason.visible = not why_not.is_empty()
 	_confirm_words.text = confirm
-	_confirm.visible = not confirm.is_empty()
+	_confirm.visible = not confirm.is_empty() and not action.has_button
+	_button.words = confirm
+	_button.visible = not confirm.is_empty() and action.has_button
 	# Shrunk to the middle of its bottom edge, to take the size of what it says now.
 	offset_left = 0.0
 	offset_right = 0.0

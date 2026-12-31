@@ -40,22 +40,28 @@ const KEYBOARD := [
 			[[&"select_next_unit", &"select_previous_unit"], "Next or previous squad member"],
 			[["Left Click"], "Select a squad member, on the map or on their card"],
 			[[&"unit_info"], "Additional Info on whoever the mouse is over"],
-			[[&"end_turn"], "Hold: end the turn"],
-			[[&"pause_menu"], "Put the action away; with none up, open or close this menu"],
+			[[&"end_turn"], "Hold: end the turn. Or hold End Turn, in the corner"],
+			[[&"pause_menu"], "Go back, to Move and then to no action; with none up, open or close this menu"],
 		]],
 	],
 	[
 		["Actions", [
 			[["Right Click"], "Hold to see the way to a tile, and let go to move there"],
-			[["Left Click"], "Take up an action on the action bar"],
-			[[&"confirm_action"], "Carry out the action that is up"],
-			[["Left Click", "Right Click"], "Line up a target, and again to go ahead; throw a grenade"],
+			[["Arrow Keys"], "Point at a tile without the mouse, to move or throw there"],
+			[["1 - 9", "0", "-", "=", "Backspace"], "Take up an action by its number on the action bar, 0 for the tenth. Or click it"],
+			[[&"confirm_action"], "Carry out the action that is up. Or click its button"],
+			[["Mouse"], "With Charge, lining up a strike: point at the tile to strike from, and click it to go"],
+			[["Left Click"], "Line up a target, or its head in the row of them, and again to go ahead"],
 			[[&"next_target", &"previous_target"], "Next or previous target"],
-			[[&"show_shot_details"], "Hold: what the odds are made of"],
+			[["Right Click"], "While lining up a shot or strike: go back. Throwing a grenade: throw"],
+			[["Any Key"], "Skip the camera's close view of an attack"],
 		]],
-		["Reactions, as an enemy moves", [
-			[[&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4"], "Fire with the squad member of that number"],
-			[[&"reaction_continue"], "Let the enemy carry on"],
+		["Reactions, as an enemy moves, acts or hits", [
+			[[&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4"],
+				"Have that squad member fire, strike, parry or raise their shield. Or click it"],
+			[[&"action_5", &"action_6", &"action_7", &"action_8"], "The same, for the second thing they could do"],
+			[[&"reaction_continue"], "Let the enemy carry on, or take the hit"],
+			[["Left Click"], "On someone's prompt, or on the one below: the same"],
 		]],
 		["Menus", [
 			[["Arrow Keys"], "Move between tabs, rows and buttons"],
@@ -84,14 +90,15 @@ const CONTROLLER := [
 		["Actions", [
 			[[&"dpad_horizontal"], "Choose an action"],
 			[[&"A"], "Carry it out, where the cursor is. While moving, on a squad member: select them"],
-			[[&"B"], "Put it away"],
+			[[&"B"], "Go back, to Move and then to no action"],
 			[[&"LB", &"RB"], "Previous or next target, while an action has targets"],
-			[[&"LT"], "Hold: what the odds are made of"],
+			[[&"LS"], "With Charge, lining up a strike: move the cursor to the tile to strike from"],
+			[[&"A", &"B", &"X", &"Y"], "Any button: skip the camera's close view of an attack"],
 		]],
-		["Reactions, as an enemy moves", [
-			[[&"A"], "Fire with the squad member picked out"],
+		["Reactions, as an enemy moves, acts or hits", [
+			[[&"A"], "Fire, strike, parry or raise a shield, as the prompt picked out says"],
 			[[&"LB", &"RB"], "Pick out another"],
-			[[&"B"], "Let the enemy carry on"],
+			[[&"B"], "Let the enemy carry on, or take the hit"],
 		]],
 		["Menus", [
 			[[&"LB", &"RB"], "Change tab"],

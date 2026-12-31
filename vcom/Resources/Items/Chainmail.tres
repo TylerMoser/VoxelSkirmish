@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" uid="uid://c8vp1m3571ehu" path="res://Scripts/Items/Armor.gd" id="1_armor"]
+
+[resource]
+script = ExtResource("1_armor")
+armor_value = 2
+sound = &"armor_heavy"
+display_name = "Chainmail"
+description = "A shirt of riveted iron rings, light enough to run in. 2 Armor: every hit the wearer takes does 2 less damage, but for what a weapon's Armor Piercing goes through."
+price = 10

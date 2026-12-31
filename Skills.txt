@@ -1,136 +1,317 @@
+HOW TO READ THIS
+	The "Skill N:" lines are the original notes. What is under each one is the full rule, from the questions answered on 2026-12-30.
+	[mine] = not decided by you: Claude filled it in, mostly from how the game already works. Change any of it.
+	Names in "quotes" after a skill's number are all [mine] too, for you to edit. Flavor lines and the three faction descriptions
+		get written during implementation.
+	"->" is the next level of the same skill, one skill point each. Numbers are totals, not added to the level before:
+		+1 -> +2 -> +3 is +3 in the end. A level that gives something different is on top of the ones before it.
+	Each tree is one path, top to bottom: Skill 2 needs at least one level of Skill 1, and so on.
+
+SHARED RULES
+	Ally: a living member of the same side, never the character themself.
+	Adjacent: on one of the 8 tiles around, up to a level higher or lower. The same rule as for a melee strike.
+	Visible: the character has a clear line to them with their own eyes, leaning out of cover included. What the rest of the squad
+		sees does not count.
+	Within N tiles: measured across the ground, height not counted.
+	Unlimited / no range restriction: any distance, even past the normal 20-tile sight range, but still with a clear line.
+		[mine] In the fog of war, an enemy further than 20 tiles must also be seen by somebody on the character's side.
+	The same effect from two characters (two Inspires, two Fearsome auras, two Chosen): the better one counts, never both. [mine: your
+		rule for two Supports]
+	"While adjacent to an ally" counts once, however many allies are adjacent. [mine]
+	Bonus damage with guns goes on every round that hits, so up to 5 times for a machine gun, and is part of what a critical hit
+		multiplies. It never applies to grenades. [mine: as Flanker and Crossfire work]
+	Guaranteed to hit: the first round has a 100% chance whatever else counts against it. The later rounds of a machine gun lose the
+		usual 25 and 50 from that: 100, 75, 50, 50, 50.
+		[mine] Lightning Reflexes still beats it: the first overwatch shot a turn at someone who has it misses, assists included.
+	Every bonus and penalty shows as a named line in the odds or damage before the attack is confirmed.
+
+==========================================================================================================================
+
 Freemen
+	Skill 1: Every coin picked up in combat is worth 2x -> +2 gold when down an enemy -> If alive at end of battle +5 Gold
+		"Unmatched Greed"
+		Level 1: coins this character walks onto pay 2 gold. Coins swept up after a win still pay 1, as nobody picked them up. [mine]
+		Level 2: 2 gold for each enemy this character kills, by any means, reactions included. Paid at once and kept whatever happens. [mine]
+		Level 3: paid like Money Grubbing was: only if they fought and lived, and not after a forfeit. [mine]
+	Skill 2: Assist = when shoot, can select a visible ally within 4 tiles that can also see the target to make an overwatch shot (using their reaction) -> Ignore overwatch penalty -> Shot guaranteed to hit
+		"Assist"
+		Only for the normal Shoot action on your own turn. Overwatch and Unleash never ask for help.
+		Allies are chosen while the shot is lined up, each with their own odds shown. Asking costs the shooter nothing.
+		Who can be asked: an ally within range and visible to the shooter, with a shot of their own at the target, a round in the gun
+			they are holding, and an unspent reaction. They do not have to be on overwatch. If they are, spending their last reaction
+			ends it, as always. [mine]
+		Order: the shooter's shot first, all of it, then each ally in the order chosen.
+		The ally's reaction and round are always spent, even if the target is already down. They then fire at where it stood.
+		The shooter's levels decide range, hit bonus and damage. The ally needs no skills.
+		Level 1: the ally's shot has the overwatch penalty (-15). Level 2: no penalty. Level 3: guaranteed to hit.
+		It is an overwatch shot in every other way: Covering Fire and Crossfire help it, Hair Trigger can fire before it. [mine]
+		Kills and hits by the assist are the ally's, for experience and skills. [mine]
+		If the shooter is killed before firing (Hair Trigger), nobody assists and nobody spends anything. If an ally's shot has become
+			impossible, it is called off and their reaction comes back. [mine]
+	Skill 3: Assist increased to 8 tiles -> 12 -> 16 -> No range restriction
+		"Carrying Voice"
+	Skill 4: Assist shots deal +1 damage -> +2 -> +3 -> +4
+		"Concentrated Fire"
+
 Freemen Infantry     Basic soldier
+	HP: 10, Defense: 0, Move: 4, Aim: 65, Melee Accuracy: 65, Strength: 0, Evasion: 0, Cost: 20, Actions/Turn: 3
+	Skill 1: Aim +5
+		"Rifle Drill"
+	Skill 2: Melee Accuracy +5
+		"Bayonet Drill"
+	Skill 3: +10 evasion while adjacent to ally -> +20
+		"Shoulder to Shoulder"
+	Skill 4: Assist action - Costs 1 action and gives it to a visible ally within 4 tiles -> 8 -> 12 -> 16
+		"Lend a Hand" (renamed so there are not two things called Assist)
+		Only refills: the ally must have fewer actions than their normal number for a turn, and never goes above it.
+		Can be used as often as the Infantry has actions. The ally can use it at once. An ally on overwatch stays on it. [mine]
+
 Freemen Raider       Assault/Shock troop
+	HP: 15, Defense: 0, Move: 4, Aim: 75, Melee Accuracy: 75, Strength: 0, Evasion: 10, Cost: 25, Actions/Turn: 3
+	Skill 1: Initial Move +1 -> +2 -> +3
+		"Head Start"
+		The first move of each turn. Adds to the Scout's Mobility. [mine]
+	Skill 2: Evasion +5 -> +10 -> +15 -> +20
+		"Hard to Pin"
+	Skill 3: When making a melee attack, +15 Melee Accuracy & +1 Strength per ally adjacent to that enemy -> +30/+2 -> +45/+3 -> +60/+4
+		"Gang Up"
+		The level's amount is for EACH ally adjacent to the enemy: at level 4, two allies give +120 and +8.
+		Counts for every strike: Charge, Bladestorm and Parry too. [mine]
+	Skill 4: When shooting a flanked target that is also flanked by an ally = +40 aim -> Guaranteed to hit
+		"Pincer" (the same skill as the Marksman's)
+		Flanked is the game's own rule for both: the target has cover, but none of it faces the shooter; and at least one ally has a
+			clear line to the target from a side its cover does not face either. A target in the open does not count.
+		The +40 is on top of the normal +20 for flanking. The ally needs no gun, actions or reaction. [mine]
+		Counts for every shot: overwatch and assists too. [mine]
+
 Freemen Marksman     Gun specialist
+	HP: 15, Defense: 0, Move: 4, Aim: 85, Melee Accuracy: 65, Strength: 0, Evasion: 0, Cost: 25, Actions/Turn: 3
+	Skill 1: +5 aim while adjacent to an ally -> +10 -> +15 -> +20
+		"Spotter"
+	Skill 2: When shooting a flanked target that is also flanked by an ally = +40 aim -> Guaranteed to hit
+		"Pincer" (see the Raider)
+	Skill 3: Can ask for assist for free
+		"Standing Orders"
+		Free is the ally's reaction: allies this Marksman asks do not spend one, and do not need one left. They still spend a round.
+		The same ally can assist every shot of the turn.
+		Needs the faction's Assist skill to do anything, and says so. [mine]
+	Skill 4: When shooting, can choose a second ally to assist -> third
+		"Firing Line"
+
 Freemen Freeknight   Elite
+	HP: 20, Defense: 0, Move: 4, Aim: 90, Melee Accuracy: 90, Strength: 0, Evasion: 10, Cost: 40, Actions/Turn: 3
+	Skill 1: Inspire action (1 action) - Give all visible allies within 4 tiles +2 Evasion, +2 Aim, and +2 Melee Accuracy until start of next turn -> +5 -> +10
+		"Inspire"
+		The Freeknight is affected too, by everything Inspire does.
+		Once a turn for each Freeknight.
+		Whoever is in range when it is used keeps the bonus wherever they go, until their side's next turn starts. So it covers the
+			enemy's turn as well. [mine]
+	Skill 2: Increase range on inspire to 8 -> 12 -> 16 -> Unlimited
+		"Rallying Cry"
+	Skill 3: Inspire gives all affected allies +1 Strength & Ranged Damage -> +2 -> +3
+		"Battle Fervor"
+	Skill 4: Inspire heals all affected allies by 1 -> 2 -> 3 -> 5
+		"Second Wind"
+		Never above their most HP.
+
+==========================================================================================================================
 
 Dark Ones (Chaos)
+	Devotions are free actions, but each character can only use 1 devotion per game. Until the end of the battle, its bonuses apply.
+		One "Devotion" button on the action bar. It opens a choice of the Devotions learned and what each gives, and goes away for the
+			battle once one is used.
+		On your own turn, even with no actions left. It does not keep a turn from ending by itself. [mine]
+	Skill 1: Devotion to blood - strength +1 -> +2 -> +3
+		"Devotion to Blood"
+	Skill 2: Devotion to change - First move +1 -> +2 -> +3
+		"Devotion to Change"
+		Every turn's first move. Used after moving, it starts next turn. [mine]
+	Skill 3: Devotion to survival - Lose all evasion but defense +1 -> +2 -> +3
+		"Devotion to Survival"
+		All Evasion, wherever it comes from, skills and Elusive included. [mine]
+	Skill 4: Devotion to perfection - Aim & Melee Accuracy +2 -> +5 -> +10
+		"Devotion to Perfection"
+
+	Auras (the Chosen's Skills 1 and 2, the Lord's Fearsome) are live: checked at the moment of each attack, and as each walk starts,
+		by where everyone is then. Leaving range or sight ends it at once. A walk keeps the reach it started with.
+
 Dark Ones Cultist      Super basic soldier
+	HP: 6, Defense: 0, Move: 4, Aim: 50, Melee Accuracy: 50, Strength: 0, Evasion: 0, Cost: 15, Actions/Turn: 2
+	Skill 1: First move +1
+		"Eager"
+	Skill 2: All other moves +1
+		"Restless"
+		With Skill 1, every move is +1.
+	Skill 3: Evasion 5 -> 10
+		"Twitchy"
+	Skill 4: 3 actions per turn
+		"Frenzied"
+
 Dark Ones Legionnaire  Elite with standard abilities
+	HP: 15, Defense: 0, Move: 4, Aim: 75, Melee Accuracy: 75, Strength: 1, Evasion: 0, Cost: 25, Actions/Turn: 3
+	Skill 1: While devoted to blood: Melee Accuracy +5 -> +10 -> +15
+		"Blood Rite"
+	Skill 2: While devoted to change: All movements +1
+		"Warped Stride"
+		On top of the Devotion's bonus to the first move. [mine]
+	Skill 3: While devoted to survival: Ignore 1 point of AP on incoming attacks
+		"Hardened Shell"
+		The attack's Armor Piercing counts as 1 less, never below 0. A sword's Puncture goes by the lowered number too. [mine]
+	Skill 4: While devoted to perfection: +1 defense
+		"Flawless Guard"
+
 Dark Ones Chosen       Elite with weird abilities
+	HP: 20, Defense: 1, Move: 4, Aim: 75, Melee Accuracy: 75, Strength: 1, Evasion: 0, Cost: 30, Actions/Turn: 3
+	Skill 1: When devoted to blood, reduces the strength of visible enemies within 4 tiles to 0
+		"Sapping Presence"
+		All Strength, from anything: their stat, skills, Inspire, Grudge Marks, allies next to the target.
+	Skill 2: When devoted to change, reduces the movement of visible enemies within 4 tiles by 1
+		"Dragging Presence"
+		Each move (each action spent walking) is 1 tile shorter, never under 1 tile. [mine: the minimum]
+	Skill 3: When devoted to survival, does not lose evasion and gets +20 evasion
+		"Uncanny Survival"
+	Skill 4: When devoted to perfection, Aim and melee accuracy are both given an additional +5
+		"Beyond Perfection"
+
 Dark Ones Lord         Super Elite
+	HP: 25, Defense: 2, Move: 4, Aim: 95, Melee Accuracy: 95, Strength: 2, Evasion: 10, Cost: 50, Actions/Turn: 3
+	Skill 1: While devoted, gets fearsome aura: Visible enemies within 4 tiles get -2 Evasion, -2 Aim, and -2 Melee accuracy -> -5 -> -10
+		"Fearsome"
+		Any Devotion will do. Evasion never goes below 0, so it does nothing to an enemy who has none.
+	Skill 2: Increase range on fearsome to 8 -> 12 -> 16 -> Unlimited
+		"Long Shadow"
+	Skill 3: While devoted, every time take damage, increase strength by 1
+		"Fed by Pain"
+		+1 for each attack that takes any health, however many rounds of it hit. For the rest of the battle, with no limit.
+		A grenade counts, their own side's too. [mine]
+	Skill 4: While devoted, the first time this character would be reduced to 0 HP, leave it on 1
+		"Refuse to Die"
+		Once a battle. They stay on 1 HP through the rest of that attack (a machine gun's whole burst). The next attack can kill them.
+		Each shot of an Unleash is an attack of its own. [mine]
+
+==========================================================================================================================
 
 Dwarven Guilds
+	Grudge Marks: a count on an enemy that lasts the whole battle, with no limit, and counts for every dwarf on the side.
+		An attack gives its marks once it is over, so it is never affected by the ones it causes. [mine]
+		They are not the Support's Mark. The two are shown and named apart, and both count.
+	Skill 1: +1 HP -> +2 HP -> +3 HP -> +1 Defense
+		"Stoneblood"
+		+3 HP and +1 Defense in all.
+	Skill 2: When this character is critically hit by an attack, give 1 Grudge Mark to the attacker
+		"Long Memory"
+	Skill 3: When this character is hit by an attack, give 1 Grudge Mark to the attacker
+		"Every Slight"
+		With both skills: 1 mark for a hit, 2 for a critical. Counted once for each attack, so a machine gun burst gives 1, or 2 if any
+			round that hit was critical.
+		Any enemy attack that lands: shots, strikes, cleaves, grazes and grenades, even if armor stops all of it, and even if it kills
+			the dwarf. A parried strike did not land. [mine: the parry]
+	Skill 4: New action (costs 1 AP): Select a visible enemy within 4 tiles, giving them 1 Grudge Mark -> 8 -> 12 -> 16 tiles
+		"Name the Debt"
+		As often as they have actions, on the same enemy too. Needs no weapon. [mine]
+
 Dwarven Guilds Initiate     Basic soldier
+	HP: 12, Defense: 0, Move: 3, Aim: 65, Melee Accuracy: 65, Strength: 0, Evasion: 0, Cost: 20, Actions/Turn: 3
+	Skill 1: +1 movement on first move action of each turn
+		"Eager Apprentice"
+	Skill 2: Strength +1 vs enemies with any grudge marks
+		"Settle the Score"
+	Skill 3: Ignore 1 point of AP on incoming attacks by enemies with any grudge marks
+		"Grudge-Hardened" (the same skill as the Guardian's; AP works as in the Legionnaire's Skill 3)
+	Skill 4: Defense +1 on incoming attacks by enemies with any grudge marks
+		"Unbowed"
+
 Dwarven Guilds Guildgunner  Gun specialist
-Dwarven Guilds Breakers     Melee specialist
+	HP: 18, Defense: 0, Move: 3, Aim: 80, Melee Accuracy: 70, Strength: 1, Evasion: 0, Cost: 30, Actions/Turn: 3
+	Skill 1: Aim +1 per grudge mark on a targetted enemy -> +2 -> +3 -> +4
+		"Ledger Sights"
+		For each mark, with no limit: at level 4, 10 marks are +40.
+	Skill 2: Additional ranged damage +1 vs targets with any grudge marks -> +2 -> +3
+		"Paid in Lead"
+	Skill 3: Critical hits do double damage instead of 1.5 times vs targets with any grudge marks
+		"Double Entry"
+		Guns and melee.
+	Skill 4: If misses a shot against a target with any grudge marks, can spend a reaction to shoot again
+		"Second Barrel"
+		Asked with the usual 5-second prompt, which shows the odds. Full odds, with no -15. Costs the reaction and a round, no action.
+		A machine gun has missed only if none of its rounds hit. [mine]
+		After any missed shot: on their own turn, on overwatch or as an assist, but not during Unleash. If it misses too and
+			they have another reaction (Vigilant), they are asked again. The odds are worked out afresh, as cover may be gone. [mine]
+
+Dwarven Guilds Breaker     Melee specialist
+	HP: 18, Defense: 0, Move: 3, Aim: 70, Melee Accuracy: 85, Strength: 2, Evasion: 0, Cost: 30, Actions/Turn: 3
+	Skill 1: +1 movement on first move action of each turn -> +2
+		"Rolling Start"
+	Skill 2: +1 strength vs enemies per grudge mark on them (max +1) -> max +2 -> max +3 -> max +4
+		"Mounting Anger"
+	Skill 3: Melee attacks get an additional point of shred vs enemies with any grudge marks
+		"Crack the Shell"
+		Every melee weapon: swords and hammers get Shred 1, axes 1 more than they have.
+	Skill 4: Does not suffer movement penalty from heavy armor
+		"Unburdened" (the Heavy's skill, used again. Nothing more for having both.) [mine]
+
 Dwarven Guilds Guardian     Shield/Armor/Defense specialist
-  
-Scout
-Support
-Sharpshooter
-Heavy (Barbarian & Gunner pathways)
+	HP: 24, Defense: 2, Move: 3, Aim: 65, Melee Accuracy: 65, Strength: 1, Evasion: 0, Cost: 40, Actions/Turn: 3
+	Skill 1: All armor gives an additional 1 armor (at the start of the battle)
+		"Master Fitting"
+		Whatever armor they wear. It can be shredded and pierced like the rest. Nothing without armor. [mine]
+	Skill 2: Ignore 1 point of AP on incoming attacks by enemies with any grudge marks
+		"Grudge-Hardened" (see the Initiate)
+	Skill 3: Shields give an additional +1 defense vs enemies with any grudge marks
+		"Held Against Them"
+		While the shield is raised.
+	Skill 4: Shield is always considered raised, and does not need to raise shield
+		"Never Lowered"
+		Its defense counts against every hit, and hammers get no Blunt bonus. No prompt, and no reaction spent.
+		All Out Attack still takes it away, until their next turn starts.
+		Hunkering down with a Tower Shield still takes the action. [mine]
 
+==========================================================================================================================
 
+EVERYTHING ELSE THAT CHANGES
+	The Skills page: first column the faction's tree, headed by its name; second the unit type's. They replace Species and Sub-Species.
+		The Main Class and Multi-Class are unchanged.
+	The Human and Minor Noble trees and their 7 skills are removed. No saved roster on this PC has any, so nothing is converted. [mine]
+	Actions per turn becomes a character's stat, shown on the Details page: 2 for a Cultist, 3 for everyone else.
+	Hiring: the costs and stats above replace the 20 gold and equal stats every unit type has now.
+	The computer's enemies: each battle picks a faction at random, and its four enemies are one of each of that faction's unit types,
+		with those names and stats, a Rifle, and no skills. How the AI plays is unchanged. It may be the player's own faction. [mine]
+		To watch when balancing: a Lord has 25 HP and 2 Defense, so a Rifle needs about 13 hits.
+	The squad used when a map is opened straight from the editor becomes Freemen, one of each type. [mine]
+	Voxel models, new animations and portraits come later. Until then everyone wears the current figure, and the new actions use
+		animations and sounds the game already has. [mine]
+	New icons: Lend a Hand, Inspire, Devotion and Name the Debt, from Icons/white where one fits. [mine]
+	Lend a Hand, Inspire, Devotions and Name the Debt earn no experience, and Hair Trigger cannot fire before them. [mine: as for Mark]
 
-Stat buffs of all kinds
-+5 defense per visible enemy, max +20
-+10% crit chance per visible enemy, max +30
-First overwatch shot targetting this solider each turn misses
-Bonus crit chance within 4 tiles of target
-Fire twice at -15 aim penalty on each shot
-Shot that directly damages enemy's cover, instead of them
-+3 movement tiles
-+50% crit damage if spend first 2 actions moving
-Immunity from critical hits
-Rocket, smoke grenade
-+10 aim to allies shooting at same target
-Suppression
-Second reaction
-Overwatch triggers on enemy shots
-Extra medkit usages
-Shoot again if an overwatch shot hits
-Additional healing with medkits
-Give additional evasion/defense to an ally
-Can see/shoot any target that an ally can see/shoot
-+10 aim and +10 critical chance
-Treat low cover as full cover
-Force a target to reload after being shot (or just take one of their actions)
-+10 aim & +10 defense when shooting from high elevation
-Shoot twice for one shot
-Killing an enemy restores an action point
-Psychic damage
-Psychic inspiration
-Psychic debuff
-Defensive force field
-Mind Control
-Buff melee
-Single move after a kill
-Melee overwatch
-Free hunker down if did not attack
-If score a kill, the next attack against this soldier will miss
-Keep shooting until miss, or run out of ammo
-Shred enemy armor
-Damage reduction from explosives
-Additional grenade use
-Cone spray and pray
-Shot that if hits, auto-crits, dealing double crit damage
-Ranged healing
-Ranged revival
-Extra medkit charges
-+1 action point when kill an enemy at a lower elevation
-If didn't move last turn: +10 aim & +10 critical chance
-Hunker down gives +20 aim to first shot on next turn
-When kill, recover all actions
-Stasis/freeze enemy
-Immunities to certain damage types
-Remotely detonate explosive held by enemy
-Beam/line attack
-Area attack
-Every kill gives progressively-higher crit chance
-Throw movable terrain piece at target
-Second reaction
-Additional reaction types
-Melee parry
-Self-heal ability
-Giving an ally action points
-Execution: Chance to immediately kill any target
-Push and pull
-Jump abilities
-Heal status effects
-Shot that always hits
-Buff overwatch hit-chance and damage
-3 stacks of lethal: +15% chance to hit & +10% damage
-Longer grenade throw ranges? Tie this to strength stat instead? 
-Once per combat killing blow
-If add outnumbering or flanking mechanic, never count as flanked or outnumbered
-Parry
-Can wield 2-handed weapon in 1 hand
-Witch-Slayer
-Dual Wielder
-Shield Bash
-Weak point: Ignore some armor
-All out attack: Extra damage in exchange for reduced defense
-Unarmed Fighter
-Expert Shot
-Fast Shot
-Eagle Eyes (additional range)
-Targeteer (ignore some cover)
-Wounding Shot: Reduced chance to hit, but inflicts bleed
-Kill Shot: Finishes off if damaged
-Ignore some armor
-Apothecary: Additional healing with potions
-Ambusher: First shot each combat gets crazy buffs (+ adept ambusher, deadly ambusher)
-Opportunist: When shoot target that missed their last shot, buffed
-Lucky
-Buff all magic damage
-Buff healing magic
-Additional spell range
-Darkvision
-Ability to brew potions in combat, for all 3 actions
-Strong
-Tough
-Fearsome
-Berserker
-Bloodhound (buffs vs bleeding)
-Stunning blow
-Charge: Move and strike at the end (basically like melee in XCOM and Zero Company)
-Climber
-Leaper
-Slippery (in melee)
-Immunity to certain status conditions
-Swim
-Flight
-Tunneler
-Spines
-Poisonous
+ON SCREEN
+	Shown for every unit, on squad cards, enemy markers and Additional Info: Inspired, which Devotion, how many Grudge Marks,
+		and being in an enemy's aura. Grudge Marks also show beside the health over a unit, with their number.
+	While a shot is lined up: the allies who could assist, their odds, and which are chosen.
+	Ranges are tinted on the ground while Inspire, Lend a Hand or Name the Debt is up. Aura ranges show when a devoted Chosen or Lord
+		is pointed at. [mine]
+	All of it works with the mouse alone, the keyboard alone and the gamepad alone.
+	A fully equipped unit can now have 14 actions, one more than there are keys for. The 14th is \ [mine]
+	The battle report gets a line for gold from kills. Doubled coins are in the coins' line. [mine]
+
+NOTES FOR IMPLEMENTING
+	A unit type cannot point at its Faction, as the Faction points at its unit types and Godot cannot load that circle. Give each
+		faction's tree a resource of its own that both point at.
+	60 places in the trees, 57 new skills: Pincer and Grudge-Hardened are each used twice, and Unburdened exists.
+	All rules go in the Battle and what it shares with the maps (HitChance, Blow, Combatant, LineOfSight), so previews and results
+		agree. Raise MatchServer.VERSION. Squads sent to a match are checked against the new trees and stats.
+	The battle must hold an order that leads to several shots (assists, Second Barrel) until the last has been seen, as it does for
+		Unleash and Parry.
+
+TO TEST
+	Each skill at every level, against sums written apart from the game's code.
+	Together: Assist with Hair Trigger, shields, Lightning Reflexes, a target killed by the first shot, and a Marksman's free asks;
+		Pincer and assists with machine guns; auras as units walk in and out; Sapping Presence against every source of Strength;
+		Refuse to Die against bursts, Unleash and cleaves; Grudge Marks from every kind of attack; Never Lowered with All Out Attack;
+		Second Barrel on overwatch.
+	Random battles with every skill, against the computer and between two games, comparing the battle with both maps every turn.
+	Dropping out of a match and coming back with each new state in play.
+	Every new control by mouse, by keyboard and by gamepad.
+
+TO DOCUMENT
+	README.md (each faction, unit and skill), a new Docs/FACTIONS.md, Docs/SKILLS.md, ROSTER.md, MENUS.md, HUD.md, SHOOTING.md,
+		MELEE.md, SHIELDS.md, MULTIPLAYER.md and GAMEPAD.md where they change, the Controls tab, and CLAUDE.md's summary.

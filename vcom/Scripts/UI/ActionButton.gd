@@ -1,8 +1,11 @@
 ## Square action bar button: the action's icon, as in XCOM 2, its name and what it
 ## does being said over the bar ([ActionCaption]). Highlighted while its action is
 ## active, its icon in the accent too, brighter under the mouse, dimmed while the
-## selected unit cannot use it. An action the unit can take only so
-## many more times shows how many in its top-right corner ([member uses]).
+## selected unit cannot use it. The key that chooses it is in its top-left corner
+## ([member number]). An action the unit can take only so many more times shows how many in
+## its top-right corner, or an attack in its bottom-right ([member uses]), and one that is
+## told from another by the weapon it is made with has that in its bottom-right
+## ([member mark]).
 class_name ActionButton
 extends PanelContainer
 
@@ -10,8 +13,17 @@ signal pressed
 
 ## Small enough that all eight actions clear the squad panel ([ActionBar]).
 const BUTTON_SIZE := Vector2(52, 52)
+## With more of them than that along the bar, with more yet, and with as many as there can be.
+const SMALL_SIZE := Vector2(42, 42)
+const SMALLER_SIZE := Vector2(40, 40)
+const SMALLEST_SIZE := Vector2(37, 37)
+const LEAST_SIZE := Vector2(34, 34)
 ## Between the icon and the button's edge.
 const ICON_MARGIN := 6
+const SMALL_MARGIN := 4
+## The weapon in the corner: how much of the button's width it is across, in a dark tab.
+const MARK_SHARE := 0.5
+const MARK_INSET := 1.0
 
 const BG_COLOR := Color(0.1, 0.11, 0.15, 0.85)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
@@ -28,6 +40,10 @@ const BADGE_COLOR := Color(0.05, 0.05, 0.08, 0.9)
 const BADGE_TEXT_COLOR := Color(0.85, 0.86, 0.9)
 const BADGE_PADDING := Vector2(5, 1)
 const BADGE_INSET := 3.0
+## What is on the number keys, in the order the bar is numbered in ([constant ActionController.NUMBER_KEYS]).
+const KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Bksp"]
+const NUMBER_FONT_SIZE := 11
+const NUMBER_COLOR := Color(0.7, 0.72, 0.78)
 
 var action: UnitAction
 
@@ -48,6 +64,42 @@ var uses := -1:
 		if uses == value:
 			return
 		uses = value
+		_badge.queue_redraw()
+
+## What it shows: its action's icon, or that of the weapon the action is made with
+## ([method UnitAction.button_icon]).
+var icon: Texture2D:
+	get:
+		return _icon.texture
+	set(value):
+		_icon.texture = value
+
+## The weapon the action is made with, small in the corner ([method UnitAction.button_mark]),
+## or null.
+var mark: Texture2D:
+	set(value):
+		if mark == value:
+			return
+		mark = value
+		_badge.queue_redraw()
+
+## How big it is drawn, smaller when it is one of many: one of the five sizes above.
+var extent := BUTTON_SIZE:
+	set(value):
+		if extent == value:
+			return
+		extent = value
+		custom_minimum_size = extent
+		_style.set_content_margin_all(ICON_MARGIN if extent == BUTTON_SIZE else SMALL_MARGIN)
+		_badge.queue_redraw()
+
+## The number key that chooses it, shown in the corner; 0 for none, as with the gamepad in
+## use.
+var number := 0:
+	set(value):
+		if number == value:
+			return
+		number = value
 		_badge.queue_redraw()
 
 var _style: StyleBoxFlat
@@ -76,6 +128,7 @@ func _init(for_action: UnitAction = null) -> void:
 	# After the icon, so the count is drawn over it.
 	_badge = Control.new()
 	_badge.mouse_filter = MOUSE_FILTER_IGNORE
+	_badge.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_badge.draw.connect(_draw_badge)
 	add_child(_badge)
 	mouse_entered.connect(_on_hovered.bind(true))
@@ -93,15 +146,27 @@ func _gui_input(event: InputEvent) -> void:
 			Sounds.play(&"action_unavailable")
 
 
-## The count, in the button's own corner, outside the margin its children keep.
+## The number, the weapon and the count, in the button's own corners, outside the margin its children
+## keep.
 func _draw_badge() -> void:
+	var font := get_theme_default_font()
+	if number > 0 and number <= KEYS.size():
+		var at := Vector2(BADGE_INSET + 2.0, BADGE_INSET + font.get_ascent(NUMBER_FONT_SIZE) - 2.0)
+		_badge.draw_string(
+			font, at - _badge.position, KEYS[number - 1], HORIZONTAL_ALIGNMENT_LEFT, -1.0, NUMBER_FONT_SIZE, NUMBER_COLOR)
+	if mark != null:
+		var across := Vector2.ONE * roundf(size.x * MARK_SHARE)
+		var tab := Rect2(size - across - Vector2.ONE * MARK_INSET - _badge.position, across)
+		_badge.draw_rect(tab, BADGE_COLOR)
+		_badge.draw_texture_rect(mark, tab.grow(-1.0), false, _icon.modulate if available else ICON_COLOR)
 	if uses < 0:
 		return
-	var font := get_theme_default_font()
 	var text := str(uses)
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, BADGE_FONT_SIZE)
 	var box_size := Vector2(text_size.x, font.get_height(BADGE_FONT_SIZE)) + BADGE_PADDING * 2.0
-	var box := Rect2(Vector2(size.x - box_size.x - BADGE_INSET, BADGE_INSET) - _badge.position, box_size)
+	# Under a weapon's muzzle: its icon points to the top-right corner.
+	var top := size.y - box_size.y - BADGE_INSET if action.is_attack else BADGE_INSET
+	var box := Rect2(Vector2(size.x - box_size.x - BADGE_INSET, top) - _badge.position, box_size)
 	_badge.draw_rect(box, BADGE_COLOR)
 	var baseline := box.position + BADGE_PADDING + Vector2(0.0, font.get_ascent(BADGE_FONT_SIZE))
 	_badge.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, BADGE_FONT_SIZE, BADGE_TEXT_COLOR)
@@ -123,4 +188,5 @@ func _update_style() -> void:
 	# Only the icon: the button stays solid, or the map would show through it.
 	_icon.modulate.a = 1.0 if available else DIMMED
 	_badge.modulate.a = _icon.modulate.a
+	_badge.queue_redraw()
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if available else CURSOR_ARROW

@@ -122,7 +122,8 @@ func set_action(text: String) -> void:
 
 
 ## Whether the action can be taken now; its button is greyed out otherwise.
-## It never can with nothing selected.
+## It never can with nothing selected. Where it depends on the stack selected, call
+## this again on [signal selection_changed].
 func set_action_enabled(enabled: bool) -> void:
 	_action.set_meta(&"enabled", enabled)
 	_action.disabled = not enabled or selected == null

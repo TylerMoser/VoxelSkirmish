@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" uid="uid://c8vp1m3571ehu" path="res://Scripts/Items/Armor.gd" id="1_armor"]
+
+[resource]
+script = ExtResource("1_armor")
+armor_value = 4
+move_penalty = 1
+sound = &"armor_heavy"
+display_name = "Full-Plate"
+description = "Steel from head to foot. 4 Armor: every hit the wearer takes does 4 less damage, but for what a weapon's Armor Piercing goes through. It is heavy: every action spent moving covers 1 tile less."
+price = 100

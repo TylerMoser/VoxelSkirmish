@@ -17,9 +17,12 @@
 ## that sees it only where it leans out round that cover, it leans out there,
 ## hunkered or not, and draws back once the shot is over ([method lean_out]).
 ##
-## Its gear is its unit's, each item shown as its [member Item.model]: the gun
-## in its hands, a sword it carries as well slung across its back until it is
-## drawn, and its grenades and medkits on its belt, three at most. It takes a
+## Its gear is its unit's, each item shown as its [member Item.model]: a gun
+## in its hands, a sword or a second gun it carries as well slung across its back until it
+## is drawn or changed to ([method hold]), and its grenades and medkits on its belt, three at most. A
+## shield is on its left arm, but on its back while that hand is on a gun or busy with
+## something else: it brings it round in front to raise it ([method raise_shield]) or to
+## hunker down behind it. It takes a
 ## medkit in its left hand to use it on an ally or itself ([method use_medkit]).
 ##
 ## When the unit dies the figure breaks apart, as a block crumbles: its voxels
@@ -41,7 +44,9 @@ extends Node3D
 
 ## As it sets about one of the things it is asked to do, having turned to it: a
 ## [code]strike[/code], [code]throw[/code], [code]reload[/code] or [code]medkit[/code],
-## the clip on its first frame. For what is heard of it.
+## the clip on its first frame; works the [code]pump[/code] of the gun it has fired; or
+## goes to [code]change[/code] weapons, or for its [code]shield[/code]. For what is heard of
+## it.
 signal began(what: StringName)
 
 ## What the figure has made ready, which decides the pose it holds.
@@ -75,10 +80,18 @@ const FIGURE_DESTRUCTION := "res://Resources/Destruction/Figure.tres"
 const GEAR_DESTRUCTION := "res://Resources/Destruction/Gear.tres"
 ## Grenades and medkits shown on the belt at most: one to each of its slots.
 const BELT := 3
+## The clip it changes weapons with ([method hold]).
+const CHANGE := &"change_weapon"
 ## How far out of the middle of its tile a lean out of cover takes its head,
 ## in cells, unless the lean's clip says ([code]reach[/code] in its metadata,
 ## which the bake measures off the pose).
 const LEAN_REACH := 0.7
+## How far over the head's joint its middle is, and over its feet for a figure with no
+## such bone ([method head]).
+const HEAD_MIDDLE := 0.25
+const HEAD_HEIGHT := 1.5
+## Seconds it takes to step a tile out of its cover to aim, and back ([method step_out]).
+const STEP_OUT_SECONDS := 0.25
 ## A medkit in the left hand, turned in the grenade's grip so it is held up
 ## with its cross to the front, toward whoever it is held out to.
 const MEDKIT_IN_HAND := Basis(Vector3.UP, -PI / 2.0)
@@ -121,6 +134,11 @@ var overwatching := false
 ## whichever height it is, its weapon hugged close: but for a lean out of it
 ## ([member leaning]), which shows where a shot sees it.
 var hunkered := false
+## Whether it stands where it is though its unit is on its way somewhere, stopped for a blow of its own or at
+## it: set by [method Unit.halt].
+var halted := false
+## Whether its unit has its shield raised, which it holds in front of it ([method raise_shield]).
+var shield_raised := false
 ## Which way it is leaning out of its cover: 1 to its left, -1 to its right,
 ## 0 while it is behind it. Set through [method lean_out] and
 ## [method lean_back].
@@ -133,13 +151,33 @@ var _body: MeshInstance3D
 var _tree: AnimationTree
 var _aim: Node
 
-## The stance its hands are in: [code]rifle[/code] with a gun, else
-## [code]melee[/code] with a sword, else [code]unarmed[/code].
+## The stance its hands are in: with a gun, how that is held ([member Weapon.hold]), else
+## that of its melee weapon ([method _blade_stance]), else [code]unarmed[/code].
 var _stance := &"unarmed"
-## Whether a gun carrier has drawn its sword, its gun slung on its back.
+## Whether it carries a gun, which is what its stance is of then.
+var _armed := false
+## Whether a gun carrier has drawn its melee weapon, its gun slung on its back.
 var _drawn := false
-var _gun: Node3D
-var _sword: Node3D
+## Its guns and its melee weapons as it carries them, null for one with nothing to show,
+## and which of each is the one it uses: in hand, if any is, the rest on its back.
+var _guns: Array[Node3D] = []
+var _swords: Array[Node3D] = []
+var _held := 0
+var _held_sword := 0
+## What it is to change to, and whether it is on its way there ([method hold]).
+var _to_hold := 0
+var _to_hold_sword := 0
+var _changing := false
+## How each of its guns, and of its melee weapons, is held ([member Weapon.hold]).
+var _holds: Array[StringName] = []
+var _blade_holds: Array[StringName] = []
+## The gun, and the melee weapon, it uses; null without one to show.
+var _gun: Node3D:
+	get:
+		return _guns[_held] if _held < _guns.size() else null
+var _sword: Node3D:
+	get:
+		return _swords[_held_sword] if _held_sword < _swords.size() else null
 ## Grenade props, one for each grenade the unit carries (the first
 ## [constant BELT] shown), and whether the first is in the left hand.
 var _grenades: Array[Node3D] = []
@@ -148,6 +186,15 @@ var _holding_grenade := false
 ## grenades, and whether the first is in the left hand.
 var _medkits: Array[Node3D] = []
 var _holding_medkit := false
+## Its shields, the one it raises first, and that one's [member Weapon.hold]; whether it is
+## on its arm, off its back; whether it is on its way from one to the other; and how it was
+## last asked to be held, a clip of the tree's [code]shield_pick[/code].
+var _shields: Array[Node3D] = []
+var _shield_hold := &""
+var _plants := false
+var _shield_out := false
+var _shifting := false
+var _shield_pose := &""
 ## A medkit borrowed from a squad member beside it, in its hand while it uses
 ## it, one of [member _medkits] until then ([method use_medkit]).
 var _borrowed: Node3D
@@ -183,17 +230,29 @@ var _velocity := Vector3.ZERO
 ## over a piece standing across the edge on the way to each point, in levels,
 ## none if it steps over nothing.
 var _walk: Array[Vector3] = []
+## How far from where its unit stands it has stepped to aim, across the ground in the
+## world, and how far it is to step ([method step_out]).
+var _stepped := Vector3.ZERO
+var _step_to := Vector3.ZERO
 var _walk_from := Vector3.ZERO
 var _walk_index := 0
 var _strafe := false
 var _vaults := PackedFloat32Array()
 var _falling := false
-var _blends := {&"move": 0.0, &"air": 0.0}
+## Whether it is being knocked off its tile ([method shove]): carried along as it stands,
+## not running, for as long as its unit is on the move.
+var _shoved := false
+var _blends := {&"move": 0.0, &"air": 0.0, &"shield": 0.0}
 ## The base pose and run last asked of the tree, to ask only on a change.
 var _base := &""
 var _run := &""
+## How fast it goes about what it is doing, as a share of its usual speed
+## ([method go_at]).
+var _share := 1.0
 ## Seconds left of the act (a strike, throw or draw) playing over the base.
 var _acting := 0.0
+## The last act it was given: its clip.
+var _act_name := &""
 ## The speed the run cycles were made for, in cells a second, from their
 ## metadata: what a speed of 1 plays them at.
 var _run_speed := 5.0
@@ -234,6 +293,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
+	if _share < 1.0:
+		delta *= _share
+		_tree.advance(delta)
 	_readied_for += delta
 	_leaned_for += delta
 	_acting = maxf(_acting - delta, 0.0)
@@ -241,7 +303,11 @@ func _process(delta: float) -> void:
 	if _drawing_back and _reacting <= 0.0:
 		_stop_leaning()
 	var unit := get_parent() as Unit
-	var walking := unit != null and unit.is_moving()
+	var stepping := _take_step(delta)
+	if _shoved and not (unit != null and unit.is_moving()):
+		_shoved = false
+	var walking := stepping or (unit != null and unit.is_moving() and not _shoved and not halted)
+	var strafing := stepping or _strafe
 
 	var now := _ground()
 	var moved := now - _last_position
@@ -249,7 +315,7 @@ func _process(delta: float) -> void:
 	var across := Vector2(moved.x, moved.z)
 	_speed = across.length() / delta if delta > 0.0 else 0.0
 	_velocity = Vector3(moved.x, 0.0, moved.z) / delta if delta > 0.0 else Vector3.ZERO
-	if not walking:
+	if not walking and not halted:
 		_walk.clear()
 		_strafe = false
 		if _falling:
@@ -257,7 +323,7 @@ func _process(delta: float) -> void:
 			_react(&"land")
 
 	var turning_to := _yaw_target
-	if walking and not _strafe and not _falling and _speed > MOVING_SPEED:
+	if walking and not strafing and not _falling and _speed > MOVING_SPEED:
 		turning_to = atan2(across.x, across.y)
 		_yaw_target = turning_to
 	elif _aim_point != null:
@@ -265,14 +331,15 @@ func _process(delta: float) -> void:
 		if Vector2(toward.x, toward.z).length() > 0.05:
 			turning_to = atan2(toward.x, toward.z)
 			_yaw_target = turning_to
-	var turn := TURN_PER_TILE * across.length() if walking and not _strafe else TURN_SPEED * delta
+	var turn := TURN_PER_TILE * across.length() if walking and not strafing else TURN_SPEED * delta
 	rotation.y = rotate_toward(rotation.y, turning_to, deg_to_rad(maxf(turn, TURN_SPEED * delta * 0.25)))
 
 	var hop := _hop(now) if walking else Vector2.ZERO
-	position.y = hop.x
+	position = Vector3(_stepped.x, hop.x, _stepped.z)
 	_tree.set(&"parameters/hop/blend_amount", hop.y)
 	_blend(&"move", 1.0 if walking and not _falling else 0.0, delta)
 	_blend(&"air", 1.0 if _falling else 0.0, delta)
+	_update_shield(delta)
 	_update_tree(delta)
 
 
@@ -292,6 +359,7 @@ func begin_walk(points: Array[Vector3], keep_facing := false, vaults := PackedFl
 ## its knees giving.
 func fall() -> void:
 	_stop_leaning()
+	_shoved = false
 	_falling = true
 
 
@@ -321,7 +389,42 @@ func is_idle() -> bool:
 	return (
 		not dead and readiness == Readiness.NONE and _aim_point == null and leaning == 0
 		and _walk.is_empty() and not _falling and _acting <= 0.0
+		and _stepped == Vector3.ZERO and _step_to == Vector3.ZERO
 	)
+
+
+## Steps out of its cover by [param by], across the ground in the world, keeping the way it
+## faces, as its unit lines up a shot it can only take from there; from one side of its
+## cover to another by way of the middle. Only the figure goes: its unit stays where it is
+## until it takes the shot ([method take_up_step]). It stays out until [method step_back].
+func step_out(by: Vector3) -> void:
+	_step_to = Vector3(by.x, 0.0, by.z)
+
+
+## Steps back behind its cover, the shot being off.
+func step_back() -> void:
+	_step_to = Vector3.ZERO
+
+
+## How far from where its unit stands it has stepped out so far.
+func stepped() -> Vector3:
+	return _stepped
+
+
+## Whether it is on its way out or back.
+func is_stepping() -> bool:
+	return _stepped != _step_to
+
+
+## Its unit goes to where it has stepped out to, by what this returns: the figure stays
+## where it is, with its unit there now.
+func take_up_step() -> Vector3:
+	var by := _stepped
+	_stepped = Vector3.ZERO
+	_step_to = Vector3.ZERO
+	position.x = 0.0
+	position.z = 0.0
+	return by
 
 
 ## Leans out round the end of the cover it is behind, to its left
@@ -377,12 +480,12 @@ func lean_reach(side: int, held: LineOfSight.Cover) -> float:
 func aim_at(point: Vector3) -> void:
 	_easing = false
 	_aim_point = point
-	if _stance == &"rifle":
+	if _armed:
 		_set_readiness(Readiness.AIM)
 	face(point)
 
 
-## Draws its sword, if it carries one slung, and squares up to [param point].
+## Draws its melee weapon, if it carries one slung, and squares up to [param point].
 func ready_strike(point: Vector3) -> void:
 	_easing = false
 	_aim_point = point
@@ -433,7 +536,7 @@ func celebrate() -> void:
 	_set_readiness(Readiness.CHEER)
 
 
-## Puts away whatever it had ready: lowers its gun, slings its sword, hooks
+## Puts away whatever it had ready: lowers its gun, slings its melee weapon, hooks
 ## an unthrown grenade back on its belt. At the end of the frame, unless
 ## something is readied again before then.
 func stand_easy() -> void:
@@ -455,6 +558,10 @@ func _stand_easy_now() -> void:
 ## Raises its gun at [param point] and returns once it is aimed: turned to it,
 ## and the gun up. At once if it already was.
 func take_aim(point: Vector3) -> void:
+	aim_at(point)
+	# Changing guns, it raises the new one once it has it.
+	if _changing or (_acting > 0.0 and _act_name == CHANGE):
+		await _hands_free()
 	var already := readiness == Readiness.AIM and _readied_for >= RAISE_SECONDS
 	aim_at(point)
 	if already and _is_facing():
@@ -462,16 +569,30 @@ func take_aim(point: Vector3) -> void:
 	await _turned(RAISE_SECONDS)
 
 
-## The kick of a shot, and its flash at the muzzle. Returns where the muzzle
-## is, which is where the round's tracer is drawn from.
+## The kick of a round, and its flash at the muzzle. Returns where the muzzle
+## is, which is where the round's tracer is drawn from. A gun worked by hand between shots
+## is, once it has kicked, if the figure has a clip for it (the shotgun's
+## [code]pump_shotgun[/code]): [signal began] says [code]pump[/code] at its
+## [code]rack[/code], and [method recover] waits for it.
 func fire() -> Vector3:
-	_react(&"fire_rifle")
+	if _armed:
+		_react(StringName("fire_%s" % _stance))
+	_work_gun(StringName("pump_%s" % _stance))
 	var muzzle := muzzle_point()
 	if _gun != null:
 		var flash := MuzzleFlash.new()
 		var marker := _gun.get_node_or_null(^"Muzzle") as Node3D
 		(marker if marker != null else _gun).add_child(flash)
 	return muzzle
+
+
+func _work_gun(clip: StringName) -> void:
+	if not _tree.has_animation(clip) or not _armed:
+		return
+	_act_left(clip)
+	await _after(_moment(clip, &"rack"))
+	if not dead:
+		began.emit(&"pump")
 
 
 ## Where its gun's muzzle is in the world, or its eyes without a gun.
@@ -484,16 +605,65 @@ func muzzle_point() -> Vector3:
 
 
 ## Swings at [param point], squaring up to it first, and returns the moment
-## the blow lands. The follow-through plays on after; [method recover] waits
-## for it.
-func strike(point: Vector3) -> void:
+## the blow lands, or [param ahead] seconds before that. The follow-through plays on after;
+## [method recover] waits for it.
+func strike(point: Vector3, ahead := 0.0) -> void:
 	ready_strike(point)
 	await _turned(0.0)
-	while _acting > 0.0:
-		await get_tree().process_frame
-	_act(&"strike_sword")
+	await _hands_free()
+	var clip := _strike_clip()
+	_act(clip)
 	began.emit(&"strike")
-	await _after(_moment(&"strike_sword", &"impact"))
+	await _after(maxf(_moment(clip, &"impact") - ahead, 0.0))
+
+
+## Turns to a blow coming from [param from] in the world and brings its melee weapon up across it, and
+## returns once it is there. The blow is taken to land the moment after: it gives with that and throws it off
+## by itself, in the guard again at the end.
+func parry(from: Vector3) -> void:
+	if dead:
+		return
+	ready_strike(from)
+	await _hands_free()
+	if dead:
+		return
+	var clip := StringName("parry_%s" % _of_blade(&"guard", &"sword"))
+	_act(clip)
+	began.emit(&"parry")
+	await _after(_moment(clip, &"up"))
+
+
+## The clip it strikes with what it has in hand by, whose metadata says the rest of how that is
+## held ([code]HumanoidAnimations.BLADES[/code]); a shortsword's for one with none of its own.
+func _strike_clip() -> StringName:
+	var hold: StringName = _blade_holds[_held_sword] if _held_sword < _blade_holds.size() else &"shortsword"
+	var clip := StringName("strike_%s" % hold)
+	return clip if _tree.has_animation(clip) else &"strike_shortsword"
+
+
+## What the clip it strikes by says of [param what]: the [code]guard[/code] it readies its melee
+## weapon in, the [code]stance[/code] it carries it in, the way it [code]sweep[/code]s.
+func _of_blade(what: StringName, otherwise: Variant) -> Variant:
+	var animation := _tree.get_animation(_strike_clip()) if _tree != null else null
+	return animation.get_meta(what, otherwise) if animation != null else otherwise
+
+
+func _blade_stance() -> StringName:
+	return _of_blade(&"stance", &"melee")
+
+
+## Seconds after [signal began] says [code]strike[/code] that the blow is heard coming round.
+func swing_heard_after() -> float:
+	return _moment(_strike_clip(), &"swing")
+
+
+## Has it alone go about what it is doing at [param share] of its usual speed, 1 for that
+## again: a blow hangs in the air while whoever it is about to land on raises a shield.
+func go_at(share: float) -> void:
+	_share = share
+	_tree.callback_mode_process = (
+		AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if share < 1.0
+		else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
 
 
 ## Winds up and throws its grenade toward [param point], turning to it first,
@@ -502,8 +672,7 @@ func strike(point: Vector3) -> void:
 func throw_toward(point: Vector3) -> Vector3:
 	ready_throw(point)
 	await _turned(0.0)
-	while _acting > 0.0:
-		await get_tree().process_frame
+	await _hands_free()
 	var clip := StringName("throw_%s" % _hands())
 	_act(clip)
 	began.emit(&"throw")
@@ -522,18 +691,18 @@ func throw_toward(point: Vector3) -> Vector3:
 ## stays as it stands, kneels or hunkers, and returns the moment the new one is
 ## seated (the clip's [code]seat[/code]). The rest plays on after;
 ## [method recover] waits for it. Puts away anything it had ready first. At once
-## without a rifle in its hands.
+## without a gun in its hands.
 func reload() -> void:
 	_easing = false
 	_aim_point = null
 	_set_readiness(Readiness.NONE)
-	while _acting > 0.0 and not dead:
-		await get_tree().process_frame
-	if dead or _stance != &"rifle" or _drawn:
+	await _hands_free()
+	if dead or not _armed or _drawn:
 		return
-	_act_upper(&"reload_rifle")
+	var clip := StringName("reload_%s" % _stance)
+	_act_upper(clip)
 	began.emit(&"reload")
-	await _after(_moment(&"reload_rifle", &"seat"))
+	await _after(_moment(clip, &"seat"))
 
 
 ## Takes a medkit off its belt in its left hand and holds it out to the ally
@@ -552,8 +721,7 @@ func reload() -> void:
 func use_medkit(point: Variant = null, borrowed: Item = null) -> void:
 	attend(point)
 	await _turned(0.0)
-	while _acting > 0.0 and not dead:
-		await get_tree().process_frame
+	await _hands_free()
 	if dead:
 		return
 	var clip := &"use_medkit" if point != null else &"use_medkit_self"
@@ -561,6 +729,53 @@ func use_medkit(point: Variant = null, borrowed: Item = null) -> void:
 	began.emit(&"medkit")
 	_carry_medkit(clip, borrowed)
 	await _after(_moment(clip, &"apply"))
+
+
+## Takes a medkit off its belt as [method use_medkit] does and tosses it, underhand, to the ally whose
+## chest is at [param point] in the world, out of its reach. Returns the moment it lets go, with where its hand
+## is then: what flies from there is the thrown one. A medkit being never used up, its own is back on
+## the belt once the arm is down; [method recover] waits for that. [param borrowed] is as there.
+func toss_medkit(point: Vector3, borrowed: Item = null) -> Vector3:
+	attend(point)
+	await _turned(0.0)
+	await _hands_free()
+	if dead:
+		return global_position
+	_act_left(&"toss_medkit")
+	began.emit(&"medkit")
+	_toss_from_belt(borrowed)
+	await _after(_moment(&"toss_medkit", &"release"))
+	var hand := _socket(^"LeftHand/GrenadeGrip")
+	return hand.global_position if hand != null else global_position + Vector3.UP * 1.3
+
+
+func _toss_from_belt(borrowed: Item) -> void:
+	var take := _moment(&"toss_medkit", &"take")
+	var release := _moment(&"toss_medkit", &"release")
+	await _after(take)
+	if dead:
+		return
+	_take_medkit(borrowed)
+	await _after(release - take)
+	if dead or _medkits.is_empty() or not is_instance_valid(_medkits[0]):
+		return
+	_medkits[0].visible = false
+	await _hands_free()
+	if not dead:
+		_let_go_of_medkit()
+
+
+## Flings its left arm out at whoever's chest is at [param point] in the world, turning to them first, and
+## returns the moment it is there (the clip's [code]up[/code]): an enemy pointed out to the squad. Played over
+## the left arm alone, so it stays as it stands or kneels; [method recover] waits for the arm to drop.
+func point_out(point: Vector3) -> void:
+	attend(point)
+	await _turned(0.0)
+	await _hands_free()
+	if dead:
+		return
+	_act_left(&"point_out")
+	await _after(_moment(&"point_out", &"up"))
 
 
 ## Moves the first medkit from the belt to the left hand at [param clip]'s
@@ -572,15 +787,24 @@ func _carry_medkit(clip: StringName, borrowed: Item) -> void:
 	await _after(take)
 	if dead:
 		return
+	_take_medkit(borrowed)
+	await _after(stow - take)
+	if not dead:
+		_let_go_of_medkit()
+
+
+## Has a medkit in its left hand: the first on its belt, or with none there [param borrowed].
+func _take_medkit(borrowed: Item) -> void:
 	if _medkits.is_empty() and borrowed != null:
 		_borrowed = _make_prop(borrowed)
 		if _borrowed != null:
 			_medkits.append(_borrowed)
 	_holding_medkit = true
 	_place_gear()
-	await _after(stow - take)
-	if dead:
-		return
+
+
+## Has it back on its belt, or a borrowed one gone.
+func _let_go_of_medkit() -> void:
 	_holding_medkit = false
 	if _borrowed != null:
 		_medkits.erase(_borrowed)
@@ -591,10 +815,134 @@ func _carry_medkit(clip: StringName, borrowed: Item) -> void:
 	_place_gear()
 
 
-## Waits for the blow, throw, reload or medkit it is playing to finish.
+## Brings its shield up in front of it against something coming from [param from] in the
+## world, turning to that, and returns once it is up. It holds it there, over whatever else
+## it does, for as long as [member shield_raised]. At once without a shield.
+func raise_shield(from := Vector3.INF) -> void:
+	shield_raised = true
+	if dead or _shields.is_empty() or _shields[0] == null:
+		return
+	if from.is_finite() and _aim_point == null:
+		face(from)
+	if _shifting:
+		return
+	_shifting = true
+	var clip := &"raise_shield" if _shield_out else &"take_shield"
+	_act_left(clip)
+	began.emit(&"shield")
+	await _after(_moment(clip, &"swap"))
+	if not dead and not _shield_out:
+		_shield_out = true
+		_place_gear()
+	await _after(_moment(clip, &"up") - _moment(clip, &"swap"))
+	_shifting = false
+
+
+## How its shield is to be held now, a clip of the tree's [code]shield_pick[/code], or none
+## for on its back: whenever its left hand is wanted for something else.
+func _held_shield() -> StringName:
+	if _shields.is_empty() or _shields[0] == null or _holding_medkit:
+		return &""
+	if readiness == Readiness.THROW or (readiness == Readiness.AIM and _armed):
+		return &""
+	# A weapon for both hands is out: the shield waits on its back, but while it is raised.
+	var two_handed := _hands() == &"great"
+	if two_handed and (readiness == Readiness.MELEE or not (shield_raised or hunkered)):
+		return &""
+	var behind := hunkered and leaning == 0 and readiness == Readiness.NONE and _walk.is_empty()
+	if behind and (_plants or shield_raised or not _armed):
+		return StringName("plant_%s" % _shield_hold)
+	if _armed and not shield_raised:
+		return &""
+	var what := "guard" if shield_raised else "carry"
+	var kneeling := cover == LineOfSight.Cover.LOW if leaning == 0 else _lean_cover == LineOfSight.Cover.LOW
+	if kneeling and _walk.is_empty() and readiness == Readiness.NONE:
+		what += "_low"
+	return StringName("%s_%s" % [what, _shield_hold])
+
+
+## Moves its shield between its arm and its back, and holds it as it is to be held. Off its
+## back it is taken with the hand that had the gun, and put there again; before anything
+## that hand is wanted for at once, it is just there.
+func _update_shield(delta: float) -> void:
+	var pose := _held_shield()
+	if not _shifting:
+		if pose != &"" and not _shield_out:
+			_shift_shield(true)
+		elif pose == &"" and _shield_out:
+			_shift_shield(false)
+	if pose != &"" and pose != _shield_pose:
+		_shield_pose = pose
+		_tree.set(&"parameters/shield_pick/transition_request", String(pose))
+	_blend(&"shield", 1.0 if _shield_out and pose != &"" else 0.0, delta)
+	_tree.set(&"parameters/shield/blend_amount", _blends[&"shield"])
+
+
+func _shift_shield(out: bool) -> void:
+	if _armed and readiness == Readiness.NONE and _acting <= 0.0 and not _holding_medkit:
+		_shifting = true
+		var clip := &"take_shield" if out else &"stow_shield"
+		_act_left(clip)
+		began.emit(&"shield")
+		await _after(_moment(clip, &"swap"))
+		_shifting = false
+		if dead:
+			return
+	_shield_out = out
+	_place_gear()
+
+
+## Waits for the blow, throw, reload, medkit or change of weapon it is playing to finish.
 func recover() -> void:
+	await _hands_free()
+
+
+## Waits until nothing it was asked to do with its hands is playing, or waiting to.
+func _hands_free() -> void:
+	while (_acting > 0.0 or _changing) and not dead:
+		await get_tree().process_frame
+
+
+## Changes to the gun at [param gun] of those it was given ([method equip]), and to the melee
+## weapon at [param blade], if it is not using them yet; -1 for either leaves it. The one in
+## its hands goes over its shoulder on to its back and the other comes off it, over its arms
+## and head alone, at the clip's [code]swap[/code]; whatever it does next waits for it. Asked for
+## another before it has got to that, it takes that one. [param at_once] has it in hand there
+## and then, as it enters the map.
+func hold(gun: int, blade: int, at_once := false) -> void:
+	if gun >= 0 and gun < _guns.size():
+		_to_hold = gun
+	if blade >= 0 and blade < _swords.size():
+		_to_hold_sword = blade
+	if at_once:
+		_take_up_held()
+	elif not _changing and _is_to_change():
+		_change()
+
+
+func _is_to_change() -> bool:
+	return _to_hold != _held or _to_hold_sword != _held_sword
+
+
+func _change() -> void:
+	_changing = true
 	while _acting > 0.0 and not dead:
 		await get_tree().process_frame
+	# It may have been asked back to what it has meanwhile.
+	if not dead and _is_to_change():
+		_act_upper(CHANGE)
+		began.emit(&"change")
+		await _after(_moment(CHANGE, &"swap"))
+		if not dead:
+			_take_up_held()
+	_changing = false
+
+
+func _take_up_held() -> void:
+	_held = _to_hold
+	_held_sword = _to_hold_sword
+	_stance = _holds[_held] if _armed else _blade_stance() if not _swords.is_empty() else &"unarmed"
+	_place_gear()
 
 
 ## Flinches from a hit that came from [param from] in the world.
@@ -604,21 +952,58 @@ func flinch(from: Vector3) -> void:
 	_react(&"hit_front" if Vector2(toward.x, toward.z).dot(Vector2(front.x, front.z)) >= 0.0 else &"hit_back")
 
 
+## Takes a hit on its raised shield.
+func block() -> void:
+	_react(&"block")
+
+
+## Reels, stunned by a blow.
+func stagger() -> void:
+	_react(&"stagger")
+
+
+## Knocked back by a blow, as its unit is moved.
+func shove() -> void:
+	_stop_leaning()
+	_shoved = true
+	_react(&"shove")
+
+
 ## Ducks a round or blow that went wide.
 func dodge() -> void:
 	_react(&"dodge")
 
 
-## Shows what its unit carries: [param gun] in its hands, or [param melee]
-## if it has no gun (slung on its back if it has both), and a grenade for each
-## of [param grenades] and a medkit for each of [param kits] on its belt.
+## Shows what its unit carries: one of [param guns] in its hands, or of [param melee]
+## if it has no gun, the first until it is told which ([method hold]), whatever else there is
+## of them slung on its back, and a grenade for each
+## of [param grenades] and a medkit for each of [param kits] on its belt. The first of
+## [param shields] is the one it raises.
 ## Called again as the unit uses something up.
-func equip(gun: Item, melee: Item, grenades: Array[Item], kits: Array[Item] = []) -> void:
-	_stance = &"rifle" if gun != null else (&"melee" if melee != null else &"unarmed")
-	if gun == null or melee == null:
+func equip(
+	guns: Array[Item], melee: Array[Item], grenades: Array[Item], kits: Array[Item] = [], shields: Array[Item] = []
+) -> void:
+	_armed = not guns.is_empty()
+	if not _armed or melee.is_empty():
 		_drawn = false
-	_gun = _swap_prop(_gun, gun)
-	_sword = _swap_prop(_sword, melee)
+	_holds.assign(guns.map(func(gun: Item) -> StringName:
+		return (gun as Weapon).hold if gun is Weapon else &"rifle"))
+	_blade_holds.assign(melee.map(func(blade: Item) -> StringName:
+		return (blade as Weapon).hold if blade is Weapon else &"shortsword"))
+	_guns = _swap_props(_guns, guns)
+	_swords = _swap_props(_swords, melee)
+	_shields = _swap_props(_shields, shields)
+	_shield_hold = (shields[0] as Weapon).hold if not shields.is_empty() else &""
+	_plants = not shields.is_empty() and shields[0] is Shield and (shields[0] as Shield).hunker_anywhere
+	if shields.is_empty():
+		_shield_out = false
+	elif not _armed and readiness == Readiness.NONE and not _holding_medkit:
+		_shield_out = true
+	_held = clampi(_held, 0, maxi(_guns.size() - 1, 0))
+	_held_sword = clampi(_held_sword, 0, maxi(_swords.size() - 1, 0))
+	_to_hold = clampi(_to_hold, 0, maxi(_guns.size() - 1, 0))
+	_to_hold_sword = clampi(_to_hold_sword, 0, maxi(_swords.size() - 1, 0))
+	_stance = _holds[_held] if _armed else _blade_stance() if not melee.is_empty() else &"unarmed"
 	for prop in _grenades:
 		prop.queue_free()
 	_grenades.clear()
@@ -638,6 +1023,15 @@ func equip(gun: Item, melee: Item, grenades: Array[Item], kits: Array[Item] = []
 	if _holding_medkit and _medkits.is_empty():
 		_holding_medkit = false
 	_place_gear()
+
+
+## The middle of its head in the world, as it is posed: kneeling, leaning out or stepped
+## out of its cover, wherever that has taken it.
+func head() -> Vector3:
+	var bone := _skeleton.find_bone(&"Head") if _skeleton != null else -1
+	if bone < 0:
+		return global_position + Vector3.UP * HEAD_HEIGHT
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(bone) * (Vector3.UP * HEAD_MIDDLE))
 
 
 ## The box the figure fills standing, in its own space: the rest pose's, arms
@@ -678,10 +1072,10 @@ func pick_wound(from: Vector3) -> Vector3:
 	return hit.point if hit != null else Vector3.INF
 
 
-## The way its blade sweeps as a strike lands, in the world: down across the
-## front of it from its right to its left, as [code]strike_sword[/code] swings.
+## The way its melee weapon is going as a strike lands, in the world: across the front of it from
+## its right to its left for a sword or an axe, down for a hammer.
 func swing() -> Vector3:
-	return (global_basis * Vector3(0.75, -0.45, 0.3)).normalized()
+	return (global_basis * (_of_blade(&"sweep", Vector3(0.75, -0.45, 0.3)) as Vector3)).normalized()
 
 
 ## The voxel model of each thing it carries, those shown on the figure
@@ -689,7 +1083,10 @@ func swing() -> Vector3:
 ## it breaks apart.
 func gear() -> Array[VoxelModel]:
 	var models: Array[VoxelModel] = []
-	var props: Array = [_gun, _sword]
+	var props: Array = []
+	props.append_array(_guns)
+	props.append_array(_swords)
+	props.append_array(_shields)
 	props.append_array(_grenades)
 	props.append_array(_medkits)
 	for held in props:
@@ -738,7 +1135,7 @@ func _set_readiness(value: Readiness) -> void:
 	_readied_for = 0.0
 	if value != Readiness.NONE:
 		_stop_leaning()
-	if _stance == &"rifle" and _sword != null:
+	if _armed and _sword != null:
 		if value == Readiness.MELEE and not _drawn:
 			_draw_or_stow(true)
 		elif was == Readiness.MELEE and _drawn:
@@ -748,10 +1145,10 @@ func _set_readiness(value: Readiness) -> void:
 	_place_gear()
 
 
-## Plays drawing (or slinging) the sword, swapping it with the gun at the
+## Plays drawing (or slinging) its melee weapon, swapping it with the gun at the
 ## moment the hand is over the shoulder.
 func _draw_or_stow(drawing: bool) -> void:
-	var clip := &"draw_sword" if drawing else &"stow_sword"
+	var clip := StringName(("draw_%s" if drawing else "stow_%s") % _of_blade(&"guard", &"sword"))
 	_act(clip)
 	await _after(_moment(clip, &"swap"))
 	if dead:
@@ -763,10 +1160,17 @@ func _draw_or_stow(drawing: bool) -> void:
 ## Puts every prop in its socket for how the figure stands now. The belt's
 ## slots go to the grenades first, then the medkits.
 func _place_gear() -> void:
-	if _gun != null:
-		_put(_gun, ^"Back/RifleSlot" if _drawn else ^"RightHand/RifleGrip")
-	if _sword != null:
-		_put(_sword, ^"RightHand/SwordGrip" if _stance == &"melee" or _drawn else ^"Back/SwordSlot")
+	for index in _guns.size():
+		if _guns[index] != null:
+			var in_hand := index == _held and not _drawn
+			_put(_guns[index], ^"RightHand/RifleGrip" if in_hand else ^"Back/RifleSlot")
+	for index in _swords.size():
+		if _swords[index] != null:
+			var in_hand := index == _held_sword and (not _armed or _drawn)
+			_put(_swords[index], ^"RightHand/SwordGrip" if in_hand else _slot_of(index))
+	for index in _shields.size():
+		if _shields[index] != null:
+			_put(_shields[index], ^"LeftHand/ShieldGrip" if index == 0 and _shield_out else ^"Back/ShieldSlot")
 	var on_belt := 0
 	for index in _grenades.size():
 		var prop := _grenades[index]
@@ -791,6 +1195,12 @@ func _place_gear() -> void:
 		on_belt += 1
 
 
+## Where on its back the melee weapon at [param index] hangs.
+func _slot_of(index: int) -> NodePath:
+	var clip := _tree.get_animation(StringName("strike_%s" % _blade_holds[index]))
+	return ^"Back/GreatSlot" if clip != null and clip.get_meta(&"stance", &"melee") == &"great" else ^"Back/SwordSlot"
+
+
 func _put(prop: Node3D, socket: NodePath) -> void:
 	var holder := _socket(socket)
 	if holder == null:
@@ -804,6 +1214,18 @@ func _put(prop: Node3D, socket: NodePath) -> void:
 
 func _socket(path: NodePath) -> Node3D:
 	return _skeleton.get_node_or_null(path) as Node3D if _skeleton != null else null
+
+
+## The props for [param items], in the same order, those of [param old] kept where they
+## show the same item in the same place.
+func _swap_props(old: Array[Node3D], items: Array[Item]) -> Array[Node3D]:
+	var props: Array[Node3D] = []
+	for index in maxi(old.size(), items.size()):
+		var prop := _swap_prop(
+			old[index] if index < old.size() else null, items[index] if index < items.size() else null)
+		if index < items.size():
+			props.append(prop)
+	return props
 
 
 ## [param old], the prop shown for an item, replaced by one for [param item],
@@ -829,10 +1251,10 @@ func _make_prop(item: Item) -> Node3D:
 	return prop
 
 
-## The stance the hands are in for the base poses: a gun carrier with its
-## sword out holds it as a swordsman does.
+## The stance the hands are in for the base poses: a gun carrier with its melee weapon out
+## holds it as one without a gun does.
 func _hands() -> StringName:
-	return &"melee" if _drawn else _stance
+	return _blade_stance() if _drawn else _stance
 
 
 func _base_pose() -> StringName:
@@ -841,10 +1263,10 @@ func _base_pose() -> StringName:
 		Readiness.CHEER:
 			return StringName("cheer_%s" % hands)
 		Readiness.AIM:
-			if _stance == &"rifle":
-				return &"aim_rifle"
+			if _armed:
+				return StringName("aim_%s" % _stance)
 		Readiness.MELEE:
-			return &"ready_melee"
+			return StringName("ready_%s" % _of_blade(&"guard", &"sword"))
 		Readiness.THROW:
 			return StringName("ready_throw_%s" % hands)
 	# Leaning out comes before hunkering down: it shows where a shot that sees
@@ -853,14 +1275,16 @@ func _base_pose() -> StringName:
 		return _lean_pose(leaning, _lean_cover)
 	if hunkered:
 		return StringName("hunker_%s" % hands)
-	if overwatching and hands == &"rifle":
+	if shield_raised and _shield_out:
+		return StringName(("guard_low_%s" if cover == LineOfSight.Cover.LOW else "guard_%s") % hands)
+	if overwatching and _armed and not _drawn:
 		match cover:
 			LineOfSight.Cover.LOW:
-				return &"overwatch_crouch_rifle"
+				return StringName("overwatch_crouch_%s" % hands)
 			LineOfSight.Cover.HIGH:
-				return &"wall_rifle"
+				return StringName("wall_%s" % hands)
 			_:
-				return &"overwatch_rifle"
+				return StringName("overwatch_%s" % hands)
 	match cover:
 		LineOfSight.Cover.LOW:
 			return StringName("crouch_%s" % hands)
@@ -899,7 +1323,8 @@ func _update_tree(delta: float) -> void:
 	if _strafe and _speed > MOVING_SPEED:
 		var local := global_basis.orthonormalized().inverse() * _velocity
 		heading = Vector2(local.x, local.z).normalized()
-	_tree.set(&"parameters/run_rifle/blend_position", heading)
+	if _armed:
+		_tree.set(StringName("parameters/run_%s/blend_position" % _stance), heading)
 	_tree.set(&"parameters/run_scale/scale", _speed / _run_speed)
 	_tree.set(&"parameters/move/blend_amount", _blends[&"move"])
 	_tree.set(&"parameters/air/blend_amount", _blends[&"air"])
@@ -923,11 +1348,22 @@ func _update_tree(delta: float) -> void:
 		_aim.set(&"look_weight", move_toward(float(_aim.get(&"look_weight")), look_weight, delta * 3.0))
 
 
-## Where the unit stands, its feet on the floor: the model's own place, less
-## any hop it is lifted by.
+## Goes a frame of the way it is to step, and returns whether it had any to go.
+func _take_step(delta: float) -> bool:
+	if not is_stepping():
+		return false
+	var to := _step_to
+	if _stepped.cross(_step_to).length_squared() > 1e-6:
+		to = Vector3.ZERO
+	_stepped = _stepped.move_toward(to, delta / STEP_OUT_SECONDS)
+	return true
+
+
+## Where it stands, its feet on the floor: where the unit does, and as far from there as it
+## has stepped out, less any hop it is lifted by.
 func _ground() -> Vector3:
 	var unit := get_parent() as Node3D
-	return unit.global_position if unit != null else global_position
+	return unit.global_position + _stepped if unit != null else global_position
 
 
 ## How far above the straight walk the body is lifted on the step it is
@@ -967,6 +1403,7 @@ func _blend(parameter: StringName, target: float, delta: float) -> void:
 func _act(clip: StringName) -> void:
 	var animation := _tree.get_animation(clip)
 	_acting = animation.length if animation != null else 0.0
+	_act_name = clip
 	_tree.set(&"parameters/act_pick/transition_request", String(clip))
 	_tree.set(&"parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
@@ -976,6 +1413,7 @@ func _act(clip: StringName) -> void:
 func _act_upper(clip: StringName) -> void:
 	var animation := _tree.get_animation(clip)
 	_acting = animation.length if animation != null else 0.0
+	_act_name = clip
 	_tree.set(&"parameters/upper_pick/transition_request", String(clip))
 	_tree.set(&"parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
@@ -985,6 +1423,7 @@ func _act_upper(clip: StringName) -> void:
 func _act_left(clip: StringName) -> void:
 	var animation := _tree.get_animation(clip)
 	_acting = animation.length if animation != null else 0.0
+	_act_name = clip
 	_tree.set(&"parameters/left_pick/transition_request", String(clip))
 	_tree.set(&"parameters/left/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 

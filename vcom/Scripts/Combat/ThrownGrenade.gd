@@ -85,20 +85,34 @@ static func _bounds(prop: Node3D) -> AABB:
 	return box
 
 
+## Seconds a grenade is in the air along [param throw]: falling 4 x height from the top of
+## the arc over half the flight.
+static func flight_seconds(throw: Throwing.Throw) -> float:
+	return sqrt(8.0 * throw.height / GRAVITY)
+
+
 ## Flies the grenade along [param throw]'s arc and frees it as it arrives.
 ## Await it: it returns the moment the grenade gets there, which is when it
-## goes off. It leaves from [param release], the thrower's hand, if given.
-func fly(throw: Throwing.Throw, release: Variant = null) -> void:
+## goes off. It leaves from [param release], the thrower's hand, if given. [param meeting],
+## if given, is awaited [constant Shield.AHEAD] seconds before it gets there, with a
+## callable for how fast the grenade is to go meanwhile, as a share of its speed.
+func fly(throw: Throwing.Throw, release: Variant = null, meeting := Callable()) -> void:
 	var from: Vector3 = release if release != null else throw.start
 	var off_arc := from - throw.start
 	global_position = from
-	# Falling 4 x height from the top of the arc over half the flight.
-	var seconds := sqrt(8.0 * throw.height / GRAVITY)
+	var seconds := flight_seconds(throw)
 	var tween := create_tween()
 	tween.tween_method(func(along: float) -> void:
 		global_position = throw.point_at(along) + off_arc * (1.0 - smoothstep(0.0, EASE_IN, along))
 		if _model != null:
 			_model.rotation = Vector3(along * seconds * TUMBLE * TAU, along * seconds * TUMBLE * 2.0, 0.0)
 	, 0.0, 1.0, seconds)
-	await tween.finished
+	if meeting.is_valid():
+		while tween.is_running() and tween.get_total_elapsed_time() < seconds - Shield.AHEAD:
+			await get_tree().process_frame
+		await meeting.call(func(share: float) -> void:
+			if tween.is_valid():
+				tween.set_speed_scale(share))
+	if tween.is_running():
+		await tween.finished
 	queue_free()

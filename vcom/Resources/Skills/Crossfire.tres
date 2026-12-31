@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_fbusd"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_l3i24"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_edmy3"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ds8xs"]
+
+[sub_resource type="Resource" id="Resource_tq0p7"]
+script = ExtResource("3_edmy3")
+ability = &"crossfire"
+
+[sub_resource type="Resource" id="Resource_sn778"]
+script = ExtResource("1_fbusd")
+description = "Overwatch shots by this character, and by allies within 4 tiles, do +1 damage"
+effects = Array[ExtResource("2_l3i24")]([SubResource("Resource_tq0p7")])
+
+[sub_resource type="Resource" id="Resource_fhfpe"]
+script = ExtResource("3_edmy3")
+ability = &"crossfire"
+
+[sub_resource type="Resource" id="Resource_wnvta"]
+script = ExtResource("1_fbusd")
+description = "Overwatch shots by this character, and by allies within 4 tiles, do +2 damage (up from +1)"
+effects = Array[ExtResource("2_l3i24")]([SubResource("Resource_fhfpe")])
+
+[sub_resource type="Resource" id="Resource_j1344"]
+script = ExtResource("3_edmy3")
+ability = &"crossfire"
+
+[sub_resource type="Resource" id="Resource_5a0pw"]
+script = ExtResource("1_fbusd")
+description = "Overwatch shots by this character, and by allies within 4 tiles, do +3 damage (up from +2)"
+effects = Array[ExtResource("2_l3i24")]([SubResource("Resource_j1344")])
+
+[sub_resource type="Resource" id="Resource_60pnj"]
+script = ExtResource("3_edmy3")
+ability = &"crossfire"
+
+[sub_resource type="Resource" id="Resource_6i20b"]
+script = ExtResource("1_fbusd")
+description = "Overwatch shots by this character, and by allies within 4 tiles, do +4 damage (up from +3)"
+effects = Array[ExtResource("2_l3i24")]([SubResource("Resource_60pnj")])
+
+[resource]
+script = ExtResource("4_ds8xs")
+display_name = "Crossfire"
+flavor = "Two angles, and nowhere good to stand between them."
+levels = Array[ExtResource("1_fbusd")]([SubResource("Resource_sn778"), SubResource("Resource_wnvta"), SubResource("Resource_5a0pw"), SubResource("Resource_6i20b")])

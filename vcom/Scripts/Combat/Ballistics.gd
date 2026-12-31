@@ -26,6 +26,10 @@
 ## stops on terrain well short of the target, which would look like a shot
 ## into the ground. An aim point that breaks either rule is drawn again.
 ##
+## A machine gun fires several rounds a shot, and each has a path of its own, worked out
+## on the ground the ones before it have left. Those fired once the target is down are
+## misses like any other, past where it stood.
+##
 ## The path is worked out once, as the shot is fired, and nothing afterwards
 ## second-guesses it: the tracer draws it, and the terrain it ends on is the
 ## terrain that is struck. A hit's tracer is drawn to where the round is seen
@@ -121,33 +125,90 @@ class Path:
 		return path
 
 
-## A shot once it is fired: whether it lands, and where its rounds went.
-class Outcome:
-	## Whether the roll said the shot lands.
+## One round of a shot, once it is fired.
+class Round:
+	## Whether its roll said it lands. A round fired at someone the ones before it have
+	## killed is never rolled, and never does.
 	var hit: bool
-	## What the target took once the round landed: the weapon's damage less
-	## the target's [member Combatant.defense]. 0 for a miss, and for a hit its
-	## defense stopped. Filled in by the [Battle].
+	## What the target took as it landed: the weapon's damage at that distance less the
+	## target's armor and defense ([method Combatant.damage_from]). 0 for a miss, and for a
+	## hit those stopped.
 	var damage := 0
-	## Where the shot's rounds went. There is one: as in XCOM 2, a single round
-	## decides what a shot does. It is a list so that a weapon firing several
-	## rounds a shot can have them.
-	var paths: Array[Path] = []
-	## What the rounds broke, by the battle's word.
+	## Whether it was a critical hit.
+	var critical := false
+	## Where it went.
+	var path: Path
+	## What it broke, by the battle's word.
 	var toll: Toll
-	## Where the muzzle of the shooter's gun was as it fired, which is where the
-	## tracers are drawn from; null without a figure holding a gun. Only for
-	## show: every path is still flown from the shooter's eye.
+	## Whether it stops just short of the target, for a shield to be raised against it
+	## ([ShieldReactions]).
+	var is_met := false
+	## Where the muzzle of the shooter's gun was as it was fired, which is where its
+	## tracer is drawn from; null without a figure holding a gun. Only for show: the
+	## path is still flown from the shooter's eye.
 	var muzzle: Variant = null
+
+	## Where its tracer starts.
+	func drawn_from() -> Vector3:
+		return muzzle if muzzle != null else path.from
+
+
+## A shot once it is fired: its rounds in the order they were, one but for a machine
+## gun's, and what they came to between them. As in XCOM 2 a single round decides what
+## any other gun's shot does.
+class Outcome:
+	var rounds: Array[Round] = []
+
+	## Whether any of it landed.
+	func hit() -> bool:
+		return hits() > 0
+
+	## How many rounds did.
+	func hits() -> int:
+		return rounds.reduce(func(count: int, fired: Round) -> int: return count + int(fired.hit), 0)
+
+	## What the target took, all told.
+	func damage() -> int:
+		return rounds.reduce(func(sum: int, fired: Round) -> int: return sum + fired.damage, 0)
+
+	## The message it was told by. What comes of a shot that is held as it lands is in it only
+	## once it has been met ([method go_on]).
+	var message := {}
 
 	## What [param message], a battle's, says a shot came to.
 	static func told(message: Dictionary) -> Outcome:
 		var outcome := Outcome.new()
-		outcome.hit = message.hit
-		outcome.damage = message.damage
-		outcome.paths.append(Path.told(message.path))
-		outcome.toll = Toll.told(message.toll)
+		outcome.message = message
+		for entry: Dictionary in message.rounds:
+			outcome.rounds.append(_round_of(entry))
+		if not message.has("held") and Shield.may_meet(message):
+			for fired in outcome.rounds:
+				if fired.hit:
+					fired.is_met = true
+					break
 		return outcome
+
+	## Takes up what the message says by now of the round it was held at, the last it had, and
+	## the rest.
+	func go_on() -> void:
+		var held := rounds.back() as Round
+		var entries: Array = message.rounds
+		var landed := _round_of(entries[rounds.size() - 1])
+		held.damage = landed.damage
+		held.toll = landed.toll
+		for entry: Dictionary in entries.slice(rounds.size()):
+			rounds.append(_round_of(entry))
+
+	static func _round_of(entry: Dictionary) -> Round:
+		var fired := Round.new()
+		fired.hit = entry.hit
+		fired.damage = entry.damage
+		fired.critical = entry.get("critical", false)
+		fired.path = Path.told(entry.path)
+		# Held, it has yet to do anything.
+		fired.toll = Toll.told(entry.toll) if entry.has("toll") else Toll.none()
+		fired.is_met = entry.has("held")
+		return fired
 
 
 var _board: Board

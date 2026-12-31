@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_hn8qw"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_bbcjj"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_tinyw"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_q4i1y"]
+
+[sub_resource type="Resource" id="Resource_dv077"]
+script = ExtResource("3_tinyw")
+ability = &"unleash"
+
+[sub_resource type="Resource" id="Resource_oap8t"]
+script = ExtResource("1_hn8qw")
+description = "Action: fire at one enemy until the magazine is empty, for 3 actions. Every shot is an attack of its own"
+effects = Array[ExtResource("2_bbcjj")]([SubResource("Resource_dv077")])
+
+[resource]
+script = ExtResource("4_q4i1y")
+display_name = "Unleash"
+flavor = "The magazine is not going to empty itself."
+levels = Array[ExtResource("1_hn8qw")]([SubResource("Resource_oap8t")])

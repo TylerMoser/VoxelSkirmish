@@ -12,6 +12,11 @@ extends Button
 signal activated
 
 const SIZE := Vector2(96, 96)
+## Between the edge of a square and what is in it, in pixels.
+const MARGIN := 6
+## The size of a name, and the least it is set at for its longest word to fit on a line.
+const FONT_SIZE := 15
+const LEAST_FONT_SIZE := 11
 
 const BG_COLOR := Color(0.14, 0.15, 0.2, 0.95)
 const HOVER_BG_COLOR := Color(0.18, 0.19, 0.25, 0.95)
@@ -39,7 +44,7 @@ func _init(for_stack: ItemStack, group: ButtonGroup) -> void:
 	else:
 		text = stack.item.display_name
 		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_theme_font_size_override(&"font_size", 15)
+	add_theme_font_size_override(&"font_size", FONT_SIZE)
 	add_theme_color_override(&"font_color", TEXT_COLOR)
 	add_theme_color_override(&"font_hover_color", Color.WHITE)
 	add_theme_color_override(&"font_pressed_color", ACCENT_COLOR)
@@ -55,6 +60,19 @@ func _init(for_stack: ItemStack, group: ButtonGroup) -> void:
 		add_child(_badge(stack.count))
 
 	focus_entered.connect(func() -> void: button_pressed = true)
+
+
+## Sets the name small enough for its longest word, or it would be broken off in the middle.
+func _ready() -> void:
+	var font := get_theme_font(&"font")
+	var font_size := FONT_SIZE
+	for word in text.split(" "):
+		while (
+			font_size > LEAST_FONT_SIZE
+			and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > SIZE.x - MARGIN * 2
+		):
+			font_size -= 1
+	add_theme_font_size_override(&"font_size", font_size)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -90,5 +108,5 @@ static func _style(background: Color, edge: Color, width: int) -> StyleBoxFlat:
 	style.border_color = edge
 	style.set_border_width_all(width)
 	style.set_corner_radius_all(4)
-	style.set_content_margin_all(6)
+	style.set_content_margin_all(MARGIN)
 	return style

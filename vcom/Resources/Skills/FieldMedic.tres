@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_tbsqn"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_ntwrf"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_yfuvn"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_4dxag"]
+
+[sub_resource type="Resource" id="Resource_m08hh"]
+script = ExtResource("3_yfuvn")
+ability = &"field_medic"
+
+[sub_resource type="Resource" id="Resource_gs5vc"]
+script = ExtResource("1_tbsqn")
+description = "Medkits this character carries, or is healed with, heal 1 more HP"
+effects = Array[ExtResource("2_ntwrf")]([SubResource("Resource_m08hh")])
+
+[sub_resource type="Resource" id="Resource_4gfhl"]
+script = ExtResource("3_yfuvn")
+ability = &"field_medic"
+
+[sub_resource type="Resource" id="Resource_heux2"]
+script = ExtResource("1_tbsqn")
+description = "Medkits this character carries, or is healed with, heal 2 more HP (up from 1)"
+effects = Array[ExtResource("2_ntwrf")]([SubResource("Resource_4gfhl")])
+
+[sub_resource type="Resource" id="Resource_7esxr"]
+script = ExtResource("3_yfuvn")
+ability = &"field_medic"
+
+[sub_resource type="Resource" id="Resource_4kswh"]
+script = ExtResource("1_tbsqn")
+description = "Medkits this character carries, or is healed with, heal 3 more HP (up from 2)"
+effects = Array[ExtResource("2_ntwrf")]([SubResource("Resource_7esxr")])
+
+[sub_resource type="Resource" id="Resource_y7m7m"]
+script = ExtResource("3_yfuvn")
+amount = 2
+ability = &"field_medic"
+
+[sub_resource type="Resource" id="Resource_uv1wg"]
+script = ExtResource("1_tbsqn")
+description = "Medkits this character carries, or is healed with, heal 5 more HP (up from 3)"
+effects = Array[ExtResource("2_ntwrf")]([SubResource("Resource_y7m7m")])
+
+[resource]
+script = ExtResource("4_4dxag")
+display_name = "Field Medic"
+flavor = "Hold still. No, stiller than that."
+levels = Array[ExtResource("1_tbsqn")]([SubResource("Resource_gs5vc"), SubResource("Resource_heux2"), SubResource("Resource_4kswh"), SubResource("Resource_uv1wg")])

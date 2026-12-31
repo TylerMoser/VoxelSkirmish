@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_6qx2b"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_yp3p4"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_yamnm"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_puxn5"]
+
+[sub_resource type="Resource" id="Resource_oor63"]
+script = ExtResource("3_yamnm")
+ability = &"charge"
+
+[sub_resource type="Resource" id="Resource_fm5n0"]
+script = ExtResource("1_6qx2b")
+description = "A melee strike comes with a free move first, up to one move to get next to the target"
+effects = Array[ExtResource("2_yp3p4")]([SubResource("Resource_oor63")])
+
+[resource]
+script = ExtResource("4_puxn5")
+display_name = "Charge"
+flavor = "Ten paces is no distance at all."
+levels = Array[ExtResource("1_6qx2b")]([SubResource("Resource_fm5n0")])

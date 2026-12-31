@@ -44,6 +44,9 @@ var coins_due := {}
 ## The fog of war over the battle, which the map's [FogOfWar] gives as it is ready.
 ## Null in a battle fought without.
 var fog: FogOfWar
+## The map's [CameraRig], which gives itself as it is ready: the floor is changed for the
+## tactical view alone, whatever other camera has the screen.
+var tactical_rig: CameraRig
 
 
 func _ready() -> void:
@@ -181,14 +184,18 @@ func cast_seen(origin: Vector3, direction: Vector3, max_distance := 500.0) -> Va
 ## level's floors above the tile they stand on, or failing that the next floor
 ## down, and so on: the first that shows them and hides none of the others. A
 ## unit no floor shows, as one behind a tree, leaves it be. Only for show.
+## Nothing is changed while the level is shown whole ([method VoxelLevel.show_whole]):
+## there is no floor to see past from down among the units.
 ## Returns whether it changed the floor.
 func show_floor_of(feet: Array[Vector3]) -> bool:
-	if level == null or level.rules == null or level.cutaway_heights.is_empty():
+	if level == null or level.rules == null or level.cutaway_heights.is_empty() or level.is_shown_whole():
 		return false
 	var changed := false
 	for at in feet:
 		changed = level.reveal(at) or changed
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var camera := tactical_rig.camera() if tactical_rig != null else null
+	if camera == null and is_inside_tree():
+		camera = get_viewport().get_camera_3d()
 	if camera == null:
 		return changed
 	var heights := level.floor_heights()
@@ -240,11 +247,15 @@ func show_shot(shooter: Unit, shot: LineOfSight.Shot) -> bool:
 func _is_seen(feet: Vector3, camera: Camera3D, cut: LevelCutaway) -> bool:
 	var passing: Dictionary = cut.pieces if cut != null else {}
 	var toward := camera.global_basis.z
+	# As high as it is, or as it will be: zoomed far in, it sits back for somebody high up.
+	var top := camera.global_position.y
+	if tactical_rig != null:
+		top = maxf(top, tactical_rig.height_over(feet))
 	for lift in [0.3, 1.0, 1.7]:
 		var point: Vector3 = feet + Vector3.UP * lift
 		var reach := 200.0
 		if toward.y > 0.05:
-			reach = maxf(camera.global_position.y - point.y, 0.0) / toward.y
+			reach = maxf(top - point.y, 0.0) / toward.y
 		if cast(point, toward, reach, false, false, passing) == null:
 			return true
 	return false

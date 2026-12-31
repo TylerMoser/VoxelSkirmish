@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_710ph"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_n5xnf"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_6g5r1"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_h4vtk"]
+
+[sub_resource type="Resource" id="Resource_a85en"]
+script = ExtResource("3_6g5r1")
+amount = 2
+ability = &"target_rich"
+
+[sub_resource type="Resource" id="Resource_gbgx8"]
+script = ExtResource("1_710ph")
+description = "+2 Aim for each enemy this character can see"
+effects = Array[ExtResource("2_n5xnf")]([SubResource("Resource_a85en")])
+
+[sub_resource type="Resource" id="Resource_wo1mp"]
+script = ExtResource("3_6g5r1")
+amount = 3
+ability = &"target_rich"
+
+[sub_resource type="Resource" id="Resource_qfkba"]
+script = ExtResource("1_710ph")
+description = "+5 Aim for each enemy this character can see (up from +2)"
+effects = Array[ExtResource("2_n5xnf")]([SubResource("Resource_wo1mp")])
+
+[resource]
+script = ExtResource("4_h4vtk")
+display_name = "Target Rich"
+flavor = "Surrounded? Good. That makes it hard to miss."
+levels = Array[ExtResource("1_710ph")]([SubResource("Resource_gbgx8"), SubResource("Resource_qfkba")])

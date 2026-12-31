@@ -7,7 +7,8 @@ extends ScrollPage
 
 ## Each stat: its name, the [Unit]'s own, and what it does.
 const STATS := [
-	["Defense", &"defense", "Taken off the damage of every hit"],
+	["Armor", &"armor", "Taken off the damage of every hit, less the weapon's Armor Piercing"],
+	["Defense", &"defense", "Taken off the damage of every hit, whatever it pierces"],
 	["Evasion", &"evasion", "Taken off an attacker's chance to hit"],
 	["Move", &"move_range", "Tiles walked for each action"],
 	["Aim", &"aim", "Chance to hit with a shot, before cover, height and distance"],
@@ -58,12 +59,32 @@ func _init(unit: Unit, client: MatchClient, who: Character) -> void:
 ## Shows how things stand now.
 func refresh() -> void:
 	for i in STATS.size():
+		if STATS[i][1] == &"armor":
+			var state := _unit.state
+			_values[i].text = str(state.armor_value())
+			if state.shredded > 0:
+				_values[i].text = "%d / %d" % [state.armor_value(), state.armor().armor_value]
+			continue
 		_values[i].text = str(_unit.get(STATS[i][1]))
-	_battle["Actions"].text = "%d / %d" % [_unit.actions_remaining, _unit.actions_per_turn]
-	_battle["Reaction"].text = (
-		"On overwatch" if _unit.overwatching else "Ready" if _unit.reaction_available else "Used")
-	_battle["Rounds"].text = "%d / %d" % [_unit.rounds, _unit.magazine_size()]
-	_battle["Rounds"].get_parent().get_parent().visible = _unit.has_magazine()
+		if STATS[i][1] == &"move_range":
+			_values[i].text = Armor.move_words(
+				_unit.move_range, _unit.state.slowing_armor(), _unit.state.ability_amount(Abilities.MOBILITY))
+		elif STATS[i][1] == &"evasion":
+			_values[i].text = str(_unit.state.evasion_value())
+		elif STATS[i][1] == &"defense":
+			_values[i].text = str(_unit.state.defense_value()) + (
+				" + %d" % _unit.state.raised_defense() if _unit.shield_raised else "")
+	_battle["Actions"].text = "%d / %d" % [_unit.actions_remaining, _unit.actions_per_turn] + (
+		"  (stunned: -%d next turn)" % Battle.STUN_ACTIONS if _unit.stunned else "") + (
+		"  (and %s)" % FreeMoveBadge.words(_unit.free_moves) if _unit.free_moves > 0 else "")
+	_battle["Reactions"].text = "%d / %d" % [_unit.reactions, _unit.reactions_per_turn] + (
+		"  (on overwatch)" if _unit.overwatching else "")
+	_battle["Marked"].text = ", ".join(_unit.marks.values().map(MarkBadge.words))
+	_battle["Marked"].get_parent().get_parent().visible = not _unit.marks.is_empty()
+	var magazines := range(_unit.guns.size()).filter(func(gun: int) -> bool: return _unit.has_magazine(gun))
+	_battle["Magazine"].text = ",  ".join(magazines.map(func(gun: int) -> String:
+		return "%d / %d" % [_unit.rounds_in(gun), _unit.magazine_size(gun)]))
+	_battle["Magazine"].get_parent().get_parent().visible = not magazines.is_empty()
 	var known: Dictionary = _client.known[_unit.state.id]
 	var tally: Array = known.tally
 	_battle["Damage Dealt"].text = str(tally[1])
@@ -80,7 +101,7 @@ func _battle_column() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = SIDE_WIDTH
 	column.add_theme_constant_override(&"separation", 0)
-	var names := ["Actions", "Reaction", "Rounds", "Damage Dealt", "Damage Taken", "Kills"]
+	var names := ["Actions", "Reactions", "Marked", "Magazine", "Damage Dealt", "Damage Taken", "Kills"]
 	if _who != null:
 		names.append("Experience Earned")
 	column.add_child(_heading("This Battle"))

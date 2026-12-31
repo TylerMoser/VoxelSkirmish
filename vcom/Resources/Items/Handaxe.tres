@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/Handaxe.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/handaxe.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+model = ExtResource("2_model")
+display_name = "Handaxe"
+description = "A short, broad axe, as handy in a crowd as it is against a shield wall.
+
+3–5 damage, Armor Piercing 1. Every strike takes 1 action.
+
+Cleave: a hit does half damage to every other enemy next to both you and the target.
+Shred 1: a hit takes 1 off the target's Armor for the rest of the battle.
+Critical 5%: half as much damage again, and the target is stunned, with 1 action less on their next turn."
+price = 4
+tags = Array[StringName]([&"melee"])
+sound = &"axe_light"
+hold = &"handaxe"
+action_icon = ExtResource("9_action_icon")
+armor_piercing = 1
+crit_chance = 5
+cleave = true
+shred = 1

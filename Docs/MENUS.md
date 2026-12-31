@@ -102,7 +102,7 @@ id and so is never saved, and stays open once the battle is over and its report 
 ### The battle report
 
 After every battle, won, lost or forfeited, and before the main menu: how it went, the enemies killed
-and the turns it took; a row for each squad member with whether they lived, the grenades they used up,
+and the turns it took; a row for each squad member with whether they lived,
 damage taken and health left, damage dealt, kills, and the experience earned, with any skill point it
 came to; and the gold from coins, the victory and the survivors' skills, the total, and what the roster
 has now. Two scripts:
@@ -124,15 +124,19 @@ it.
 
 ### Settings
 
-The autoload `Settings` keeps the name, resolution, full screen, blood, lamp lights and volumes in
-`user://settings.cfg`, written as each changes. It is before `PauseMenu` and `Campaign`. Blood and
-lamp lights stay the statics battles read (`Blood.enabled`, `Lamps.area_lights`); it sets them as the
-game starts. The resolution is the window's size. Godot's full screen is always the desktop's own
+The autoload `Settings` keeps the name, resolution, full screen, the two cameras, blood, lamp lights and
+volumes in `user://settings.cfg`, written as each changes. It is before `PauseMenu` and `Campaign`. The cameras,
+blood and lamp lights stay the statics battles read (`CameraDirector.targeting` and `often`, `Blood.enabled`,
+`Lamps.area_lights`); it sets them as the game starts. **Targeting Camera** is on or off, and **Action Cameras** how
+many attacks are filmed, from none to all (`Docs/ACTION_CAMERA.md`): the user's, 2026-12-28, switched off separately.
+They are on the pause menu's **System** tab too, a button each that goes on to the next choice (`SystemTab`): each
+attack asks after them afresh, so unlike blood and lamp lights they can change during a battle. The resolution is the window's size. Godot's full screen is always the desktop's own
 resolution, so there it is `scaling_3d_scale`: how finely the battle is drawn, the menus and HUD
 staying sharp. A headless run, `--write-movie` and the editor's Game tab never have their window
 changed, and one opened with `--resolution` keeps its size until a setting is changed. The volumes are the
 audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which the pause menu's **Sound** tab
-(`SoundTab`) has as well, since they are the one setting wanted during a battle.
+(`SoundTab`) has as well, being wanted during a battle. Every row has to fit a window 720 high, and just does
+(`SettingsPage.ROW_HEIGHT`, `ROW_GAP`): one more needs them smaller, or the page to scroll.
 
 ## Recipes
 

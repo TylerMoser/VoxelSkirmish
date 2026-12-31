@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_f1c6h"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_8gos0"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_kms0c"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_tekdt"]
+
+[sub_resource type="Resource" id="Resource_6eq51"]
+script = ExtResource("3_kms0c")
+stat = "defense"
+
+[sub_resource type="Resource" id="Resource_jqmnu"]
+script = ExtResource("1_f1c6h")
+description = "+1 Defense"
+effects = Array[ExtResource("2_8gos0")]([SubResource("Resource_6eq51")])
+
+[sub_resource type="Resource" id="Resource_s5a4d"]
+script = ExtResource("3_kms0c")
+stat = "defense"
+
+[sub_resource type="Resource" id="Resource_0mj2y"]
+script = ExtResource("1_f1c6h")
+description = "+2 Defense (up from +1)"
+effects = Array[ExtResource("2_8gos0")]([SubResource("Resource_s5a4d")])
+
+[sub_resource type="Resource" id="Resource_x5y0f"]
+script = ExtResource("3_kms0c")
+stat = "defense"
+
+[sub_resource type="Resource" id="Resource_njhp0"]
+script = ExtResource("1_f1c6h")
+description = "+3 Defense (up from +2)"
+effects = Array[ExtResource("2_8gos0")]([SubResource("Resource_x5y0f")])
+
+[sub_resource type="Resource" id="Resource_vh3kk"]
+script = ExtResource("3_kms0c")
+stat = "defense"
+
+[sub_resource type="Resource" id="Resource_y3pbr"]
+script = ExtResource("1_f1c6h")
+description = "+4 Defense (up from +3)"
+effects = Array[ExtResource("2_8gos0")]([SubResource("Resource_vh3kk")])
+
+[resource]
+script = ExtResource("4_tekdt")
+display_name = "Stalwart"
+flavor = "Some people are simply hard to get through."
+levels = Array[ExtResource("1_f1c6h")]([SubResource("Resource_jqmnu"), SubResource("Resource_0mj2y"), SubResource("Resource_njhp0"), SubResource("Resource_y3pbr")])

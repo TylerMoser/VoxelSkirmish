@@ -1,20 +1,24 @@
 ## The shot being lined up, drawn over the map: the sight line from wherever
-## the shooter is firing from, a reticle on the target, and a panel naming it
-## and its odds. Once the trigger goes, it draws the round's tracer to wherever
+## the shooter is firing from, a reticle on the target with its name and health over it,
+## and at the bottom of the screen the [AttackPanel] with its odds and what it would do.
+## Once the trigger goes, it draws each round's tracer to wherever
 ## it stops, marks the spot where a stray round struck terrain, and calls the
 ## result over the target.
 ##
 ## It is all screen space, redrawn every frame from the world positions it was
-## handed, so it keeps up with the camera without any 3D nodes to place.
+## handed, so it keeps up with the camera without any 3D nodes to place. Seen from close to
+## ([CameraDirector]) there is no sight line, which would start in the shooter's own head,
+## the round's tracer is one in the world ([Tracer]), and results are called larger; while
+## an attack is filmed, nothing is drawn but the round and what came of it.
 ##
 ## A melee strike is lined up the same way ([method show_strike]) and has its
 ## result called the same way; it has no round to draw. So is a medkit on an
-## ally ([method show_heal]), in green, with the health it gives back called
-## over them ([method flash_heal]).
+## ally ([method show_heal]), in green, with a [TargetPanel] over them and the health it
+## gives back called over them ([method flash_heal]). A shot of the squad's already called,
+## as a reaction's is, has that panel too while it plays out.
 ##
-## While the player lines a shot or strike up, the panel has a tick box beside
-## the odds, and clicking it emits [signal confirmed] for the action lining it
-## up to take it.
+## The button on either panel emits [signal confirmed], for the action lining it up to go
+## ahead.
 ##
 ## So is a grenade throw ([method show_throw]): its arc, cut short with a cross
 ## where something blocks it, and a bracket on everyone its blast would catch,
@@ -26,8 +30,7 @@
 class_name ShotOverlay
 extends Control
 
-## The player clicked the tick on the target panel, to take the shot or strike
-## lined up ([method show_shot], [method show_strike] with confirmable).
+## The player clicked the button that makes the attack lined up, or uses the medkit.
 signal confirmed
 
 ## Half-width of the reticle, and the length of each of its corner arms.
@@ -36,6 +39,15 @@ const RETICLE_ARM := 8.0
 const RETICLE_WIDTH := 2.0
 ## Pixels between the top of the reticle and the target panel above it.
 const PANEL_GAP := 10.0
+## How far round the middle of a target's head the reticle keeps, in metres, once that is
+## more than [constant RETICLE_SIZE] on the screen: close to, it fits the head.
+const RETICLE_REACH := 0.4
+## The name over a target lined up, the row of its health under that, a square's size and
+## the most the row may take, and the gaps between those and the reticle.
+const TAG_FONT_SIZE := 17
+const TAG_SQUARE := Vector2(8.0, 7.0)
+const TAG_MOST_WIDTH := 150.0
+const TAG_GAP := 7.0
 
 const LINE_COLOR := Color(1.0, 0.45, 0.35, 0.85)
 const LINE_WIDTH := 2.0
@@ -54,6 +66,11 @@ const RESULT_SECONDS := 0.9
 const RESULT_RISE := 26.0
 const RESULT_GAP := 8.0
 const RESULT_FONT_SIZE := 24
+## The same called over somebody seen from close to.
+const CLOSE_RESULT_FONT_SIZE := 44
+## The size of what else came of an attack, called on a second line under what it did, as a
+## share of that.
+const RESULT_ASIDE := 0.62
 const HIT_COLOR := Color(1.0, 0.82, 0.3)
 const MISS_COLOR := Color(0.85, 0.88, 0.95)
 const RESULT_OUTLINE_COLOR := Color(0.04, 0.04, 0.07)
@@ -97,6 +114,8 @@ const CAUGHT_SQUAD_COLOR := Color(1.0, 0.78, 0.2)
 const CAUGHT_FONT_SIZE := 16
 const CAUGHT_GAP := 4.0
 
+@export var director_path: NodePath = ^"../../CameraDirector"
+
 ## Eye the shot is taken from, and the eye it is aimed at.
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
@@ -104,12 +123,21 @@ var _aiming := false
 ## True while the line is someone shooting at the player rather than the
 ## player lining a shot up. It gets the line and the result, nothing else.
 var _incoming := false
-## True while the line is a medkit lined up on an ally, drawn in green.
-var _healing := false
+## The colours of the line and the bracket while what is lined up is no attack: a medkit's green on an
+## ally, or a mark's violet on an enemy. Clear for an attack.
+var _line_tint := Color.TRANSPARENT
+var _bracket_tint := Color.TRANSPARENT
+## Whoever the player is lining an attack up on, or null. Untyped, as they may be gone by
+## the time it is read.
+var _target: Variant = null
+## Where their name and health were drawn last.
+var _tag := Rect2()
 
 ## The results being called, as [code][position, text, colour][/code]: one for
 ## a shot or a strike, one for everyone a blast caught.
 var _results: Array = []
+## Where on the screen each of those drawn so far this frame is.
+var _called: Array[Rect2] = []
 ## Whether the results sit under their targets rather than over them. The
 ## target panel owns the space above a shot the player is taking, and nothing
 ## owns it when the player is the one being shot at.
@@ -128,18 +156,20 @@ var _arc := PackedVector3Array()
 var _arc_blocked := false
 var _caught: Array = []
 
-## The rounds of the last shot fired, seconds since they were fired, and how
-## many their tracers take to draw in to where the rounds stopped.
-var _rounds: Array[Ballistics.Path] = []
-## Where the tracers start: the muzzle of the gun that fired them, or null to
-## start at the eye each round was fired from.
-var _muzzle: Variant = null
-var _round_time := 0.0
-var _rounds_seconds := 0.0
+## The rounds on their way, each as [code][round, seconds since it was fired][/code],
+## until their tracers have drawn in to where they stopped.
+var _rounds: Array = []
+## How fast the rounds in the air go, as a share of their speed: nearly stopped while a
+## shield is raised against one ([ShieldReactions]).
+var rounds_go_at := 1.0
 ## Marks where rounds struck terrain, as [code][position, seconds left][/code].
 var _impacts: Array = []
 
 var _panel: TargetPanel
+var _attack: AttackPanel
+var _director: CameraDirector
+## A streak in the world for each round, for a view from close to.
+var _tracers: Array[Tracer] = []
 
 
 func _init() -> void:
@@ -150,6 +180,13 @@ func _init() -> void:
 	_panel = TargetPanel.new()
 	_panel.confirmed.connect(confirmed.emit)
 	add_child(_panel)
+	_attack = AttackPanel.new()
+	_attack.confirmed.connect(confirmed.emit)
+	add_child(_attack)
+
+
+func _ready() -> void:
+	_director = get_node_or_null(director_path) as CameraDirector
 
 
 # The camera moves under a still target, so redraw every frame rather than
@@ -157,43 +194,69 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	if _result_left > 0.0:
 		_result_left = maxf(_result_left - delta, 0.0)
-	_round_time += delta
+	var flown := delta * rounds_go_at
+	for flying: Array in _rounds:
+		flying[1] += flown
+		# There now: the mark where it struck terrain.
+		var path: Ballistics.Path = flying[0].path
+		if path.struck != null and flying[1] >= _flight_of(flying[0]) and flying[1] - flown < _flight_of(flying[0]):
+			_impacts.append([path.to, IMPACT_SECONDS])
+	_rounds = _rounds.filter(func(flying: Array) -> bool:
+		return flying[1] < _flight_of(flying[0]) + TRACER_LENGTH / ROUND_SPEED)
 	for impact: Array in _impacts:
 		impact[1] -= delta
 	_impacts = _impacts.filter(func(impact: Array) -> bool: return impact[1] > 0.0)
 	for pickup: Array in _pickups:
 		pickup[2] -= delta
 	_pickups = _pickups.filter(func(pickup: Array) -> bool: return pickup[2] > 0.0)
+	_stretch_tracers()
 	if _is_idle():
 		visible = false
 		set_process(false)
 		return
-	if _aiming and not _incoming:
-		_panel.details_shown = Input.is_action_pressed(&"show_shot_details") and not InputDevice.menu_up
 	queue_redraw()
 
 
 ## Draws [param shot], fired from the eye at [param from] toward the eye at
-## [param to], with [param estimate] as its odds. [param confirmable] puts the
-## tick box on the panel, for a shot the player is lining up; a shot already
-## called, such as reaction fire playing out, has none.
+## [param to], with [param estimate] as its odds. [param by] is the squad member the player
+## is lining it up with; a shot already called, such as reaction fire playing out, has none,
+## and only a panel over its target. [param shots] is how many of them they would fire, emptying a magazine; 0 for a
+## shot like any other.
 func show_shot(
-	from: Vector3, to: Vector3, shot: LineOfSight.Shot, estimate: HitChance.Estimate,
-	confirmable := false,
+	from: Vector3, to: Vector3, shot: LineOfSight.Shot, estimate: HitChance.Estimate, by: Unit = null, shots := 0
 ) -> void:
-	_panel.bind(shot, estimate, confirmable)
 	_aim(from, to)
+	if by == null:
+		_panel.bind(shot, estimate)
+		return
+	_target = Unit.of(shot.target)
+	_attack.show_shot(by, shot, estimate, shots)
 
 
-## Draws a melee strike lined up on [param target], from the striker's eye
-## at [param from] to the target's at [param to], with [param estimate] as its
-## odds: the same line, reticle and panel as a shot, and the tick box if
-## [param confirmable].
+## Draws a melee strike [param striker] is lining up on [param target], from the striker's
+## eye at [param from] to the target's at [param to], with [param estimate] as its
+## odds and [param which] of the striker's [member Unit.blades] it is made with: the same
+## line, reticle and panel as a shot. [param pushed_to] is the tile it would send the target
+## to, or null, and [param others] whoever else it would hit, bracketed as those a throw would
+## catch are ([method show_throw]). [param steps] is how many tiles the striker moves first, with Charge.
 func show_strike(
-	from: Vector3, to: Vector3, target: Unit, estimate: HitChance.Estimate, confirmable := false
+	from: Vector3, to: Vector3, striker: Unit, target: Unit, estimate: HitChance.Estimate, which: int,
+	pushed_to: Variant = null, others := [], steps := 0
 ) -> void:
-	_panel.bind_strike(target, estimate, confirmable)
 	_aim(from, to)
+	_target = target
+	_caught = others
+	_attack.show_strike(striker, target, estimate, which, pushed_to, steps)
+
+
+## Whether the player is lining an attack up, on [method target].
+func is_lined_up() -> bool:
+	return _target != null and is_instance_valid(_target)
+
+
+## Whoever the player is lining an attack up on, or null.
+func target() -> Unit:
+	return _target if is_lined_up() else null
 
 
 ## Draws a medkit lined up on [param target], an ally, from the user's eye at
@@ -207,7 +270,18 @@ func show_heal(
 ) -> void:
 	_panel.bind_heal(target, amount, confirmable, kit)
 	_aim(from, to)
-	_healing = true
+	_line_tint = HEAL_LINE_COLOR
+	_bracket_tint = HEAL_COLOR
+
+
+## Draws a mark lined up on [param target], an enemy, from the eye at [param from] to theirs at
+## [param to], as a medkit is, but in violet: [param worth] is what they would be marked with
+## ([member Combatant.marks]).
+func show_mark(from: Vector3, to: Vector3, target: Unit, worth: Vector2i) -> void:
+	_panel.bind_mark(target, worth)
+	_aim(from, to)
+	_line_tint = Color(MarkBadge.COLOR, LINE_COLOR.a)
+	_bracket_tint = MarkBadge.COLOR
 
 
 func _aim(from: Vector3, to: Vector3) -> void:
@@ -215,7 +289,11 @@ func _aim(from: Vector3, to: Vector3) -> void:
 	_to = to
 	_aiming = true
 	_incoming = false
-	_healing = false
+	_line_tint = Color.TRANSPARENT
+	_bracket_tint = Color.TRANSPARENT
+	_target = null
+	_caught = []
+	_attack.visible = false
 	visible = true
 	set_process(true)
 	queue_redraw()
@@ -251,7 +329,9 @@ func flash_result(at: Vector3, text: String, hit: bool, below := true) -> void:
 ## Calls several results at once, as a blast that caught several units does:
 ## each of [param results] is [code][position, text, hit][/code], called as
 ## [method flash_result] calls one, or with a colour of its own after
-## [code]hit[/code]. Together they replace whatever was being called before.
+## [code]hit[/code]. What follows a line break in the text is called under the rest of it,
+## smaller. Together they replace whatever was being called before, and each keeps clear of
+## those before it, however close together they stand.
 func flash_results(results: Array, below := true) -> void:
 	_results.clear()
 	for result: Array in results:
@@ -269,13 +349,25 @@ func flash_heal(at: Vector3, text: String, below := true) -> void:
 	flash_results([[at, text, true, HEAL_COLOR]], below)
 
 
-## Calls [param text] over the world position [param at], in gold, for as long
+## Calls that somebody at the world position [param at] has been marked, as [method flash_heal] does a
+## medkit's health.
+func flash_mark(at: Vector3, below := true) -> void:
+	flash_results([[at, "Marked", true, MarkBadge.COLOR]], below)
+
+
+## The same of somebody marked by a shot as it is fired, whose own result is still to come: it takes the place
+## of nothing.
+func call_mark(at: Vector3) -> void:
+	flash_pickup(at, "Marked", MarkBadge.COLOR)
+
+
+## Calls [param text] over the world position [param at], in gold unless in [param color], for as long
 ## as a result: gold picked up, such as "+1 Gold" over a squad member who has
 ## taken a coin. Unlike a result it replaces nothing, so a pickup made as a shot
 ## lands, or several at once, are all called. Outlives [method clear] as a
 ## result does.
-func flash_pickup(at: Vector3, text: String) -> void:
-	_pickups.append([at, text, RESULT_SECONDS])
+func flash_pickup(at: Vector3, text: String, color := GOLD_COLOR) -> void:
+	_pickups.append([at, text, RESULT_SECONDS, color])
 	visible = true
 	set_process(true)
 
@@ -293,59 +385,58 @@ func show_incoming(from: Vector3, to: Vector3) -> void:
 	queue_redraw()
 
 
-## Draws each round of [param outcome] flying from where it was fired to where
-## it stops, and returns once they have all got there, which is when the shot
-## lands. A round that struck terrain leaves a mark where it hit. Pass it to
-## [method Unit.shoot_at] to hold the shot's landing until then. The tracers
-## come out of the gun's muzzle where the outcome says where it was, and a
-## hit's goes in where it is seen to land on the target
-## ([method Ballistics.Path.drawn_to]), not at the eye it flies to.
-func show_rounds(outcome: Ballistics.Outcome) -> void:
-	_rounds = outcome.paths
-	_muzzle = outcome.muzzle
-	_round_time = 0.0
-	var flight := 0.0
-	for path in _rounds:
-		flight = maxf(flight, _start_of(path).distance_to(path.drawn_to()) / ROUND_SPEED)
-	_rounds_seconds = flight + TRACER_LENGTH / ROUND_SPEED
+## Draws [param fired] flying from where it was fired to where it stops, with any others
+## still on their way, and returns how many seconds that takes. A round that struck terrain
+## leaves a mark where it hit. Pass it to [method Unit.shoot_at], which has it land then. The
+## tracer comes out of the gun's muzzle where the round says that was, and a hit's goes in
+## where it is seen to land on the target ([method Ballistics.Path.drawn_to]), not at the eye
+## it flies to.
+func show_round(fired: Ballistics.Round) -> float:
+	_rounds.append([fired, 0.0])
 	visible = true
 	set_process(true)
 	queue_redraw()
-
-	await get_tree().create_timer(flight, false).timeout
-	for path in outcome.paths:
-		if path.struck != null:
-			_impacts.append([path.to, IMPACT_SECONDS])
+	return _flight_of(fired)
 
 
 func clear() -> void:
 	_aiming = false
 	_incoming = false
-	_healing = false
+	_line_tint = Color.TRANSPARENT
+	_bracket_tint = Color.TRANSPARENT
 	_throwing = false
+	_target = null
 	_arc = PackedVector3Array()
 	_caught = []
 	_panel.visible = false
+	_attack.visible = false
 	if _is_idle():
 		visible = false
 		set_process(false)
 	queue_redraw()
 
 
-## Whether there is nothing left to draw: no aim or throw up, no tracer still
-## drawing in, no mark where a round struck, and no result or pickup showing.
-## Where the target panel is on the screen, for whatever has to keep off it; empty
-## while it is not up.
+## Where what is said over the target is on the screen, its panel or its name and health,
+## for whatever has to keep off it; empty while there is none.
 func panel_rect() -> Rect2:
+	if visible and is_lined_up():
+		return _tag
 	return _panel.get_global_rect() if visible and _panel.visible else Rect2()
 
 
+## Where the attack lined up is laid out at the bottom of the screen; empty while none is.
+func attack_rect() -> Rect2:
+	return _attack.get_global_rect() if visible and _attack.visible else Rect2()
+
+
+## Whether there is nothing left to draw: no aim or throw up, no tracer still
+## drawing in, no mark where a round struck, and no result or pickup showing.
 func _is_idle() -> bool:
 	return (
 		not _aiming
 		and not _throwing
 		and _result_left <= 0.0
-		and _round_time >= _rounds_seconds
+		and _rounds.is_empty()
 		and _impacts.is_empty()
 		and _pickups.is_empty()
 	)
@@ -355,46 +446,64 @@ func _draw() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	var close := _is_close()
+	# While an attack is filmed there is only it to look at.
+	var aiming := _aiming and not (_director != null and _director.is_filming())
+	# On the head of whoever is lined up, where their figure has it.
+	var at := target().head() if is_lined_up() else _to
+	_panel.visible = false
 
 	# Nothing to aim at once the target is behind the camera.
-	if _aiming and not camera.is_position_behind(_to):
-		var target := camera.unproject_position(_to)
-		if not camera.is_position_behind(_from) and not _from.is_equal_approx(_to):
+	if aiming and not camera.is_position_behind(at):
+		var middle := camera.unproject_position(at)
+		if not close and not camera.is_position_behind(_from) and not _from.is_equal_approx(_to):
 			draw_dashed_line(
 				camera.unproject_position(_from),
-				target,
-				INCOMING_COLOR if _incoming else (HEAL_LINE_COLOR if _healing else LINE_COLOR),
+				middle,
+				INCOMING_COLOR if _incoming else (_line_tint if _line_tint.a > 0.0 else LINE_COLOR),
 				LINE_WIDTH,
 				LINE_DASH,
 				true,
 				true,
 			)
-		if _incoming:
-			_panel.visible = false
-		else:
-			_draw_reticle(target, HEAL_COLOR if _healing else RETICLE_COLOR)
+		if is_lined_up():
+			var reach := camera.unproject_position(at + camera.global_basis.y * RETICLE_REACH).distance_to(middle)
+			reach = maxf(reach, RETICLE_SIZE)
+			_draw_reticle(middle, RETICLE_COLOR, close, reach)
+			_draw_tag(target(), middle, reach)
+		elif not _incoming:
+			_draw_reticle(middle, _bracket_tint if _bracket_tint.a > 0.0 else RETICLE_COLOR)
 			_panel.visible = true
-			_panel.position = _panel_position(target)
-	else:
-		_panel.visible = false
+			_panel.position = _panel_position(middle)
 
 	if _throwing:
 		_draw_arc(camera)
+	if _throwing or aiming:
 		for caught: Array in _caught:
 			_draw_caught(camera, caught[0], caught[1], caught[2])
 
-	for path in _rounds:
-		_draw_round(camera, path)
+	if not close:
+		for flying: Array in _rounds:
+			_draw_round(camera, flying)
 	for impact: Array in _impacts:
-		_draw_impact(camera, impact[0], impact[1])
+		if not close or _is_in_sight(camera, impact[0]):
+			_draw_impact(camera, impact[0], impact[1])
 
+	# Clear of the head it is called over, however large that is on the screen.
+	var lift := Vector3.UP * RETICLE_REACH if close else Vector3.ZERO
+	var screen := Rect2(Vector2.ZERO, size)
+	_called.clear()
 	if _result_left > 0.0:
 		for result: Array in _results:
 			if not camera.is_position_behind(result[0]):
-				_draw_result(camera.unproject_position(result[0]), result[1], result[2], _result_below, _result_left)
+				_draw_result(
+					camera.unproject_position(result[0] + lift), result[1], result[2], _result_below and not close,
+					_result_left, close and screen.has_point(camera.unproject_position(result[0])))
 	for pickup: Array in _pickups:
 		if not camera.is_position_behind(pickup[0]):
-			_draw_result(camera.unproject_position(pickup[0]), pickup[1], GOLD_COLOR, false, pickup[2])
+			_draw_result(
+				camera.unproject_position(pickup[0] + lift), pickup[1], pickup[3], false, pickup[2],
+				close and screen.has_point(camera.unproject_position(pickup[0])))
 
 
 ## Where the target panel goes for a reticle at [param target]: over it, or
@@ -410,17 +519,59 @@ func _panel_position(target: Vector2) -> Vector2:
 	return Vector2(left, top)
 
 
+## Whether the view is down among the units, or on an attack.
+func _is_close() -> bool:
+	return _director != null and _director.is_close()
+
+
+## The name and health of [param unit], lined up, over the reticle round
+## [param middle] that keeps [param reach] from it, what the attack would take of the health
+## pulsing; kept on the screen, however high or far to one side they are.
+func _draw_tag(unit: Unit, middle: Vector2, reach: float) -> void:
+	var font := get_theme_default_font()
+	var name_width := font.get_string_size(unit.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAG_FONT_SIZE).x
+	var most := maxi(unit.max_health, 1)
+	var row_width := minf(most * TAG_SQUARE.x + (most - 1) * HealthPips.GAP, TAG_MOST_WIDTH)
+	var tag := Rect2()
+	tag.size = Vector2(maxf(name_width, row_width), font.get_height(TAG_FONT_SIZE) + TAG_SQUARE.y)
+	tag.position = middle - Vector2(tag.size.x * 0.5, reach + TAG_GAP + tag.size.y)
+	tag.position = tag.position.clamp(
+		Vector2(PANEL_GAP, PANEL_GAP), (size - tag.size - Vector2(PANEL_GAP, PANEL_GAP)).max(Vector2.ONE * PANEL_GAP)
+	).round()
+	_tag = tag.grow(HealthPips.BACK_MARGIN)
+	var baseline := Vector2(
+		tag.get_center().x - name_width * 0.5, tag.position.y + font.get_ascent(TAG_FONT_SIZE) - 3.0)
+	draw_string_outline(
+		font, baseline, unit.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAG_FONT_SIZE, RESULT_OUTLINE_WIDTH,
+		RESULT_OUTLINE_COLOR)
+	draw_string(font, baseline, unit.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAG_FONT_SIZE)
+	var certain := mini(_attack.dealt.x, unit.health)
+	HealthPips.draw_row(
+		self,
+		Rect2(Vector2(tag.get_center().x - row_width * 0.5, tag.end.y - TAG_SQUARE.y), Vector2(row_width, TAG_SQUARE.y)),
+		unit.health, most, HealthPips.ENEMY_COLOR, certain, mini(_attack.dealt.y, unit.health) - certain)
+
+
+## Whether nothing of the level is between [param camera] and [param at], or just short of
+## it, a mark there being on the face of something.
+func _is_in_sight(camera: Camera3D, at: Vector3) -> bool:
+	var from := camera.global_position
+	var to := at.move_toward(from, 0.1)
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	return get_viewport().find_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 ## Four corner brackets around [param center], leaving the target itself
 ## clear to look at, in [param color], over a dark outline if
-## [param outlined].
-func _draw_reticle(center: Vector2, color := RETICLE_COLOR, outlined := false) -> void:
+## [param outlined], each [param reach] out from it.
+func _draw_reticle(center: Vector2, color := RETICLE_COLOR, outlined := false, reach := RETICLE_SIZE) -> void:
 	# Each stroke as [colour, width], the outline first so the colour goes over it.
 	var strokes := [[RESULT_OUTLINE_COLOR, RETICLE_WIDTH + 2.0]] if outlined else []
 	strokes.append([color, RETICLE_WIDTH])
 	for stroke: Array in strokes:
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-			var point := center + corner * RETICLE_SIZE
-			var arm := corner * RETICLE_ARM
+			var point := center + corner * reach
+			var arm := corner * RETICLE_ARM * reach / RETICLE_SIZE
 			draw_line(point, point - Vector2(arm.x, 0.0), stroke[0], stroke[1], true)
 			draw_line(point, point - Vector2(0.0, arm.y), stroke[0], stroke[1], true)
 
@@ -470,30 +621,53 @@ func _draw_caught(camera: Camera3D, at: Vector3, text: String, friendly: bool) -
 	draw_string(font, corner, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, CAUGHT_FONT_SIZE, color)
 
 
-## The tracer of the round that flew [param path]: a streak
-## [constant TRACER_LENGTH] long behind the round, which draws in to where it
-## is drawn landing ([method Ballistics.Path.drawn_to]) once it gets there.
-func _draw_round(camera: Camera3D, path: Ballistics.Path) -> void:
-	var start := _start_of(path)
-	var end := path.drawn_to()
+## The tail and the head of the tracer of [param flying], one of [member _rounds], as far as it
+## has got: a streak [constant TRACER_LENGTH] long behind the round, which draws in to where it
+## is drawn landing ([method Ballistics.Path.drawn_to]) once it gets there. Empty once it
+## has.
+func _streak_of(flying: Array) -> PackedVector3Array:
+	var fired: Ballistics.Round = flying[0]
+	var start := fired.drawn_from()
+	var end := fired.path.drawn_to()
 	var length := start.distance_to(end)
-	var travelled := _round_time * ROUND_SPEED
+	var travelled: float = flying[1] * ROUND_SPEED
 	if is_zero_approx(length) or travelled >= length + TRACER_LENGTH:
+		return []
+	return [
+		start.lerp(end, clampf(travelled - TRACER_LENGTH, 0.0, length) / length),
+		start.lerp(end, minf(travelled, length) / length),
+	]
+
+
+## Shows each round's tracer in the world while the view is close, and only then.
+func _stretch_tracers() -> void:
+	while _tracers.size() < _rounds.size():
+		var tracer := Tracer.new()
+		add_child(tracer)
+		_tracers.append(tracer)
+	var close := _is_close()
+	for index in _tracers.size():
+		var streak := _streak_of(_rounds[index]) if close and index < _rounds.size() else PackedVector3Array()
+		if streak.is_empty():
+			_tracers[index].visible = false
+		else:
+			_tracers[index].stretch(streak[0], streak[1])
+
+
+## The tracer of [param flying], one of [member _rounds], seen from above.
+func _draw_round(camera: Camera3D, flying: Array) -> void:
+	var streak := _streak_of(flying)
+	if streak.is_empty() or camera.is_position_behind(streak[0]) or camera.is_position_behind(streak[1]):
 		return
-	var head := start.lerp(end, minf(travelled, length) / length)
-	var tail := start.lerp(end, clampf(travelled - TRACER_LENGTH, 0.0, length) / length)
-	if camera.is_position_behind(head) or camera.is_position_behind(tail):
-		return
-	var from := camera.unproject_position(tail)
-	var to := camera.unproject_position(head)
+	var from := camera.unproject_position(streak[0])
+	var to := camera.unproject_position(streak[1])
 	draw_line(from, to, TRACER_GLOW_COLOR, TRACER_GLOW_WIDTH, true)
 	draw_line(from, to, TRACER_COLOR, TRACER_WIDTH, true)
 
 
-## Where [param path]'s tracer starts: the muzzle, if the shot came from a
-## gun someone was seen holding, else the eye the round was fired from.
-func _start_of(path: Ballistics.Path) -> Vector3:
-	return _muzzle if _muzzle != null else path.from
+## Seconds [param fired] takes to get to where it stops.
+static func _flight_of(fired: Ballistics.Round) -> float:
+	return fired.drawn_from().distance_to(fired.path.drawn_to()) / ROUND_SPEED
 
 
 ## The mark where a round struck terrain at [param at], with [param left]
@@ -512,14 +686,22 @@ func _draw_impact(camera: Camera3D, at: Vector3, left: float) -> void:
 
 
 ## A result, [param text] in [param color] at [param at], drifting up and
-## fading as its time runs out, with [param left] seconds of it to go. It is
+## fading as its time runs out, with [param left] seconds of it to go. If it is seen from
+## [param close] to it is larger, and kept on the screen, whose top a head may be up
+## against. It is
 ## outlined because it lands over the map, which is as bright as the text is.
-func _draw_result(at: Vector2, text: String, base_color: Color, below: bool, left: float) -> void:
+func _draw_result(at: Vector2, text: String, base_color: Color, below: bool, left: float, close: bool) -> void:
 	var gone := 1.0 - left / RESULT_SECONDS
 	var font := get_theme_default_font()
-	var width := font.get_string_size(
-		text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, RESULT_FONT_SIZE
-	).x
+	var font_size := CLOSE_RESULT_FONT_SIZE if close else RESULT_FONT_SIZE
+	# Each line's words, size, width and height.
+	var lines := []
+	var all := Vector2.ZERO
+	for words in text.split("\n"):
+		var line_size := font_size if lines.is_empty() else roundi(font_size * RESULT_ASIDE)
+		var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, line_size).x
+		lines.append([words, line_size, width, font.get_height(line_size)])
+		all = Vector2(maxf(all.x, width), all.y + font.get_height(line_size))
 	var color := base_color
 	# Hold it, then fade it away over the back half.
 	color.a = minf((1.0 - gone) * 2.0, 1.0)
@@ -528,18 +710,24 @@ func _draw_result(at: Vector2, text: String, base_color: Color, below: bool, lef
 	# from above it climbs away from it.
 	var gap := RETICLE_SIZE + RESULT_GAP
 	var offset := gap + (1.0 - gone) * RESULT_RISE if below else -gap - gone * RESULT_RISE
-	var corner := at + Vector2(-width * 0.5, offset)
+	# Where the first line stands: whatever else there is goes under it, or lifts it.
+	var top: float = at.y + offset - font.get_ascent(font_size) - (0.0 if below else all.y - lines[0][3])
+	var middle := at.x
+	if close:
+		middle = clampf(middle, PANEL_GAP + all.x * 0.5, maxf(size.x - all.x * 0.5 - PANEL_GAP, PANEL_GAP + all.x * 0.5))
+		top = maxf(top, PANEL_GAP)
+	var box := Rect2(middle - all.x * 0.5, top, all.x, all.y)
+	for other in _called:
+		if box.intersects(other):
+			box.position.y = other.end.y if below else other.position.y - box.size.y
+	_called.append(box)
 
 	var outline := RESULT_OUTLINE_COLOR
 	outline.a = color.a
-	draw_string_outline(
-		font,
-		corner,
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1.0,
-		RESULT_FONT_SIZE,
-		RESULT_OUTLINE_WIDTH,
-		outline,
-	)
-	draw_string(font, corner, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, RESULT_FONT_SIZE, color)
+	var y := box.position.y
+	for line: Array in lines:
+		var corner := Vector2(middle - float(line[2]) * 0.5, y + font.get_ascent(line[1]))
+		draw_string_outline(
+			font, corner, line[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, line[1], RESULT_OUTLINE_WIDTH, outline)
+		draw_string(font, corner, line[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, line[1], color)
+		y += line[3]

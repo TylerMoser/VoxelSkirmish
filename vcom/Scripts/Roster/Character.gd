@@ -35,6 +35,9 @@ const TREES := [
 	["Main Class", &"main_class"],
 	["Multi-Class", &"multi_class"],
 ]
+## The two of [constant TREES] that hold a [CharacterClass], which the player
+## chooses ([method take_class]); the rest a character is born to.
+const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 
 @export var display_name := ""
 ## Placeholder identity colour: the unit's body in combat, and the portrait
@@ -49,8 +52,11 @@ const TREES := [
 @export var species: Species
 ## One of [member species]'s kinds: see [member SubSpecies.species].
 @export var sub_species: SubSpecies
+## Neither class is anyone's until the player chooses it. Once the game is
+## running they change only through [method take_class].
 @export var main_class: CharacterClass
-## A second class, its tree the same as it would be as a Main Class.
+## A second class, its tree the same as it would be as a Main Class. Open only
+## to someone who has learned a skill of their [member main_class].
 @export var multi_class: CharacterClass
 ## What the character has learned of each tree, by the [SkillSource] that
 ## gives it: the [member SkillTreeNode.id]s, in the order learned, a node's
@@ -81,8 +87,8 @@ const TREES := [
 ## The unit's [member Unit.evasion]: taken off the chance of anyone shooting
 ## at it, or striking at it.
 @export var evasion := 0
-## The character's own defense, before their [member armor] adds to it: see
-## [member total_defense], which is what their unit takes into battle.
+## The unit's [member Unit.defense]: taken off the damage of every hit it takes. What
+## their [member armor] takes off is apart from it ([member armor_value]).
 @export var defense := 0
 ## Earned in play, out of [constant EXPERIENCE_TO_LEVEL], only through
 ## [method gain_experience]: by hitting and killing enemies, using items and
@@ -107,11 +113,11 @@ var health: int:
 	get:
 		return maxi(total(&"max_health") - wounds, 0)
 
-## [member defense] in [method total], the worn [member armor]'s added: the
-## unit's [member Unit.defense], taken off the damage of every hit it takes.
-var total_defense: int:
+## Their Armor: that of the [member armor] they wear, 0 without any. Only that gives it, so
+## it is no stat of their own, and no skill adds to it.
+var armor_value: int:
 	get:
-		return total(&"defense")
+		return armor.armor_value if armor != null else 0
 
 ## Theirs alone, whatever they are called, given to them as they are hired and
 ## saved with them: how a [Battle], perhaps on another machine, says which of the
@@ -134,7 +140,7 @@ var unit_type: Character
 ## by its tags (see [member Item.tags]): Shoot and Overwatch need a gun, Throw
 ## Grenade a grenade.
 @export var armor: Armor
-## The character's unit shoots with the first gun of the two, this one first.
+## The character's unit begins a battle with the first gun of the two in hand, this one first.
 @export var weapon_1: Weapon
 @export var weapon_2: Weapon
 @export var item_1: BattleItem
@@ -175,7 +181,8 @@ func gain_experience(amount: int) -> void:
 ## [param stat] (one of the stats above, by its property's name, such as
 ## [code]&"max_health"[/code]) as the character has it now: their own, with
 ## what every skill level they have taken adds to it
-## ([method SkillEffect.bonus_to]) and, for defense, their [member armor]'s.
+## ([method SkillEffect.bonus_to]) and what their [member armor] takes off how far they
+## move ([member Armor.move_penalty]), which it never brings under a tile.
 ## Worked out each time it is asked, so it follows what is learned and worn,
 ## and the character's own stat is never changed by either.
 func total(stat: StringName) -> int:
@@ -186,9 +193,15 @@ func total(stat: StringName) -> int:
 	var value: int = own
 	for effect in skill_effects():
 		value += effect.bonus_to(stat)
-	if stat == &"defense" and armor != null:
-		value += armor.defense
+	if stat == &"move_range" and slowing_armor() != null and armor.move_penalty > 0:
+		value = maxi(value - armor.move_penalty, 1)
 	return value
+
+
+## The armor they wear, if it may slow them down: null without any, or with the skill for carrying it as if it
+## weighed nothing ([constant Abilities.UNBURDENED]).
+func slowing_armor() -> Armor:
+	return armor if armor != null and ability_level(Abilities.UNBURDENED) == 0 else null
 
 
 ## Gold the party finds after a combat the character fought in and came
@@ -199,6 +212,22 @@ func combat_gold() -> int:
 	for effect in skill_effects():
 		gold += effect.gold_after_combat()
 	return gold
+
+
+## How far the character has come in [param ability], one that a skill gives
+## ([AbilityGrant]): how many of the levels they have taken give it, and 0 for
+## one they do not have.
+func ability_level(ability: StringName) -> int:
+	return skill_effects().filter(func(effect: SkillEffect) -> bool: return effect.gives_ability(ability)).size()
+
+
+## How much the character has of [param ability], one that comes in amounts
+## ([AbilityBonus]): what every level they have taken gives of it, together. 0 without it.
+func ability_amount(ability: StringName) -> int:
+	var amount := 0
+	for effect in skill_effects():
+		amount += effect.ability_amount(ability)
+	return amount
 
 
 ## Every effect the character's skills give them: those of each level they
@@ -244,6 +273,59 @@ func times_learned(source: SkillSource, node: SkillTreeNode) -> int:
 	return learned_of(source).count(node.id)
 
 
+## Whether the character has learned anything of [param source]'s tree. Never of
+## none.
+func has_learned_any(source: SkillSource) -> bool:
+	return not learned_of(source).is_empty()
+
+
+## Whether the class in [param slot], one of [constant CLASS_SLOTS], is still
+## the player's to choose, there being one already or not: until a skill of it
+## is learned, after which it is theirs for good. A Multi-Class is not to be
+## had before a skill of the Main Class is.
+func can_change_class(slot: StringName) -> bool:
+	if not CLASS_SLOTS.has(slot) or has_learned_any(get(slot)):
+		return false
+	return slot == &"main_class" or has_learned_any(main_class)
+
+
+## Whether the character can take [param trained] as the class in
+## [param slot]: it is open to change ([method can_change_class]), and is not
+## the class they have in the other.
+func can_take_class(slot: StringName, trained: CharacterClass) -> bool:
+	return trained != null and can_change_class(slot) \
+		and not CLASS_SLOTS.any(func(other: StringName) -> bool: return other != slot and get(other) == trained)
+
+
+## Takes [param trained] as the class in [param slot], in place of any there.
+## False, changing nothing, when [method can_take_class] says it cannot be.
+## Every way of choosing a class comes through here; during a battle
+## [code]Campaign.take_class()[/code] refuses first.
+func take_class(slot: StringName, trained: CharacterClass) -> bool:
+	if not can_take_class(slot, trained):
+		return false
+	set(slot, trained)
+	return true
+
+
+## Whether the classes they have are ones they could have come to by
+## [method take_class]: no Multi-Class without a skill of a Main Class, nor one
+## that is the Main Class again.
+func has_fair_classes() -> bool:
+	return multi_class == null or (multi_class != main_class and has_learned_any(main_class))
+
+
+## What they have trained as, in words: "Scout", or "Scout / Heavy". Empty with
+## no class.
+func class_words() -> String:
+	var names := PackedStringArray()
+	for slot in CLASS_SLOTS:
+		var trained: CharacterClass = get(slot)
+		if trained != null:
+			names.append(trained.display_name)
+	return " / ".join(names)
+
+
 ## Whether the character can learn [param node] of [param source]'s tree now,
 ## for the first time or again: the tree is one of their own
 ## ([constant TREES]), the node is in it and not yet taken as often as it can
@@ -279,6 +361,26 @@ func learn(source: SkillSource, node: SkillTreeNode) -> bool:
 			if effect != null:
 				effect.when_taken(self)
 	return true
+
+
+## The two-handed weapon they carry that keeps [param item] out of [param slot], or null if
+## none does: nobody carries two ([member Weapon.two_handed]) without the skill for it, which is for two melee
+## weapons at first and then for any two ([constant Abilities.GIANTS_GRIP]). What is in the slot itself
+## does not count, since [param item] would take its place.
+func two_hander_barring(slot: StringName, item: Item) -> Weapon:
+	var weapon := item as Weapon
+	if weapon == null or not weapon.two_handed:
+		return null
+	var grip := ability_level(Abilities.GIANTS_GRIP)
+	if grip > 1:
+		return null
+	for entry in slots:
+		var other := get(entry[1]) as Weapon
+		if entry[1] == slot or other == null or not other.two_handed:
+			continue
+		if grip == 0 or not (weapon.has_tag(Item.MELEE) and other.has_tag(Item.MELEE)):
+			return other
+	return null
 
 
 ## The kind of item [param slot] takes, from [member slots]. Null for a name

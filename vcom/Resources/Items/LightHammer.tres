@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/LightHammer.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/light_hammer.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+model = ExtResource("2_model")
+display_name = "Light Hammer"
+description = "A smith's hammer gone to war. It breaks bones that have nothing over them, and moves whoever it hits.
+
+4–6 damage, -10% to hit. Every strike takes 1 action.
+
+Push: a hit knocks the target back a tile, or does 2 more damage if there is nowhere for them to go.
+Blunt 2: +2 damage to a target wearing no armor, unless they raise a shield against it.
+Critical 5%: half as much damage again, and the target is stunned, with 1 action less on their next turn."
+price = 4
+tags = Array[StringName]([&"melee"])
+sound = &"hammer_light"
+hold = &"light_hammer"
+action_icon = ExtResource("9_action_icon")
+strike_bonus = -10
+damage = 5
+crit_chance = 5
+push = true
+blunt = 2

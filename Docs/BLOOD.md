@@ -31,7 +31,7 @@ red. `Blood` must not name `Campaign` or `Settings`, or no probe could name `Blo
   facing the gun. It goes in `Ballistics.Path.wound`, which `ShotOverlay` draws the tracer to
   (`Path.drawn_to()`), as the muzzle moved its start, and `take_hit()` passes it on as `at`. A
   strike picks one from the striker's chest (`Unit.STRIKE_HEIGHT`) and passes its figure's `swing()`
-  as `sweep`; a blast passes neither, and `Blood` picks two to four wounds facing it. On landing
+  as `sweep` (the `sweep` of its `strike_...` clip, so a hammer's goes down and an axe's across); a blast passes neither, and `Blood` picks two to four wounds facing it. On landing
   `FigureVoxels.hit_near()` finds the spot on the figure as it stands then.
 - **The figure bleeds and sprays.** A wound stains `WOUND_FACES` and 4 more a point of damage (counting
   at most `MOST_DAMAGE`) round where it landed. It leans a little downward rather than running down:
@@ -245,7 +245,7 @@ Three checks blood was made with, worth repeating after changing it:
   ground, and a small drop stains so few voxels that it is mostly a cross or a bar.
 - The move range's tile highlights draw over blood, which shows pink through their fill, and blood in
   shade takes the sky's blue light, so it looks a dark purple-red there.
-- Blood on the grenades on a belt goes when any grenade is used up: `equip()` builds them all afresh.
+- Blood on the grenades on a belt goes when any grenade is thrown out: `equip()` builds them all afresh.
 - Every model blood has reached has a texture and a material of its own (`Docs/VOXELS.md`), a draw
   call each as any model is: fine for the few dozen a battle makes. See "Adding things blood should
   stain" for what a new kind of breakable, a destructible outside the grid, or a material that sheds

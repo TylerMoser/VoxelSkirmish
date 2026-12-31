@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_b0peb"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_kv2s5"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_sback"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_1fgtj"]
+
+[sub_resource type="Resource" id="Resource_mllwq"]
+script = ExtResource("3_sback")
+amount = 5
+ability = &"stopping_power"
+
+[sub_resource type="Resource" id="Resource_c1sc5"]
+script = ExtResource("1_b0peb")
+description = "Shots and strikes that hit have a 5% chance to stun whoever they hit"
+effects = Array[ExtResource("2_kv2s5")]([SubResource("Resource_mllwq")])
+
+[sub_resource type="Resource" id="Resource_oxaoj"]
+script = ExtResource("3_sback")
+amount = 5
+ability = &"stopping_power"
+
+[sub_resource type="Resource" id="Resource_ubyfm"]
+script = ExtResource("1_b0peb")
+description = "Shots and strikes that hit have a 10% chance to stun whoever they hit (up from 5%)"
+effects = Array[ExtResource("2_kv2s5")]([SubResource("Resource_oxaoj")])
+
+[sub_resource type="Resource" id="Resource_y8n4j"]
+script = ExtResource("3_sback")
+amount = 5
+ability = &"stopping_power"
+
+[sub_resource type="Resource" id="Resource_hf4pb"]
+script = ExtResource("1_b0peb")
+description = "Shots and strikes that hit have a 15% chance to stun whoever they hit (up from 10%)"
+effects = Array[ExtResource("2_kv2s5")]([SubResource("Resource_y8n4j")])
+
+[sub_resource type="Resource" id="Resource_uva27"]
+script = ExtResource("3_sback")
+amount = 5
+ability = &"stopping_power"
+
+[sub_resource type="Resource" id="Resource_rlg6t"]
+script = ExtResource("1_b0peb")
+description = "Shots and strikes that hit have a 20% chance to stun whoever they hit (up from 15%)"
+effects = Array[ExtResource("2_kv2s5")]([SubResource("Resource_uva27")])
+
+[resource]
+script = ExtResource("4_1fgtj")
+display_name = "Stopping Power"
+flavor = "It isn't the wound that puts them on the floor. It's the surprise."
+levels = Array[ExtResource("1_b0peb")]([SubResource("Resource_c1sc5"), SubResource("Resource_ubyfm"), SubResource("Resource_hf4pb"), SubResource("Resource_rlg6t")])

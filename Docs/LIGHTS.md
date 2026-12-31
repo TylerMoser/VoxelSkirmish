@@ -77,6 +77,10 @@ loads, after it.
 The fog of war (`Docs/FOG.md`) is drawn over any hour alike: it takes away from a surface's own colour, so what
 nobody sees is dim in whatever light falls on it, and a lamp nobody sees glows as dimly.
 
+From close to, in the fog of war, there is haze as well (`Docs/ACTION_CAMERA.md`), on another copy of the
+environment, the `CameraDirector`'s camera's own, made from whatever `TimeOfDay` left: it has a colour for each hour
+(`CameraDirector`), so a new hour needs one, and the node has to come after this one.
+
 ## A voxel that glows
 
 **A colour glows if MagicaVoxel draws it with the Emit material.** `VoxelShape._paint()` reads each
@@ -284,7 +288,8 @@ never glass, which casts no shadow, nor the voxels casting no lamp's shadow. The
 into shadow maps (`SHADOWS_ONLY`), on visual layer 20 (`FINE_LAYER`); while they exist the sections,
 and the whole meshes a cut keeps casting shadows, are on layer 19 (`SECTION_LAYER`) instead of layer
 1. Each area light's `shadow_caster_mask` leaves layer 19 out, and the sun's leaves layer 20 out, so
-the sun's and the moon's shadows are the sections' as ever. A section whose chunks are meshed again,
+the sun's and the moon's shadows are the sections' as ever. (Layer 18 is taken too:
+`CameraDirector.TACTICAL_LAYER`, what only the tactical view shows.) A section whose chunks are meshed again,
 worn or broken, is cut again (`_fine_stale`); a light put out keeps its copies, which nothing else
 sees. With omni lights there are no copies and nothing changes layer.
 

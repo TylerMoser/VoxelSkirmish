@@ -13,8 +13,7 @@
 ##
 ## The main menu starts a battle with [method start_battle], fought by those of
 ## the roster chosen for it, up to [constant SQUAD_SIZE] of them, and what
-## happens to them there stays with them: a grenade they throw is gone from their
-## gear for good ([method use_up]), and one who dies is taken off the roster
+## happens to them there stays with them: they are as hurt as it leaves them, and one who dies is taken off the roster
 ## ([method lose]). However the battle ends, won, lost, forfeited or the game
 ## closed, [method settle_battle] mends the living and saves what is left.
 ##
@@ -95,9 +94,8 @@ var _reopening := false
 var _leaving := false
 ## What the roster has been paid of what the battle has earned it.
 var _paid := 0
-## Whose unit each is, and what it has used up, by the unit's id.
+## Whose unit each is, by the unit's id.
 var _whose := {}
-var _used_up := {}
 ## What each has been given of the experience the battle has earned it, by the unit's
 ## id.
 var _earned := {}
@@ -114,10 +112,13 @@ func _process(delta: float) -> void:
 		_leaving = false
 		get_tree().change_scene_to_file(MAIN_MENU)
 	Lingering.poll()
+	# In real seconds, however slowly what is on the screen is shown: whoever else is
+	# playing, and their time, are not slowed with it.
+	delta = minf(SlowMotion.unslowed(delta), MOST_DELTA)
 	if _server != null:
-		_server.poll(minf(delta, MOST_DELTA))
+		_server.poll(delta)
 	if client != null:
-		client.poll(minf(delta, MOST_DELTA))
+		client.poll(delta)
 
 
 ## The game is closing: whatever was sent last has to get there.
@@ -185,10 +186,13 @@ func save() -> void:
 ## Takes one [param item] out of the inventory and puts it in [param slot]
 ## (a name from [member Character.slots]) on [param character], returning
 ## whatever was there to the inventory. False, changing nothing, during a
-## mission, when there is none in the inventory, or when the slot does not
-## take that kind of item.
+## mission, when there is none in the inventory, when the slot does not take
+## that kind of item, or when it would be their second two-handed weapon
+## ([method Character.two_hander_barring]).
 func equip(character: Character, slot: StringName, item: Item) -> bool:
 	if in_mission or item == null or not is_instance_of(item, Character.slot_kind(slot)):
+		return false
+	if character.two_hander_barring(slot, item) != null:
 		return false
 	if not inventory.take(item):
 		return false
@@ -223,6 +227,18 @@ func learn(character: Character, source: SkillSource, node: SkillTreeNode) -> bo
 	if in_mission or character == null or not character.learn(source, node):
 		return false
 	Sounds.play(&"learn")
+	save()
+	return true
+
+
+## Has [param character] take [param trained] as the class in [param slot], one of
+## [constant Character.CLASS_SLOTS] ([method Character.take_class]). Free, and
+## theirs to change until they learn a skill of it. False, changing nothing,
+## during a mission, or when the character cannot take it.
+func take_class(character: Character, slot: StringName, trained: CharacterClass) -> bool:
+	if in_mission or character == null or not character.take_class(slot, trained):
+		return false
+	Sounds.play(&"equip")
 	save()
 	return true
 
@@ -485,8 +501,7 @@ func claim_battle(coins: Array) -> Dictionary:
 		fighter.damage_taken = last.tally[0]
 		fighter.damage_dealt = last.tally[1]
 		fighter.kills = last.tally[2]
-		fighter.left_gear = fighter.killed and not last.equipment.is_empty()
-		fighter.used_up.assign(_used_up.get(unit.id, []))
+		fighter.left_gear = fighter.killed and not unit.equipment.is_empty()
 		fighter.take_character(who, _earned.get(unit.id, 0))
 		if who != null and not fighter.killed:
 			fighter.earn(Battle.SURVIVAL_EXPERIENCE)
@@ -520,7 +535,6 @@ func _take_up(match_client: MatchClient, chosen: Array[Character]) -> void:
 	_chosen = chosen.duplicate()
 	_paid = 0
 	_whose.clear()
-	_used_up.clear()
 	_earned = {}
 	_ticket = {}
 	client.told.connect(_record)
@@ -548,7 +562,7 @@ func _on_begun() -> void:
 
 
 ## Puts on the roster what the battle says has come of it, as soon as it says so,
-## though it may not have been seen yet: wounds, gear used up, deaths, gold and
+## though it may not have been seen yet: wounds, deaths, gold and
 ## experience. All of it as it stands rather than what changed, so being told twice,
 ## or told only what is left after a dropped line, comes out the same.
 func _record(message: Dictionary) -> void:
@@ -567,12 +581,6 @@ func _record(message: Dictionary) -> void:
 			continue
 		_whose[id] = who
 		who.wounds = maxi(who.total(&"max_health") - int(facts.health), 0)
-		for slot in Character.slots:
-			var item: Item = who.get(slot[1])
-			if item != null and _count_of(who, item) > (facts.equipment as Array).count(Combatant.path_of(item)):
-				if use_up(who, item):
-					_used_up.get_or_add(id, []).append(item)
-					lasting = true
 		var earned: int = facts.experience - _earned.get(id, 0)
 		if earned > 0:
 			who.gain_experience(earned)
@@ -598,11 +606,6 @@ func _record(message: Dictionary) -> void:
 		forget_ticket()
 	else:
 		_write_ticket(message.kind == "start" or lasting)
-
-
-## How many of [param item] [param who] has equipped.
-static func _count_of(who: Character, item: Item) -> int:
-	return Character.slots.filter(func(slot: Array) -> bool: return who.get(slot[1]) == item).size()
 
 
 # --- Coming back to a match ------------------------------------------------
@@ -650,25 +653,10 @@ func forget_ticket() -> void:
 		DirAccess.remove_absolute(TICKET)
 
 
-## Takes [param item], used up in battle, off [param character] for good: out
-## of the first of their slots holding it, and not back into the inventory, as
-## a grenade goes once it is thrown. Like [method lose] it works during a
-## battle, which [method unequip] refuses. False, changing nothing, when they
-## have none equipped.
-func use_up(character: Character, item: Item) -> bool:
-	if item == null:
-		return false
-	for slot in Character.slots:
-		if character.get(slot[1]) == item:
-			character.set(slot[1], null)
-			return true
-	return false
-
-
 ## Takes [param character], killed in battle or dismissed ([method dismiss]), off
 ## the roster for good. What
 ## they had equipped goes back to the inventory, whatever the battle's
-## outcome. Beside [method use_up], this is the one way gear leaves a
+## outcome. This is the one way gear leaves a
 ## character during a battle, which [method unequip] refuses: the unit that
 ## took it is gone.
 func lose(character: Character) -> void:

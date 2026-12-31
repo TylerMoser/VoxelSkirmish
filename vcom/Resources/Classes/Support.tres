@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="CharacterClass" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/CharacterClass.gd" id="1_q2qik"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_03hfx"]
+[ext_resource type="Resource" path="res://Resources/Skills/StoppingPower.tres" id="3_4i60c"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="3_4735l"]
+[ext_resource type="Resource" path="res://Resources/Skills/FieldMedic.tres" id="4_ofasm"]
+[ext_resource type="Resource" path="res://Resources/Skills/WellStocked.tres" id="5_kxxep"]
+[ext_resource type="Resource" path="res://Resources/Skills/LongToss.tres" id="6_a0ib5"]
+[ext_resource type="Resource" path="res://Resources/Skills/Mark.tres" id="7_hcmh6"]
+[ext_resource type="Resource" path="res://Resources/Skills/WeakPoints.tres" id="8_bdyaw"]
+[ext_resource type="Resource" path="res://Resources/Skills/TracerRounds.tres" id="9_cw0na"]
+[ext_resource type="Resource" path="res://Resources/Skills/CoveringFire.tres" id="10_mqme1"]
+[ext_resource type="Resource" path="res://Resources/Skills/Crossfire.tres" id="11_ie1um"]
+[ext_resource type="Resource" path="res://Resources/Skills/Vigilant.tres" id="12_qwgys"]
+
+[sub_resource type="Resource" id="Resource_chi8f"]
+script = ExtResource("2_03hfx")
+id = &"stopping_power"
+skill = ExtResource("3_4i60c")
+cell = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="Resource_qtudl"]
+script = ExtResource("2_03hfx")
+id = &"field_medic"
+skill = ExtResource("4_ofasm")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"stopping_power"])
+
+[sub_resource type="Resource" id="Resource_xao7g"]
+script = ExtResource("2_03hfx")
+id = &"well_stocked"
+skill = ExtResource("5_kxxep")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"field_medic"])
+
+[sub_resource type="Resource" id="Resource_bs0cu"]
+script = ExtResource("2_03hfx")
+id = &"long_toss"
+skill = ExtResource("6_a0ib5")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"well_stocked"])
+
+[sub_resource type="Resource" id="Resource_6rlmd"]
+script = ExtResource("2_03hfx")
+id = &"mark"
+skill = ExtResource("7_hcmh6")
+cell = Vector2i(1, 1)
+requires = Array[StringName]([&"stopping_power"])
+
+[sub_resource type="Resource" id="Resource_j3uve"]
+script = ExtResource("2_03hfx")
+id = &"weak_points"
+skill = ExtResource("8_bdyaw")
+cell = Vector2i(1, 2)
+requires = Array[StringName]([&"mark"])
+
+[sub_resource type="Resource" id="Resource_caltv"]
+script = ExtResource("2_03hfx")
+id = &"tracer_rounds"
+skill = ExtResource("9_cw0na")
+cell = Vector2i(1, 3)
+requires = Array[StringName]([&"weak_points"])
+
+[sub_resource type="Resource" id="Resource_1kgcy"]
+script = ExtResource("2_03hfx")
+id = &"covering_fire"
+skill = ExtResource("10_mqme1")
+cell = Vector2i(2, 1)
+requires = Array[StringName]([&"stopping_power"])
+
+[sub_resource type="Resource" id="Resource_f0sit"]
+script = ExtResource("2_03hfx")
+id = &"crossfire"
+skill = ExtResource("11_ie1um")
+cell = Vector2i(2, 2)
+requires = Array[StringName]([&"covering_fire"])
+
+[sub_resource type="Resource" id="Resource_p1onq"]
+script = ExtResource("2_03hfx")
+id = &"vigilant"
+skill = ExtResource("12_qwgys")
+cell = Vector2i(2, 3)
+requires = Array[StringName]([&"crossfire"])
+
+[sub_resource type="Resource" id="Resource_qnavr"]
+script = ExtResource("3_4735l")
+nodes = Array[ExtResource("2_03hfx")]([SubResource("Resource_chi8f"), SubResource("Resource_qtudl"), SubResource("Resource_xao7g"), SubResource("Resource_bs0cu"), SubResource("Resource_6rlmd"), SubResource("Resource_j3uve"), SubResource("Resource_caltv"), SubResource("Resource_1kgcy"), SubResource("Resource_f0sit"), SubResource("Resource_p1onq")])
+
+[resource]
+script = ExtResource("1_q2qik")
+description = "Healing, spotting and covering fire for the squad."
+display_name = "Support"
+tree = SubResource("Resource_qnavr")

@@ -1,13 +1,4 @@
---FOR INITIAL RELEASE
-Items
-4 classes w/ skills
-3 factions: costs/datasheets, character models, abilities, upgrade trees
-
-Action economy fleshing-out: second shot costs 2 actions? Lower hit chance on subsequent attacks?
-Enemy AI
-Plot and parcel battle map generation, with several of each for a single biome
-
---FACTIONS
+--FACTIONS (abilities -> models -> animations)
 Freemen
   Infantry     Basic soldier
   Raider       Assault/Shock troop
@@ -21,33 +12,18 @@ Dark Ones (Chaos)
 Dwarven Guilds
   Initiate     Basic soldier
   Guildgunner  Gun specialist
-  Breakers     Melee specialist
+  Breaker      Melee specialist
   Guardian     Shield/Armor/Defense specialist
-  
---CLASSES (3-wide, 4 deep skill tree)
-Scout
-Support
-Sharpshooter
-Heavy (Barbarian & Gunner pathways)
 
---MINIMUM BASIC ITEM SET
-Shields: Steel, Tower
-Guns: Shotgun, Sniper Rifle, Light Machine Gun, Heavy Machine Gun, Pistol
-Swords: Shortword, Longsword, Greatsword
-Axes: Handaxe, Battleaxe, Great Axe
-Hammers: Light Hammer, Warhammer, Great Hammer
-Armor: Leather, Chainmail, Half-Plate, Full-Plate
-
-
-
-
-
-
---POST RELEASE
-Injuries and recovery
+--FOR INITIAL RELEASE
+Lore/Story sections on roster/character UI
 Recoloring/Repainting
+Injuries and recovery
+Enemy AI
+Plot and parcel battle map generation, with several of each for a single biome
 Alternative to Epic services, multiple players on this PC: Server toolkit Minecraft-style?
 
+--POST RELEASE
 Balancing
 Additional Biomes
 Magic
@@ -62,6 +38,11 @@ Way of balancing players that are not equally-matched. Free CP?
 Team/faction abilities. Command-point-like structure? Simple 1CP per turn or per turn hit target? Maybe buff AND debuff for each faction, and different way of gaining CP for each one based on what that faction incentivizes?
 Many, many additional items
 Player mod tooling: Voxel modeling, character creation, plot and parcel creation, item creation, skill trees, 
+View other players rosters on the server
+Export/Import rosters
+Pre-made campaigns
+Campaign management settings
+Sneak/Stealth/Disappear into grass/reeds/etc
 
 --ARCHITECTURAL IMPROVEMENT:
 C++ via GDExtension for more-demanding operations, especially terrain manipulation and destruction. Also identify other areas that could benefit from C++, and optimize them too.

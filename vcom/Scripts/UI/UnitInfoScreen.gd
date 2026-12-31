@@ -68,9 +68,14 @@ func _init(unit: Unit, squad: PlayerSquad) -> void:
 	else:
 		tabs.add_child(_no_skills())
 
-	for changing: Signal in [unit.health_changed, unit.actions_changed, unit.rounds_changed]:
+	for changing: Signal in [
+		unit.health_changed, unit.actions_changed, unit.rounds_changed, unit.reactions_changed,
+	]:
 		changing.connect(_on_changed.unbind(2))
-	for changing: Signal in [unit.reaction_changed, unit.overwatch_changed, unit.hunker_changed]:
+	for changing: Signal in [
+		unit.overwatch_changed, unit.hunker_changed, unit.shield_changed, unit.stun_changed, unit.mark_changed,
+		unit.aim_changed, unit.all_out_changed,
+	]:
 		changing.connect(_on_changed.unbind(1))
 	unit.died.connect(close)
 
@@ -118,7 +123,16 @@ func _refresh() -> void:
 	_health.text = "%d / %d HP" % [_unit.health, _unit.max_health]
 	_health_bar.max_value = _unit.max_health
 	_health_bar.value = _unit.health
-	_stance.text = "Hunkered Down" if _unit.hunkered else "On Overwatch" if _unit.overwatching else ""
+	var stances: Array[String] = []
+	if _unit.hunkered or _unit.overwatching:
+		stances.append("Hunkered Down" if _unit.hunkered else "On Overwatch")
+	if _unit.aiming:
+		stances.append("Aiming")
+	if _unit.all_out:
+		stances.append("All Out Attack")
+	if _unit.shield_raised:
+		stances.append("Shield Raised")
+	_stance.text = ", ".join(stances)
 	_catch_up()
 	_stats.refresh()
 	_gear.refresh()

@@ -1,6 +1,6 @@
 ## One thing a level of a [Skill] gives ([member SkillLevel.effects]). A kind
-## of effect is a subclass, as [StatBonus], [CombatGold] and [SkillPointGrant]
-## are, set up in the skill's [code].tres[/code]; no code elsewhere changes
+## of effect is a subclass, as [StatBonus], [CombatGold], [AbilityGrant], [AbilityBonus] and
+## [SkillPointGrant] are, set up in the skill's [code].tres[/code]; no code elsewhere changes
 ## for a new skill of a kind that exists.
 ##
 ## There are two sorts. One lasts as long as the character has the level:
@@ -29,6 +29,18 @@ func bonus_to(_stat: StringName) -> int:
 ## Gold the effect finds the party after a combat its character fought in and
 ## came through (see [method Character.combat_gold]).
 func gold_after_combat() -> int:
+	return 0
+
+
+## Whether the effect gives its character [param _ability], something they can do
+## or a rule that is bent for them (see [method Character.ability_level]).
+func gives_ability(_ability: StringName) -> bool:
+	return false
+
+
+## How much the effect adds to an ability that comes in amounts
+## (see [method Character.ability_amount]).
+func ability_amount(_ability: StringName) -> int:
 	return 0
 
 

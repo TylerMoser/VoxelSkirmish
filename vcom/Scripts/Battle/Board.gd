@@ -304,6 +304,29 @@ func steps_to(from: Vector3i, to: Vector3i) -> bool:
 	return _links(from).has(to)
 
 
+## The tile someone on [param tile] ends up on, pushed one step toward [param direction]:
+## across on their own level, never up one, and down to whatever ground is under there,
+## however far. Null if they cannot be: a wall, a fence, a sill or a block in the way, on
+## the way past a corner too, somebody on the tile they would end up on ([param taken], a
+## set), or no ground under there at all.
+func shove(tile: Vector3i, direction: Vector2i, taken: Dictionary) -> Variant:
+	var next := tile + Vector3i(direction.x, 0, direction.y)
+	var into: Array[Vector3i] = [next]
+	if direction.x != 0 and direction.y != 0:
+		if _has_edges and _corner_blocked(tile, next, direction):
+			return null
+		into.append(tile + Vector3i(direction.x, 0, 0))
+		into.append(tile + Vector3i(0, 0, direction.y))
+	for height in UNIT_HEIGHT:
+		if into.size() == 1 and has_edge(tile + Vector3i.UP * height, direction):
+			return null
+		for cell in into:
+			if is_solid(cell + Vector3i.UP * height):
+				return null
+	var landing: Variant = tile_under(next)
+	return null if landing == null or taken.has(landing) else landing
+
+
 ## Breadth-first search from [param start], up to [param max_steps] steps,
 ## over the walking graph. Tiles in [param blocked] (a set of Vector3i keys)
 ## cannot be entered.

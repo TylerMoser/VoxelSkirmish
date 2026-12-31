@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_6s0tv"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_a6xr3"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_ypnay"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_5b6tq"]
+
+[sub_resource type="Resource" id="Resource_ib0q2"]
+script = ExtResource("3_ypnay")
+ability = &"vigilant"
+
+[sub_resource type="Resource" id="Resource_qeyyh"]
+script = ExtResource("1_6s0tv")
+description = "This character has 2 reactions each turn instead of 1. Overwatch lasts until both are spent"
+effects = Array[ExtResource("2_a6xr3")]([SubResource("Resource_ib0q2")])
+
+[resource]
+script = ExtResource("4_5b6tq")
+display_name = "Vigilant"
+flavor = "Sleep is for people with fewer enemies."
+levels = Array[ExtResource("1_6s0tv")]([SubResource("Resource_qeyyh")])

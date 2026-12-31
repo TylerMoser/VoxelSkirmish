@@ -39,6 +39,28 @@
 ## and all of it within the time the walk and every choice on it may take, so nobody can
 ## hold one up. Nothing about it goes by whose turn it is: a unit walking on the turn of
 ## whoever is watching it is reacted to just the same.
+##
+## Someone with the skill for it may strike whoever walks next to them, too, in the same windows
+## ([method Combatant.can_bladestorm]). In the watch such a strike goes by the unit's id
+## below zero, a shot by the id itself: each is waited for, and let pass, on its own.
+##
+## [b]An attack stops as a hit of it is about to land[/b] on anyone who may raise a shield
+## against it ([method Combatant.can_raise_shield], [Held]), or parry it if it is a melee one
+## ([method Combatant.can_parry]). What has happened up to there
+## is told, with who may do which ([code]held[/code]), and the battle waits, as for a walk, for their
+## players to say of each of them that they do ([code]raise[/code], [code]parry[/code]) or of all those left
+## that they do not ([code]take[/code]). Then the hit lands, the rest of the attack is
+## rolled, and all of that is told as one more message ([code]landed[/code]). Nothing else
+## is taken, or happens, in between. Whoever parried then strikes back, a strike like any other, told on
+## its own, which may be parried in its turn: each takes a reaction, so it ends.
+##
+## [b]A shot, a throw, a medkit or a strike stops before it is made[/b] for anyone on overwatch with the skill to
+## shoot at whoever is about to make it ([constant Abilities.HAIR_TRIGGER], [Deed]). Everyone is told that it is about to
+## be ([code]about[/code]), and the battle waits for their players to say who fires first ([code]interrupt[/code]), or
+## that nobody does ([code]pass[/code]). It is made as it was ordered, at the odds it was, once nobody
+## wants to fire any more, and never if whoever was to make it has been killed, or no longer can: then it is
+## called off ([code]undone[/code]), and has cost nothing. It is all the same whether it was ordered, was the
+## computer's, or was a reaction itself, whoever's turn it is, and the shot fired first is one of them too.
 class_name Battle
 extends RefCounted
 
@@ -51,22 +73,33 @@ enum Outcome { UNDECIDED, WON, LOST, DRAWN, FORFEITED }
 
 ## Every kind of order.
 const ORDERS: Array[String] = [
-	"move", "shoot", "strike", "throw", "medkit", "reload", "overwatch", "hunker", "end_turn", "react", "pass",
-	"choosing", "played",
+	"move", "shoot", "strike", "throw", "medkit", "mark", "aim", "reload", "overwatch", "hunker", "end_turn",
+	"unleash", "all_out",
+	"react", "pass", "raise", "parry", "take", "interrupt", "choosing", "played",
 ]
-## What each action costs, in actions.
-const SHOOT_COST := 1
-const STRIKE_COST := 1
+## What each action costs, in actions. An attack's and a reload's are the weapon's
+## ([member Weapon.shoot], [member Weapon.strike], [member Weapon.reload]), and an attack
+## after a turn's first with it may cost more ([member Weapon.additional_attack_actions]). Emptying a gun's magazine
+## costs the same whatever gun it is, and however many shots are in it.
 const THROW_COST := 1
 const MEDKIT_COST := 1
+const MARK_COST := 1
+const AIM_COST := 1
 const HUNKER_COST := 1
+const UNLEASH_COST := 3
+const ALL_OUT_COST := 1
+## Damage a strike that pushes does on top of its own when there is nowhere for its target
+## to go ([member Weapon.push]), and the actions being stunned costs somebody of their next turn
+## ([member Combatant.stunned]).
+const SLAM_DAMAGE := 2
+const STUN_ACTIONS := 1
 ## Gold a side earns for winning, and for each coin.
 const VICTORY_GOLD := 10
 const COIN_GOLD := 1
 ## Experience a unit that is someone's character earns ([method _earn]). As it does
 ## it: for each shot, reaction or strike that hits an enemy and does not kill,
 ## whatever defense left of it; for each enemy killed, by whatever means, the hit that
-## did it included; and for each item used, a grenade thrown or a medkit, whoever's
+## did it included; and for each item used, a grenade or a medkit, whoever's
 ## medkit it was, whatever it went on to do. And as
 ## the battle is decided, for still standing. Docs/ROSTER.md lists every way there is.
 const HIT_EXPERIENCE := 1
@@ -134,7 +167,8 @@ class Walk:
 	var along := 0.0
 	var reached := 0
 	## Whoever on overwatch would see it on each tile, by how many along it that
-	## tile is: their ids; and who of them have yet to say whether they react.
+	## tile is: their ids, and those who could strike it there, their ids below zero; and
+	## who of them have yet to say whether they react.
 	var seen := {}
 	var watch := ReactionWatch.new()
 	## Whoever has let it pass and has seen it ever since, as a set of ids.
@@ -145,9 +179,148 @@ class Walk:
 	## How long that may take, and has.
 	var limit := 0.0
 	var waited := 0.0
+	## The attacks made since it was last moving that are yet to be watched.
+	var attacks := 0
+	## Whether it has been knocked off its path, or has someone knocked on to the next tile of it, and
+	## so goes no further.
+	var cut_short := false
+	## The strike it was made for, or null for a walk that is only that.
+	var charge: Charge
 
 	func tile(index: int) -> Vector3i:
 		return from if index <= 0 else path[mini(index, path.size()) - 1]
+
+
+## A strike to be made at the end of a walk ([method _order_charge]).
+class Charge:
+	var target: Combatant
+	var blade := 0
+	var estimate: HitChance.Estimate
+	## The actions it was paid for with.
+	var cost := 0
+
+
+## An attack stopped as it lands, for whoever may raise a shield against it or parry it.
+class Held:
+	## Those who may and have yet to say, by id, as a set, and those who have raised one.
+	var asked := {}
+	var raised := []
+	## Whoever is attacking, if it can be parried, who may, by id, as a set, and the
+	## [Riposte] of each who has.
+	var from: Combatant
+	var may_parry := {}
+	var parried: Array[Riposte] = []
+	## The sides whose word is waited for, with the number of the message that told them.
+	var deciding := {}
+	## How long that may take, and has.
+	var limit := 0.0
+	var waited := 0.0
+	## Lands it, and does whatever is left of it: one of the battle's own methods, given
+	## this.
+	var then: Callable
+	## What the players were told of it, which goes in what they are told as it lands too,
+	## for one who has come back meanwhile and has no other word of it.
+	var message := {}
+
+
+## The strike back at whoever a parry has turned aside, at the odds its player was shown.
+class Riposte:
+	var unit: Combatant
+	var blade := 0
+	var estimate: HitChance.Estimate
+
+
+## A shot being fired, a round at a time ([method _fire]).
+class Volley:
+	var unit: Combatant
+	var shot: LineOfSight.Shot
+	var estimate: HitChance.Estimate
+	var ballistics: Ballistics
+	## How many rounds of it have been fired, what came of each of those the players have
+	## yet to be told of, and whether any has hit.
+	var fired := 0
+	var rounds := []
+	var landed := false
+	## Whether its target has had the chance to raise a shield, which comes once a shot,
+	## however many of its rounds hit; whether the shot was held for that, and so has been
+	## told of already; and who has raised one.
+	var asked := false
+	var held := false
+	var raised := []
+	## What else goes in its message, and what follows once it is over: one of the battle's
+	## own methods, or none.
+	var more := {}
+	var then: Callable
+	## Whether it is a reaction, and what those near whoever fires it add to its damage for that.
+	var reaction := false
+	var from_others := 0
+	## Whether it marked its target as it was fired, and whether it has stunned them.
+	var marked := false
+	var stunned := false
+	## Whether it is one of those that empty a magazine ([method _unleash]), and how many shots of that it is: one, but
+	## for the one that brings its target down, which has all that are left after it.
+	var unleashed := false
+	var shots := 1
+
+
+## Something a unit is about to do, until it does or nobody lets it ([method _about_to]).
+class Deed:
+	var unit: Combatant
+	## What, by the kind of message that tells of it ([constant Combatant.TRIGGERS]); whom to, or null; and
+	## where, for a grenade, or null.
+	var kind := ""
+	var target: Combatant
+	var tile: Variant = null
+	## The place of the gun or the melee weapon it is to be done with among the unit's, for a shot or a strike.
+	var arm := 0
+	## Whether it is a reaction, already paid for with one, and what goes in every message about it.
+	var reaction := false
+	var more := {}
+	## Does it, and says whether it can be done still, whoever is to do it and whom to being alive and where they were:
+	## methods of the battle's own, never lambdas, which would hold on to it for good.
+	var does: Callable
+	var can_still: Callable
+	## Once it has been called off: puts back what else it had cost; whether what led to it still has
+	## something to come after it; and goes on with that. Each may be left out.
+	var takes_back: Callable
+	var is_followed: Callable
+	var then: Callable
+	## Where the two of them stood.
+	var from := Vector3.ZERO
+	var at := Vector3.ZERO
+	## Those who may fire first, by id; the sides whose word is waited for, with the number of the message that
+	## told them; and that message.
+	var watch: Array[int] = []
+	var deciding := {}
+	var message := {}
+	## How long that may take, and has.
+	var limit := 0.0
+	var waited := 0.0
+
+
+## A melee strike that has been rolled, until it has landed.
+class Swing:
+	var unit: Combatant
+	var target: Combatant
+	var hit := false
+	var critical := false
+	## The [Blow] that everyone it reaches is hit with, by their id, the target's first:
+	## none for a miss, but for a weapon that grazes.
+	var blows := {}
+	## The tile it knocks its target back to; null if it does not, [member slammed] saying
+	## that it would have, had there been anywhere for them to go.
+	var pushed_to: Variant = null
+	var slammed := false
+	## Everyone who has parried it, by id, and those of them still to strike back.
+	var parried := []
+	var ripostes: Array[Riposte] = []
+	## The strike it is itself struck back at, or null, which goes on once this is over.
+	var answered: Swing
+	## What else goes in its message and in those of every strike back; what follows once it and they are all
+	## over, one of the battle's own methods, or none; and whether it is a reaction itself.
+	var more := {}
+	var then: Callable
+	var reaction := false
 
 
 var board: Board
@@ -178,6 +351,17 @@ var _rng := RandomNumberGenerator.new()
 var _tallies := {}
 var _walk: Walk
 var _walks := 0
+var _held: Held
+## What was told of the one landing now ([method _tell_landed]).
+var _landing := {}
+## What is about to be done, the last of them first: each but the first is a shot to be fired before the one under it
+## is made.
+var _deeds: Array[Deed] = []
+## Set once a side has given up, when nobody is asked anything any more.
+var _given_up := false
+## The actions and reactions kills have given back that nobody has been told of yet, by the id of whoever
+## made them.
+var _regained := {}
 ## The computer's units yet to finish acting this turn, and whether the first of
 ## them has done anything.
 var _waiting: Array[Combatant] = []
@@ -255,12 +439,17 @@ func tick(delta: float) -> void:
 	if is_over() or turn < 0 or is_held():
 		return
 	_lose_patience(delta)
-	if _walk != null:
+	if _is_waiting():
 		if _clock_running:
 			# However long is spent on reactions, it is not the turn's.
 			_clock_running = false
 			_tell_clock()
-		_wait_for_walk(delta)
+		if _held != null:
+			_wait_for_shields(delta)
+		elif not _deeds.is_empty():
+			_wait_for_word(delta)
+		else:
+			_wait_for_walk(delta)
 		return
 	if sides[turn].ai:
 		if _everyone_has_played():
@@ -301,7 +490,15 @@ func order(side: int, what: Dictionary) -> String:
 		return "it was given in another turn"
 	_answering = side
 	_answer = what.n if what.get("n") is int else 0
-	var refused := _react(side, what) if kind in ["react", "pass", "choosing"] else _act(side, kind, what)
+	var refused := ""
+	if kind in ["raise", "parry", "take"] or (kind == "choosing" and what.has("attack")):
+		refused = _answer_attack(side, what)
+	elif kind == "interrupt" or (kind in ["pass", "choosing"] and what.has("about")):
+		refused = _answer_deed(side, what)
+	elif kind in ["react", "pass", "choosing"]:
+		refused = _react(side, what)
+	else:
+		refused = _act(side, kind, what)
 	_answering = -1
 	return refused
 
@@ -310,7 +507,19 @@ func order(side: int, what: Dictionary) -> String:
 func forfeit(side: int) -> void:
 	if is_over():
 		return
+	# What has yet to be done is not.
+	_given_up = true
+	_deeds.clear()
+	while _held != null:
+		# It lands as it is, which may be what decides the battle, and so does whatever that
+		# leads to.
+		_held.asked.clear()
+		_let_it_land()
+		if is_over():
+			return
 	if _walk != null:
+		# Nobody is struck at the end of it any more.
+		_walk.charge = null
 		_finish_walk()
 	var results: Array[Outcome] = []
 	for at in sides.size():
@@ -324,12 +533,20 @@ func leave(side: int) -> void:
 		return
 	sides[side].away = true
 	sides[side].unplayed.clear()
-	# Nobody is there to react to a walk any more: it is walked.
-	if _walk != null and not is_over():
+	# Nobody is there to react to a walk any more: it is walked. Nor to raise a shield: the
+	# hit lands. Nor to fire before something is done: it is done. One held for the other side's shields, or
+	# shots, stays held until they have said, and
+	# whatever is left of the walk it was fired at goes on after that ([method _reacted]).
+	if _walk != null:
 		_walk.deciding.erase(side)
-		if _walk.deciding.is_empty():
-			_finish_walk()
-			_after_action()
+	if _held != null:
+		_take_it(side)
+	if not _deeds.is_empty() and _deeds.back().deciding.has(side):
+		_go_ahead(_deeds.back())
+		_after_action()
+	if _held == null and _deeds.is_empty() and _walk != null and _walk.deciding.is_empty() and not is_over():
+		_finish_walk()
+		_after_action()
 
 
 ## [param side]'s player is there again, their game knowing nothing of the battle:
@@ -346,6 +563,14 @@ func welcome_back(side: int) -> void:
 		# time starts again.
 		_set_limit()
 		_tell(side, _walk_facts())
+	if _held != null:
+		# They have been told what of it has landed with everything else, and are told the
+		# rest once it does.
+		_held.waited = 0.0
+	elif not _deeds.is_empty():
+		# It has yet to be done, and whoever may fire first has been held up as well.
+		_deeds.back().waited = 0.0
+		_tell(side, _deeds.back().message.duplicate())
 	if is_over():
 		_tell(side, sides[side].over.duplicate())
 
@@ -359,7 +584,7 @@ func is_held() -> bool:
 
 
 func _act(side: int, kind: String, what: Dictionary) -> String:
-	if side != turn or _walk != null:
+	if side != turn or _is_waiting():
 		return "it is not your turn"
 	if kind == "end_turn":
 		_next_turn()
@@ -372,19 +597,28 @@ func _act(side: int, kind: String, what: Dictionary) -> String:
 		"move":
 			refused = _order_move(unit, what.get("path"))
 		"shoot":
-			refused = _order_shot(unit, what.get("target"), what.get("chance"))
+			refused = _order_shot(unit, what.get("gun"), what.get("target"), what.get("odds"))
+		"unleash":
+			refused = _order_shot(unit, what.get("gun"), what.get("target"), what.get("odds"), true)
 		"strike":
-			refused = _order_strike(unit, what.get("target"), what.get("chance"))
+			refused = _order_strike(
+				unit, what.get("blade"), what.get("target"), what.get("chance"), what.get("path", []))
 		"throw":
 			refused = _order_throw(unit, what.get("tile"))
 		"medkit":
 			refused = _order_medkit(unit, what.get("target"), what.get("from"))
+		"mark":
+			refused = _order_mark(unit, what.get("target"))
+		"aim":
+			refused = _order_aim(unit)
 		"reload":
-			refused = _order_reload(unit)
+			refused = _order_reload(unit, what.get("gun"))
 		"overwatch":
-			refused = _order_overwatch(unit)
+			refused = _order_overwatch(unit, what.get("gun"))
 		"hunker":
 			refused = _order_hunker(unit)
+		"all_out":
+			refused = _order_all_out(unit)
 	if refused.is_empty():
 		_after_action()
 	return refused
@@ -395,9 +629,18 @@ func _act(side: int, kind: String, what: Dictionary) -> String:
 ## short of them, charged as a walk that long, in whole actions, and by then sees them. It
 ## always gets a tile at least ([method LineOfSight.sees_tile]).
 func _order_move(unit: Combatant, tiles: Variant) -> String:
-	if not (tiles is Array) or tiles.is_empty() or tiles.size() > unit.move_range * unit.actions:
+	if not (tiles is Array) or tiles.is_empty() or tiles.size() > unit.tiles_for(unit.moves_left()):
 		return "too far"
 	var path: Array[Vector3i] = []
+	var refused := _find_way(unit, tiles, path)
+	if refused.is_empty():
+		_move(unit, path)
+	return refused
+
+
+## Puts in [param path] how far along [param tiles] [param unit] gets, or returns why it
+## cannot be walked: all of it, but for what lies beyond someone its side does not see.
+func _find_way(unit: Combatant, tiles: Array, path: Array[Vector3i]) -> String:
 	var blocked := LineOfSight.new(board).known_obstacles(unit)
 	var occupied := board.occupied_tiles(unit)
 	var at := board.tile_at(unit.position)
@@ -409,41 +652,293 @@ func _order_move(unit: Combatant, tiles: Variant) -> String:
 		if not stopped:
 			path.append(tile)
 		at = tile
-	if path.is_empty():
-		return "someone is in the way"
-	_move(unit, path)
-	return ""
+	return "someone is in the way" if path.is_empty() else ""
 
 
-func _order_shot(unit: Combatant, at: Variant, chance: Variant) -> String:
+## Has [param unit] shoot the enemy [param at] with [param gun], at [param odds], which are to be those it has: once, or
+## [param unleashed] until the magazine is empty ([method _unleash]).
+func _order_shot(unit: Combatant, gun: Variant, at: Variant, odds: Variant, unleashed := false) -> String:
+	if not _has_gun(unit, gun):
+		return "no such gun"
+	if unleashed and not unit.can_unleash(gun):
+		return "nothing to unleash"
 	var target := _enemy_of(unit, at)
-	if target == null or unit.actions < SHOOT_COST or not unit.carries(Item.GUN) or not unit.can_fire():
+	var cost := UNLEASH_COST if unleashed else unit.shoot_cost(gun)
+	if target == null or unit.actions < cost or not unit.can_fire(gun):
 		return "no shot"
-	var shot: Variant = LineOfSight.new(board).find_shot(unit, target)
+	var line_of_sight := LineOfSight.new(board)
+	var shot: Variant = line_of_sight.find_shot(unit, target, true, gun)
 	if shot == null:
-		return "no line of sight"
-	var estimate := HitChance.for_shot(unit, shot)
-	if not (chance is int) or estimate.chance != chance:
+		return "no line of sight, or out of range"
+	var estimate := HitChance.for_shot(line_of_sight, unit, shot)
+	if not (odds is PackedInt32Array) or estimate.odds != odds:
 		return "the odds have changed"
-	_shoot(unit, shot, estimate)
+	_shoot(unit, shot, estimate, unleashed)
 	return ""
 
 
-func _order_strike(unit: Combatant, at: Variant, chance: Variant) -> String:
+## Strikes the enemy [param at], next to [param unit]; or, along [param tiles], after a move
+## to the last of them that is part of it ([method _order_charge]).
+func _order_strike(unit: Combatant, blade: Variant, at: Variant, chance: Variant, tiles: Variant) -> String:
+	if not _has_blade(unit, blade):
+		return "no such weapon"
 	var target := _enemy_of(unit, at)
-	if target == null or unit.actions < STRIKE_COST or unit.melee_weapon == null or not _next_to(unit, target):
+	if target == null or unit.actions < unit.strike_cost(blade):
+		return "nobody to strike"
+	if not (tiles is Array):
+		return "no way there"
+	if not tiles.is_empty():
+		return _order_charge(unit, target, blade, chance, tiles)
+	if not _next_to(unit, target):
 		return "out of reach"
-	if not LineOfSight.new(board).is_revealed(target, unit.side):
+	var line_of_sight := LineOfSight.new(board)
+	if not line_of_sight.is_revealed(target, unit.side):
 		return "out of sight"
-	var estimate := HitChance.for_strike(unit, target)
+	var estimate := HitChance.for_strike(line_of_sight, unit, target, blade)
 	if not (chance is int) or estimate.chance != chance:
 		return "the odds have changed"
-	unit.actions -= STRIKE_COST
-	var damage: Variant = null
-	if HitChance.roll(estimate.chance, _rng):
-		damage = _land(unit, target, unit.melee_weapon.damage + unit.strength)
-	_tell_all({"kind": "strike", "unit": unit.id, "target": target.id, "damage": damage})
+	var deed := _deed(unit, "strike", target, blade)
+	deed.does = _pay_and_strike.bind(unit, target, blade, estimate)
+	deed.can_still = _could_still_strike.bind(unit, target)
+	_about_to(deed)
 	return ""
+
+
+func _pay_and_strike(unit: Combatant, target: Combatant, blade: int, estimate: HitChance.Estimate) -> void:
+	_pay_for_strike(unit, blade)
+	_strike(unit, target, blade, estimate)
+
+
+func _pay_for_strike(unit: Combatant, blade: int) -> int:
+	var cost := unit.strike_cost(blade)
+	unit.actions -= cost
+	unit.count_strike(blade)
+	return cost
+
+
+## Has [param unit] walk along [param tiles] and strike [param target] from the last of them,
+## for the strike's price alone, with the skill for it ([method Combatant.can_charge]). It may
+## go as far as one move takes it, and it is one: a turn's first, if it has made none. It is
+## walked as any walk is, reactions and all, and struck at the odds the player was shown,
+## which are those from where it means to end up.
+##
+## It may not get to strike: someone it does not see is in its way, or it is knocked off its
+## path. Then it has only moved, and pays for that ([method _finish_walk]).
+func _order_charge(unit: Combatant, target: Combatant, blade: int, chance: Variant, tiles: Array) -> String:
+	if not unit.can_charge() or tiles.size() > unit.move_tiles():
+		return "too far"
+	var path: Array[Vector3i] = []
+	var refused := _find_way(unit, tiles, path)
+	if not refused.is_empty():
+		return refused
+	var line_of_sight := LineOfSight.new(board)
+	if not line_of_sight.is_revealed(target, unit.side):
+		return "out of sight"
+	var charge := Charge.new()
+	charge.target = target
+	charge.blade = blade
+	unit.pinned = board.tile_position(tiles.back())
+	var reaches := _next_to(unit, target)
+	charge.estimate = HitChance.for_strike(line_of_sight, unit, target, blade)
+	unit.pinned = null
+	if not reaches:
+		return "out of reach"
+	if not (chance is int) or charge.estimate.chance != chance:
+		return "the odds have changed"
+	charge.cost = _pay_for_strike(unit, blade)
+	unit.moves += 1
+	_set_off(unit, path, charge)
+	return ""
+
+
+## [param unit] strikes [param target] with the weapon at [param blade] of its [member Combatant.blades],
+## at the odds in [param estimate]. [param more] goes in the message, as for a reaction
+## ([param reaction]), and [param then], one of the battle's own methods, is called once it is over, and with it
+## every strike back at it ([method _end_swing]), as this may be at [param answered]. That may be after this returns: it is held
+## for as long as anyone it hits may raise a shield against it, or parry it ([method _hold]).
+func _strike(
+	unit: Combatant, target: Combatant, blade: int, estimate: HitChance.Estimate, more := {}, then := Callable(),
+	reaction := false, answered: Swing = null
+) -> void:
+	unit.drawn_blade = blade
+	unit.attacked = true
+	if _walk != null:
+		_walk.attacks += 1
+	var swing := _swing(unit, target, estimate)
+	swing.more = more
+	swing.then = then
+	swing.reaction = reaction
+	swing.answered = answered
+	# What comes of it is not known until it has landed.
+	var message := {
+		"kind": "strike", "unit": unit.id, "blade": blade, "target": target.id, "hit": swing.hit,
+		"critical": swing.critical, "damage": null, "cleaved": [], "shredded": 0, "pushed": null, "slammed": false,
+		"parried": [], "chance": estimate.chance, "reaction": reaction, "stunned": false,
+	}
+	message.merge(more)
+	if not swing.blows.is_empty():
+		message["raised"] = _raise_for_computer(swing.blows)
+		if _hold(message, swing.blows, _land_held_swing.bind(swing), unit):
+			return
+		message.merge(_land_swing(swing), true)
+	message["goes_on"] = not _next_riposte(swing).is_empty()
+	_tell_all(message)
+	_end_swing(swing)
+
+
+## A strike of [param unit]'s at [param target] with the weapon it has drawn, rolled at
+## [param estimate]: whether it hits, whether it is a critical one, how hard it is about to come down on
+## each of those it reaches, and where it sends its target.
+func _swing(unit: Combatant, target: Combatant, estimate: HitChance.Estimate) -> Swing:
+	var hit := HitChance.roll(estimate.chance, _rng)
+	var swing := Swing.new()
+	swing.unit = unit
+	swing.target = target
+	swing.hit = hit
+	var blade := unit.blade()
+	if not hit:
+		if blade.graze:
+			swing.blows[target.id] = Blow.of_graze(unit, unit.drawn_blade)
+		return swing
+	swing.critical = HitChance.roll(estimate.critical, _rng)
+	var striking := Striking.new(board)
+	if blade.push:
+		swing.pushed_to = striking.pushed_to(unit, target, board.occupied_tiles())
+		swing.slammed = swing.pushed_to == null
+	var blow := Blow.of_strike(unit, unit.drawn_blade, target, swing.slammed, swing.critical)
+	swing.blows[target.id] = blow
+	if blade.cleave:
+		for other in striking.cleaved(unit, target):
+			swing.blows[other.id] = blow.halved()
+	return swing
+
+
+## [param swing], which was held, lands on everyone who has not parried it.
+func _land_held_swing(held: Held, swing: Swing) -> void:
+	swing.ripostes = held.parried
+	for riposte in held.parried:
+		swing.parried.append(riposte.unit.id)
+		swing.blows.erase(riposte.unit.id)
+	var landed := _land_swing(swing)
+	landed["raised"] = held.raised
+	landed["parried"] = swing.parried
+	landed["goes_on"] = not _next_riposte(swing).is_empty()
+	_tell_landed(landed)
+	_end_swing(swing)
+
+
+## [param swing] is over but for those who parried it, who strike back one after another, each
+## a strike of its own with whatever that leads to; and then for what it was struck back at, or for what
+## follows it. Every message says whether there is another strike still to come of the same one
+## ([code]goes_on[/code]): until there is not, the order that led to it has not been played out.
+func _end_swing(swing: Swing) -> void:
+	var next := _next_riposte(swing)
+	if not next.is_empty():
+		var riposte: Riposte = next[0]
+		var at: Swing = next[1]
+		at.ripostes.erase(riposte)
+		var deed := _deed(riposte.unit, "strike", at.unit, riposte.blade)
+		deed.reaction = true
+		deed.more = at.more
+		deed.does = _strike.bind(
+			riposte.unit, at.unit, riposte.blade, riposte.estimate, at.more, Callable(), true, at)
+		deed.can_still = _could_still_strike.bind(riposte.unit, at.unit)
+		deed.is_followed = _has_next_riposte.bind(at)
+		deed.then = _end_swing.bind(at)
+		_about_to(deed)
+		return
+	var first := swing
+	while first.answered != null:
+		first = first.answered
+	if first.then.is_valid():
+		first.then.call()
+
+
+## The next strike back there will be once [param swing] has landed, of those who parried it or, once they are
+## done, whatever it was struck back at itself, and the [Swing] it is at; or nothing. Not by, or at,
+## anyone who has fallen by then, or been sent out of reach.
+func _next_riposte(swing: Swing) -> Array:
+	var at := swing
+	while at != null:
+		for riposte in at.ripostes:
+			if riposte.unit.is_alive() and at.unit.is_alive() and _next_to(riposte.unit, at.unit):
+				return [riposte, at]
+		at = at.answered
+	return []
+
+
+func _has_next_riposte(swing: Swing) -> bool:
+	return not _next_riposte(swing).is_empty()
+
+
+## What [param swing] does as it lands, to tell: to the health of everyone it reaches, and the next turn of
+## anyone it stuns, and then to the target of one that hit, if they did not parry it and are still there, their armor
+## and where they stand. A graze does none of that, and earns nothing unless it kills.
+func _land_swing(swing: Swing) -> Dictionary:
+	var target := swing.target
+	var landed := {"cleaved": []}
+	for id: int in swing.blows:
+		var struck := board.combatant(id)
+		var taken := _hit(swing.unit, struck, swing.blows[id], swing.reaction)
+		if id == target.id:
+			landed["damage"] = taken
+		else:
+			landed.cleaved.append([id, taken, _stun(swing, struck)])
+	if not swing.hit or swing.parried.has(target.id) or not target.is_alive():
+		return landed
+	_earn(swing.unit, HIT_EXPERIENCE)
+	landed["shredded"] = target.shred(swing.unit.blade().shred)
+	landed["stunned"] = _stun(swing, target)
+	landed["slammed"] = swing.slammed
+	landed["pushed"] = swing.pushed_to
+	if swing.pushed_to != null:
+		_push(target, swing.pushed_to)
+		if _stop_walk_short_of(target, swing.pushed_to):
+			landed["walk_ends"] = _walk.path.size()
+	return landed
+
+
+## Stuns [param struck], whom [param swing] has just hit or cleaved through, if they still stand and it is a
+## critical one or [method _rolls_stun] says so, of each of them apart. Returns whether it does.
+func _stun(swing: Swing, struck: Combatant) -> bool:
+	if not struck.is_alive() or not (swing.critical or _rolls_stun(swing.unit)):
+		return false
+	struck.stunned = true
+	return true
+
+
+## Whether an attack of [param unit]'s that has hit somebody stuns them, by its skill for that: rolled once
+## an attack for each of those it hits. Without the skill nothing is rolled.
+func _rolls_stun(unit: Combatant) -> bool:
+	return unit.stun_chance() > 0 and HitChance.roll(unit.stun_chance(), _rng)
+
+
+## Knocks [param unit] off its tile and on to [param to] ([method Board.shove]): through any
+## window on the way, on to any coins there, and out of whatever it was hunkered behind.
+## Nobody reacts to it: it is not walking. If it was, that is as far as it gets.
+func _push(unit: Combatant, to: Vector3i) -> void:
+	if _walk != null and unit == _walk.unit:
+		_walk.cut_short = true
+	var from := board.tile_at(unit.position)
+	terrain.pass_through(from, Vector3i(to.x, from.y, to.z))
+	unit.lose_footing()
+	unit.position = board.tile_position(to)
+	_take_coins(unit, to)
+
+
+## [param unit] has been knocked on to [param tile]: if that is somewhere whoever is walking had yet to
+## go, struck back at as they were by the walker themselves, they get as far as the tile before it, as
+## with anyone else in their way ([method _find_way]). Returns whether it is.
+func _stop_walk_short_of(unit: Combatant, tile: Vector3i) -> bool:
+	if _walk == null or unit == _walk.unit:
+		return false
+	var at := _walk.path.find(tile, _walk.reached)
+	if at < 0:
+		return false
+	# Not cut down in place: what the players were told of the walk holds the same path.
+	_walk.path = _walk.path.slice(0, at)
+	_walk.cut_short = at == _walk.reached
+	return true
 
 
 func _order_throw(unit: Combatant, at: Variant) -> String:
@@ -451,77 +946,209 @@ func _order_throw(unit: Combatant, at: Variant) -> String:
 	if grenade == null or unit.actions < THROW_COST:
 		return "no grenade"
 	var from := board.tile_at(unit.position)
-	if not (at is Vector3i) or not Throwing.is_in_range(from, at) or not board.is_tile(at):
+	if not (at is Vector3i) or not Throwing.is_in_range(from, at, unit.throw_range()) or not board.is_tile(at):
 		return "out of reach"
 	var throwing := Throwing.new(board)
-	var throw := throwing.plan(from, at)
-	if not throw.is_clear():
+	if not throwing.plan(from, at).is_clear():
 		return "something is in the way"
+	var deed := _deed(unit, "throw")
+	deed.tile = at
+	deed.does = _throw.bind(unit, from, at)
+	# What it is thrown on to may be shot away, but nothing is ever put in its way.
+	deed.can_still = board.is_tile.bind(at)
+	_about_to(deed)
+	return ""
+
+
+## [param unit], standing on [param from], throws the grenade it has ready to the middle of [param at].
+func _throw(unit: Combatant, from: Vector3i, at: Vector3i) -> void:
+	var grenade := unit.spend_grenade()
+	var throwing := Throwing.new(board)
+	var throw := throwing.plan(from, at)
 	unit.actions -= THROW_COST
-	unit.use_up(grenade)
-	_tally(unit).used_up.append(grenade)
+	unit.attacked = true
 	_earn(unit, ITEM_EXPERIENCE)
-	var landed := []
+	var worths := {}
 	for caught in throwing.caught(throw.target, grenade.blast_size):
-		landed.append([caught.id, _hit(unit, caught, grenade.damage)])
+		worths[caught.id] = Blow.of_blast(grenade, unit)
+	var raised := _raise_for_computer(worths)
+	var message := {
+		"kind": "throw", "unit": unit.id, "tile": at, "grenade": Combatant.path_of(grenade), "caught": [], "toll": null,
+		"raised": raised,
+	}
+	if _hold(message, worths, _go_off.bind(unit, throw, grenade, worths)):
+		return
+	message.merge(_blow_up(unit, throw, grenade, worths), true)
+	_tell_all(message)
+
+
+## The grenade of [param unit]'s that was held goes off.
+func _go_off(held: Held, unit: Combatant, throw: Throwing.Throw, grenade: Grenade, worths: Dictionary) -> void:
+	var landed := _blow_up(unit, throw, grenade, worths)
+	landed["raised"] = held.raised
+	_tell_landed(landed)
+
+
+## What [param grenade] does going off at the end of [param throw], to everyone in
+## [param worths], the [Blow] each is hit with by their id, and to the ground: what it took off
+## each of them, and its toll, to tell.
+func _blow_up(unit: Combatant, throw: Throwing.Throw, grenade: Grenade, worths: Dictionary) -> Dictionary:
+	var landed := []
+	for id: int in worths:
+		landed.append([id, _hit(unit, board.combatant(id), worths[id])])
 	var cells := Throwing.blast_cells(throw.target, grenade.blast_size)
 	var toll := terrain.blast(throw.points, throw.end, cells, grenade.environment_damage)
 	_drop_stranded()
-	_tell_all({
-		"kind": "throw", "unit": unit.id, "tile": at, "grenade": Combatant.path_of(grenade), "caught": landed,
-		"toll": toll.facts(),
-	})
-	return ""
+	return {"caught": landed, "toll": toll.facts()}
 
 
 func _order_medkit(unit: Combatant, at: Variant, lent_by: Variant) -> String:
 	var target := _unit_of(unit.side, at)
 	var from := _unit_of(unit.side, lent_by)
-	if target == null or from == null or unit.actions < MEDKIT_COST or not target.is_wounded():
+	if target == null or from == null or unit.actions < MEDKIT_COST:
 		return "nobody to heal"
-	if (target != unit and not _next_to(unit, target)) or (from != unit and not _next_to(unit, from)):
+	var refused := _why_no_medkit(unit, target, from)
+	if not refused.is_empty():
+		return refused
+	var deed := _deed(unit, "heal", target)
+	deed.does = _treat.bind(unit, target, from)
+	deed.can_still = _could_still_treat.bind(unit, target, from)
+	_about_to(deed)
+	return ""
+
+
+## Why [param unit] cannot use a medkit of [param from]'s on [param target]; nothing if it can.
+func _why_no_medkit(unit: Combatant, target: Combatant, from: Combatant) -> String:
+	if not target.is_wounded() or not from.is_alive():
+		return "nobody to heal"
+	var sight := LineOfSight.new(board)
+	if not sight.can_treat(unit, target, from) or (from != unit and not _next_to(unit, from)):
 		return "out of reach"
-	# Its own first, before anyone else's.
-	if from.medkits.is_empty() or (from != unit and not unit.medkits.is_empty()):
+	# Its own first, before anyone else's, if that would do.
+	if from.next_medkit(target) < 0 or (
+			from != unit and unit.next_medkit(target) >= 0 and sight.can_treat(unit, target, unit)):
 		return "no medkit"
+	return ""
+
+
+## [param unit] uses the next of [param from]'s medkits on [param target].
+func _treat(unit: Combatant, target: Combatant, from: Combatant) -> void:
 	unit.actions -= MEDKIT_COST
-	var kit: Medkit = from.medkits.pop_front()
-	var gained := target.heal(kit.heal)
+	var kit := from.spend_medkit(target)
+	var gained := target.heal(from.heal_with(kit, target))
 	_earn(unit, ITEM_EXPERIENCE)
 	_tell_all({
 		"kind": "heal", "unit": unit.id, "target": target.id, "from": from.id, "kit": Combatant.path_of(kit),
 		"gained": gained,
 	})
+
+
+## Has [param unit] mark an enemy it could shoot at, whether or not it has a round or the actions for
+## that, for everyone on its side to hit the more easily until their next turn ([member Combatant.marks]).
+func _order_mark(unit: Combatant, at: Variant) -> String:
+	var target := _enemy_of(unit, at)
+	if target == null or not unit.can_mark() or unit.actions < MARK_COST:
+		return "nobody to mark"
+	if not LineOfSight.new(board).could_shoot(unit, target):
+		return "no line of sight, or out of range"
+	if not target.would_gain_from(unit):
+		return "marked already"
+	unit.actions -= MARK_COST
+	target.take_mark(unit.side, unit.mark_of_its())
+	_tell_all({"kind": "mark", "unit": unit.id, "target": target.id})
 	return ""
 
 
-func _order_reload(unit: Combatant) -> String:
-	if not unit.can_reload() or unit.actions < unit.reload_cost():
+## Has [param unit] take aim: every shot of its is the likelier to hit until it moves
+## ([member Combatant.aiming]).
+func _order_aim(unit: Combatant) -> String:
+	if not unit.can_aim() or unit.aiming or unit.actions < AIM_COST:
+		return "nothing to do"
+	unit.actions -= AIM_COST
+	unit.aiming = true
+	_tell_all({"kind": "aim", "unit": unit.id})
+	return ""
+
+
+func _order_reload(unit: Combatant, gun: Variant) -> String:
+	if not _has_gun(unit, gun):
+		return "no such gun"
+	if not unit.can_reload(gun) or unit.actions < unit.reload_cost(gun):
 		return "nothing to reload"
+	unit.drawn = gun
 	_reload(unit)
 	return ""
 
 
-func _order_overwatch(unit: Combatant) -> String:
-	if unit.actions <= 0 or not unit.reaction_available or unit.overwatching:
+## Holds its reactions for all the actions [param unit] has left, which must be enough to
+## have taken the shot it holds, were it the first of a turn: a gun that takes a whole turn
+## to fire is not to be had for one action by waiting. It is held with [param gun], which stays in its hands. It
+## counts as the first shot of the turn, for a unit whose first costs less: that is not kept for after it.
+func _order_overwatch(unit: Combatant, gun: Variant) -> String:
+	if not _has_gun(unit, gun):
+		return "no such gun"
+	if unit.actions < unit.overwatch_cost(gun) or unit.reactions <= 0 or unit.overwatching:
 		return "no reaction to hold"
-	if not unit.carries(Item.GUN) or not unit.can_fire():
+	if not unit.can_fire(gun):
 		return "nothing to fire"
 	unit.actions = 0
+	unit.drawn = gun
+	unit.count_shot(gun)
 	unit.overwatching = true
-	_tell_all({"kind": "overwatch", "unit": unit.id})
+	_tell_all({"kind": "overwatch", "unit": unit.id, "gun": gun})
 	return ""
 
 
 func _order_hunker(unit: Combatant) -> String:
-	if unit.actions < HUNKER_COST or unit.hunkered:
+	if unit.actions < HUNKER_COST or unit.hunkered or unit.all_out:
 		return "nothing to do"
-	if LineOfSight.new(board).cover_at(board.tile_at(unit.position)).is_empty():
+	if not _has_somewhere_to_hunker(unit):
 		return "no cover"
 	unit.actions -= HUNKER_COST
 	unit.hunkered = true
 	_tell_all({"kind": "hunker", "unit": unit.id})
 	return ""
+
+
+func _has_somewhere_to_hunker(unit: Combatant) -> bool:
+	return unit.can_hunker_anywhere() or not LineOfSight.new(board).cover_at(board.tile_at(unit.position)).is_empty()
+
+
+## Has [param unit] throw everything into its attacks: its strikes do double for the rest of the turn, and nothing
+## protects it until its next one ([member Combatant.all_out]).
+func _order_all_out(unit: Combatant) -> String:
+	if not unit.can_go_all_out() or unit.all_out or unit.actions < ALL_OUT_COST:
+		return "nothing to do"
+	unit.actions -= ALL_OUT_COST
+	unit.go_all_out()
+	_tell_all({"kind": "all_out", "unit": unit.id})
+	return ""
+
+
+## Hunkers down everyone whose turn is ending who does so by themselves ([method Combatant.digs_in]), for nothing, and
+## returns their ids.
+func _dig_in() -> Array[int]:
+	var dug: Array[int] = []
+	for unit in board.combatants:
+		if (
+			unit.side == turn and unit.is_alive() and not unit.hunkered and unit.digs_in()
+			and _has_somewhere_to_hunker(unit)
+		):
+			unit.hunkered = true
+			dug.append(unit.id)
+	return dug
+
+
+## Whether [param which] is the place of one of the guns [param unit] carries
+## ([member Combatant.guns]).
+func _has_gun(unit: Combatant, which: Variant) -> bool:
+	return which is int and which >= 0 and which < unit.guns.size() and unit.guns[which].has_tag(Item.GUN)
+
+
+## Whether [param which] is the place of one of the melee weapons [param unit] carries
+## ([member Combatant.blades]).
+func _has_blade(unit: Combatant, which: Variant) -> bool:
+	return which is int and which >= 0 and which < unit.blades.size()
 
 
 ## The living unit of [param side]'s called [param id], or null.
@@ -543,52 +1170,218 @@ func _next_to(unit: Combatant, other: Combatant) -> bool:
 # --- What units do ---------------------------------------------------------
 
 
-func _shoot(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
-	unit.actions -= SHOOT_COST
+## [param unit] is about to take [param shot], on its own turn, for what one costs it; or, [param unleashed], the first
+## of all those in the magazine, for what those do.
+func _shoot(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, unleashed := false) -> void:
+	var deed := _deed(unit, "shot", shot.target, shot.gun)
+	deed.does = (_pay_and_unleash if unleashed else _pay_and_fire).bind(unit, shot, estimate)
+	deed.can_still = _could_still_fire.bind(unit, shot)
+	_about_to(deed)
+
+
+func _pay_and_fire(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
+	unit.actions -= unit.shoot_cost(shot.gun)
+	unit.count_shot(shot.gun)
 	_fire(unit, shot, estimate, {})
 
 
-## [param unit] fires: the roll, where the round goes, whom it hurts and what it
-## breaks. [param more] goes in the message, as for a reaction.
-func _fire(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, more: Dictionary) -> void:
+func _pay_and_unleash(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
+	unit.actions -= UNLEASH_COST
+	_unleash(unit, shot, estimate)
+
+
+## [param unit] fires [param shot], one of those that empty its magazine, which cost it nothing by themselves, and goes on
+## to the next once it is over. Each is an attack of its own (the user's): it is rolled, may stun, is met with a shield and
+## earns by itself, and may be fired before ([method _about_to]). But all of them are at the odds in [param estimate], those
+## the player saw as they ordered it, as the rounds of a burst are, whatever the first have done to the ground.
+func _unleash(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
+	unit.count_shot(shot.gun)
+	_fire(
+		unit, shot, estimate, {"unleashed": true}, _go_on_unleashing.bind(unit, shot.target, shot.gun, estimate))
+
+
+## [param unit] is about to fire the next shot in its magazine at [param target], if there is one.
+func _go_on_unleashing(unit: Combatant, target: Combatant, gun: int, estimate: HitChance.Estimate) -> void:
+	var next: Variant = _next_unleashed(unit, target, gun)
+	if next == null:
+		return
+	var shot := next as LineOfSight.Shot
+	var deed := _deed(unit, "shot", target, gun)
+	deed.does = _unleash.bind(unit, shot, estimate)
+	deed.can_still = _could_still_fire.bind(unit, shot)
+	_about_to(deed)
+
+
+## The shot [param unit] would go on with, from where the two of them stand by now: none with the magazine empty, or nobody
+## to be seen there any more, the ground having gone from under one of them, which leaves it the rounds it has.
+func _next_unleashed(unit: Combatant, target: Combatant, gun: int) -> Variant:
+	if not unit.is_alive() or not target.is_alive() or not unit.can_fire(gun):
+		return null
+	return LineOfSight.new(board).find_shot(unit, target, true, gun)
+
+
+## [param unit] fires as a reaction, for which it has spent one, at somebody who may slip it, with [param more] in the
+## message and [param then] to follow it, as [method _fire] has them.
+func _fire_reaction(
+	unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, more: Dictionary, then: Callable
+) -> void:
+	if shot.target.slips_overwatch():
+		# Only the first of a turn is sure to miss.
+		shot.target.slipped = true
+		more["slipped"] = true
+	_fire(unit, shot, estimate, more, then, true)
+
+
+## [param unit] fires the gun [param shot] was found with, every round that does to a
+## shot, one after another and all of them at the odds in [param estimate]: for each the roll, where it goes, whom it hurts
+## and what it breaks, on the ground and at the health those before it have left. Once the
+## target is down the rest still go off, past where it stood, with nothing to roll for.
+## It all counts as one shot, of the magazine and of what it earns. Whoever is left
+## standing on nothing drops only once the last has landed. [param more] goes in the
+## message, as for a reaction ([param reaction]), and [param then], one of the battle's own methods, is called
+## once it is over. That may be after this returns: the first round to hit is held for as
+## long as its target may raise a shield against it ([method _hold]).
+func _fire(
+	unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, more: Dictionary, then := Callable(),
+	reaction := false
+) -> void:
 	if shot.stepped_out:
 		terrain.pass_through(board.tile_at(unit.position), shot.from)
 		_take_coins(unit, shot.from)
+	unit.drawn = shot.gun
 	if unit.has_magazine():
 		unit.rounds -= 1
-	var hit := HitChance.roll(estimate.chance, _rng)
-	var path := Ballistics.new(board, _rng).path_for(unit, shot, hit)
-	var damage := _land(unit, shot.target, unit.weapon.damage) if hit else 0
-	var toll := terrain.shoot(path, unit.weapon.environment_damage)
+	if not unit.can_fire():
+		# On overwatch, it has nothing more to hold its reactions for.
+		unit.overwatching = false
+	var volley := Volley.new()
+	# The odds it is fired at have it marked already ([method HitChance.for_shot]).
+	volley.marked = unit.marks_by_shooting() and shot.target.would_gain_from(unit)
+	if volley.marked:
+		shot.target.take_mark(unit.side, unit.mark_of_its())
+	unit.has_shot = true
+	unit.attacked = true
+	volley.unit = unit
+	volley.shot = shot
+	volley.estimate = estimate
+	volley.ballistics = Ballistics.new(board, _rng)
+	volley.more = more
+	volley.then = then
+	volley.reaction = reaction
+	volley.unleashed = more.has("unleashed")
+	if reaction:
+		volley.from_others = LineOfSight.new(board).help_near(unit, Abilities.CROSSFIRE)
+	if _walk != null:
+		_walk.attacks += 1
+	_fire_rounds(volley)
+
+
+## Fires what is left of [param volley], up to a hit that is held.
+func _fire_rounds(volley: Volley) -> void:
+	var target := volley.shot.target
+	while volley.fired < volley.estimate.odds.size():
+		var hit := target.is_alive() and HitChance.roll(volley.estimate.odds[volley.fired], _rng)
+		var path := volley.ballistics.path_for(volley.unit, volley.shot, hit)
+		volley.fired += 1
+		var blow: Blow = null
+		if hit:
+			blow = Blow.of_shot(
+				volley.unit, volley.shot, HitChance.roll(volley.estimate.critical, _rng), volley.from_others)
+		if hit and not volley.asked:
+			volley.asked = true
+			var worths := {target.id: blow}
+			volley.raised = _raise_for_computer(worths)
+			var message := _shot_facts(volley)
+			message["rounds"] = volley.rounds + [
+				{"hit": true, "critical": blow.critical, "damage": 0, "path": path.facts(), "held": true}]
+			if _hold(message, worths, _land_held_round.bind(volley, path, blow)):
+				volley.held = true
+				volley.rounds = []
+				return
+		_land_round(volley, path, blow)
+	if volley.unleashed and not target.is_alive():
+		_empty_magazine(volley)
+	_end_shot(volley)
+
+
+## The rest of the magazine that [param volley] is of goes after its target, who is down, past where they stood: with nobody
+## there to shoot at, nobody is asked about it either, and it is all one with the shot that did it (the user's: it is emptied
+## all the same).
+func _empty_magazine(volley: Volley) -> void:
+	while volley.unit.can_fire():
+		volley.unit.rounds -= 1
+		volley.unit.count_shot(volley.shot.gun)
+		volley.shots += 1
+		for each in volley.estimate.odds.size():
+			_land_round(volley, volley.ballistics.path_for(volley.unit, volley.shot, false), null)
+
+
+## The round [param volley] was held at lands, and the rest of it is fired.
+func _land_held_round(held: Held, volley: Volley, path: Ballistics.Path, blow: Blow) -> void:
+	volley.raised = held.raised
+	_land_round(volley, path, blow)
+	_fire_rounds(volley)
+
+
+## A round of [param volley]'s gets to the end of [param path], and hits with [param blow],
+## or misses if that is null.
+func _land_round(volley: Volley, path: Ballistics.Path, blow: Blow) -> void:
+	var hit := blow != null
+	var damage := _hit(volley.unit, volley.shot.target, blow, volley.reaction) if hit else 0
+	var toll := terrain.shoot(path, volley.unit.weapon.environment_damage)
+	volley.landed = volley.landed or hit
+	volley.rounds.append({
+		"hit": hit, "critical": hit and blow.critical, "damage": damage, "path": path.facts(), "toll": toll.facts(),
+	})
+
+
+## [param volley] is over: what it earns, whoever drops, and telling everyone of it, or of
+## the rest of it.
+func _end_shot(volley: Volley) -> void:
+	var target := volley.shot.target
+	if volley.landed and target.is_alive():
+		_earn(volley.unit, HIT_EXPERIENCE)
+		volley.stunned = _rolls_stun(volley.unit)
+		target.stunned = target.stunned or volley.stunned
 	_drop_stranded()
+	if volley.unleashed:
+		volley.more["goes_on"] = _next_unleashed(volley.unit, target, volley.shot.gun) != null
+	if volley.held:
+		var landed := {"rounds": volley.rounds, "raised": volley.raised, "stunned": volley.stunned, "shots": volley.shots}
+		if volley.unleashed:
+			landed["goes_on"] = volley.more.goes_on
+		_tell_landed(landed)
+	else:
+		_tell_all(_shot_facts(volley))
+	if volley.then.is_valid():
+		volley.then.call()
+
+
+func _shot_facts(volley: Volley) -> Dictionary:
 	var message := {
-		"kind": "shot", "unit": unit.id, "shot": shot.facts(), "hit": hit, "damage": damage, "path": path.facts(),
-		"toll": toll.facts(), "chance": estimate.chance,
+		"kind": "shot", "unit": volley.unit.id, "shot": volley.shot.facts(), "rounds": volley.rounds,
+		"odds": volley.estimate.odds, "raised": volley.raised, "marked": volley.marked, "stunned": volley.stunned,
+		"shots": volley.shots,
 	}
-	message.merge(more)
-	_tell_all(message)
+	message.merge(volley.more)
+	return message
 
 
 func _reload(unit: Combatant) -> void:
 	unit.actions -= unit.reload_cost()
 	unit.rounds = unit.magazine_size()
-	_tell_all({"kind": "reload", "unit": unit.id})
+	_tell_all({"kind": "reload", "unit": unit.id, "gun": unit.drawn})
 
 
-## A shot or a strike that hit, and what [param from] earns for it: a kill's
-## experience is the whole of it ([method _hit]). Returns what the hit was worth.
-func _land(from: Combatant, target: Combatant, amount: int) -> int:
-	var taken := _hit(from, target, amount)
-	if target.is_alive():
-		_earn(from, HIT_EXPERIENCE)
-	return taken
-
-
-## Every hit, whoever's and whatever with. Returns what it was worth, defense off,
-## which may be more than [param target] had left to lose.
-func _hit(from: Combatant, target: Combatant, amount: int) -> int:
+## Every hit, whoever's and whatever with, as it lands: how much damage it does is rolled
+## here, for [param target] alone, and not before, so that nobody asked to raise a shield
+## against it can be told. Returns what it was worth, armor and defense off, which may be more
+## than they had left to lose. [param reaction] says it was made as one: a kill on
+## [param from]'s own turn that was not may give them a move ([constant Abilities.HIT_AND_RUN]) and an action, and one
+## that was the reaction back, whoever's turn it is ([constant Abilities.CLEAN_KILL]).
+func _hit(from: Combatant, target: Combatant, blow: Blow, reaction := false) -> int:
 	var before := target.health
-	var taken := target.take_damage(amount)
+	var taken := target.take_damage(blow.rolled(_rng))
 	var lost := before - target.health
 	_tally(target).damage_taken += lost
 	if target.side != from.side:
@@ -600,7 +1393,389 @@ func _hit(from: Combatant, target: Combatant, amount: int) -> int:
 		if target.side != from.side:
 			_tally(from).kills += 1
 			_earn(from, KILL_EXPERIENCE)
+			_reward_kill(from, reaction)
 	return taken
+
+
+## What killing somebody gives [param unit] there and then, by its skills, the kill made as a reaction or not.
+func _reward_kill(unit: Combatant, reaction: bool) -> void:
+	var clean := unit.ability_level(Abilities.CLEAN_KILL)
+	var had := Vector2i(unit.actions, unit.reactions)
+	if reaction:
+		if clean > 1:
+			unit.regain_reaction()
+	elif unit.side == turn:
+		if unit.ability_level(Abilities.HIT_AND_RUN) > 0:
+			unit.free_moves += 1
+		if clean > 0:
+			unit.actions += 1
+	var more := Vector2i(unit.actions, unit.reactions) - had
+	if more != Vector2i.ZERO:
+		_regained[unit.id] = _regained.get(unit.id, Vector2i.ZERO) + more
+
+
+# --- Firing first ----------------------------------------------------------
+
+
+## What [param unit] is about to do, by the [param kind] of message that will tell of it, to [param target] if to
+## anyone, with the gun or the melee weapon at [param arm] of its own.
+func _deed(unit: Combatant, kind: String, target: Combatant = null, arm := 0) -> Deed:
+	var deed := Deed.new()
+	deed.unit = unit
+	deed.kind = kind
+	deed.target = target
+	deed.arm = arm
+	return deed
+
+
+## [param deed] is done, but for anyone who may shoot at whoever is about to do it first. That may be after this
+## returns: it waits for as long as anybody may.
+func _about_to(deed: Deed) -> void:
+	deed.from = deed.unit.position
+	if deed.target != null:
+		deed.at = deed.target.position
+	_deeds.append(deed)
+	_ask_who_fires_first(deed)
+
+
+## Whether anything stops whatever comes next: a walk, an attack held as it lands, or something about to be done.
+func _is_waiting() -> bool:
+	return _walk != null or _held != null or not _deeds.is_empty()
+
+
+## Asks the players of all who may shoot at whoever is about to do [param deed] whether they do. With nobody who
+## may, or nobody any more, it is done; and it is called off if it cannot be now, those who have fired first having seen to
+## that.
+func _ask_who_fires_first(deed: Deed) -> void:
+	if _deeds.is_empty() or _deeds.back() != deed:
+		# Dropped meanwhile, the battle having been given up.
+		return
+	if not _can_still_do(deed):
+		_call_off(deed)
+		return
+	deed.watch = _who_may_fire_first(deed)
+	if deed.watch.is_empty():
+		_go_ahead(deed)
+		return
+	deed.message = {
+		"kind": "about", "deed": deed.kind, "unit": deed.unit.id, "target": deed.target.id if deed.target != null else 0,
+		"tile": deed.tile, "arm": deed.arm, "watch": deed.watch, "goes_on": true,
+	}
+	deed.message.merge(deed.more)
+	deed.waited = 0.0
+	deed.limit = reaction_seconds + SHOT_GRACE
+	_tell_all(deed.message)
+	for id in deed.watch:
+		var side := board.combatant(id).side
+		deed.deciding[side] = sides[side].seq
+
+
+## The ids of all who may shoot at whoever is about to do [param deed]: enemies on overwatch with the skill for one
+## of its kind and a shot at them, but for whoever is in the middle of something themselves.
+func _who_may_fire_first(deed: Deed) -> Array[int]:
+	var may: Array[int] = []
+	if _given_up:
+		return may
+	var line_of_sight := LineOfSight.new(board)
+	for unit in board.combatants:
+		if (
+			unit.side != deed.unit.side and not sides[unit.side].ai and not sides[unit.side].away
+			and unit.is_alive() and unit.overwatching and unit.reactions > 0 and unit.can_fire()
+			and unit.reacts_to(deed.kind) and not _is_busy(unit)
+			and line_of_sight.find_shot(unit, deed.unit, _leans(deed.unit)) != null
+		):
+			may.append(unit.id)
+	return may
+
+
+## Whether [param unit] is on its way somewhere, or about to do something.
+func _is_busy(unit: Combatant) -> bool:
+	return (_walk != null and _walk.unit == unit) or _deeds.any(func(deed: Deed) -> bool: return deed.unit == unit)
+
+
+## Whether [param unit] may be seen leaning out of its cover: not on its way somewhere.
+func _leans(unit: Combatant) -> bool:
+	return _walk == null or _walk.unit != unit
+
+
+func _can_still_do(deed: Deed) -> bool:
+	return (
+		deed.unit.is_alive() and deed.unit.position.is_equal_approx(deed.from)
+		and (deed.target == null or (deed.target.is_alive() and deed.target.position.is_equal_approx(deed.at)))
+		and deed.can_still.call()
+	)
+
+
+## Whether [param unit] can take [param shot] still, that it could before the ground round it was shot at. Nothing that
+## goes from there ever stands in its way; but what it was to step out on to may be gone, and in the
+## fog of war whoever had its target in sight.
+func _could_still_fire(unit: Combatant, shot: LineOfSight.Shot) -> bool:
+	if not unit.can_fire(shot.gun) or not board.is_tile(shot.from):
+		return false
+	var target := shot.target
+	var pinned: Variant = target.pinned
+	target.pinned = board.tile_position(shot.target_tile)
+	var known := LineOfSight.new(board).is_revealed(target, unit.side, _leans(target))
+	target.pinned = pinned
+	return known
+
+
+func _could_still_strike(unit: Combatant, target: Combatant) -> bool:
+	return _next_to(unit, target) and LineOfSight.new(board).is_revealed(target, unit.side)
+
+
+func _could_still_treat(unit: Combatant, target: Combatant, from: Combatant) -> bool:
+	return _why_no_medkit(unit, target, from).is_empty()
+
+
+## Nobody shoots before [param deed], or nobody any more: it is done.
+func _go_ahead(deed: Deed) -> void:
+	deed.deciding.clear()
+	_deeds.pop_back()
+	deed.does.call()
+
+
+## [param deed] cannot be done any more, and never is: it costs nothing, and what led to it goes on without it.
+func _call_off(deed: Deed) -> void:
+	deed.deciding.clear()
+	_deeds.pop_back()
+	if deed.reaction:
+		deed.unit.regain_reaction()
+	if deed.takes_back.is_valid():
+		deed.takes_back.call()
+	var message := {
+		"kind": "undone", "deed": deed.kind, "unit": deed.unit.id,
+		"goes_on": deed.is_followed.is_valid() and deed.is_followed.call(),
+	}
+	message.merge(deed.more, true)
+	_tell_all(message)
+	if deed.then.is_valid():
+		deed.then.call()
+
+
+## A player's word on something about to be done: one of theirs shoots at whoever is about to do it first, or nobody
+## does.
+func _answer_deed(side: int, what: Dictionary) -> String:
+	var deed: Deed = _deeds.back() if not _deeds.is_empty() else null
+	if deed == null or not (what.get("about") is int) or deed.deciding.get(side, -1) != what.about:
+		return "nothing to fire before"
+	if what.kind == "choosing":
+		for other in sides.size():
+			if other != side and not sides[other].ai and not sides[other].away:
+				told.emit(other, {"kind": "choosing", "window": ["about", sides[other].seq]})
+		return ""
+	if what.kind == "pass":
+		_go_ahead(deed)
+		_after_action()
+		return ""
+	var unit := _unit_of(side, what.get("unit"))
+	if unit == null or not deed.watch.has(unit.id):
+		return "no reaction"
+	var line_of_sight := LineOfSight.new(board)
+	var shot: Variant = line_of_sight.find_shot(unit, deed.unit, _leans(deed.unit))
+	if shot == null:
+		return "no line of sight"
+	var estimate := HitChance.for_shot(line_of_sight, unit, shot, true)
+	if not (what.get("odds") is PackedInt32Array) or estimate.odds != what.odds:
+		return "the odds have changed"
+	deed.deciding.clear()
+	_fire_first(unit, shot, estimate, deed)
+	_after_action()
+	return ""
+
+
+## [param unit] takes [param shot] at whoever is about to do [param deed], for a reaction, once nobody wants to fire
+## before that either; and then it is asked again who else does.
+func _fire_first(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, deed: Deed) -> void:
+	unit.spend_reaction()
+	var first := _deed(unit, "shot", deed.unit, shot.gun)
+	first.reaction = true
+	first.more = {"interrupts": true, "goes_on": true}
+	if deed.more.has("along"):
+		first.more["along"] = deed.more.along
+	first.then = _ask_who_fires_first.bind(deed)
+	first.does = _fire_reaction.bind(unit, shot, estimate, first.more, first.then)
+	first.can_still = _could_still_fire.bind(unit, shot)
+	_about_to(first)
+
+
+## Does what is about to be done once those who may fire before it have had all the time it could take them to
+## say, counted from when they had seen everything before it.
+func _wait_for_word(delta: float) -> void:
+	var deed: Deed = _deeds.back()
+	if not hurried:
+		return
+	for side: int in deed.deciding:
+		for seq: int in sides[side].unplayed:
+			if seq < deed.deciding[side]:
+				return
+	deed.waited += delta
+	if deed.waited >= deed.limit:
+		_go_ahead(deed)
+		_after_action()
+
+
+# --- Raising a shield, and parrying ----------------------------------------
+
+
+## Whether [param unit] may raise its shield against [param blow]: it can, and may live
+## through the hit behind it, with the least damage it can do, or there would be no point.
+func _may_raise(unit: Combatant, blow: Blow) -> bool:
+	return unit.can_raise_shield() and unit.damage_range_behind_shield(blow).x < unit.health
+
+
+## Has every unit of the computer's in [param worths], the [Blow] each is about to be hit
+## with by its id, raise its shield if that may take anything off the hit, and returns their ids. It
+## has nothing to think over, so nothing waits for it.
+func _raise_for_computer(worths: Dictionary) -> Array:
+	var raised := []
+	for id: int in worths:
+		var unit := board.combatant(id)
+		if (
+			sides[unit.side].ai and _may_raise(unit, worths[id])
+			and unit.damage_range_behind_shield(worths[id]).y < unit.damage_range(worths[id]).y
+		):
+			unit.raise_shield()
+			raised.append(id)
+	return raised
+
+
+## Stops the attack [param message] tells of there, if a player may raise a shield against
+## it for anyone in [param worths], the [Blow] each is about to be hit with by its id, or have them
+## parry it, if it is a melee one of [param striker]'s: everyone is
+## told of it as far as it has got, and who may do which, and [param then], which lands it, is called
+## once all of those have been answered for, with what became of that ([Held]). Returns
+## whether it stopped.
+func _hold(message: Dictionary, worths: Dictionary, then: Callable, striker: Combatant = null) -> bool:
+	var may := {}
+	var may_parry := {}
+	for id: int in worths:
+		var unit := board.combatant(id)
+		if sides[unit.side].ai or sides[unit.side].away:
+			continue
+		var raises := _may_raise(unit, worths[id])
+		var parries := striker != null and unit.can_parry() and _next_to(unit, striker)
+		if parries:
+			may_parry[id] = true
+		if raises or parries:
+			may[id] = worths[id].facts()
+			may[id]["raise"] = raises
+			may[id]["parry"] = parries
+	if may.is_empty():
+		return false
+	_held = Held.new()
+	_held.from = striker
+	_held.may_parry = may_parry
+	_held.then = then
+	_held.raised.append_array(message.get("raised", []))
+	_held.limit = reaction_seconds + SHOT_GRACE
+	_held.message = message.duplicate()
+	message["held"] = may
+	_tell_all(message)
+	for id: int in may:
+		var side := board.combatant(id).side
+		_held.asked[id] = true
+		_held.deciding[side] = sides[side].seq
+	return true
+
+
+## Tells everyone what came of the attack that was held, [param landed], with all they were
+## told of it before.
+func _tell_landed(landed: Dictionary) -> void:
+	landed.merge(_landing)
+	landed["of"] = landed.kind
+	landed["kind"] = "landed"
+	_landing = {}
+	_tell_all(landed)
+
+
+## A player's word on the attack being held: one of theirs raises their shield or parries, or none of
+## the rest of them does either.
+func _answer_attack(side: int, what: Dictionary) -> String:
+	if _held == null or not (what.get("attack") is int) or _held.deciding.get(side, -1) != what.attack:
+		return "nothing to answer"
+	if what.kind == "choosing":
+		for other in sides.size():
+			if other != side and not sides[other].ai and not sides[other].away:
+				told.emit(other, {"kind": "choosing", "window": ["attack", sides[other].seq]})
+		return ""
+	if what.kind == "take":
+		_take_it(side)
+		return ""
+	var unit := _unit_of(side, what.get("unit"))
+	if unit == null or not _held.asked.has(unit.id):
+		return "nobody to answer it"
+	if what.kind == "parry":
+		var refused := _parry(unit, what.get("blade"), what.get("chance"))
+		if not refused.is_empty():
+			return refused
+	elif not unit.can_raise_shield():
+		return "no shield to raise"
+	else:
+		unit.raise_shield()
+		_held.raised.append(unit.id)
+	_held.asked.erase(unit.id)
+	_land_if_answered()
+	return ""
+
+
+## [param unit] turns the strike being held aside, for its reaction, and will strike back with
+## the weapon at [param blade], at the odds as they are now, before anything more has landed.
+func _parry(unit: Combatant, blade: Variant, chance: Variant) -> String:
+	if not _held.may_parry.has(unit.id) or not unit.can_parry():
+		return "no parrying that"
+	if not _has_blade(unit, blade):
+		return "no such weapon"
+	var riposte := Riposte.new()
+	riposte.unit = unit
+	riposte.blade = blade
+	riposte.estimate = HitChance.for_strike(LineOfSight.new(board), unit, _held.from, blade)
+	if not (chance is int) or riposte.estimate.chance != chance:
+		return "the odds have changed"
+	unit.spend_reaction()
+	_held.parried.append(riposte)
+	return ""
+
+
+## Whoever of [param side]'s may still raise a shield or parry does not.
+func _take_it(side: int) -> void:
+	for id: int in _held.asked.keys():
+		if board.combatant(id).side == side:
+			_held.asked.erase(id)
+	_held.deciding.erase(side)
+	_land_if_answered()
+
+
+func _land_if_answered() -> void:
+	if _held.asked.is_empty():
+		_let_it_land()
+
+
+## Lands the attack being held, and carries on from there.
+func _let_it_land() -> void:
+	var held := _held
+	_held = null
+	_landing = held.message
+	for player in sides:
+		# What went on being shown until now had the wait in it.
+		player.waited = 0.0
+	held.then.call(held)
+	_after_action()
+
+
+## Lands the attack once those it is held for have had all the time it could take them to
+## answer, counted from when they had seen everything before it.
+func _wait_for_shields(delta: float) -> void:
+	if not hurried:
+		return
+	for side: int in _held.deciding:
+		for seq: int in sides[side].unplayed:
+			if seq < _held.deciding[side]:
+				return
+	_held.waited += delta
+	if _held.waited >= _held.limit:
+		_held.asked.clear()
+		_let_it_land()
 
 
 ## Notes [param amount] of experience for [param unit], if it is anyone's character.
@@ -628,7 +1803,7 @@ func _drop_stranded() -> void:
 			if landing == null:
 				continue
 			tile = landing
-			unit.hunkered = false
+			unit.lose_footing()
 			unit.position = board.tile_position(tile)
 		_take_coins(unit, tile)
 
@@ -649,11 +1824,20 @@ func _pay_for(side: int, coins: int) -> void:
 
 
 func _move(unit: Combatant, path: Array[Vector3i]) -> void:
-	unit.actions -= maxi(ceili(float(path.size()) / unit.move_range), 1)
 	if path.is_empty():
+		# Going nowhere is no move, but it takes one's time.
+		unit.actions -= 1
 		return
-	unit.hunkered = false
+	unit.spend_moves(maxi(unit.moves_for(path.size()), 1))
+	_set_off(unit, path)
+
+
+## [param unit] sets off along [param path], which has been paid for, to strike someone at the end of it if
+## there is a [param charge].
+func _set_off(unit: Combatant, path: Array[Vector3i], charge: Charge = null) -> void:
+	unit.lose_footing()
 	_walk = Walk.new()
+	_walk.charge = charge
 	_walks += 1
 	_walk.number = _walks
 	_walk.unit = unit
@@ -663,7 +1847,7 @@ func _move(unit: Combatant, path: Array[Vector3i]) -> void:
 	_set_limit()
 	_tell_all(_walk_facts())
 	for id: int in _walk.watch.still_to_come(0):
-		var side := board.combatant(id).side
+		var side := _watcher(id).side
 		if not sides[side].away:
 			_walk.deciding[side] = sides[side].seq
 	if _walk.deciding.is_empty():
@@ -690,37 +1874,59 @@ func _set_limit(more := 0.0) -> void:
 
 
 ## Works out who on overwatch would see the walk on each tile left of it, the one
-## it is on included, and so who may react there: all but those who have let it pass
-## and see it still. They have to see it where it stands: it is on the move, not
+## it is on included, and who could strike it there, and so who may react: all but those who have let it pass
+## and see it still, or have it next to them still. Whoever shoots has to see it where it stands: it is on the move, not
 ## leaning out of anything.
 func _find_watchers() -> void:
 	_walk.seen.clear()
 	var line_of_sight := LineOfSight.new(board)
 	for unit in board.combatants:
-		if not _could_react(unit):
+		var shoots := _could_react(unit)
+		var strikes := _could_storm(unit)
+		if not shoots and not strikes:
 			continue
 		for at in range(_walk.reached, _walk.path.size() + 1):
 			_walk.unit.pinned = board.tile_position(_walk.tile(at))
-			if line_of_sight.find_shot(unit, _walk.unit, false) != null:
-				var seen_by: Array = _walk.seen.get_or_add(at, [])
-				seen_by.append(unit.id)
+			if shoots and line_of_sight.find_shot(unit, _walk.unit, false) != null:
+				_walk.seen.get_or_add(at, []).append(unit.id)
+			if strikes and _is_in_reach(unit, line_of_sight):
+				_walk.seen.get_or_add(at, []).append(-unit.id)
 	_walk.unit.pinned = null
 	_walk.watch = ReactionWatch.new(_walk.seen, _walk.path.size())
 	_walk.watch.let_pass(_walk.reached, _walk.passed.keys())
 
 
+## Whoever [param id] is in a watch, one who would shoot or, below zero, one who would strike.
+func _watcher(id: int) -> Combatant:
+	return board.combatant(absi(id))
+
+
 func _could_react(unit: Combatant) -> bool:
-	return (
-		unit.is_alive() and unit.side != _walk.unit.side and not sides[unit.side].ai
-		and unit.overwatching and unit.reaction_available and unit.can_fire()
-	)
+	return _is_foe_of_walk(unit) and unit.overwatching and unit.reactions > 0 and unit.can_fire()
 
 
-## A player's word on a walk their units are watching: one of them fires at it
-## where it has got to, or all who may there let it pass, for as long as they go on
+## Whether [param unit] would strike whoever is walking, were they next to it.
+func _could_storm(unit: Combatant) -> bool:
+	return _is_foe_of_walk(unit) and unit.can_bladestorm()
+
+
+func _is_foe_of_walk(unit: Combatant) -> bool:
+	return unit.is_alive() and unit.side != _walk.unit.side and not sides[unit.side].ai
+
+
+## Whether [param unit] could strike whoever is walking where they are now.
+func _is_in_reach(unit: Combatant, line_of_sight: LineOfSight) -> bool:
+	return _next_to(unit, _walk.unit) and line_of_sight.is_revealed(_walk.unit, unit.side)
+
+
+## A player's word on a walk their units are watching: one of them fires at it, or strikes it
+## with the melee weapon it names, where it has got to, or all who may there let it pass, for as long as they go on
 ## seeing it.
 func _react(side: int, what: Dictionary) -> String:
-	if _walk == null or not (what.get("walk") is int) or _walk.deciding.get(side, -1) != what.walk:
+	if (
+		_walk == null or _held != null or not _deeds.is_empty() or not (what.get("walk") is int)
+		or _walk.deciding.get(side, -1) != what.walk
+	):
 		return "nothing to react to"
 	if what.kind == "choosing":
 		return _pass_on_choosing(side, what.get("trigger"), what.get("shots"))
@@ -730,7 +1936,7 @@ func _react(side: int, what: Dictionary) -> String:
 	# Never back to somewhere it has been.
 	var at := clampf(along, _walk.along, _walk.path.size())
 	var index := floori(at + 0.5)
-	var waiting := _walk.watch.waiting(index).filter(func(id: int) -> bool: return board.combatant(id).side == side)
+	var waiting := _walk.watch.waiting(index).filter(func(id: int) -> bool: return _watcher(id).side == side)
 	if what.kind == "pass":
 		if waiting.is_empty():
 			return "nobody to let it pass"
@@ -744,16 +1950,21 @@ func _react(side: int, what: Dictionary) -> String:
 		return ""
 
 	var watcher := _unit_of(side, what.get("unit"))
-	if watcher == null or not _could_react(watcher) or not waiting.has(watcher.id):
+	if watcher == null:
+		return "no reaction"
+	if what.has("blade"):
+		return _bladestorm(watcher, at, index, waiting, what.blade, what.get("chance"))
+	if not _could_react(watcher) or not waiting.has(watcher.id):
 		return "no reaction"
 	var mover := _walk.unit
+	var line_of_sight := LineOfSight.new(board)
 	mover.pinned = board.tile_position(_walk.tile(index))
-	var shot: Variant = LineOfSight.new(board).find_shot(watcher, mover, false)
+	var shot: Variant = line_of_sight.find_shot(watcher, mover, false)
+	var estimate: HitChance.Estimate = HitChance.for_shot(line_of_sight, watcher, shot, true) if shot != null else null
 	mover.pinned = null
 	if shot == null:
 		return "no line of sight"
-	var estimate := HitChance.for_shot(watcher, shot, true)
-	if not (what.get("chance") is int) or estimate.chance != what.chance:
+	if not (what.get("odds") is PackedInt32Array) or estimate.odds != what.odds:
 		return "the odds have changed"
 
 	_walk.along = at
@@ -762,19 +1973,68 @@ func _react(side: int, what: Dictionary) -> String:
 	var behind := floori(at)
 	mover.position = board.tile_position(_walk.tile(behind)).lerp(
 		board.tile_position(_walk.tile(behind + 1)), at - behind)
-	watcher.reaction_available = false
-	watcher.overwatching = false
-	_fire(watcher, shot, estimate, {"along": at})
-	if not mover.is_alive():
+	watcher.spend_reaction()
+	var deed := _deed(watcher, "shot", mover, shot.gun)
+	deed.reaction = true
+	deed.more = {"along": at}
+	deed.does = _fire_reaction.bind(watcher, shot, estimate, deed.more, _reacted.bind(index))
+	deed.can_still = _could_still_fire.bind(watcher, shot)
+	deed.then = _reacted.bind(index)
+	_about_to(deed)
+	return ""
+
+
+## [param watcher] strikes whoever is walking with the weapon at [param blade], [param at] tiles along the
+## walk and so on the [param index]th of them, one of the [param waiting] for them there. It is a strike
+## like any other, made at whoever is there: they are taken to be on that tile, not between two.
+func _bladestorm(
+	watcher: Combatant, at: float, index: int, waiting: Array, blade: Variant, chance: Variant
+) -> String:
+	if not _could_storm(watcher) or not waiting.has(-watcher.id) or not _has_blade(watcher, blade):
+		return "no reaction"
+	var mover := _walk.unit
+	var line_of_sight := LineOfSight.new(board)
+	mover.pinned = board.tile_position(_walk.tile(index))
+	var reaches := _is_in_reach(watcher, line_of_sight)
+	var estimate := HitChance.for_strike(line_of_sight, watcher, mover, blade)
+	mover.pinned = null
+	if not reaches:
+		return "out of reach"
+	if not (chance is int) or estimate.chance != chance:
+		return "the odds have changed"
+	# On to the tile, unless they are past the middle of it already.
+	_walk.along = maxf(at, index)
+	_walk_to(index)
+	mover.position = board.tile_position(_walk.tile(index))
+	watcher.spend_reaction()
+	var deed := _deed(watcher, "strike", mover, blade)
+	deed.reaction = true
+	deed.more = {"along": _walk.along}
+	deed.does = _strike.bind(watcher, mover, blade, estimate, deed.more, _reacted.bind(index), true)
+	deed.can_still = _could_still_strike.bind(watcher, mover)
+	deed.then = _reacted.bind(index)
+	_about_to(deed)
+	return ""
+
+
+## A shot or a strike at whoever is walking is over, made at them on the [param index]th tile of the
+## walk: it goes on from there, or ends with them, or where they have been knocked to.
+func _reacted(index: int) -> void:
+	var mover := _walk.unit
+	if not mover.is_alive() or _walk.cut_short:
 		_finish_walk()
 		_after_action()
-		return ""
+		return
 	mover.position = board.tile_position(_walk.tile(index))
 	# Who sees it now: whoever fired has done, and cover may have been shot away.
 	_find_watchers()
-	_set_limit(SHOT_GRACE)
+	_set_limit(SHOT_GRACE * _walk.attacks)
+	_walk.attacks = 0
 	_tell_all({"kind": "pace", "watch": _walk.watch.tiles})
-	return ""
+	if _walk.deciding.is_empty():
+		# Whoever was watching it dropped out while the attack was held.
+		_finish_walk()
+		_after_action()
 
 
 ## [param side]'s game says that its player's time to choose has started: whoever is
@@ -822,21 +2082,46 @@ func _wait_for_walk(delta: float) -> void:
 		_after_action()
 
 
-## Walks what is left of the walk, and says it is over.
+## Walks what is left of the walk, says it is over, and strikes whoever it was made to strike
+## ([method _order_charge]). If they are not to be struck from where it ends, that was a move and no
+## more: it costs what a move does, whatever the strike would have, and the weapon has not been used.
 func _finish_walk() -> void:
-	var unit := _walk.unit
-	if unit.is_alive():
-		_walk_to(_walk.path.size())
+	var walk := _walk
+	var unit := walk.unit
+	if unit.is_alive() and not walk.cut_short:
+		_walk_to(walk.path.size())
 	_walk = null
 	# The ground may have gone from where it was going.
 	_drop_stranded()
-	_tell_all({"kind": "walked", "unit": unit.id})
+	var charge := walk.charge
+	var strikes := (
+		charge != null and unit.is_alive() and charge.target.is_alive() and _next_to(unit, charge.target)
+		and LineOfSight.new(board).is_revealed(charge.target, unit.side)
+	)
+	if charge != null and not strikes and unit.is_alive():
+		_take_back_charge(unit, charge)
+	_tell_all({"kind": "walked", "unit": unit.id, "goes_on": strikes})
+	if strikes:
+		var deed := _deed(unit, "strike", charge.target, charge.blade)
+		deed.does = _strike.bind(unit, charge.target, charge.blade, charge.estimate)
+		deed.can_still = _could_still_strike.bind(unit, charge.target)
+		deed.takes_back = _take_back_charge.bind(unit, charge)
+		_about_to(deed)
+
+
+## [param charge] of [param unit]'s was a move and no more: that is what it costs.
+func _take_back_charge(unit: Combatant, charge: Charge) -> void:
+	unit.take_back_strike(charge.blade)
+	unit.actions += charge.cost
+	unit.moves -= 1
+	unit.spend_moves(1)
 
 
 # --- Turns -----------------------------------------------------------------
 
 
-func _begin_turn(side: int) -> void:
+## [param dug] are those who have hunkered down as the one before it ended ([method _dig_in]).
+func _begin_turn(side: int, dug: Array[int] = []) -> void:
 	turn = side
 	turns += 1
 	time_left = turn_seconds
@@ -845,25 +2130,28 @@ func _begin_turn(side: int) -> void:
 	_waiting.clear()
 	_acted = false
 	for unit in board.combatants:
+		unit.turn_over()
+		unit.lose_marks_of(side)
 		if unit.side == side and unit.is_alive():
 			unit.start_turn()
 			if sides[side].ai:
 				_waiting.append(unit)
-	_tell_all({"kind": "turn", "side": side, "number": turns, "coins": terrain.coin_list()})
+	_tell_all({"kind": "turn", "side": side, "number": turns, "coins": terrain.coin_list(), "dug_in": dug})
 
 
 func _next_turn() -> void:
+	var dug := _dig_in()
 	for step in range(1, sides.size() + 1):
 		var next := (turn + step) % sides.size()
 		if board.combatants.any(func(unit: Combatant) -> bool: return unit.side == next and unit.is_alive()):
-			_begin_turn(next)
+			_begin_turn(next, dug)
 			return
 
 
 ## Once an action is over: ends the battle if it decided it, or the turn if a
-## player's side has no action left.
+## player's side has no action left, nor a move or a shot that takes none.
 func _after_action() -> void:
-	if _walk != null or is_over():
+	if _is_waiting() or is_over():
 		return
 	if _someone_fell:
 		_someone_fell = false
@@ -873,9 +2161,18 @@ func _after_action() -> void:
 	if sides[turn].ai:
 		return
 	for unit in board.combatants:
-		if unit.side == turn and unit.is_alive() and unit.actions > 0:
+		if unit.side == turn and unit.is_alive() and (unit.moves_left() > 0 or _has_free_shot(unit)):
 			return
 	_next_turn()
+
+
+## Whether [param unit] has a shot at anybody that takes no action ([constant Abilities.QUICKDRAW]).
+func _has_free_shot(unit: Combatant) -> bool:
+	for which in unit.guns.size():
+		if unit.shoot_cost(which) == 0 and unit.can_fire(which) and (
+				not LineOfSight.new(board).find_shots(unit, _foes_of(unit), which).is_empty()):
+			return true
+	return false
 
 
 ## Has the computer's next unit take its next action: one at a time, each played
@@ -899,7 +2196,7 @@ func _play_computer() -> void:
 			AIAction.Kind.MOVE:
 				# Cut to what it can pay for. One going nowhere still pays, so its
 				# turn always runs out.
-				_move(unit, action.path.slice(0, unit.actions * unit.move_range))
+				_move(unit, action.path.slice(0, unit.tiles_for(unit.actions)))
 				if action.path.is_empty():
 					continue
 			AIAction.Kind.SHOOT:
@@ -991,9 +2288,17 @@ func _on_played(side: int, what: Dictionary) -> String:
 	sides[side].waited = 0.0
 	if sides[side].unplayed.is_empty():
 		sides[side].looked.clear()
+	if _held != null and _held.deciding.get(side, -1) == seq:
+		# Seen to the end with nothing said: a game with nobody on its map to ask.
+		_take_it(side)
+	if not _deeds.is_empty() and _deeds.back().deciding.get(side, -1) == seq:
+		# Likewise.
+		_go_ahead(_deeds.back())
+		_after_action()
 	if _walk != null and _walk.deciding.get(side, -1) == seq:
 		_walk.deciding.erase(side)
-		if _walk.deciding.is_empty():
+		# A shot at it that is being held, or is about to be fired, comes before it goes any further.
+		if _walk.deciding.is_empty() and _held == null and _deeds.is_empty():
 			_finish_walk()
 			_after_action()
 	return ""
@@ -1020,8 +2325,12 @@ func _lose_patience(delta: float) -> void:
 				player.unplayed.erase(seq)
 
 
-## Tells every player [param message].
+## Tells every player [param message], and with it what kills have just given anybody back
+## ([method _reward_kill]).
 func _tell_all(message: Dictionary) -> void:
+	if not _regained.is_empty():
+		message["regained"] = _regained
+		_regained = {}
 	for side in sides.size():
 		_tell(side, message.duplicate())
 
@@ -1060,9 +2369,15 @@ func _standing_of(unit: Combatant) -> Dictionary:
 	var tally := _tally(unit)
 	return {
 		"position": unit.position, "health": unit.health, "hunkered": unit.hunkered,
-		"overwatching": unit.overwatching, "actions": unit.actions, "rounds": unit.rounds,
-		"reaction": unit.reaction_available, "medkits": unit.medkits.size(),
-		"equipment": unit.equipment.map(Combatant.path_of),
+		"shield_raised": unit.shield_raised, "shredded": unit.shredded, "stunned": unit.stunned,
+		"overwatching": unit.overwatching, "slipped": unit.slipped, "has_shot": unit.has_shot,
+		"attacked": unit.attacked, "aiming": unit.aiming, "all_out": unit.all_out, "doubling": unit.doubling,
+		"marks": unit.marks.duplicate(),
+		"actions": unit.actions, "moves": unit.moves, "free_moves": unit.free_moves,
+		"fired": unit.fired.duplicate(), "struck": unit.struck.duplicate(),
+		"loads": unit.loads.duplicate(), "gun": unit.drawn, "blade": unit.drawn_blade,
+		"reactions": unit.reactions, "medkits_used": unit.medkits_used.duplicate(),
+		"grenades_used": unit.grenades_used.duplicate(),
 		"tally": [tally.damage_taken, tally.damage_dealt, tally.kills], "experience": tally.experience,
 	}
 

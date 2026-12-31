@@ -6,6 +6,9 @@
 ##   Additional Info - F, or Y on the gamepad, on whoever is under the mouse or the
 ##                     tile cursor.
 ##
+## Over the shoulder of whoever is lining up an attack, it is always whoever it is lined up on,
+## wherever the mouse is.
+##
 ## Nobody is offered while an action plays out, while a reaction is being decided,
 ## which has prompts of its own, or once the battle is over.
 class_name UnitInfoPrompt
@@ -27,7 +30,8 @@ const HUD_HEIGHT := 140.0
 
 @export var controller_path: NodePath = ^"../../ActionController"
 @export var turn_manager_path: NodePath = ^"../../TurnManager"
-## The panel over a target lined up, which the prompt keeps off. Optional.
+## What is said over a target lined up and of the attack on it, which the prompt keeps off.
+## Optional.
 @export var overlay_path: NodePath = ^"../ShotOverlay"
 ## Optional.
 @export var reaction_prompts_path: NodePath = ^"../ReactionPrompts"
@@ -101,6 +105,8 @@ func _process(_delta: float) -> void:
 	if _unit == null:
 		return
 	_name.text = "%s, %d / %d HP" % [_unit.display_name, _unit.health, _unit.max_health]
+	# Somebody lined up has both over their head already.
+	_name.visible = _overlay == null or _overlay.target() != _unit
 	size = get_combined_minimum_size()
 	position = _place_by_card(card) if card != null else _place_by_unit(_unit)
 
@@ -118,6 +124,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	screen.open()
 
 
+## Whoever the prompt is for, or null: who the player is pointing at.
+func pointed_at() -> Unit:
+	return _unit if is_instance_valid(_unit) else null
+
+
 ## Whoever the player is pointing at and may ask about now, or null.
 func _pointed_at(card: UnitCard) -> Unit:
 	if InputDevice.menu_up or _turns.is_over() or _controller.busy or _controller.squad == null:
@@ -126,7 +137,7 @@ func _pointed_at(card: UnitCard) -> Unit:
 		return null
 	if _reactions != null and _reactions.visible:
 		return null
-	if InputDevice.gamepad:
+	if InputDevice.points_with_cursor() or _controller.is_close():
 		return _controller.unit_under_cursor()
 	if card != null:
 		return card.unit
@@ -138,7 +149,7 @@ func _pointed_at(card: UnitCard) -> Unit:
 
 ## The squad panel's card under the mouse, or null.
 func _hovered_card() -> UnitCard:
-	return null if InputDevice.gamepad else get_viewport().gui_get_hovered_control() as UnitCard
+	return null if InputDevice.points_with_cursor() else get_viewport().gui_get_hovered_control() as UnitCard
 
 
 static func _living(unit: Unit) -> Unit:
@@ -150,9 +161,9 @@ func _place_by_card(card: UnitCard) -> Vector2:
 	return _on_screen(Vector2(over.get_center().x - size.x * 0.5, over.position.y - CARD_GAP - size.y))
 
 
-## Under [param unit]'s feet; or over its head, or beside the target panel, wherever is
-## first found clear of that panel and of the squad panel and action bar. With none, as
-## for a unit that is itself behind those, just over them.
+## Under [param unit]'s feet; or over its head and whatever is said over it, or beside that,
+## wherever is first found clear of it and of the squad panel and action bar, or the attack
+## laid out over them. With none, as for a unit that is itself behind those, just over them.
 func _place_by_unit(unit: Unit) -> Vector2:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or camera.is_position_behind(unit.global_position):
@@ -160,12 +171,18 @@ func _place_by_unit(unit: Unit) -> Vector2:
 	var feet := camera.unproject_position(unit.global_position)
 	var head := camera.unproject_position(unit.global_position + Vector3.UP * HEAD)
 	var panel := _overlay.panel_rect() if _overlay != null else Rect2()
+	var over := head - Vector2(0.0, GAP)
+	if panel.has_area():
+		over = Vector2(panel.get_center().x, panel.position.y - CARD_GAP)
 	var places: Array[Vector2] = [
-		feet + Vector2(-size.x * 0.5, GAP), head + Vector2(-size.x * 0.5, -GAP - size.y)]
+		feet + Vector2(-size.x * 0.5, GAP), over + Vector2(-size.x * 0.5, -size.y)]
 	if panel.has_area():
 		places.append(Vector2(panel.end.x + CARD_GAP, panel.position.y))
 		places.append(Vector2(panel.position.x - CARD_GAP - size.x, panel.position.y))
 	var clear := Rect2(Vector2.ZERO, get_viewport_rect().size - Vector2(0.0, HUD_HEIGHT))
+	var attack := _overlay.attack_rect() if _overlay != null else Rect2()
+	if attack.has_area():
+		clear.end.y = minf(clear.end.y, attack.position.y)
 	for place in places:
 		var taken := Rect2(_on_screen(place), size)
 		if clear.encloses(taken) and not (panel.has_area() and panel.intersects(taken)):

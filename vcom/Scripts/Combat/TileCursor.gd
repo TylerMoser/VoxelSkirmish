@@ -2,7 +2,8 @@
 ## top of every other highlight, that the left stick moves a tile at a time,
 ## with the camera following it. Where the mouse points with the keyboard and
 ## mouse, this points with the gamepad: Move walks to it, Throw Grenade aims at
-## it ([method ActionController.pointed_tile]).
+## it ([method ActionController.pointed_tile]). It is the keyboard's as well, for
+## whoever would rather not use the mouse, or has none.
 ##
 ## The stick steps it across the ground the way it is pushed on screen, so up
 ## is always away from the camera however it is turned, in any of eight
@@ -15,14 +16,17 @@
 ## ([method VoxelLevel.cut_away]) counts as none: the cursor stays on what is
 ## seen, and comes down off a roof as it is cut away.
 ##
+## An arrow key steps it as the stick does ([method press]), but only four ways, along
+## the grid: up is whichever of them is nearest to away from the camera.
+##
 ## Over the tile a small pyramid points down at it, bobbing, so the cursor
 ## stands out from the move range's squares of much the same blue: just above
 ## an empty tile, and over the head of a unit standing on one, which hides the
 ## square. Any higher over an empty tile and, seen from the camera's pitch, it
 ## reads as over the tile beyond.
 ##
-## The [ActionController] owns it, shows it while the gamepad is in use on the
-## player's turn, and puts it on whoever is selected.
+## The [ActionController] owns it, shows it while the gamepad or the arrow keys are
+## in use on the player's turn, and puts it on whoever is selected.
 class_name TileCursor
 extends Node
 
@@ -37,6 +41,13 @@ const FILL := 0.35
 const PUSH := 0.5
 const FIRST_REPEAT := 0.3
 const REPEAT := 0.085
+## The arrow keys, and the way each goes on the screen.
+const KEYS := {
+	&"cursor_left": Vector2.LEFT,
+	&"cursor_right": Vector2.RIGHT,
+	&"cursor_up": Vector2.UP,
+	&"cursor_down": Vector2.DOWN,
+}
 ## Columns without a tile stepped over in one step.
 const MOST_SKIPPED := 3
 ## How far above the cursor a tile can be found in the next column.
@@ -58,7 +69,7 @@ var highlights: TileHighlights
 var camera_rig: CameraRig
 ## The tile it is on, or null before it is put anywhere.
 var tile: Variant = null
-## Whether it is drawn and the stick moves it.
+## Whether it is drawn, and the stick or the arrow keys move it.
 var shown := false:
 	set(value):
 		if shown == value:
@@ -67,9 +78,12 @@ var shown := false:
 		_held = Vector2i.ZERO
 		_mark()
 
-## The direction the stick last stepped it, and how long until it steps again.
+## The direction the stick last stepped it, or an arrow key, and how long until it steps
+## again.
 var _held := Vector2i.ZERO
 var _repeat_in := 0.0
+## The arrow key stepping it, the last one pressed, until it is let go; else empty.
+var _key := &""
 var _marker: MeshInstance3D
 var _time := 0.0
 ## How high the marker's point is over the floor now, easing to its height.
@@ -92,6 +106,7 @@ func _ready() -> void:
 	_marker.mesh = pyramid
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.visible = false
+	_marker.layers = CameraDirector.TACTICAL_LAYER
 	add_child(_marker)
 	if grid != null and grid.level != null:
 		grid.level.cut_changed.connect(_on_cut_changed)
@@ -101,11 +116,10 @@ func _process(delta: float) -> void:
 	_place_marker(delta)
 	if not shown or tile == null or InputDevice.menu_up:
 		return
-	var stick := Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down")
-	if stick.length() < PUSH:
+	var step := _stick_step() if InputDevice.gamepad else _key_step()
+	if step == Vector2i.ZERO:
 		_held = Vector2i.ZERO
 		return
-	var step := _ground_step(stick)
 	if step != _held:
 		_held = step
 		_repeat_in = FIRST_REPEAT
@@ -115,6 +129,15 @@ func _process(delta: float) -> void:
 	if _repeat_in <= 0.0:
 		_repeat_in += REPEAT
 		_step(step)
+
+
+## An arrow key has been pressed, [param key] being its action, one of [constant KEYS]:
+## steps that way at once, however soon it is let go, and then on and on while it is held.
+func press(key: StringName) -> void:
+	_key = key
+	_held = _way_of(key)
+	_repeat_in = FIRST_REPEAT
+	_step(_held)
 
 
 ## Puts the cursor on [param to], and the camera on it if [param follow]: the
@@ -147,7 +170,8 @@ func current() -> Variant:
 ## The stick is the player's own panning, so the camera eases after it
 ## ([method CameraRig.pan_to]) rather than gliding, and is sent before the move
 ## is told: an action lining up a target the cursor reaches snaps it to the
-## spot the camera is easing to already, which leaves the easing be.
+## spot the camera is easing to already, which leaves the easing be. A tile high up
+## has it sit back if it must, for the cursor to be seen there, and whoever is on it.
 func _step(step: Vector2i) -> void:
 	var from: Variant = current()
 	if from == null:
@@ -157,9 +181,33 @@ func _step(step: Vector2i) -> void:
 		var found: Variant = _tile_in_column(at.x + step.x * reach, at.z + step.y * reach, at.y)
 		if found != null:
 			if camera_rig != null:
-				camera_rig.pan_to(grid.tile_position(found))
+				camera_rig.pan_to(grid.tile_position(found), _tall(found))
 			snap_to(found, false)
 			return
+
+
+## The way across the grid the stick is pushed, or none.
+func _stick_step() -> Vector2i:
+	var stick := Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down")
+	return _ground_step(stick) if stick.length() >= PUSH else Vector2i.ZERO
+
+
+## The way across the grid the arrow key still held goes, or none.
+func _key_step() -> Vector2i:
+	if _key.is_empty() or not Input.is_action_pressed(_key):
+		_key = &""
+		return Vector2i.ZERO
+	return _way_of(_key)
+
+
+## Which of the four ways across the grid the arrow key [param key] goes: its own on the
+## screen, the camera taken to be turned to the nearest quarter, so that however it is
+## turned the four keys go four ways and between them reach every tile.
+func _way_of(key: StringName) -> Vector2i:
+	var camera := get_viewport().get_camera_3d()
+	var right := camera.global_basis.x if camera != null else Vector3.RIGHT
+	var angle := snappedf(atan2(right.z, right.x), PI / 2.0) + (KEYS[key] as Vector2).angle()
+	return Vector2i(roundi(cos(angle)), roundi(sin(angle)))
 
 
 ## Which of the eight ways across the grid the stick, pushed [param stick] on
@@ -218,6 +266,12 @@ func _place_marker(delta: float) -> void:
 	var lift := _lift + MARKER_SIZE.y * 0.5 + (1.0 + sin(_time * MARKER_BOB_SPEED)) * 0.5 * MARKER_BOB
 	_marker.position = grid.tile_position(tile) + Vector3.UP * lift
 	_marker.rotation.y = _time * MARKER_TURN_SPEED
+
+
+## How much there is to see over tile [param on]: whoever stands there, or else
+## the marker.
+func _tall(on: Vector3i) -> float:
+	return CombatGrid.UNIT_HEIGHT if _unit_on(on) else MARKER_HEIGHT + MARKER_SIZE.y + MARKER_BOB
 
 
 ## Whether a living unit, of either side, is seen standing on [param on].

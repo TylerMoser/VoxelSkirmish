@@ -1,7 +1,9 @@
 ## Get down behind cover and stay down until the squad's next turn, or until
 ## moving off. Every unit has it, as it needs nothing carried, but it can only
 ## be taken in cover: with a side of the tile against something solid
-## ([method LineOfSight.cover_at]). Out of cover its button is dimmed.
+## ([method LineOfSight.cover_at]). Out of cover its button is dimmed, but for a unit with a
+## shield to get down behind wherever it is ([member Shield.hunker_anywhere]): that is full
+## cover from every side while it stays there ([method Combatant.is_behind_shield]).
 ##
 ## Confirming costs [constant COST], and the unit can carry on with the rest of
 ## its turn: shooting, striking and throwing from where it is, stepping out of
@@ -15,7 +17,7 @@
 ## ([method Unit.start_walk], [method Unit.drop_to]); it can hunker down again
 ## for another action wherever it ends up in cover.
 ##
-##   Hunker down - Enter or Space, or A on the gamepad.
+##   Hunker down - Enter or Space, its button over the action bar, or A on the gamepad.
 class_name HunkerDownAction
 extends UnitAction
 
@@ -28,6 +30,7 @@ var _unit: Unit
 func _init() -> void:
 	display_name = "Hunker Down"
 	icon = preload("res://UI/Icons/hunker_down.png")
+	has_button = true
 
 
 func confirm_hint() -> String:
@@ -35,7 +38,8 @@ func confirm_hint() -> String:
 
 
 func is_available(unit: Unit) -> bool:
-	return unit.actions_remaining >= COST and not unit.hunkered and is_in_cover(unit, controller.grid)
+	return unit.actions_remaining >= COST and not unit.hunkered and not unit.all_out and (
+		unit.state.can_hunker_anywhere() or is_in_cover(unit, controller.grid))
 
 
 ## Whether [param unit] has cover on any side of the tile it stands on, high
@@ -44,7 +48,10 @@ static func is_in_cover(unit: Unit, grid: CombatGrid) -> bool:
 	return not LineOfSight.new(grid.board).cover_at(grid.tile_at(unit.global_position)).is_empty()
 
 
-func describe(_unit: Unit) -> String:
+func describe(unit: Unit) -> String:
+	if unit.state.can_hunker_anywhere():
+		return "Get down behind the %s: full cover from every side, and shots %d less likely to hit, until next turn or a move. Costs %s." % [
+			unit.state.shield().display_name, HitChance.HUNKER, actions_text(COST)]
 	return "Get down behind cover: shots it counts against are %d less likely to hit, until next turn or a move. Costs %s." % [
 		HitChance.HUNKER, actions_text(COST)]
 
@@ -52,6 +59,8 @@ func describe(_unit: Unit) -> String:
 func why_not(unit: Unit) -> String:
 	if unit.hunkered:
 		return "Already hunkered down."
+	if unit.all_out:
+		return "Not after an All Out Attack, until next turn."
 	var tired := too_few_actions(unit, COST)
 	return tired if not tired.is_empty() else "Only behind cover."
 
@@ -69,6 +78,10 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	_hunker_down()
 	return true
+
+
+func confirm() -> void:
+	_hunker_down()
 
 
 func _hunker_down() -> void:

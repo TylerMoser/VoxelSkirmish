@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_5xd61"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_2rtet"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_ipg5c"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_jquy3"]
+
+[sub_resource type="Resource" id="Resource_mvgmo"]
+script = ExtResource("3_ipg5c")
+ability = &"firepower"
+
+[sub_resource type="Resource" id="Resource_0lon0"]
+script = ExtResource("1_5xd61")
+description = "Grenades do +1 damage"
+effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_mvgmo")])
+
+[sub_resource type="Resource" id="Resource_2mq2x"]
+script = ExtResource("3_ipg5c")
+ability = &"firepower"
+
+[sub_resource type="Resource" id="Resource_a41l1"]
+script = ExtResource("1_5xd61")
+description = "Every round of a machine gun does +1 damage as well"
+effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_2mq2x")])
+
+[sub_resource type="Resource" id="Resource_687ik"]
+script = ExtResource("3_ipg5c")
+ability = &"firepower"
+
+[sub_resource type="Resource" id="Resource_mk26r"]
+script = ExtResource("1_5xd61")
+description = "Every other two-handed gun does +1 damage as well"
+effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_687ik")])
+
+[sub_resource type="Resource" id="Resource_onyij"]
+script = ExtResource("3_ipg5c")
+ability = &"firepower"
+
+[sub_resource type="Resource" id="Resource_pat7u"]
+script = ExtResource("1_5xd61")
+description = "Grenades, machine guns and every other two-handed gun do +2 damage (up from +1)"
+effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_onyij")])
+
+[resource]
+script = ExtResource("4_jquy3")
+display_name = "Firepower"
+flavor = "There is no such thing as too much."
+levels = Array[ExtResource("1_5xd61")]([SubResource("Resource_0lon0"), SubResource("Resource_a41l1"), SubResource("Resource_mk26r"), SubResource("Resource_pat7u")])

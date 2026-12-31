@@ -43,6 +43,8 @@ func _ready() -> void:
 	material.shader = preload("res://Scripts/Combat/TileHighlight.gdshader")
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Not on the ground under the feet of a view from close to.
+	layers = CameraDirector.TACTICAL_LAYER
 
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

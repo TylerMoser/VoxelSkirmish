@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_a2pix"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_wqusa"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_lksaf"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_jvqwv"]
+
+[sub_resource type="Resource" id="Resource_06ncq"]
+script = ExtResource("3_lksaf")
+ability = &"high_ground"
+
+[sub_resource type="Resource" id="Resource_kp7wj"]
+script = ExtResource("1_a2pix")
+description = "Sniper Rifle shots have +1 more Aim for every level this character is above their target"
+effects = Array[ExtResource("2_wqusa")]([SubResource("Resource_06ncq")])
+
+[sub_resource type="Resource" id="Resource_7c6qq"]
+script = ExtResource("3_lksaf")
+ability = &"high_ground"
+
+[sub_resource type="Resource" id="Resource_6bpjo"]
+script = ExtResource("1_a2pix")
+description = "Sniper Rifle shots have +2 more Aim for every level this character is above their target (up from +1)"
+effects = Array[ExtResource("2_wqusa")]([SubResource("Resource_7c6qq")])
+
+[sub_resource type="Resource" id="Resource_tcwpn"]
+script = ExtResource("3_lksaf")
+ability = &"high_ground"
+
+[sub_resource type="Resource" id="Resource_gl02h"]
+script = ExtResource("1_a2pix")
+description = "Sniper Rifle shots have +3 more Aim for every level this character is above their target (up from +2)"
+effects = Array[ExtResource("2_wqusa")]([SubResource("Resource_tcwpn")])
+
+[sub_resource type="Resource" id="Resource_xmrqq"]
+script = ExtResource("3_lksaf")
+ability = &"high_ground"
+
+[sub_resource type="Resource" id="Resource_qbmuc"]
+script = ExtResource("1_a2pix")
+description = "Sniper Rifle shots have +4 more Aim for every level this character is above their target (up from +3)"
+effects = Array[ExtResource("2_wqusa")]([SubResource("Resource_xmrqq")])
+
+[resource]
+script = ExtResource("4_jvqwv")
+display_name = "High Ground"
+flavor = "Everyone looks smaller from up here. Easier, too."
+levels = Array[ExtResource("1_a2pix")]([SubResource("Resource_kp7wj"), SubResource("Resource_6bpjo"), SubResource("Resource_gl02h"), SubResource("Resource_qbmuc")])

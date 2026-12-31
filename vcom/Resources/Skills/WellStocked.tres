@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_40ilq"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_gvilk"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_4ou82"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_or6iq"]
+
+[sub_resource type="Resource" id="Resource_4sffy"]
+script = ExtResource("3_4ou82")
+ability = &"well_stocked"
+
+[sub_resource type="Resource" id="Resource_hyjcq"]
+script = ExtResource("1_40ilq")
+description = "Each medkit this character carries, or is healed with, can be used twice in a battle"
+effects = Array[ExtResource("2_gvilk")]([SubResource("Resource_4sffy")])
+
+[sub_resource type="Resource" id="Resource_2mp4j"]
+script = ExtResource("3_4ou82")
+ability = &"well_stocked"
+
+[sub_resource type="Resource" id="Resource_qdif0"]
+script = ExtResource("1_40ilq")
+description = "Each medkit this character carries, or is healed with, can be used 3 times in a battle (up from 2)"
+effects = Array[ExtResource("2_gvilk")]([SubResource("Resource_2mp4j")])
+
+[sub_resource type="Resource" id="Resource_u2wpa"]
+script = ExtResource("3_4ou82")
+ability = &"well_stocked"
+
+[sub_resource type="Resource" id="Resource_sxpa0"]
+script = ExtResource("1_40ilq")
+description = "Each medkit this character carries, or is healed with, can be used 4 times in a battle (up from 3)"
+effects = Array[ExtResource("2_gvilk")]([SubResource("Resource_u2wpa")])
+
+[sub_resource type="Resource" id="Resource_bqpqj"]
+script = ExtResource("3_4ou82")
+ability = &"well_stocked"
+
+[sub_resource type="Resource" id="Resource_47oxl"]
+script = ExtResource("1_40ilq")
+description = "Each medkit this character carries, or is healed with, can be used 5 times in a battle (up from 4)"
+effects = Array[ExtResource("2_gvilk")]([SubResource("Resource_bqpqj")])
+
+[resource]
+script = ExtResource("4_or6iq")
+display_name = "Well Stocked"
+flavor = "There is always one more bandage at the bottom of the bag."
+levels = Array[ExtResource("1_40ilq")]([SubResource("Resource_hyjcq"), SubResource("Resource_qdif0"), SubResource("Resource_sxpa0"), SubResource("Resource_47oxl")])

@@ -1,22 +1,20 @@
-## Small panel naming the unit being aimed at: its health, what it is hiding
-## behind, and the chance the shot lands. Holding the details key opens the
-## sum behind that chance, so a bad shot can be read rather than guessed at.
-## An ally a medkit is lined up on gets the same panel edged in green, with
-## the health it would gain where the chance would be ([method bind_heal]).
+## Small panel naming the unit a reaction's shot is being fired at: its health, what it is
+## hiding behind, and the chance the shot lands. An ally a medkit is lined up on gets the
+## same panel edged in green, with the health it would gain where the chance would be
+## ([method bind_heal]), and an enemy about to be marked has it edged in violet, with what every attack on
+## them would gain ([method bind_mark]). A shot or strike being lined up has the [AttackPanel] instead.
 ##
-## While the player is lining the shot or strike up, a tick box beside the
-## chance confirms it: clicking it emits [signal confirmed]. With the gamepad
-## an A glyph stands there instead, the button that takes it. It never takes the
-## keyboard, so Enter and Space still reach the action, and the rest of the
-## panel lets the mouse through to the map, so the target under it can still
-## be clicked.
+## While a medkit or a mark is lined up, a tick box beside what it gives confirms it: clicking it
+## emits [signal confirmed]. With the gamepad an A glyph stands there instead, the button
+## that takes it. It never takes the keyboard, so Enter and Space still reach the action,
+## and the rest of the panel lets the mouse through to the map, so the target under it can
+## still be clicked.
 ##
-## Floats above the reticle, so [ShotOverlay] places it and decides when the
-## breakdown is showing.
+## Floats above the reticle, so [ShotOverlay] places it.
 class_name TargetPanel
 extends PanelContainer
 
-## The tick beside the chance was clicked: take the shot or strike shown.
+## The tick was clicked: use the medkit, or make the mark, as shown.
 signal confirmed
 
 const BAR_SIZE := Vector2(148, 8)
@@ -26,7 +24,6 @@ const BORDER_COLOR := Color(1.0, 0.3, 0.25)
 ## The edge and the health to gain of a medkit lined up on an ally.
 const HEAL_COLOR := Color(0.45, 0.9, 0.5)
 const STATUS_COLOR := Color(0.78, 0.8, 0.85)
-const TERM_COLOR := Color(0.7, 0.72, 0.78)
 
 ## The chance is coloured by how good it is, so it reads at a glance.
 const GOOD_COLOR := Color(0.45, 0.9, 0.5)
@@ -39,6 +36,9 @@ const FAIR_CHANCE := 40
 ## filled with the menus' accent under the mouse.
 const TICK := preload("res://UI/black_tick.png")
 const CONFIRM_SIZE := Vector2(26, 26)
+## The size of a chance, or of the health a medkit gives, and of what a mark does, which is more to say.
+const CHANCE_FONT_SIZE := 28
+const MARK_FONT_SIZE := 18
 ## Between the box's edge and the tick.
 const CONFIRM_MARGIN := 4.0
 ## Between the chance and the box.
@@ -60,16 +60,6 @@ var _confirmable := false
 ## As wide as the tick box, on the chance's other side, so the chance stays in
 ## the middle of the panel.
 var _confirm_pad: Control
-var _details: VBoxContainer
-
-## Whether the breakdown under the chance is open.
-var details_shown := false:
-	set(value):
-		if details_shown == value:
-			return
-		details_shown = value
-		_details.visible = value
-		reset_size()
 
 
 func _init() -> void:
@@ -114,7 +104,7 @@ func _init() -> void:
 	_confirm_pad.mouse_filter = MOUSE_FILTER_IGNORE
 	chance_row.add_child(_confirm_pad)
 
-	_chance_label = _label("", HORIZONTAL_ALIGNMENT_CENTER, 28)
+	_chance_label = _label("", HORIZONTAL_ALIGNMENT_CENTER, CHANCE_FONT_SIZE)
 	chance_row.add_child(_chance_label)
 
 	_confirm = Button.new()
@@ -140,36 +130,28 @@ func _init() -> void:
 	_confirm_glyph.size_flags_vertical = SIZE_SHRINK_CENTER
 	chance_row.add_child(_confirm_glyph)
 
-	_details = VBoxContainer.new()
-	_details.mouse_filter = MOUSE_FILTER_IGNORE
-	_details.visible = false
-	_details.add_theme_constant_override(&"separation", 1)
-	column.add_child(_details)
 
-
-## Shows the target of [param shot] and its odds of being hit, with the tick
-## box to fire if [param confirmable]: while the player lines it up, not while
-## a shot they already called plays out.
-func bind(shot: LineOfSight.Shot, estimate: HitChance.Estimate, confirmable := false) -> void:
+## Shows the target of [param shot], which has been called and is playing out, and its odds
+## of being hit.
+func bind(shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
 	var status := LineOfSight.cover_name(shot.cover, shot.flanked)
 	if shot.stepped_out:
 		status += "  ·  Stepping Out"
-	_show(Unit.of(shot.target), status + _stance_of(shot.target), estimate, confirmable, "Fire")
-
-
-## Shows [param target] as the target of a melee strike, with its odds of
-## being hit, and the tick box to strike if [param confirmable]. Its cover
-## counts for nothing in melee, so the panel says it is a strike instead.
-func bind_strike(target: Unit, estimate: HitChance.Estimate, confirmable := false) -> void:
-	_show(target, "Melee" + _stance_of(target.state), estimate, confirmable, "Strike")
+	if estimate.odds.size() > 1:
+		status += "  ·  Then %s" % estimate.later_odds()
+	_show_unit(Unit.of(shot.target), status + _stance_of(shot.target), false, "", BORDER_COLOR)
+	_chance_label.text = "%d%%" % estimate.chance
+	_chance_label.add_theme_color_override(&"font_color", chance_color(estimate.chance))
+	# The panel is placed by its size, so settle it before anyone reads that.
+	reset_size()
 
 
 ## What the target is seen to be doing, to go after the rest of its status: on
-## overwatch, or hunkered down.
+## overwatch, hunkered down, or behind its raised shield.
 static func _stance_of(target: Combatant) -> String:
 	if target.overwatching:
 		return "  ·  On Overwatch"
-	return "  ·  Hunkered" if target.hunkered else ""
+	return ("  ·  Hunkered" if target.hunkered else "") + ("  ·  Shield Raised" if target.shield_raised else "")
 
 
 ## Shows [param target] as the ally a medkit is lined up on: its health, what
@@ -182,22 +164,22 @@ func bind_heal(target: Unit, amount: int, confirmable := false, kit := "Medkit")
 	_show_unit(target, status, confirmable, "Heal", HEAL_COLOR)
 	_chance_label.text = "+%d HP" % amount
 	_chance_label.add_theme_color_override(&"font_color", HEAL_COLOR)
-	_fill_details(null)
+	reset_size()
+
+
+## Shows [param target] as the enemy a mark is lined up on: what it would add to every attack on them, in
+## place of a chance, [param worth] being that ([member Combatant.marks]). Edged in violet.
+func bind_mark(target: Unit, worth: Vector2i) -> void:
+	_show_unit(target, "Until your next turn" + _stance_of(target.state), true, "Mark", MarkBadge.COLOR)
+	_chance_label.text = MarkBadge.words(worth)
+	_chance_label.add_theme_font_size_override(&"font_size", MARK_FONT_SIZE)
+	_chance_label.add_theme_color_override(&"font_color", MarkBadge.COLOR)
 	reset_size()
 
 
 func _ready() -> void:
 	InputDevice.watch(_on_device_changed)
 	_show_confirm()
-
-
-func _show(target: Unit, status: String, estimate: HitChance.Estimate, confirmable: bool, verb: String) -> void:
-	_show_unit(target, status, confirmable, verb, BORDER_COLOR)
-	_chance_label.text = "%d%%" % estimate.chance
-	_chance_label.add_theme_color_override(&"font_color", chance_color(estimate.chance))
-	_fill_details(estimate)
-	# The panel is placed by its size, so settle it before anyone reads that.
-	reset_size()
 
 
 ## What every target shows: its name and health, [param status] under them,
@@ -212,6 +194,7 @@ func _show_unit(target: Unit, status: String, confirmable: bool, verb: String, b
 	_health_bar.max_value = target.max_health
 	_health_bar.value = target.health
 	_status_label.text = status
+	_chance_label.add_theme_font_size_override(&"font_size", CHANCE_FONT_SIZE)
 
 
 ## The tick box with the mouse, A with the gamepad, or neither when there is
@@ -224,25 +207,6 @@ func _show_confirm() -> void:
 
 func _on_device_changed(_gamepad: bool) -> void:
 	_show_confirm()
-
-
-## One row per term that was worth anything, name on the left and what it was
-## worth on the right. None without an [param estimate]: a heal is not rolled.
-func _fill_details(estimate: HitChance.Estimate) -> void:
-	for row in _details.get_children():
-		_details.remove_child(row)
-		row.queue_free()
-	if estimate == null:
-		return
-
-	for term in estimate.terms:
-		var row := HBoxContainer.new()
-		row.mouse_filter = MOUSE_FILTER_IGNORE
-		var name_label := _label(term.label, HORIZONTAL_ALIGNMENT_LEFT, 12, TERM_COLOR)
-		name_label.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.add_child(name_label)
-		row.add_child(_label("%+d" % term.value, HORIZONTAL_ALIGNMENT_RIGHT, 12, TERM_COLOR))
-		_details.add_child(row)
 
 
 ## The colour a hit chance is shown in: green for a good shot, amber for a

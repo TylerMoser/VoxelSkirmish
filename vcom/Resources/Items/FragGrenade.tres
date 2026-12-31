@@ -9,6 +9,8 @@ model = ExtResource("2_model")
 damage = 5
 blast_size = 3
 display_name = "Frag Grenade"
-description = "Thrown explosive. Damages everyone caught in the blast and tears apart the cover they hide behind."
+description = "Thrown explosive. Does 4–6 damage to everyone caught in the blast and tears apart the cover they hide behind.
+
+Each grenade can be thrown once per mission, and is never used up: it is ready again for the next. Equip two for two throws."
 price = 1
 tags = Array[StringName]([&"grenade"])

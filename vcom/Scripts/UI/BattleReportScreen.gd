@@ -1,7 +1,7 @@
 ## What a battle came to, shown once it is over and before the main menu comes
 ## back: how it went, a row for each squad member who fought it (what they took,
-## dealt and killed, what they used up for good, the experience they earned,
-## and whether they lived), and the gold it brought in and where from.
+## dealt and killed, the experience they earned, and whether they lived), and the
+## gold it brought in and where from.
 ##
 ## It is in the pause menu's frame, over the battlefield as the battle left it,
 ## which stays paused under it, but for a battle with another player, whose server
@@ -144,20 +144,9 @@ func _row(fighter: BattleReport.Fighter) -> Control:
 	return row
 
 
-## What they no longer have: the grenades they threw, and, killed, what they
-## had on them, which the roster keeps.
+## What became of whatever the killed had on them: the roster keeps it.
 static func _outcome_note(fighter: BattleReport.Fighter) -> String:
-	var notes := PackedStringArray()
-	var counted: Array[Item] = []
-	for item in fighter.used_up:
-		if counted.has(item):
-			continue
-		counted.append(item)
-		var count := fighter.used_up.count(item)
-		notes.append("Used %s%s" % [item.display_name, " x%d" % count if count > 1 else ""])
-	if fighter.left_gear:
-		notes.append("Gear returned to inventory")
-	return "\n".join(notes)
+	return "Gear returned to inventory" if fighter.left_gear else ""
 
 
 ## What they earned, over a bar of how far they are to their next skill point.

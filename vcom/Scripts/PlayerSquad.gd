@@ -178,8 +178,10 @@ func cycle(step: int) -> void:
 	select(members[posmod(index + step, members.size())])
 
 
-## The unit whose pick body is under [param screen_position], if any.
-func unit_at(screen_position: Vector2) -> Unit:
+## The unit whose pick body is under [param screen_position], if any; with
+## [param past_squad], the first there that is not in the squad, as from over the shoulder of
+## somebody who is.
+func unit_at(screen_position: Vector2, past_squad := false) -> Unit:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return null
@@ -187,7 +189,14 @@ func unit_at(screen_position: Vector2) -> Unit:
 	var from := camera.project_ray_origin(screen_position)
 	var to := from + camera.project_ray_normal(screen_position) * camera.far
 	var query := PhysicsRayQueryParameters3D.create(from, to, Unit.PICK_LAYER)
-	var hit := get_viewport().find_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return null
-	return (hit.collider as Node).get_parent() as Unit
+	var space := get_viewport().find_world_3d().direct_space_state
+	var passed: Array[RID] = []
+	var hit := space.intersect_ray(query)
+	while not hit.is_empty():
+		var unit := (hit.collider as Node).get_parent() as Unit
+		if not past_squad or unit not in members:
+			return unit
+		passed.append(hit.rid)
+		query.exclude = passed
+		hit = space.intersect_ray(query)
+	return null

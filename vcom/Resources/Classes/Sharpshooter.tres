@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="CharacterClass" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/CharacterClass.gd" id="1_01ptn"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_vooa1"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="3_7pqrl"]
+[ext_resource type="Resource" path="res://Resources/Skills/Aim.tres" id="3_rgbse"]
+[ext_resource type="Resource" path="res://Resources/Skills/HighGround.tres" id="4_xh3qj"]
+[ext_resource type="Resource" path="res://Resources/Skills/PlungingFire.tres" id="5_km3m1"]
+[ext_resource type="Resource" path="res://Resources/Skills/KeenEye.tres" id="6_mirr1"]
+[ext_resource type="Resource" path="res://Resources/Skills/HairTrigger.tres" id="7_bw6tv"]
+[ext_resource type="Resource" path="res://Resources/Skills/CleanKill.tres" id="8_xk1f3"]
+[ext_resource type="Resource" path="res://Resources/Skills/Quickdraw.tres" id="9_h510u"]
+[ext_resource type="Resource" path="res://Resources/Skills/LowProfile.tres" id="10_2ikjj"]
+[ext_resource type="Resource" path="res://Resources/Skills/GoToGround.tres" id="11_7mr7r"]
+[ext_resource type="Resource" path="res://Resources/Skills/DugIn.tres" id="12_aoosv"]
+
+[sub_resource type="Resource" id="Resource_8pc5q"]
+script = ExtResource("2_vooa1")
+id = &"aim"
+skill = ExtResource("3_rgbse")
+cell = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="Resource_k1qe3"]
+script = ExtResource("2_vooa1")
+id = &"high_ground"
+skill = ExtResource("4_xh3qj")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"aim"])
+
+[sub_resource type="Resource" id="Resource_v7u6a"]
+script = ExtResource("2_vooa1")
+id = &"plunging_fire"
+skill = ExtResource("5_km3m1")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"high_ground"])
+
+[sub_resource type="Resource" id="Resource_0ctlo"]
+script = ExtResource("2_vooa1")
+id = &"keen_eye"
+skill = ExtResource("6_mirr1")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"plunging_fire"])
+
+[sub_resource type="Resource" id="Resource_j1ewk"]
+script = ExtResource("2_vooa1")
+id = &"hair_trigger"
+skill = ExtResource("7_bw6tv")
+cell = Vector2i(1, 1)
+requires = Array[StringName]([&"aim"])
+
+[sub_resource type="Resource" id="Resource_67uxu"]
+script = ExtResource("2_vooa1")
+id = &"clean_kill"
+skill = ExtResource("8_xk1f3")
+cell = Vector2i(1, 2)
+requires = Array[StringName]([&"hair_trigger"])
+
+[sub_resource type="Resource" id="Resource_julht"]
+script = ExtResource("2_vooa1")
+id = &"quickdraw"
+skill = ExtResource("9_h510u")
+cell = Vector2i(1, 3)
+requires = Array[StringName]([&"clean_kill"])
+
+[sub_resource type="Resource" id="Resource_ntj45"]
+script = ExtResource("2_vooa1")
+id = &"low_profile"
+skill = ExtResource("10_2ikjj")
+cell = Vector2i(2, 1)
+requires = Array[StringName]([&"aim"])
+
+[sub_resource type="Resource" id="Resource_whxal"]
+script = ExtResource("2_vooa1")
+id = &"go_to_ground"
+skill = ExtResource("11_7mr7r")
+cell = Vector2i(2, 2)
+requires = Array[StringName]([&"low_profile"])
+
+[sub_resource type="Resource" id="Resource_uwfdn"]
+script = ExtResource("2_vooa1")
+id = &"dug_in"
+skill = ExtResource("12_aoosv")
+cell = Vector2i(2, 3)
+requires = Array[StringName]([&"go_to_ground"])
+
+[sub_resource type="Resource" id="Resource_qq7v4"]
+script = ExtResource("3_7pqrl")
+nodes = Array[ExtResource("2_vooa1")]([SubResource("Resource_8pc5q"), SubResource("Resource_k1qe3"), SubResource("Resource_v7u6a"), SubResource("Resource_0ctlo"), SubResource("Resource_j1ewk"), SubResource("Resource_67uxu"), SubResource("Resource_julht"), SubResource("Resource_ntj45"), SubResource("Resource_whxal"), SubResource("Resource_uwfdn")])
+
+[resource]
+script = ExtResource("1_01ptn")
+description = "Careful aim from far off, every shot made to count."
+display_name = "Sharpshooter"
+tree = SubResource("Resource_qq7v4")

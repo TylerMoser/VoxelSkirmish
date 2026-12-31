@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Items/Shield.gd" id="1_shield"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/SteelShield.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_shield")
+raised_defense = 1
+damage = 0
+environment_damage = 0
+sound = &"shield_metal"
+hold = &"steel"
+magazine = 0
+model = ExtResource("2_model")
+display_name = "Steel Shield"
+description = "A soldier's shield of plain steel, light enough to snap up in time. Equipped in a weapon slot, beside any weapon.
+
+While equipped it gives the Raise Shield reaction: when an attack hits, you may raise it for +1 Defense against that hit and every other until the end of the turn. It uses up the one reaction the bearer has each round, and ends any overwatch they were on."
+price = 4
+tags = Array[StringName]([&"shield"])

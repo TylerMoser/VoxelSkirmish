@@ -2,14 +2,18 @@
 
 [ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/Rifle.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/rifle.png" id="9_action_icon"]
 
 [resource]
 script = ExtResource("1_weapon")
 model = ExtResource("2_model")
 display_name = "Rifle"
-description = "Standard-issue automatic rifle. Reliable at most ranges, and hits hard enough to break a crate."
+description = "Standard-issue automatic rifle. Does 3–5 damage, is reliable at most ranges, and hits hard enough to break a crate. Each shot after the first in a turn takes 1 more action. Two-handed."
 price = 2
 tags = Array[StringName]([&"gun"])
 magazine = 5
 reload = 1
+additional_attack_actions = 1
+two_handed = true
 sound = &"rifle"
+action_icon = ExtResource("9_action_icon")

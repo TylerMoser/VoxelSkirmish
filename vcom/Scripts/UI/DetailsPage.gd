@@ -1,15 +1,16 @@
 ## The Roster's Details page: the unit type the selected character was hired
-## as, and their stats, as one list of name and value, a rule between each, and in the bottom-right corner a bar
+## as, their classes, and their stats, as one list of name and value, a rule between each, and in the bottom-right corner a bar
 ## of their experience, the count in its tooltip.
 class_name DetailsPage
 extends CharacterPage
 
 ## Each row: the name shown, and the [Character] stat it shows, as the
 ## character has it now ([method Character.total]: their skills' added, and
-## for Defense their armor's). HP shows what is left of it too (see
-## [method _value_text]).
+## for Defense and Move their armor's). HP shows what is left of it too, and Move how far
+## each move after a turn's first goes, if that is less (see [method _value_text]).
 const STATS := [
 	["HP", &"max_health"],
+	["Armor", &"armor_value"],
 	["Defense", &"defense"],
 	["Move", &"move_range"],
 	["Aim", &"aim"],
@@ -19,6 +20,9 @@ const STATS := [
 ]
 
 const LIST_WIDTH := 320
+## Over and under a row's text: as much as leaves room for every row in the smallest
+## window, over the main menu's buttons.
+const ROW_MARGIN := 4
 const EXPERIENCE_BAR_SIZE := Vector2(260, 10)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const NAME_COLOR := Color(0.7, 0.72, 0.78)
@@ -30,6 +34,9 @@ var _values: Array[Label] = []
 ## by hand, or a type for hire, which is called it already.
 var _type_row: PanelContainer
 var _type: Label
+## The same for what they have trained as, hidden until they have a class.
+var _class_row: PanelContainer
+var _class: Label
 var _experience: VBoxContainer
 var _experience_bar: ProgressBar
 
@@ -43,12 +50,15 @@ func _init() -> void:
 	_type_row = _row("Type")
 	_type = _values.pop_back()
 	list.add_child(_type_row)
+	_class_row = _row("Class")
+	_class = _values.pop_back()
+	list.add_child(_class_row)
 	for stat in STATS:
 		list.add_child(_row(stat[0]))
 	_experience = _experience_tracker()
 	add_child(_experience)
 	# Refreshed as it comes into view too: the Equipment page may have changed
-	# the armor, and so the defense, since the character was last shown, and
+	# the armor, and so what it gives, since the character was last shown, and
 	# the Skills page what they have learned.
 	visibility_changed.connect(func() -> void:
 		if is_visible_in_tree():
@@ -59,6 +69,8 @@ func _refresh() -> void:
 	var type := character.unit_type if character != null else null
 	_type_row.visible = type != null
 	_type.text = type.display_name if type != null else ""
+	_class.text = character.class_words() if character != null else ""
+	_class_row.visible = not _class.text.is_empty()
 	for i in STATS.size():
 		_values[i].text = _value_text(STATS[i][1])
 	var experience := character.experience if character != null else 0
@@ -69,12 +81,18 @@ func _refresh() -> void:
 
 ## What the row for [param property] shows: the character's value, but for
 ## the most health, what is left of it over it, wounds being carried from one
-## battle to the next.
+## battle to the next, and for how far they move, both lengths of it in armor that tells
+## after the first.
 func _value_text(property: StringName) -> String:
 	if character == null:
 		return "-"
 	if property == &"max_health":
 		return "%d / %d" % [character.health, character.total(property)]
+	if property == &"armor_value":
+		return str(character.armor_value)
+	if property == &"move_range":
+		return Armor.move_words(
+			character.total(property), character.slowing_armor(), character.ability_amount(Abilities.MOBILITY))
 	return str(character.total(property))
 
 
@@ -113,8 +131,8 @@ func _row(stat_name: String) -> PanelContainer:
 	rule.border_width_bottom = 1
 	rule.content_margin_left = 4
 	rule.content_margin_right = 4
-	rule.content_margin_top = 8
-	rule.content_margin_bottom = 8
+	rule.content_margin_top = ROW_MARGIN
+	rule.content_margin_bottom = ROW_MARGIN
 	row.add_theme_stylebox_override(&"panel", rule)
 
 	var line := HBoxContainer.new()

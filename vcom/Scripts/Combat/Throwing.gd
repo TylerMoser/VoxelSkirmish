@@ -24,14 +24,13 @@
 ## foe alike, the thrower too, and walls inside it shelter nobody. Every
 ## breakable block inside it breaks.
 ##
-## How far a grenade can be thrown is the same for every unit and every
-## grenade: [constant RANGE] tiles across the ground.
+## How far a grenade can be thrown is the same for every grenade: [constant RANGE] tiles across the ground, and further
+## for somebody with the skill for it ([method Combatant.throw_range]).
 class_name Throwing
 extends RefCounted
 
-## How far a grenade can be thrown, in tiles across the ground, measured as
-## sight range is, so height is left out. The one setting for every unit and
-## every grenade.
+## How far anybody can throw a grenade, in tiles across the ground, measured as
+## sight range is, so height is left out. The one setting for every grenade.
 const RANGE := 10
 ## How far above the thrower's floor the grenade leaves its hand, in cells:
 ## over its head, so that it clears the full cover the thrower may be hiding
@@ -47,6 +46,9 @@ const ARC_MIN_HEIGHT := 0.75
 ## How long each of the straight pieces the arc is traced and drawn as is,
 ## across the ground, in cells.
 const TRACE_STEP := 0.25
+## The same for something tossed to an ally ([method toss]): low, so it goes under a ceiling.
+const TOSS_RISE := 0.12
+const TOSS_MIN_HEIGHT := 0.4
 
 
 ## One throw from a tile at another: the arc the grenade flies, and whether
@@ -95,11 +97,11 @@ func _init(board: Board) -> void:
 
 
 ## Whether a grenade thrown from [param from] can be thrown at [param target]
-## for distance: no more than [constant RANGE] tiles across the ground, and not
-## straight up or down, at the thrower's own feet.
-static func is_in_range(from: Vector3i, target: Vector3i) -> bool:
+## for distance, by somebody who throws one [param reach] tiles ([method Combatant.throw_range]): no more than that
+## across the ground, and not straight up or down, at the thrower's own feet.
+static func is_in_range(from: Vector3i, target: Vector3i, reach: int) -> bool:
 	var distance := ground_distance(from, target)
-	return distance > 0.0 and distance <= RANGE
+	return distance > 0.0 and distance <= reach
 
 
 ## How far apart two tiles are across the ground, in tiles, as sight range
@@ -136,13 +138,24 @@ func plan(from: Vector3i, target: Vector3i) -> Throw:
 	return throw
 
 
+## The arc something light is tossed along from [param from] to [param to], for show, as a medkit is to an
+## ally: flatter than a grenade's, and traced through nothing, since nothing in the rules flies along it.
+static func toss(from: Vector3, to: Vector3) -> Throw:
+	var throw := Throw.new()
+	throw.start = from
+	throw.end = to
+	throw.height = maxf(Vector2(to.x - from.x, to.z - from.z).length() * TOSS_RISE, TOSS_MIN_HEIGHT)
+	return throw
+
+
 ## Every throw [param thrower] can make, by the tile it is thrown at: to every
 ## tile in range whose arc nothing blocks.
 func throws_for(thrower: Combatant) -> Dictionary:
 	var from := _board.tile_at(thrower.position)
 	var throws := {}
+	var reach := thrower.throw_range()
 	for tile in _board.tiles():
-		if not is_in_range(from, tile):
+		if not is_in_range(from, tile, reach):
 			continue
 		var throw := plan(from, tile)
 		if throw.is_clear():

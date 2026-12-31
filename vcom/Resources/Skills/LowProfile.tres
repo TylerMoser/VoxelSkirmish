@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_mnyt6"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_4wkkj"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_rmx3a"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ww6px"]
+
+[sub_resource type="Resource" id="Resource_hwp03"]
+script = ExtResource("3_rmx3a")
+ability = &"low_profile"
+
+[sub_resource type="Resource" id="Resource_pdvtq"]
+script = ExtResource("1_mnyt6")
+description = "Half cover counts as full cover for this character"
+effects = Array[ExtResource("2_4wkkj")]([SubResource("Resource_hwp03")])
+
+[resource]
+script = ExtResource("4_ww6px")
+display_name = "Low Profile"
+flavor = "A knee-high wall is still a wall."
+levels = Array[ExtResource("1_mnyt6")]([SubResource("Resource_pdvtq")])

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" uid="uid://c8vp1m3571ehu" path="res://Scripts/Items/Armor.gd" id="1_armor"]
+
+[resource]
+script = ExtResource("1_armor")
+armor_value = 3
+later_move_penalty = 1
+sound = &"armor_heavy"
+display_name = "Half-Plate"
+description = "A steel breastplate and shoulders over mail. 3 Armor: every hit the wearer takes does 3 less damage, but for what a weapon's Armor Piercing goes through. The weight tells: after the first action spent moving each turn, every further one covers 1 tile less."
+price = 50

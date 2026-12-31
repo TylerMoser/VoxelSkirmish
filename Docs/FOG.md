@@ -50,12 +50,13 @@ side sees that the unit has a clear line to.
 
 - **Shoot, Overwatch.** Only at the revealed (`find_shot()`). The battle checks it again.
 - **Strike.** Only at the revealed. Next to a unit that is nearly everyone, but not someone on the other side
-  of a wall.
+  of a wall. An axe cleaves only through the revealed too. A hammer's push is stopped by whoever stands in its way, seen
+  or not, so the preview, which goes by those seen, can be wrong.
 - **Throw.** At any tile in reach, seen or not, as in XCOM 2. The preview marks nobody it catches who is not
   seen.
 - **Move.** Round everyone the side sees (`known_obstacles()`), and straight through anyone else: a path that
   bent round them would give them away. The battle stops the walk on the tile before them, a step away and so
-  seen, and charges it as a walk of that length: whole actions, at least one, `move_range` tiles to each
+  seen, and charges it as a walk of that length: whole actions, at least one, as `Combatant.moves_for()` has it
   (`Battle._order_move()`, `_move()`). Nothing is refunded, and no action is ever part spent.
 - **The computer's side** knows where everyone is, and walks toward them and round them so (the user's, for
   now: `Tactics.advance()`). What it shoots at is held to the same rule as anyone's: whoever its side sees.
@@ -107,6 +108,12 @@ round the battlefield is never seen, and what is seen at its edge fades out over
 round, its flash, a grenade in flight and going off, and drops of blood in the air. They are there to be read.
 A lamp's light falls in the fog as anywhere and is dimmed with what it falls on.
 
+**Down among the units** (`Docs/ACTION_CAMERA.md`) the ground is dimmed just the same, but there is a horizon, and
+past the few lit streets it would be a wall of dark: so there it ends in **haze** (the user's, 2026-12-28), which is
+only a look, hides nobody the rule does not, and is there in the fog of war alone (the user's too). The camera is placed as if
+whoever is hidden were not there at all: never turned to them, never keeping off them, never fading one who stands
+in its way. A shot is seen from beside whoever fires it from the fog only once they have been brought out.
+
 **The whole of it is off** while the global `fog_of_war` is 0, as it is in the menus, the editor and any
 battle without fog: every shader skips it.
 
@@ -115,7 +122,7 @@ battle without fog: every shader skips it.
 **Whoever has a part in an attack is shown while it plays out**, wherever they are, with the ground 2.5 tiles
 round them (`LIT_ROUND`) lit: XCOM 2's rule, and the user's. `Playback.bring_out()` shows them before the
 camera goes, so it goes to someone, and `let_back()` ends it once the shot has been looked at. They are the
-shooter and the target of a shot, whoever strikes and is struck, and whoever throws; those a grenade catches
+shooter and the target of a shot, whoever strikes and is struck, cleaved through as well, and whoever throws; those a grenade catches
 are shown as it goes off and no sooner (the user's), with the damage called over them. A reaction from the fog
 is shown the same way, and the camera frames it if it is out of view. Then they are hidden again, unless
 somebody sees them. **Nobody stays revealed for having fired** (the user's).
@@ -263,8 +270,8 @@ against the way it was before, whole and broken, on both maps, with not a line d
   one that is gone could be glimpsed if that ground came into sight before then.
 - A shot of over 45 tiles from the fog may have one end just off the screen, seen from some headings
   (`Docs/CAMERA.md` has how a long shot is framed).
-- Nothing calls out an enemy coming into view off the screen, but that Shoot can then be taken: XCOM 2 has its
-  row of enemy heads.
+- Nothing calls out an enemy coming into view off the screen, but a head more in the row of those the squad member
+  selected can shoot (`TargetRow`, `Docs/HUD.md`), and only if they can.
 - A reaction window opens for a shot with no chance of landing, as one from far enough off has none. Its prompt
   says 0%.
 - The fog is drawn cell by cell, so its edge is as coarse as the tiles, softened over about half of one.
@@ -284,8 +291,8 @@ Someone a step away always seen; a walk into someone unseen stopping short, char
 enemy appearing at once and the ground fading; the three looks; coins hidden; everything broken staying in
 view; what an enemy does unseen taking no time; an enemy's reaction shot framed by the camera, fog or not, and
 a long shot from further back; a reaction's prompt kept on the screen; the fog clearing at the end; the camera
-going to a target lined up out of view with the mouse, as it did with the gamepad (they can be a long way off
-now), and back to the shooter after; the computer passing up a shot with no chance of landing, which having no
+going to a target lined up from above out of view with the mouse, as it did with the gamepad (they can be a long
+way off now), and back to the shooter after; the computer passing up a shot with no chance of landing, which having no
 limit on range made possible; the joining player told whether the fog is on; the switch going back to on for
 each match; the server keeping the ground a player had seen, not a file on their own computer, which could be
 out of date or cut short; and ground passed on a walk that broke off remembered, though it was never shown.

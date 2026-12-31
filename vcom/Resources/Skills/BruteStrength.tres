@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_oach6"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_7y5qv"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_d1kyi"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_pkkt7"]
+
+[sub_resource type="Resource" id="Resource_bqbpg"]
+script = ExtResource("3_d1kyi")
+stat = "strength"
+
+[sub_resource type="Resource" id="Resource_i1ba8"]
+script = ExtResource("1_oach6")
+description = "+1 Strength"
+effects = Array[ExtResource("2_7y5qv")]([SubResource("Resource_bqbpg")])
+
+[sub_resource type="Resource" id="Resource_dsyvc"]
+script = ExtResource("3_d1kyi")
+stat = "strength"
+
+[sub_resource type="Resource" id="Resource_mb5bv"]
+script = ExtResource("1_oach6")
+description = "+2 Strength (up from +1)"
+effects = Array[ExtResource("2_7y5qv")]([SubResource("Resource_dsyvc")])
+
+[sub_resource type="Resource" id="Resource_w733k"]
+script = ExtResource("3_d1kyi")
+stat = "strength"
+
+[sub_resource type="Resource" id="Resource_vkgsb"]
+script = ExtResource("1_oach6")
+description = "+3 Strength (up from +2)"
+effects = Array[ExtResource("2_7y5qv")]([SubResource("Resource_w733k")])
+
+[sub_resource type="Resource" id="Resource_6ieyi"]
+script = ExtResource("3_d1kyi")
+stat = "strength"
+
+[sub_resource type="Resource" id="Resource_q7blb"]
+script = ExtResource("1_oach6")
+description = "+4 Strength (up from +3)"
+effects = Array[ExtResource("2_7y5qv")]([SubResource("Resource_6ieyi")])
+
+[resource]
+script = ExtResource("4_pkkt7")
+display_name = "Brute Strength"
+flavor = "Doors are a suggestion."
+levels = Array[ExtResource("1_oach6")]([SubResource("Resource_i1ba8"), SubResource("Resource_mb5bv"), SubResource("Resource_vkgsb"), SubResource("Resource_q7blb")])

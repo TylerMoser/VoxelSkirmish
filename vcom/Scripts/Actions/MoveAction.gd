@@ -1,5 +1,7 @@
-## Walk to a tile. Each action point buys [member Unit.move_range] steps, and
-## reachable tiles are tinted by how many points it costs to get there. An enemy in the
+## Walk to a tile. Each action point buys [method Combatant.move_tiles] steps, fewer after
+## the first in heavy armor and more on it with Mobility, and
+## reachable tiles are tinted by how many points it costs to get there. Any moves a unit has for
+## nothing ([member Combatant.free_moves]) go first, and the tiles they reach are green. An enemy in the
 ## fog of war is no obstacle until the squad sees it: a unit that walks up to one stops
 ## beside it, and pays for no more than it walked.
 ##
@@ -9,7 +11,8 @@
 ##
 ## With the gamepad the path to the tile cursor ([TileCursor]) is always
 ## previewed, following it as the left stick moves it, and A walks it. A with
-## the cursor on another squad member selects them instead.
+## the cursor on another squad member selects them instead. The arrow keys move
+## the same cursor, and Enter or Space is then A.
 class_name MoveAction
 extends UnitAction
 
@@ -39,12 +42,22 @@ func _ready() -> void:
 # Follow the cursor every frame, not only when the mouse moves, so the path
 # stays right while the camera pans or rotates under a still cursor.
 func _process(_delta: float) -> void:
-	if InputDevice.gamepad:
+	if _previewing and InputDevice.menu_up:
+		_stop_preview()
+	if InputDevice.points_with_cursor():
 		_update_preview(controller.pointed_tile())
 	elif _previewing:
 		_update_preview(controller.tile_under_cursor(get_viewport().get_mouse_position()))
 	elif _preview_tile != null:
 		_update_preview(null)
+
+
+# Behind a menu the button is let go of unheard, and the path would go on following the
+# mouse with nothing held: a menu puts it away, whether it stops the battle or, with another
+# player in it, does not.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and _previewing:
+		_stop_preview()
 
 
 func _init() -> void:
@@ -53,11 +66,23 @@ func _init() -> void:
 
 
 func is_available(unit: Unit) -> bool:
-	return unit.actions_remaining > 0
+	return unit.state.moves_left() > 0
 
 
 func describe(unit: Unit) -> String:
-	return "Up to %d tiles for each action. Hold right-click to see the way there, and let go to walk it." % unit.move_range
+	var next := unit.state.move_tiles()
+	var after := unit.state.move_tiles(1)
+	var free := unit.free_moves
+	var far := "%d tiles for each action" % next
+	if after != next and unit.state.moves_left() > 1:
+		far = "%d tiles for the first action and %d for each after it" % [next, after]
+	if free > 0:
+		far = "%d tiles for nothing" % unit.state.tiles_for(free)
+		if unit.actions_remaining > 0:
+			far += ", and %d for each action after that" % unit.state.move_tiles(free)
+	return (
+		"Up to %s. Hold right-click to see the way there, and let go to walk it, "
+		+ "or point with the arrow keys.") % far
 
 
 func why_not(unit: Unit) -> String:
@@ -69,7 +94,7 @@ func begin(unit: Unit) -> void:
 	var grid := controller.grid
 	_reach = grid.find_reachable(
 		grid.tile_at(unit.global_position),
-		unit.move_range * unit.actions_remaining,
+		unit.state.tiles_for(unit.state.moves_left()),
 		LineOfSight.new(grid.board).known_obstacles(unit.state),
 	)
 
@@ -90,7 +115,7 @@ func end() -> void:
 
 
 func handle_input(event: InputEvent) -> bool:
-	if InputDevice.gamepad and event.is_action_pressed(&"confirm_action"):
+	if InputDevice.points_with_cursor() and event.is_action_pressed(&"confirm_action"):
 		var tile: Variant = controller.pointed_tile()
 		var member := _member_on(tile)
 		if member != null:
@@ -164,8 +189,9 @@ func _move_to(tile: Vector3i) -> void:
 
 ## Action points needed to walk [param steps] tiles.
 func _cost(steps: int) -> int:
-	return ceili(float(steps) / _unit.move_range)
+	return _unit.state.moves_for(steps)
 
 
 func _cost_color(steps: int) -> Color:
-	return COST_COLORS[clampi(_cost(steps), 1, COST_COLORS.size()) - 1]
+	var cost := _cost(steps) - _unit.free_moves
+	return FreeMoveBadge.COLOR if cost <= 0 else COST_COLORS[mini(cost, COST_COLORS.size()) - 1]

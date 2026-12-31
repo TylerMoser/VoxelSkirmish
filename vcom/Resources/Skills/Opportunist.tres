@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_vhow0"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_jfhsi"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_4hcn1"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_k6lga"]
+
+[sub_resource type="Resource" id="Resource_h0qex"]
+script = ExtResource("3_4hcn1")
+amount = 2
+ability = &"opportunist"
+
+[sub_resource type="Resource" id="Resource_yco44"]
+script = ExtResource("1_vhow0")
+description = "+2% chance of a critical hit with guns for each enemy this character can see"
+effects = Array[ExtResource("2_jfhsi")]([SubResource("Resource_h0qex")])
+
+[sub_resource type="Resource" id="Resource_xwrpo"]
+script = ExtResource("3_4hcn1")
+amount = 3
+ability = &"opportunist"
+
+[sub_resource type="Resource" id="Resource_sgw7b"]
+script = ExtResource("1_vhow0")
+description = "+5% chance of a critical hit with guns for each enemy this character can see (up from +2%)"
+effects = Array[ExtResource("2_jfhsi")]([SubResource("Resource_xwrpo")])
+
+[resource]
+script = ExtResource("4_k6lga")
+display_name = "Opportunist"
+flavor = "In a crowd, somebody is always careless."
+levels = Array[ExtResource("1_vhow0")]([SubResource("Resource_yco44"), SubResource("Resource_sgw7b")])

@@ -1,4 +1,4 @@
-## What came of a battle for one side: what each of its units took, dealt, used up
+## What came of a battle for one side: what each of its units took, dealt
 ## and earned, whether they lived, and where the gold came from. The [Battle] keeps
 ## one for each side as it is fought and sends it as it ends, and the
 ## [BattleReportScreen] shows it.
@@ -31,8 +31,6 @@ class Fighter:
 	var killed := false
 	## Whether they fell with anything equipped, which went back to the inventory.
 	var left_gear := false
-	## Items gone for good, such as grenades thrown, in the order used.
-	var used_up: Array[Item] = []
 	## Experience the battle has earned them so far, all told.
 	var experience := 0
 	## Skill points that experience came to, and what is left over toward the
@@ -67,7 +65,7 @@ class Fighter:
 			"name": display_name, "color": color, "is_character": is_character, "type": type_name,
 			"portrait": portrait.resource_path if portrait != null else "", "health": health,
 			"max_health": max_health, "taken": damage_taken, "dealt": damage_dealt, "kills": kills,
-			"killed": killed, "left_gear": left_gear, "used_up": used_up.map(Combatant.path_of),
+			"killed": killed, "left_gear": left_gear,
 			"experience": experience, "skill_points": skill_points, "toward_next": toward_next,
 		}
 
@@ -87,10 +85,6 @@ class Fighter:
 		fighter.kills = of.kills
 		fighter.killed = of.killed
 		fighter.left_gear = of.left_gear
-		for path: String in of.used_up:
-			var item := Combatant.item_at(path)
-			if item != null:
-				fighter.used_up.append(item)
 		fighter.experience = of.experience
 		fighter.skill_points = of.skill_points
 		fighter.toward_next = of.toward_next

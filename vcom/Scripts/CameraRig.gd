@@ -15,7 +15,8 @@
 ##            the floor selector's alone ([FloorSelector]).
 ##
 ## With the gamepad it pans by following the tile cursor ([TileCursor]), which
-## the left stick moves, and the mouse's edge of the screen pans nothing.
+## the left stick moves, and the mouse's edge of the screen pans nothing. So it does
+## for the arrow keys, which move the same cursor.
 ##
 ## Rotation is free: Q / E sweep continuously and settle on any angle. The
 ## pitch is not the player's to change: tipped up toward the horizon, the view
@@ -40,6 +41,13 @@
 ## still pan, turn and zoom in the meantime. A framed view never sees further
 ## than the camera zoomed all the way out, which is what the scenery around a
 ## map is deep enough to hide ([method _furthest_frame]).
+##
+## It looks at the ground, and somebody standing high above it is that much
+## nearer the camera: zoomed far in, their head would be off the top of the
+## screen. So whenever the view is moved, by the game or by the player, it sits
+## as far back as it must for whoever stands high up about the middle of it to
+## be in view, and comes back to the player's zoom as the view leaves them
+## ([method _make_room]). At rest it stays as it is, whoever walks where.
 class_name CameraRig
 extends Node3D
 
@@ -54,6 +62,15 @@ const TILT_BRAKE := 0.25
 const TILT_LEAST := 0.005
 ## How near, in metres, [method _snuggest] comes to the best spot.
 const SNUG_LEAST := 0.05
+## How much further back than it must the camera sits for somebody standing high
+## up, in metres: enough for them to be in view a little before it has settled,
+## as somebody on the ground is, and never out of it again by rounding.
+const HIGH_SLACK := 0.25
+## How far from the middle of the view, in tiles, somebody high up is sat back
+## for in full, and how far off no longer at all. In between it goes by how far,
+## so panning past them the camera rises and sinks as over a hill.
+const LOOK_NEAR := 2.0
+const LOOK_FAR := 4.5
 
 
 ## One of the camera's values gliding to where the game sends it, as XCOM 2
@@ -174,12 +191,30 @@ class Glide:
 ## tiles along the unit's way.
 @export var follow_lead := 1.0
 
+## Whether the player's own moves are ignored, as while another camera has the view
+## ([CameraDirector]). The game's go on: it glides, follows and frames out of sight, and
+## is where it should be when the view comes back to it.
+var held := false:
+	set(value):
+		held = value
+		if held:
+			_dragging = false
+
 var _camera: Camera3D
 
 # Targets the player drives directly.
 var _pivot := Vector3.ZERO
 var _yaw := 0.0
 var _zoom := 0.0
+
+## How far back the camera has to sit for whoever it looks at to be in view, as
+## the view last moved ([method _make_room]): further than the player's zoom
+## only for somebody high up, zoomed far in.
+var _least_distance := 0.0
+## Where the camera was last sent, and how far back it has to sit for what there
+## is to see there: whoever stands there, or soon will, or the tile cursor.
+var _sent_to := Vector3.ZERO
+var _sent_least := 0.0
 
 # Smoothed values actually written to the transforms.
 var _current_pivot := Vector3.ZERO
@@ -201,6 +236,8 @@ var _tilt_glide := Glide.new(TILT_BRAKE, TILT_LEAST)
 var _follow_unit: Node3D
 var _follow_path := PackedVector3Array()
 var _follow_segment := 0
+## How far back the camera has to sit, all the way along it.
+var _follow_least := 0.0
 
 # Set while [method frame] holds the view, in place of the zoom's.
 var _framing := false
@@ -227,6 +264,9 @@ func _ready() -> void:
 		return
 
 	_pan_bounds = _compute_pan_bounds()
+	var grid := get_node_or_null(grid_path) as CombatGrid
+	if grid != null:
+		grid.tactical_rig = self
 
 	# Adopt the spot, heading and zoom the scene was authored with, so pressing
 	# Run does not swing the camera somewhere else on the first frame. The
@@ -269,6 +309,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if held:
+		return
 	if event.is_action_pressed(&"camera_zoom_in"):
 		_step_zoom(-1.0)
 	elif event.is_action_pressed(&"camera_zoom_out"):
@@ -282,8 +324,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	# A menu over a battle that goes on has the keys and sticks.
-	if InputDevice.menu_up:
+	# The view moves at its own pace, and answers the player, however slowly the battle is
+	# being seen to go.
+	delta = SlowMotion.unslowed(delta)
+	if _is_deaf():
 		_dragging = false
 	_update_rotation(delta)
 	_update_follow()
@@ -296,24 +340,38 @@ func _process(delta: float) -> void:
 	_camera.position = Vector3(0.0, 0.0, _current_distance)
 
 
-## Glides to look at a world position, keeping the current angle and zoom. It
-## lets go of any unit [method follow] was keeping in view. A spot the camera
-## is on its way to already, gliding or eased after by the player's own pan,
-## is left to it: the gamepad's cursor stepping on to a target that an action
-## then lines up keeps the stick's easing.
+## The camera it moves: what the tactical view is seen through.
+func camera() -> Camera3D:
+	return _camera
+
+
+## Whether the player's keys and sticks are not the camera's: another camera has the view,
+## or a menu is up over a battle that goes on.
+func _is_deaf() -> bool:
+	return held or InputDevice.menu_up
+
+
+## Glides to look at where somebody stands, keeping the current angle, and the
+## zoom unless they stand too high up for it. It lets go of any unit
+## [method follow] was keeping in view. A spot the camera is on its way to
+## already, gliding or eased after by the player's own pan, is left to it: the
+## gamepad's cursor stepping on to a target that an action then lines up keeps
+## the stick's easing.
 func focus_on(world_position: Vector3) -> void:
 	_follow_unit = null
-	if _clamp_to_bounds(Vector3(world_position.x, _pivot.y, world_position.z)).is_equal_approx(_pivot):
-		return
-	_glide_to(world_position)
+	if not _ground_at(world_position).is_equal_approx(_pivot):
+		_glide_to(world_position)
+	_see(world_position, CombatGrid.UNIT_HEIGHT)
 
 
 ## Looks at a world position the way the player's own panning does, easing
 ## after it at [member pan_smoothing]: how the gamepad's tile cursor carries the
 ## camera as the stick steps it. A glide under way glides on to it instead.
-func pan_to(world_position: Vector3) -> void:
+## What there is to see there is [param tall]: a unit, or only the cursor.
+func pan_to(world_position: Vector3, tall: float = CombatGrid.UNIT_HEIGHT) -> void:
 	_follow_unit = null
-	_pivot = _clamp_to_bounds(Vector3(world_position.x, _pivot.y, world_position.z))
+	_pivot = _ground_at(world_position)
+	_see(world_position, tall, false)
 
 
 ## Glides to look at [param unit], as XCOM 2's camera does before a unit acts,
@@ -322,6 +380,26 @@ func pan_to(world_position: Vector3) -> void:
 func bring_into_view(unit: Node3D) -> void:
 	if not will_be_in_view(standing(unit.global_position)):
 		focus_on(unit.global_position)
+
+
+## Has [param unit] in view again once the camera is done with somebody else it
+## was sent to. Unlike [method bring_into_view] it asks whether they would be in
+## view at the player's own zoom, or a camera sat back for somebody high up would
+## stay with them.
+func go_back_to(unit: Node3D) -> void:
+	if not _holds(standing(unit.global_position), _pivot, view_pitch, _yaw, _zoom_distance()):
+		focus_on(unit.global_position)
+
+
+## Goes to [param feet], where one of the player's own is on their way to stand, if
+## that is too high up for them to be in view at the player's zoom. Wherever else
+## they walk, the camera is the player's.
+func go_up_to(feet: Vector3) -> void:
+	if (
+		_distance_for(feet, CombatGrid.UNIT_HEIGHT) > _zoom_distance()
+		and not will_be_in_view(standing(feet))
+	):
+		focus_on(feet)
 
 
 ## Whether the whole of [param unit] is in view now, inside the framing
@@ -350,6 +428,15 @@ static func standing(feet: Vector3) -> Array[Vector3]:
 	return [feet, feet + Vector3.UP * CombatGrid.UNIT_HEIGHT]
 
 
+## How high the camera will be once it has whoever stands at [param feet] in view,
+## for telling what will be between the two.
+func height_over(feet: Vector3) -> float:
+	var distance := _goal_distance()
+	if not will_be_in_view(standing(feet)):
+		distance = maxf(distance, _distance_for(feet, CombatGrid.UNIT_HEIGHT))
+	return _pivot.y + distance * sin(deg_to_rad(_goal_pitch()))
+
+
 ## Whether the camera is still on its way somewhere the game sent it: gliding
 ## to a spot, a distance or a pitch.
 func is_gliding() -> bool:
@@ -363,7 +450,9 @@ func is_gliding() -> bool:
 ## ahead of it along its way, so it ends on the last point. Call it as the walk
 ## starts. It holds until [method stop_following], [method focus_on], the
 ## player panning or the unit leaving the map, and waits while a framed view
-## ([method frame]), a reaction window's, holds the camera.
+## ([method frame]), a reaction window's, holds the camera. All the way it sits
+## as far back as the highest point of the way needs, or the view would go in and
+## out with every block climbed.
 func follow(unit: Node3D, points: Array[Vector3]) -> void:
 	_follow_unit = null
 	if points.is_empty():
@@ -379,6 +468,10 @@ func follow(unit: Node3D, points: Array[Vector3]) -> void:
 	_follow_unit = unit
 	_follow_path = path
 	_follow_segment = 0
+	_follow_least = 0.0
+	for point in path:
+		_follow_least = maxf(_follow_least, _distance_for(point, CombatGrid.UNIT_HEIGHT))
+	_glide_back()
 
 
 ## Lets go of whatever [method follow] was keeping in view. The camera settles
@@ -450,6 +543,7 @@ func release_frame(back := true) -> void:
 		_glide_to(_ahead_on_path(_follow_unit.global_position, follow_lead))
 	elif back:
 		_glide_to(_unframed_pivot)
+	_make_room()
 	_zoom_gliding = true
 
 
@@ -460,8 +554,14 @@ func is_framing() -> bool:
 
 ## Sets the pivot gliding to look at [param world_position].
 func _glide_to(world_position: Vector3) -> void:
-	_pivot = _clamp_to_bounds(Vector3(world_position.x, _pivot.y, world_position.z))
+	_pivot = _ground_at(world_position)
 	_gliding = true
+
+
+## Where the camera looks to look at [param world_position]: the ground under
+## it, at the pivot's height, as near as it may go.
+func _ground_at(world_position: Vector3) -> Vector3:
+	return _clamp_to_bounds(Vector3(world_position.x, _pivot.y, world_position.z))
 
 
 ## The player takes the camera back: a glide stops where it has got to, and
@@ -472,6 +572,71 @@ func _take_back() -> void:
 		_gliding = false
 		_pan_glide.alpha = 0.0
 		_pivot = _current_pivot
+	_make_room()
+
+
+## The camera has been sent to look at something [param tall] standing at
+## [param feet]. The zoom glides if that changes how far back it sits, or eases
+## if the player sent it ([param glides] false).
+func _see(feet: Vector3, tall: float, glides := true) -> void:
+	_sent_to = _pivot
+	_sent_least = _distance_for(feet, tall)
+	if glides:
+		_glide_back()
+	else:
+		_make_room()
+
+
+## Has the zoom glide to wherever [method _make_room] now wants it.
+func _glide_back() -> void:
+	var before := _goal_distance()
+	_make_room()
+	if not is_equal_approx(_goal_distance(), before):
+		_zoom_gliding = true
+
+
+## Works out how far back the camera has to sit for whatever it has been sent to
+## see and whoever stands high up about the middle of the view, now that the view
+## is being moved. Nobody the player is not shown counts, or the camera would
+## give them away, nor does anybody on a floor cut away from the view.
+func _make_room() -> void:
+	_least_distance = 0.0
+	if is_instance_valid(_follow_unit):
+		_least_distance = _follow_least
+	_sit_back(_sent_least, _pivot.distance_to(_sent_to))
+	# The middle of the screen is on the ground at the pivot, and nearer the
+	# camera the higher up: by this much a metre.
+	var nearer := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(_yaw)) / tan(deg_to_rad(view_pitch))
+	for unit: Node3D in get_tree().get_nodes_in_group(&"units"):
+		if not unit.visible:
+			continue
+		var feet := unit.global_position
+		var up := feet.y + CombatGrid.UNIT_HEIGHT * 0.5 - _pivot.y
+		var under := Vector3(feet.x, _pivot.y, feet.z)
+		var middle := Geometry3D.get_closest_point_to_segment(under, _pivot, _pivot + nearer * up)
+		_sit_back(_distance_for(feet, CombatGrid.UNIT_HEIGHT), under.distance_to(middle))
+
+
+## Has the camera sit at least [param least] back for something [param off] from
+## the middle of the view, if that is further than the player's zoom and it is
+## near enough to be looked at.
+func _sit_back(least: float, off: float) -> void:
+	var near := _zoom_distance()
+	if least > near:
+		_least_distance = maxf(
+			_least_distance, lerpf(least, near, smoothstep(LOOK_NEAR, LOOK_FAR, off))
+		)
+
+
+## How far back the camera has to sit, looking at the ground under [param feet] at
+## its usual pitch, for something [param tall] standing there to be in view, and a
+## little more ([constant HIGH_SLACK]); no further than the zoom goes.
+func _distance_for(feet: Vector3, tall: float) -> float:
+	if _camera == null:
+		return 0.0
+	var points: Array[Vector3] = [feet, feet + Vector3.UP * tall]
+	var least := _distance_to_fit(points, _ground_at(feet), view_pitch, _yaw)
+	return minf(least + HIGH_SLACK, far_distance)
 
 
 ## Moves the glide's goal on with the unit [method follow] keeps in view.
@@ -587,9 +752,10 @@ func _furthest_frame(pitch: float) -> float:
 	return max_frame_distance if pitch > view_pitch else far_distance
 
 
-## Where the distance is going: the frame's while framed, else the zoom's.
+## Where the distance is going: the frame's while framed, else the zoom's, or
+## further back if whoever the camera looks at needs it to be.
 func _goal_distance() -> float:
-	return _frame_distance if _framing else _zoom_distance()
+	return _frame_distance if _framing else maxf(_zoom_distance(), _least_distance)
 
 
 ## Where the pitch is going: the frame's while framed, else [member view_pitch].
@@ -600,7 +766,9 @@ func _goal_pitch() -> float:
 ## One wheel notch in [param direction], out if positive. While framed it
 ## moves the camera by the same distance a notch of zoom would, no further out
 ## than the frame may go. The player's zoom takes the distance back from any
-## glide.
+## glide. Sat back for somebody high up, the camera comes no nearer while it looks
+## at them, though the zoom does, for wherever it looks next; out, it goes from
+## where it is.
 func _step_zoom(direction: float) -> void:
 	_zoom_gliding = false
 	_zoom_glide.alpha = 0.0
@@ -610,13 +778,17 @@ func _step_zoom(direction: float) -> void:
 			_frame_distance + direction * step, near_distance, _furthest_frame(_frame_pitch)
 		)
 	else:
-		_zoom = clampf(_zoom + direction * zoom_step, 0.0, 1.0)
+		var from := _zoom
+		if direction > 0.0:
+			from = inverse_lerp(near_distance, far_distance, _goal_distance())
+		_zoom = clampf(from + direction * zoom_step, 0.0, 1.0)
+		_make_room()
 
 
 ## The right stick zooms smoothly, as far in a second as
 ## [member stick_zoom_speed] notches of the wheel.
 func _update_stick_zoom(delta: float) -> void:
-	var push := Input.get_axis(&"camera_zoom_stick_in", &"camera_zoom_stick_out") if not InputDevice.menu_up else 0.0
+	var push := Input.get_axis(&"camera_zoom_stick_in", &"camera_zoom_stick_out") if not _is_deaf() else 0.0
 	if not is_zero_approx(push):
 		_step_zoom(push * stick_zoom_speed * delta)
 
@@ -643,7 +815,7 @@ func _update_zoom(delta: float) -> void:
 
 
 func _update_rotation(delta: float) -> void:
-	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right") if not InputDevice.menu_up else 0.0
+	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right") if not _is_deaf() else 0.0
 	_yaw += turn * key_rotate_speed * delta
 	_current_yaw = lerpf(_current_yaw, _yaw, _weight(delta, rotate_smoothing))
 
@@ -660,10 +832,10 @@ func _update_pan(delta: float) -> void:
 		&"camera_pan_left", &"camera_pan_right", &"camera_pan_forward", &"camera_pan_back"
 	)
 	# A drag can carry the cursor to an edge, which must not push back at it,
-	# and a mouse left lying at one while the gamepad is in use pushes nothing.
-	if edge_pan_enabled and _mouse_seen and not _dragging and not InputDevice.gamepad:
+	# and a mouse left lying at one while the tile cursor is in use pushes nothing.
+	if edge_pan_enabled and _mouse_seen and not _dragging and not InputDevice.points_with_cursor():
 		input += _edge_pan_input()
-	input = input.limit_length(1.0) if not InputDevice.menu_up else Vector2.ZERO
+	input = input.limit_length(1.0) if not _is_deaf() else Vector2.ZERO
 
 	if not input.is_zero_approx():
 		_take_back()
@@ -674,6 +846,7 @@ func _update_pan(delta: float) -> void:
 		var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 		var speed := pan_speed * (_current_distance / far_distance)
 		_pivot = _clamp_to_bounds(_pivot + (right * input.x + forward * -input.y) * speed * delta)
+		_make_room()
 
 	if _gliding:
 		var gap := _pivot - _current_pivot
@@ -738,6 +911,7 @@ func _drag_to(mouse: Vector2) -> void:
 	slide.y = 0.0
 	_pivot += slide
 	_current_pivot += slide
+	_make_room()
 
 
 ## Where the camera's ray through [param mouse] meets the level plane being

@@ -1,5 +1,5 @@
 ## Plays out on the map what a [Battle] says a unit has done: a shot, a strike, a
-## grenade, a medkit, a reload, going on overwatch or hunkering down. Whoever's unit
+## grenade, a medkit, a reload, taking aim, going all out, going on overwatch or hunkering down. Whoever's unit
 ## it is, the player's own, the computer's or another player's, it is played by the
 ## same code from the same message, and only for show: what came of it was settled
 ## before it was told.
@@ -13,8 +13,8 @@
 ## from before the camera goes to them until whoever plays it lets them back
 ## ([method let_back]). Anyone caught in a blast is only shown as it goes off.
 ##
-## Walks are [Reactions]', which may have to be answered on the way, and turns and
-## the order things are played in are [TurnManager]'s.
+## Walks are [Reactions]', which may have to be answered on the way, what comes of overwatch fired before
+## something is done [FirstFire]'s, and turns and the order things are played in are [TurnManager]'s.
 class_name Playback
 extends RefCounted
 
@@ -24,6 +24,10 @@ const AFTERMATH_SECONDS := 0.5
 ## Seconds a unit the player did not order squares up to whoever it strikes or
 ## treats before it does.
 const SQUARE_UP_SECONDS := 0.35
+## Seconds a unit that takes aim is looked at with its gun up.
+const AIM_SECONDS := 0.5
+## Seconds one that goes all out is, with its weapon up.
+const ALL_OUT_SECONDS := 0.7
 
 ## The player's own shots, lined up on the action bar.
 var _lined_up: ShotPlayback
@@ -34,16 +38,25 @@ var _grid: CombatGrid
 var _overlay: ShotOverlay
 ## Where a grenade in flight and its explosion are put: the map.
 var _effects: Node
+## Where an attack is seen from. Null in a scene without one: from above.
+var _director: CameraDirector
+## Meets attacks with whatever shields are raised against them, and has them parried. Null in a scene without it.
+var _shields: ShieldReactions
+## Whoever has parried a strike, their weapons still up to strike back with.
+var _parriers: Array[Unit] = []
+## Whoever has been shot at since the player lined something up for them, and has it all to do again.
+var _disturbed: Unit
 
 
-func _init(grid: CombatGrid, overlay: ShotOverlay, effects: Node) -> void:
+func _init(grid: CombatGrid, overlay: ShotOverlay, effects: Node, director: CameraDirector = null) -> void:
 	_grid = grid
 	_overlay = overlay
 	_effects = effects
-	_lined_up = ShotPlayback.new(grid, overlay)
+	_director = director
+	_lined_up = ShotPlayback.new(grid, overlay, director)
 	_lined_up.step_out_seconds = 0.15
 	_lined_up.player_fire = true
-	_incoming = ShotPlayback.new(grid, overlay)
+	_incoming = ShotPlayback.new(grid, overlay, director)
 	_incoming.step_out_seconds = Battle.STEP_SECONDS
 
 
@@ -52,32 +65,75 @@ func set_aim_seconds(seconds: float) -> void:
 	_incoming.aim_seconds = seconds
 
 
+## Has attacks met with shields by [param shields].
+func use_shields(shields: ShieldReactions) -> void:
+	_shields = shields
+	_lined_up.shields = shields
+	_incoming.shields = shields
+
+
+## What is left of an attack that was held as it landed, told in [param event] to a player
+## who has come back to the battle meanwhile, as that attack for them to see made: their map
+## opened with it already under way.
+func whole(event: Dictionary) -> Dictionary:
+	var attack := event.duplicate()
+	attack.kind = event.of
+	var unit := _grid.unit(event.unit)
+	if attack.kind == "shot" and unit != null and unit.has_magazine():
+		# Spent already, and about to be seen to be.
+		unit.state.drawn = event.shot.gun
+		unit.rounds += 1
+	return attack
+
+
 ## Plays out [param event], something [param unit] has done. [param ours] says the
 ## player ordered it, having lined it up. Await it: it returns once it is all over.
 func play(event: Dictionary, unit: Unit, ours: bool) -> void:
+	var lined_up := ours and unit != _disturbed
 	match event.kind:
 		"shot":
 			var shot := shot_of(event)
 			if shot != null:
 				var playing := _lined_up if ours else _incoming
-				await playing.play(unit, shot, Ballistics.Outcome.told(event), null, ours)
+				await playing.play(unit, shot, Ballistics.Outcome.told(event), null, lined_up)
 		"strike":
-			await _strike(event, unit, ours)
+			# One made as a reaction was never lined up, whoever's it is.
+			await _strike(event, unit, lined_up and not event.reaction)
 		"throw":
 			await _throw(event, unit)
 		"heal":
-			await _heal(event, unit, ours)
+			await _heal(event, unit, lined_up)
+		"mark":
+			await _mark(event, unit, ours)
 		"reload":
+			unit.draw_gun(event.gun)
 			await unit.reload()
 			if is_instance_valid(unit):
 				await unit.recover()
 		"overwatch":
+			unit.draw_gun(event.gun)
 			unit.overwatching = true
 		"hunker":
 			unit.hunkered = true
+		"aim":
+			await _aim(unit)
+		"all_out":
+			await _go_all_out(unit)
+	# Still so for the shots that follow it out of the same magazine.
+	if not (event.has("unleashed") and event.get("goes_on", false)):
+		_disturbed = null
 
 
-## Shows whoever attacks and whoever they shoot at or strike in [param event], out of the
+## [param unit] has been shot at before it did what it was about to, or null, nobody has: what the player had lined up
+## for it is no longer, and it gets ready again as anyone else's would. If it was in the middle of emptying a magazine it is
+## back in its cover once this returns.
+func disturb(unit: Unit) -> void:
+	_disturbed = unit
+	await _lined_up.break_off()
+	await _incoming.break_off()
+
+
+## Shows whoever attacks and whoever they shoot at, strike or cleave through in [param event], out of the
 ## fog of war if that is where they are. Nothing else a unit does gives it away.
 func bring_out(event: Dictionary) -> void:
 	if _grid.fog == null or not event.kind in ["shot", "strike", "throw"]:
@@ -87,6 +143,8 @@ func bring_out(event: Dictionary) -> void:
 		ids.append(event.shot.target)
 	elif event.kind == "strike":
 		ids.append(event.target)
+		for entry: Array in event.cleaved:
+			ids.append(entry[0])
 	var units: Array[Unit] = []
 	for id in ids:
 		var unit := _grid.unit(id)
@@ -134,7 +192,10 @@ func settle(event: Dictionary, walking: Unit = null) -> void:
 	for id: int in changed:
 		var unit := _grid.unit(id)
 		if unit != null:
+			var free := unit.free_moves
 			unit.settle(changed[id])
+			if unit.free_moves > free and _overlay != null and _grid.shows(unit):
+				_overlay.flash_pickup(_eye_over(unit), "Free Move")
 	for id: int in changed:
 		var unit := _grid.unit(id)
 		if unit != null and unit != walking:
@@ -158,16 +219,85 @@ func _strike(event: Dictionary, unit: Unit, ours: bool) -> void:
 	var mark := _eye_over(target)
 	# Both seen as the blow is struck, as both ends of a shot are as it fires.
 	_grid.show_floor_of([unit.global_position, target.global_position])
+	unit.draw_blade(event.blade)
+	if _director != null:
+		_director.open_strike(unit, target)
 	if not ours:
 		unit.ready_strike(target.global_position)
 		await _wait(SQUARE_UP_SECONDS)
-	await unit.strike(target, event.damage)
+	var landing := Callable()
+	if _director != null:
+		await _director.before_trigger()
+		landing = func() -> void: _director.landing(event.damage != null)
+	# Where to call what it does to anyone it cleaves through, likewise, or whoever may yet parry it.
+	var marks := {event.target: mark}
+	for id: int in (event.cleaved as Array).map(func(entry: Array) -> int: return entry[0]) + event.get("held", {}).keys():
+		var other := _grid.unit(id)
+		if other != null:
+			marks[id] = _eye_over(other)
+	var meeting := Callable()
+	if _shields != null and Shield.may_meet(event):
+		meeting = _meet_blow.bind(event, unit)
+	await unit.strike(target, event, _grid, landing, meeting)
 	if _overlay != null:
-		var hit: bool = event.damage != null
-		_overlay.flash_result(mark, "%d" % event.damage if hit else "MISS", hit, ours)
+		_overlay.flash_results(results_of(event, marks), ours)
 	await unit.recover()
-	if not ours:
+	if not ours and is_instance_valid(unit):
 		unit.stand_easy()
+	for id: int in event.parried:
+		var parrier := _grid.unit(id)
+		if parrier != null:
+			_parriers.append(parrier)
+	if not event.get("goes_on", false):
+		await ease_parriers()
+
+
+## Has everyone who has parried a strike lower their weapons, there being nobody left to strike back.
+func ease_parriers() -> void:
+	for parrier in _parriers.duplicate():
+		if is_instance_valid(parrier):
+			await parrier.recover()
+			parrier.stand_easy()
+	_parriers.clear()
+
+
+## What to call over everyone a strike reached, for [method ShotOverlay.flash_results], each
+## where [param marks] has them by id: the damage, and in a word whatever else came of it
+## for its target.
+static func results_of(event: Dictionary, marks: Dictionary) -> Array:
+	var results := []
+	for id: int in event.parried:
+		if marks.has(id):
+			results.append([marks[id], "PARRIED", false])
+	if event.damage == null and not event.parried.has(event.target):
+		return [[marks[event.target], "MISS", false]]
+	for entry: Array in event.cleaved:
+		if marks.has(entry[0]):
+			results.append([marks[entry[0]], "%d%s" % [entry[1], "\nStunned" if entry[2] else ""], true])
+	if event.damage == null:
+		return results
+	var words := "%d" % event.damage
+	if not event.hit:
+		words = "GRAZE %d" % event.damage
+	elif event.critical:
+		words = "CRITICAL %d" % event.damage
+	var more: Array[String] = []
+	if event.stunned:
+		more.append("Stunned")
+	if event.shredded > 0:
+		more.append("-%d Armor" % event.shredded)
+	if event.slammed:
+		more.append("Slammed")
+	results.append([marks[event.target], words + ("" if more.is_empty() else "\n" + ", ".join(more)), event.hit])
+	return results
+
+
+## Stops the blow of [param unit]'s that [param event] tells of, for a shield to be raised
+## against it.
+func _meet_blow(event: Dictionary, unit: Unit) -> void:
+	await _shields.meet(event, unit.global_position, func(share: float) -> void:
+		if unit.model != null:
+			unit.model.go_at(share))
 
 
 func _throw(event: Dictionary, unit: Unit) -> void:
@@ -176,15 +306,10 @@ func _throw(event: Dictionary, unit: Unit) -> void:
 		return
 	# The arc is the same worked out here as where it was thrown.
 	var throw := Throwing.new(_grid.board).plan(_grid.tile_at(unit.global_position), event.tile)
-	var caught := []
-	var in_blast: Array[Unit] = []
-	for entry: Array in event.caught:
-		var hurt := _grid.unit(entry[0])
-		if hurt != null:
-			caught.append([hurt, entry[1]])
-			in_blast.append(hurt)
-	var landed: Array = await unit.throw_at(
-		throw, grenade, caught, Toll.told(event.toll), _grid, _fly.bind(in_blast))
+	if _director != null:
+		_director.open_throw(unit, throw)
+		await _director.before_trigger()
+	var landed: Array = await unit.throw_at(throw, grenade, _grid, _fly.bind(event))
 	if _overlay != null and not landed.is_empty():
 		var results := []
 		for entry: Array in landed:
@@ -197,18 +322,34 @@ func _throw(event: Dictionary, unit: Unit) -> void:
 
 
 ## Shows [param throw] in flight from [param release], the thrower's hand, and
-## [param grenade] going off at the end of it, on [param in_blast], who are not shown
-## before if nobody sees them. Handed to [method Unit.throw_at], which holds the blast
-## until it returns, as the grenade arrives.
-func _fly(throw: Throwing.Throw, grenade: Grenade, release: Vector3, in_blast: Array[Unit]) -> void:
+## [param grenade] going off at the end of it, on those [param event] says it caught, who
+## are not shown before if nobody sees them. Handed to [method Unit.throw_at], which holds
+## the blast until it returns, as the grenade arrives, with what comes of it: a
+## [code][unit, damage][/code] pair for everyone caught, and its [Toll].
+func _fly(throw: Throwing.Throw, grenade: Grenade, release: Vector3, event: Dictionary) -> Array:
+	var meeting := Callable()
+	if _shields != null and Shield.may_meet(event):
+		meeting = func(go_at: Callable) -> void: await _shields.meet(event, throw.end, go_at)
 	if _effects != null:
 		var flying := ThrownGrenade.new()
 		flying.show_model(grenade.model)
 		_effects.add_child(flying)
-		await flying.fly(throw, release)
+		if _director != null:
+			_director.flying(flying, ThrownGrenade.flight_seconds(throw))
+		await flying.fly(throw, release, meeting)
+		if _director != null:
+			_director.landing(true)
 		Explosion.go_off(_effects, throw.end, grenade.blast_size)
+	var caught := []
+	var in_blast: Array[Unit] = []
+	for entry: Array in event.caught:
+		var hurt := _grid.unit(entry[0])
+		if hurt != null:
+			caught.append([hurt, entry[1]])
+			in_blast.append(hurt)
 	if _grid.fog != null:
 		_grid.fog.bring_out(in_blast)
+	return [caught, Toll.told(event.toll) if event.toll != null else Toll.none()]
 
 
 func _heal(event: Dictionary, unit: Unit, ours: bool) -> void:
@@ -227,12 +368,82 @@ func _heal(event: Dictionary, unit: Unit, ours: bool) -> void:
 	if not ours:
 		unit.attend(target)
 		await _wait(SQUARE_UP_SECONDS)
-	await unit.use_medkit(target, from, kit, event.gained)
+	var in_reach := target == unit or Tactics.is_next_to(
+		_grid.tile_at(unit.global_position), _grid.tile_at(target.global_position))
+	await unit.use_medkit(target, from, kit, event.gained, Callable() if in_reach else _toss.bind(kit))
 	if _overlay != null and _grid.shows(target):
 		_overlay.flash_heal(mark, "+%d HP" % event.gained, ours)
 	await unit.recover()
 	if not ours:
 		unit.stand_easy()
+
+
+## Shows [param kit] in flight from the hand at [param from] to the ally at [param to], and returns as it
+## gets there. No grenade, so it breaks no glass on its way.
+func _toss(from: Vector3, to: Vector3, kit: Medkit) -> void:
+	if _effects == null:
+		return
+	var flying := ThrownGrenade.new()
+	flying.remove_from_group(ThrownGrenade.GROUP)
+	flying.show_model(kit.model)
+	_effects.add_child(flying)
+	await flying.fly(Throwing.toss(from, to))
+
+
+## Shows [param unit] mark an enemy: it points them out, and they are marked. Only as much of it as is not in
+## the fog of war.
+func _mark(event: Dictionary, unit: Unit, ours: bool) -> void:
+	var target := _grid.unit(event.target)
+	if target == null:
+		return
+	var seen: Array[Vector3] = []
+	for each: Unit in [unit, target]:
+		if _grid.shows(each):
+			seen.append(each.global_position)
+	_grid.show_floor_of(seen)
+	if not ours:
+		unit.attend(target)
+		await _wait(SQUARE_UP_SECONDS)
+	await unit.point_out(target, event.changed[event.target].marks)
+	if _overlay != null and _grid.shows(target):
+		_overlay.flash_mark(_eye_over(target), ours)
+	await unit.recover()
+	if not ours:
+		unit.stand_easy()
+
+
+## Shows [param unit] taking aim: its gun up for a moment, at the nearest enemy the player is shown, or as it faces.
+func _aim(unit: Unit) -> void:
+	var nearest := _nearest_foe(unit)
+	await unit.take_aim(unit.aim_point(nearest, _grid) if nearest != null else null)
+	if _overlay != null and _grid.shows(unit):
+		_overlay.flash_pickup(_eye_over(unit), "Aiming", AimBadge.COLOR)
+	await _wait(AIM_SECONDS)
+	unit.stand_easy()
+
+
+## Shows [param unit] throwing everything into its attacks: out from behind its cover with its weapon up for a moment, at
+## the nearest enemy the player is shown, or as it faces.
+func _go_all_out(unit: Unit) -> void:
+	var nearest := _nearest_foe(unit)
+	unit.go_all_out(nearest.global_position if nearest != null else null)
+	if _overlay != null and _grid.shows(unit):
+		_overlay.flash_pickup(_eye_over(unit), "All Out!", AllOutBadge.COLOR)
+	await _wait(ALL_OUT_SECONDS)
+	unit.stand_easy()
+
+
+## The enemy of [param unit]'s nearest to it that the player is shown, or null.
+func _nearest_foe(unit: Unit) -> Unit:
+	var nearest: Unit = null
+	var here := unit.global_position
+	for each in _grid.board.combatants:
+		var foe := Unit.of(each)
+		if foe == null or each.side == unit.state.side or not each.is_alive() or not _grid.shows(foe):
+			continue
+		if nearest == null or here.distance_squared_to(foe.global_position) < here.distance_squared_to(nearest.global_position):
+			nearest = foe
+	return nearest
 
 
 ## Where a result is called over [param unit]: at its eye.

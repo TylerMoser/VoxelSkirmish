@@ -5,7 +5,8 @@
 ##
 ## Equipping and unequipping go through [Campaign], which moves one copy
 ## between the inventory and the character. During a mission the page only
-## shows: both buttons are greyed out and a note says why. Read only, for
+## shows: both buttons are greyed out and a note says why. Equip is greyed out
+## too for a second two-handed weapon, saying which they already carry. Read only, for
 ## someone not on the roster, it shows just the slots and what they hold.
 class_name EquipmentPage
 extends CharacterPage
@@ -20,7 +21,9 @@ const MUTED_COLOR := Color(0.55, 0.56, 0.62)
 var _slot_group := ButtonGroup.new()
 var _slots: Array[SlotButton] = []
 var _status: Label
-var _locked_note: Label
+## Beside what the slot holds, where it is seen however long an item's description is:
+## why nothing can be changed, or why the item selected cannot be equipped.
+var _note: Label
 var _unequip: Button
 var _rule: HSeparator
 var _browser: ItemBrowser
@@ -56,11 +59,10 @@ func _init() -> void:
 	_unequip = _button("Unequip")
 	_unequip.pressed.connect(_on_unequip_pressed)
 	status_line.add_child(_unequip)
-	_locked_note = Label.new()
-	_locked_note.text = "Equipment can't be changed during a mission."
-	_locked_note.add_theme_font_size_override(&"font_size", 15)
-	_locked_note.add_theme_color_override(&"font_color", MUTED_COLOR)
-	status_line.add_child(_locked_note)
+	_note = Label.new()
+	_note.add_theme_font_size_override(&"font_size", 15)
+	_note.add_theme_color_override(&"font_color", MUTED_COLOR)
+	status_line.add_child(_note)
 
 	_rule = HSeparator.new()
 	var line := StyleBoxLine.new()
@@ -73,6 +75,7 @@ func _init() -> void:
 	_browser.empty_text = "Nothing in the inventory fits this slot."
 	_browser.set_action("Equip")
 	_browser.action_requested.connect(_on_equip_requested)
+	_browser.selection_changed.connect(_offer_equip.unbind(1))
 	layout.add_child(_browser)
 
 	_slots[0].button_pressed = true
@@ -108,10 +111,28 @@ func _show_slot() -> void:
 	_status.text = "%s: %s" % [button.title, held.display_name if held != null else "Empty"]
 	_unequip.visible = held != null and not read_only
 	_unequip.disabled = locked
-	_locked_note.visible = locked and not read_only
+	_note.visible = false
 	if not read_only:
 		_browser.show_stacks(Campaign.inventory.stacks_of(Character.slot_kind(button.slot)))
-		_browser.set_action_enabled(character != null and not locked)
+		_offer_equip()
+
+
+## Lets the item selected in the browser be equipped in the selected slot, or
+## says why it cannot be.
+func _offer_equip() -> void:
+	var button := _slot_group.get_pressed_button() as SlotButton
+	var why_not := ""
+	if Campaign.in_mission:
+		why_not = "Equipment can't be changed during a mission."
+	elif character != null and button != null and _browser.selected != null:
+		var item := _browser.selected.item
+		var barring := character.two_hander_barring(button.slot, item)
+		if barring != null:
+			why_not = "The %s can't be equipped: the %s is two-handed too." % [
+				item.display_name, barring.display_name]
+	_note.text = why_not
+	_note.visible = not why_not.is_empty()
+	_browser.set_action_enabled(character != null and why_not.is_empty())
 
 
 func _on_equip_requested(stack: ItemStack) -> void:

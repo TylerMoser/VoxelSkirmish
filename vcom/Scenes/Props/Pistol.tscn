@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://Items/Pistol.vox" id="1_mesh"]
+
+[node name="Pistol" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.3545, -0.063, 0.5355)
+mesh = ExtResource("1_mesh")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1575, 0.3465)
+gizmo_extents = 0.05
+
+[node name="Foregrip" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0693, -0.0189, 0.0189)
+gizmo_extents = 0.05

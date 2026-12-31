@@ -31,9 +31,17 @@ extends Node3D
 
 signal health_changed(health: int, max_health: int)
 signal actions_changed(remaining: int, per_turn: int)
-signal reaction_changed(available: bool)
+signal reactions_changed(left: int, per_turn: int)
 signal overwatch_changed(watching: bool)
 signal hunker_changed(hunkered: bool)
+signal aim_changed(aiming: bool)
+## It has thrown everything into its attacks, or its next turn has come round and it is over.
+signal all_out_changed(all_out: bool)
+signal shield_changed(raised: bool)
+## It was stunned, or its next turn has come round and it is over it.
+signal stun_changed(stunned: bool)
+## It was marked ([member Combatant.marks]), or a mark on it is over.
+signal mark_changed(marked: bool)
 ## The rounds left in its gun's magazine changed: one fired, or a reload.
 signal rounds_changed(rounds: int, magazine: int)
 ## Emitted as the unit leaves the map, while it is still whole enough to be
@@ -44,6 +52,8 @@ signal died
 ## hit came from, where on the body it landed and the way a slash swept across
 ## it are as [method take_hit] was given them.
 signal hurt(taken: int, from: Vector3, at: Vector3, blasted: bool, sweep: Vector3)
+## Seconds between one shot and the next of a magazine emptied after somebody who is down.
+const SHOT_GAP := 0.4
 ## Physics layer holding the bodies that mouse clicks on units are tested
 ## against. Nothing collides with it, so it never affects movement.
 const PICK_LAYER := 1 << 1
@@ -74,10 +84,17 @@ const LEAN_WOUND_CLEARANCE := 0.05
 ## First, since every property below is only a way to it.
 ## Tiles from one footfall to the next: the run's own stride.
 const STRIDE := 1.0
-## How long into a swing the weapon is heard to cut the air, just ahead of the blow.
-const SWING_HEARD_AFTER := 0.13
+## Seconds a blow takes to knock a unit back a tile, and what of a tile one with nowhere
+## to go is thrown against what is behind it, and how long that takes it, there and back.
+const PUSH_SECONDS := 0.28
+const SLAM_REACH := 0.2
+const SLAM_SECONDS := 0.07
+## How far ahead a unit with nobody to aim at has its gun up, in cells.
+const AIM_AHEAD := 6.0
 ## A fall of less than this, in cells, is a stumble: nothing is heard of it.
 const HEARD_FALL := 0.4
+## How much of a unit in the way of a view from close to is not there to be seen.
+const SEE_THROUGH := 0.82
 
 var state := Combatant.new()
 
@@ -96,8 +113,8 @@ var state := Combatant.new()
 		return state.max_health
 	set(value):
 		state.max_health = value
-## Taken off the damage of every hit this unit takes, down to none, its
-## character's armor included ([member Character.total_defense]).
+## Taken off the damage of every hit this unit takes, down to none. What its armor takes
+## off is apart from it ([method Combatant.armor_value]).
 @export var defense := 0:
 	get:
 		return state.defense
@@ -108,7 +125,9 @@ var state := Combatant.new()
 		return state.actions_per_turn
 	set(value):
 		state.actions_per_turn = value
-## Tiles the unit can walk for each action point spent moving.
+## Tiles the unit can walk for each action point spent moving, its character's armor
+## counted; some armor takes more off every one after a turn's first
+## ([method Combatant.move_tiles]).
 @export var move_range := 4:
 	get:
 		return state.move_range
@@ -152,7 +171,7 @@ var state := Combatant.new()
 	set(value):
 		state.melee_accuracy = value
 ## Added to [member melee_weapon]'s damage in every strike that lands, before
-## the target's defense comes off it. Nothing to shots.
+## the target's armor and defense come off it. Nothing to shots.
 @export var strength := 0:
 	get:
 		return state.strength
@@ -171,12 +190,6 @@ var state := Combatant.new()
 		return state.height_bonus
 	set(value):
 		state.height_bonus = value
-## Taken off per full [constant HitChance.DISTANCE_STEP] tiles to the target.
-@export var distance_penalty := 5:
-	get:
-		return state.distance_penalty
-	set(value):
-		state.distance_penalty = value
 
 ## Which unit it is to the [Battle], which numbers them. 0 without one.
 var id: int:
@@ -195,19 +208,28 @@ var actions_remaining: int:
 		state.actions = value
 		actions_changed.emit(actions_remaining, actions_per_turn)
 
-## Whether the unit still has its one reaction. Reactions are taken outside
-## the unit's own turn, in answer to something another unit does, and like
-## Pathfinder's the unit gets its reaction back at the start of its turn.
-var reaction_available: bool:
+## The moves it still has to make for nothing this turn ([member Combatant.free_moves]).
+var free_moves: int:
 	get:
-		return state.reaction_available
-	set(value):
-		state.reaction_available = value
-		reaction_changed.emit(value)
+		return state.free_moves
 
-## Whether the unit is on overwatch: holding its reaction for a shot at an
+## The reactions the unit still has: one a turn, or more with the skill for it
+## ([method Combatant.reactions_per_turn]). Reactions are taken outside
+## the unit's own turn, in answer to something another unit does, and like
+## Pathfinder's the unit gets them back at the start of its turn.
+var reactions: int:
+	get:
+		return state.reactions
+	set(value):
+		state.reactions = value
+		reactions_changed.emit(value, reactions_per_turn)
+var reactions_per_turn: int:
+	get:
+		return state.reactions_per_turn()
+
+## Whether the unit is on overwatch: holding its reactions for a shot at an
 ## enemy it sees move, taken when the player calls for it (see [Reactions]).
-## Firing, or the unit's next turn coming round, takes it off.
+## Spending the last of them, or the unit's next turn coming round, takes it off.
 var overwatching: bool:
 	get:
 		return state.overwatching
@@ -238,7 +260,77 @@ var hunkered: bool:
 			_sound(_armor_sound("_move"))
 		hunker_changed.emit(value)
 
-## The rounds left in [member weapon]'s magazine: full as the unit enters the
+## Whether the unit has taken aim ([AimAction]), which every shot of its is the more likely to hit for
+## ([method Combatant.aim_bonus]) until it is moved from where it is: by itself, a blow or a fall. Unlike
+## hunkering down, its next turn coming round does not end it.
+var aiming: bool:
+	get:
+		return state.aiming
+	set(value):
+		if state.aiming == value:
+			return
+		state.aiming = value
+		if value:
+			_sound(&"aim")
+		aim_changed.emit(value)
+
+## Whether the unit has thrown everything into its attacks ([AllOutAttackAction]): until its next turn starts nothing
+## protects it, and for what is left of this one its strikes do double ([member Combatant.all_out]).
+var all_out: bool:
+	get:
+		return state.all_out
+	set(value):
+		if state.all_out == value:
+			return
+		if value:
+			hunkered = false
+			shield_raised = false
+			state.go_all_out()
+			_sound(&"all_out")
+		else:
+			state.all_out = false
+			state.doubling = false
+		all_out_changed.emit(value)
+
+## Whether the unit has its shield raised ([method raise_shield]), which adds to its defense
+## until the turn is over. Its figure holds it up in front of it all the while.
+var shield_raised: bool:
+	get:
+		return state.shield_raised
+	set(value):
+		if state.shield_raised == value:
+			return
+		state.shield_raised = value
+		if model != null:
+			model.shield_raised = value
+		shield_changed.emit(value)
+
+## Whether a critical strike has stunned the unit, or a hit of somebody with the skill for it
+## ([method Combatant.stun_chance]), which takes
+## [constant Battle.STUN_ACTIONS] off the actions it starts its next turn with. Stunned
+## again before then, it is no worse off.
+var stunned: bool:
+	get:
+		return state.stunned
+	set(value):
+		if state.stunned == value:
+			return
+		state.stunned = value
+		stun_changed.emit(value)
+
+## What the unit is marked with, by the side that marked it ([member Combatant.marks]), as the player
+## is shown it.
+var marks: Dictionary:
+	get:
+		return state.marks
+	set(value):
+		if state.marks == value:
+			return
+		state.marks = value.duplicate()
+		mark_changed.emit(not value.is_empty())
+
+## The rounds left in the magazine of [member weapon], the gun in its hands
+## ([method rounds_in] for another it carries): full as the unit enters the
 ## map, so every battle starts with a full one, one fewer for every shot it
 ## fires, reactions included, and full again after a reload ([method reload]).
 ## Always 0 for a weapon with no magazine ([method Weapon.has_magazine]), which
@@ -251,31 +343,30 @@ var rounds: int:
 		rounds_changed.emit(rounds, magazine_size())
 
 ## Everything the unit carries into battle, whose tags decide which actions it
-## has ([method UnitAction.is_granted]). It only ever changes as the unit uses
-## something up ([method use_up]).
+## has ([method UnitAction.is_granted]). It never changes in a battle: what is used there is only spent for it.
 var equipment: Array[Item]:
 	get:
 		return state.equipment
-## The melee weapon the unit strikes with: the first one [member equipment]
-## holds, Weapon 1 before Weapon 2. Null when it has none, and so no Strike.
+## Every gun it carries, and every kind of melee weapon, Weapon 1 before Weapon 2, each
+## with actions of its own for the player to choose between ([UnitAction]). What is asked
+## of one is asked by its place here.
+var guns: Array[Weapon]:
+	get:
+		return state.guns
+var blades: Array[Weapon]:
+	get:
+		return state.blades
+## The melee weapon the unit last struck with: the first one [member equipment]
+## holds until then. Null when it has none, and so no Strike.
 var melee_weapon: Weapon:
 	get:
 		return state.melee_weapon
 ## The grenade the unit throws next: the first one [member equipment] holds,
-## Item 1 before Item 2 before Item 3. Null once it has none left, and so no
-## Throw Grenade.
+## Item 1 before Item 2 before Item 3, that it has a throw of left this battle ([method Combatant.grenade_uses]). Null
+## without one.
 var grenade: Grenade:
 	get:
 		return state.grenade
-## The medkits the unit can still use this battle: one for every [Medkit] in
-## [member equipment] as it enters the map, so every battle starts with them
-## all, and one fewer for each use of them ([method use_medkit]), by the unit or
-## by a squad member next to it who drew on them. A medkit is never used up: it
-## stays in [member equipment], on the figure's belt and on the character, ready
-## again for the next battle.
-var medkits: Array[Medkit]:
-	get:
-		return state.medkits
 
 ## What the battle says of it as it enters the map ([method Combatant.facts]), for
 ## one spawned for the battle; empty for one its map places, which is told once it
@@ -352,6 +443,8 @@ func _ready() -> void:
 ## map, or a map opened again part way through a battle.
 func take_facts(facts: Dictionary) -> void:
 	state.take_facts(facts)
+	# Whose skills its abilities come from, here as in the battle ([method ability_level]).
+	state.who = character
 	# One its map places has its colour from its scene.
 	if state.node.is_empty():
 		_paint(state.color)
@@ -360,7 +453,10 @@ func take_facts(facts: Dictionary) -> void:
 	if model != null:
 		model.overwatching = overwatching
 		model.hunkered = hunkered
+		model.shield_raised = shield_raised
 	_dress()
+	if model != null:
+		model.hold(state.drawn, state.drawn_blade, true)
 	_say_everything()
 
 
@@ -375,31 +471,74 @@ func settle(told: Dictionary) -> void:
 			die()
 			return
 	hunkered = told.hunkered
+	aiming = told.aiming
+	all_out = told.all_out
+	state.doubling = told.doubling
+	state.attacked = told.attacked
 	overwatching = told.overwatching
+	shield_raised = told.shield_raised
+	stunned = told.stunned
+	marks = told.marks
+	state.shredded = told.shredded
+	state.slipped = told.slipped
+	state.has_shot = told.has_shot
 	take_actions(told)
-	if told.rounds != rounds:
-		rounds = told.rounds
-	while medkits.size() > int(told.medkits):
-		medkits.pop_back()
-	for item: Item in equipment.duplicate():
-		if equipment.count(item) > (told.equipment as Array).count(Combatant.path_of(item)):
-			use_up(item)
+	# One it has earned is only its own once the kill has been seen, as is all a kill gives back.
+	_have_free_moves(told.free_moves)
+	if told.loads != state.loads:
+		state.loads.assign(told.loads)
+		rounds_changed.emit(rounds, magazine_size())
+	if told.gun != state.drawn:
+		draw_gun(told.gun)
+	if told.blade != state.drawn_blade:
+		draw_blade(told.blade)
+	state.medkits_used.assign(told.medkits_used)
+	if told.grenades_used != state.grenades_used:
+		state.grenades_used.assign(told.grenades_used)
+		_dress()
 
 
 ## Takes what the battle says it has left to act and react with, in [param told]:
-## as what it spent them on starts to play out, not once it has.
-func take_actions(told: Dictionary) -> void:
-	if told.actions != actions_remaining:
-		actions_remaining = told.actions
-	if told.reaction != reaction_available:
-		reaction_available = told.reaction
+## as what it spent them on starts to play out, not once it has. A kill in it may have given it some of them
+## back, [param regained] as actions and reactions, which would tell of the kill before it is seen:
+## those are left out, until [method settle].
+func take_actions(told: Dictionary, regained := Vector2i.ZERO) -> void:
+	# First: whoever hears of the actions may ask how far they would take it, or how many
+	# attacks they are good for.
+	state.moves = told.moves
+	state.fired = told.fired.duplicate()
+	state.struck = told.struck.duplicate()
+	_have_free_moves(mini(told.free_moves, free_moves))
+	if told.actions - regained.x != actions_remaining:
+		actions_remaining = told.actions - regained.x
+	if told.reactions - regained.y != reactions:
+		reactions = told.reactions - regained.y
+
+
+## Has the unit begin an attack it makes as a reaction, which has left it with what [param told] says once it is over:
+## the reaction is spent, and it goes on watching if it has another. [param regained] is what a kill in it
+## gives back, as for [method take_actions].
+func start_reacting(told: Dictionary, regained := Vector2i.ZERO) -> void:
+	take_actions(told, regained)
+	overwatching = told.overwatching and reactions > 0
+
+
+func _have_free_moves(count: int) -> void:
+	if count == state.free_moves:
+		return
+	state.free_moves = count
+	actions_changed.emit(actions_remaining, actions_per_turn)
 
 
 ## Stands the unit where the battle has it, if it is anywhere else and not on its
 ## way somewhere: dropped there, if it is only that the ground has gone from under
-## it.
+## it. One out of its cover with another shot to come is left there ([ShotPlayback]).
 func stand_in_place() -> void:
 	var told := state.told_position()
+	if state.pinned != null:
+		if told.is_equal_approx(state.pinned):
+			return
+		state.pinned = null
 	if is_moving() or global_position.is_equal_approx(told):
 		return
 	if told.y < global_position.y and Vector2(told.x, told.z).is_equal_approx(Vector2(global_position.x, global_position.z)):
@@ -412,28 +551,34 @@ func stand_in_place() -> void:
 func _say_everything() -> void:
 	health_changed.emit(health, max_health)
 	actions_changed.emit(actions_remaining, actions_per_turn)
-	reaction_changed.emit(reaction_available)
+	reactions_changed.emit(reactions, reactions_per_turn)
 	overwatch_changed.emit(overwatching)
 	hunker_changed.emit(hunkered)
+	aim_changed.emit(aiming)
+	all_out_changed.emit(all_out)
+	shield_changed.emit(shield_raised)
+	stun_changed.emit(stunned)
+	mark_changed.emit(not marks.is_empty())
 	rounds_changed.emit(rounds, magazine_size())
 
 
 func _process(_delta: float) -> void:
 	# A click finds the figure where it is seen: out of its tile while it leans
-	# out of its cover, as a shot at it is aimed there.
-	if _pick != null and not _pick.position.is_equal_approx(lean()):
-		_pick.position = lean()
+	# out of its cover, as a shot at it is aimed there, or steps out of it to aim.
+	var out := lean() + stepped()
+	if _pick != null and not _pick.position.is_equal_approx(out):
+		_pick.position = out
 	_tread()
 
 
 ## A footfall for every stride it covers on foot, slower with the walk itself.
 func _tread() -> void:
 	var from := _stood_at
-	_stood_at = global_position
-	if not is_moving() or not from.is_finite():
+	_stood_at = global_position + stepped()
+	if not (is_moving() or (model != null and model.is_stepping())) or not from.is_finite():
 		_strode = STRIDE * 0.5
 		return
-	_strode += Vector2(global_position.x - from.x, global_position.z - from.z).length()
+	_strode += Vector2(_stood_at.x - from.x, _stood_at.z - from.z).length()
 	if _strode >= STRIDE:
 		_strode = fmod(_strode, STRIDE)
 		_sound(&"step_grass")
@@ -469,14 +614,20 @@ func _on_began(what: StringName) -> void:
 	match what:
 		&"strike":
 			_sound(_voice("_effort"))
-			await get_tree().create_timer(SWING_HEARD_AFTER, false).timeout
+			await get_tree().create_timer(model.swing_heard_after(), false).timeout
 			_sound(_arm_sound(melee_weapon, "_swing"))
 		&"throw":
 			_sound(&"grenade_pin")
 		&"reload":
 			_sound(_arm_sound(weapon, "_reload"))
+		&"pump":
+			_sound(_arm_sound(weapon, "_pump"))
+		&"change":
+			_sound(_armor_sound("_move"))
 		&"medkit":
 			_sound(&"medkit_open")
+		&"shield":
+			_sound(&"shield_raise")
 
 
 ## Hides the unit, or shows it again, while it stands over something cut away
@@ -507,15 +658,42 @@ func _show_or_hide() -> void:
 		_pick.collision_layer = PICK_LAYER if visible else 0
 
 
-## Refills the action budget and the reaction at the start of this unit's
-## turn, and stands down any overwatch or hunkering left over from the last
+## A turn has begun, its own or anyone's: what lasts only for the turn it came about in is over
+## ([method Combatant.turn_over]).
+func turn_over() -> void:
+	shield_raised = false
+	_have_free_moves(0)
+	state.turn_over()
+
+
+## [param side]'s next turn has started, and their marks on the unit are over.
+func lose_marks_of(side: int) -> void:
+	var left := marks.duplicate()
+	left.erase(side)
+	marks = left
+
+
+## Spends one of the unit's reactions on something, and with the last of them any overwatch
+## ([method Combatant.spend_reaction]).
+func _spend_reaction() -> void:
+	if state.is_last_of_overwatch():
+		overwatching = false
+	reactions = maxi(reactions - 1, 0)
+
+
+## Refills the action budget and the reactions at the start of this unit's
+## turn, fewer if it was stunned, and stands down any overwatch or hunkering left over from the last
 ## one. A squad member's turn starts with the player's, so hunkering down lasts
 ## until the start of the player's next turn.
 func start_turn() -> void:
 	overwatching = false
 	hunkered = false
-	actions_remaining = actions_per_turn
-	reaction_available = true
+	all_out = false
+	state.moves = 0
+	state.forget_attacks()
+	actions_remaining = actions_per_turn - (Battle.STUN_ACTIONS if stunned else 0)
+	stunned = false
+	reactions = reactions_per_turn
 
 
 ## Whether anything the unit carries is tagged [param tag], such as
@@ -524,35 +702,90 @@ func carries(tag: StringName) -> bool:
 	return state.carries(tag)
 
 
-## How many rounds [member weapon]'s magazine holds: 0 without a gun that has
-## one.
-func magazine_size() -> int:
-	return state.magazine_size()
+## How many levels of [param ability] its character's skills give it, 0 for one it
+## does not have.
+func ability_level(ability: StringName) -> int:
+	return state.ability_level(ability)
 
 
-## Whether [member weapon] has a magazine, whose rounds the unit counts.
-func has_magazine() -> bool:
-	return state.has_magazine()
+## The rounds left in the magazine of the gun at [param which] of its [member guns], or of
+## the one in its hands. So for all that is asked of a gun below.
+func rounds_in(which := Combatant.IN_HAND) -> int:
+	return state.rounds_in(which)
+
+
+## How many rounds a gun's magazine holds: 0 without a gun that has one.
+func magazine_size(which := Combatant.IN_HAND) -> int:
+	return state.magazine_size(which)
+
+
+## Whether a gun has a magazine, whose rounds the unit counts.
+func has_magazine(which := Combatant.IN_HAND) -> bool:
+	return state.has_magazine(which)
 
 
 ## Whether the unit has a round to fire: one left in its magazine, or a gun
 ## with none to run out of. Every shot asks first.
-func can_fire() -> bool:
-	return state.can_fire()
+func can_fire(which := Combatant.IN_HAND) -> bool:
+	return state.can_fire(which)
 
 
 ## Whether there are rounds missing from the magazine, so a reload would do
 ## something.
-func can_reload() -> bool:
-	return state.can_reload()
+func can_reload(which := Combatant.IN_HAND) -> bool:
+	return state.can_reload(which)
+
+
+## Actions the unit's next shot takes ([method Combatant.shoot_cost]).
+func shoot_cost(which := Combatant.IN_HAND) -> int:
+	return state.shoot_cost(which)
+
+
+## The fewest actions that must be left to go on overwatch ([method Combatant.overwatch_cost]).
+func overwatch_cost(which := Combatant.IN_HAND) -> int:
+	return state.overwatch_cost(which)
+
+
+## Actions the unit's next strike takes, with the melee weapon at [param which] of its
+## [member blades] ([method Combatant.strike_cost]).
+func strike_cost(which := Combatant.IN_HAND) -> int:
+	return state.strike_cost(which)
 
 
 ## Actions a reload costs: [member Weapon.reload].
-func reload_cost() -> int:
-	return state.reload_cost()
+func reload_cost(which := Combatant.IN_HAND) -> int:
+	return state.reload_cost(which)
 
 
-## Loads a fresh magazine: the figure plays its reload, and the magazine is
+## Takes the gun at [param which] of its [member guns] in hand, the one it is to shoot,
+## reload or keep watch with now, its figure changing to it if it had another out
+## ([method CharacterModel.hold]). Costs nothing. The battle has it so already.
+func draw_gun(which: int) -> void:
+	state.drawn = which
+	show_gun(which)
+	rounds_changed.emit(rounds, magazine_size())
+
+
+## Takes the melee weapon at [param which] of its [member blades] to strike with, as
+## [method draw_gun].
+func draw_blade(which: int) -> void:
+	state.drawn_blade = which
+	show_blade(which)
+
+
+## Has the unit's figure change to a gun, or a melee weapon, while an attack with it is only
+## lined up: it is still the other the unit has in hand until it makes it.
+func show_gun(which: int) -> void:
+	if model != null:
+		model.hold(which, -1)
+
+
+func show_blade(which: int) -> void:
+	if model != null:
+		model.hold(-1, which)
+
+
+## Loads a fresh magazine into the gun in its hands: the figure plays its reload, and the magazine is
 ## full from the moment the new one is seated ([method CharacterModel.reload]),
 ## when this returns; [method recover] waits out the rest of the clip. At once
 ## for a unit with no figure.
@@ -570,8 +803,8 @@ func is_wounded() -> bool:
 	return state.is_wounded()
 
 
-## Uses [param kit], one of [param from]'s [member medkits], on [param target], an
-## ally next to this unit or the unit itself, who mends by [param gained].
+## Uses [param kit], one of [param from]'s [method Combatant.medkits], on [param target], an
+## ally or the unit itself, who mends by [param gained].
 ## [param from] is this unit, or a squad member next to it whose medkit it drew on.
 ##
 ## The medkit is spent for the battle at once, from whoever's it is, but kept.
@@ -579,17 +812,55 @@ func is_wounded() -> bool:
 ## borrowed one into its hand) and holds it out, or on itself presses it to its
 ## own middle, and the target mends as it does
 ## ([method CharacterModel.use_medkit]), when this returns; [method recover]
-## waits out the rest. At once for a unit with no figure.
-func use_medkit(target: Unit, from: Unit, kit: Medkit, gained: int) -> void:
-	from.medkits.erase(kit)
-	if model != null:
-		await model.use_medkit(_chest_of(target), null if from == self and equipment.has(kit) else kit)
+## waits out the rest. At once for a unit with no figure. For a target out of its reach the
+## medkit leaves its hand instead: [param toss], if given, is called then with where from and where to,
+## and awaited, the target mending once it returns.
+func use_medkit(target: Unit, from: Unit, kit: Medkit, gained: int, toss := Callable()) -> void:
+	from.state.spend_medkit(target.state)
+	var borrowed := null if from == self and equipment.has(kit) else kit
+	if toss.is_valid():
+		var chest: Vector3 = _chest_of(target)
+		var hand := global_position + Vector3.UP * STRIKE_HEIGHT
+		if model != null:
+			hand = await model.toss_medkit(chest, borrowed)
+		_sound(&"grenade_throw")
+		await toss.call(hand, chest)
+	elif model != null:
+		await model.use_medkit(_chest_of(target), borrowed)
 	if is_instance_valid(target):
 		target._sound(&"medkit_heal")
 		target.health += gained
 
 
-## Takes [param taken] off the unit's health, a hit's worth with its defense
+## Has the unit point [param target] out to its side, who is marked with [param told] from the moment its
+## figure's arm is up ([method CharacterModel.point_out]), when this returns; [method recover] waits out
+## the rest. At once for a unit with no figure.
+func point_out(target: Unit, told: Dictionary) -> void:
+	if model != null:
+		var chest: Vector3 = _chest_of(target)
+		await model.point_out(chest)
+	if is_instance_valid(target):
+		target.be_marked(told)
+
+
+## The unit is seen to be marked, with [param told] ([member marks]). It is heard by its own side, and by
+## whoever sees it.
+func be_marked(told: Dictionary) -> void:
+	_sound(&"mark")
+	marks = told
+
+
+## Raises the unit's shield against something coming from [param from] in the world, for the
+## rest of the turn, and returns once it is up in front of it: a reaction, spent. At once for a unit with
+## no figure.
+func raise_shield(from: Vector3) -> void:
+	_spend_reaction()
+	shield_raised = true
+	if model != null:
+		await model.raise_shield(from)
+
+
+## Takes [param taken] off the unit's health, a hit's worth with its armor and defense
 ## already off it, and takes the unit off the map if that finishes it: every hit is
 ## seen to land through here.
 ##
@@ -606,7 +877,9 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 	# A blade is heard landing by its own sound, in [method strike].
 	if taken > 0 and sweep == Vector3.ZERO:
 		_sound(&"body_hit")
-	if defense > 0 or taken <= 0:
+	if shield_raised:
+		_sound(_arm_sound(state.shield(), "_block"))
+	elif state.armor_value() > 0 or defense > 0 or taken <= 0:
 		_sound(_armor_sound("_hit"))
 	if taken > 0:
 		hurt.emit(taken, from, at, blasted, sweep)
@@ -617,40 +890,47 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 	if taken > 0:
 		_sound(_voice("_hurt"))
 	if model != null and from.is_finite():
-		model.flinch(from)
+		if shield_raised:
+			model.block()
+		else:
+			model.flinch(from)
 
 
-## What a hit of [param amount] would take off the unit's health: the amount
-## less its [member defense], down to none, so a throw can show each unit it would
-## catch what it would do to them.
-func damage_from(amount: int) -> int:
-	return state.damage_from(amount)
-
-
-## Plays out [param shot], which came to [param outcome], and returns once its
+## Plays out [param shot], which came to [param outcome], and returns once its last
 ## round has landed. Every shot is seen through here, the player's, an enemy's and
 ## a reaction's.
 ##
-## [param show_rounds], if given, is called with [param outcome] as the round is
-## fired and awaited, so whoever is drawing the shot holds the landing until the
-## round is seen to arrive. On landing the target takes the damage if the shot
-## hit, and each round's flight and any terrain it struck are reported to
-## [param grid]: the flight for the loose debris it tears through on the way
-## ([method CombatGrid.fly]).
+## One that brings its target down as a magazine is emptied at them has every shot left after it in the same outcome
+## ([method Battle._unleash]): each spends its own of the magazine, [constant SHOT_GAP] seconds after the one before.
 ##
-## It is fired once the unit's figure has turned to the target and raised its
-## gun, which it has already if the shot was lined up for it ([method aim_at]).
+## A gun that fires several rounds a shot does so [member Weapon.pace] seconds apart,
+## and each lands on its own, always in the order they were fired: what one breaks, the
+## battle worked the next out on. [param fired], if given, is called with each
+## [Ballistics.Round] as it goes and says how many seconds it is on its way, for whoever is
+## drawing it; [param landing] with each as it arrives, before anything comes of it.
+## [param meeting], if given, is awaited just before one gets there that a shield may be
+## raised against ([member Ballistics.Round.is_met]). On
+## landing the target takes the damage if the round hit, and its flight and any terrain it
+## struck are reported to [param grid]: the flight for the loose debris it tears through on
+## the way ([method CombatGrid.fly]).
+##
+## It is fired with the gun [param shot] was taken with, once the unit's figure has
+## taken that in hand, turned to the target and raised it, which it has already if the shot was lined up for it ([method aim_at]).
 ## A target the shot catches leaning out of its cover
 ## ([member LineOfSight.Shot.leaning]) is seen to: its figure leans out before
 ## the shot is fired, as it has already if whoever lined the shot up had it
 ## lean ([method lean_out]), and unless they did, it draws back once the round
 ## has landed.
-## A miss is ducked. A hit is seen to land somewhere on the side of the
-## target's figure facing the gun, chosen as it is fired
+## A shot whose first round misses is ducked. A hit is seen to land somewhere on the side
+## of the target's figure facing the gun, chosen as it is fired
 ## ([member Ballistics.Path.wound]): the tracer is drawn there, and the target
 ## bleeds there.
-func shoot_at(shot: LineOfSight.Shot, outcome: Ballistics.Outcome, grid: CombatGrid, show_rounds := Callable()) -> void:
+func shoot_at(
+	shot: LineOfSight.Shot, outcome: Ballistics.Outcome, grid: CombatGrid, fired := Callable(), landing := Callable(),
+	meeting := Callable()
+) -> void:
 	var target := Unit.of(shot.target)
+	draw_gun(shot.gun)
 	# Nobody had it lean out for this shot, so it is this shot's to lean back.
 	var leaned := shot.leaning and not target.is_leaning()
 	if shot.leaning:
@@ -661,35 +941,79 @@ func shoot_at(shot: LineOfSight.Shot, outcome: Ballistics.Outcome, grid: CombatG
 	# never come back.
 	while shot.leaning and is_instance_valid(target) and not target.has_leaned_out():
 		await get_tree().process_frame
-	# The round goes as the trigger is pulled.
-	if has_magazine():
-		rounds -= 1
-	if model != null:
-		outcome.muzzle = model.fire()
-	_sound(_arm_sound(weapon, "_shot"))
-	# A hit is seen to land on the body somewhere facing the gun, not always
-	# at the eye the round flies to; the tracer is drawn there.
-	var fired_from: Vector3 = outcome.muzzle if outcome.muzzle != null else outcome.paths[0].from
-	if outcome.hit and is_instance_valid(target) and target.model != null:
-		for path in outcome.paths:
-			var wound := _wound_on(shot, target, fired_from, grid)
-			if wound.is_finite():
-				path.wound = wound
-	if show_rounds.is_valid():
-		await show_rounds.call(outcome)
-	if is_instance_valid(target):
-		if outcome.hit:
-			var wound: Variant = outcome.paths[0].wound
-			target.take_hit(outcome.damage, fired_from, false, wound if wound != null else Vector3.INF)
-		else:
-			target.dodge()
-	for path in outcome.paths:
-		# Along the line its tracer was drawn, for the debris it tears through.
-		grid.fly(fired_from, path.drawn_to(), weapon.environment_damage, outcome.toll)
-		if path.struck != null:
-			grid.strike(path.struck, weapon.environment_damage, outcome.toll)
+	var clock := 0.0
+	var sent := 0
+	var landed := 0
+	# When each round sent arrives, on that clock, and when the next leaves.
+	var due := PackedFloat32Array()
+	var leaves := 0.0
+	while landed < outcome.rounds.size():
+		while sent < outcome.rounds.size() and clock >= leaves:
+			var next := outcome.rounds[sent]
+			if sent % weapon.rounds == 0:
+				# The magazine is one shot down as the trigger is pulled, however many rounds that is,
+				# and the sound is of all of them.
+				if has_magazine():
+					rounds -= 1
+				_sound(_arm_sound(weapon, "_shot"))
+			_send(next, shot, target, grid)
+			due.append(clock + (float(fired.call(next)) if fired.is_valid() else 0.0))
+			sent += 1
+			leaves += weapon.pace if sent % weapon.rounds != 0 else SHOT_GAP
+		while landed < sent and clock >= due[landed] - (Shield.AHEAD if outcome.rounds[landed].is_met else 0.0):
+			var arrived := outcome.rounds[landed]
+			if arrived.is_met:
+				# Neither its clock nor anything else of the shot runs on meanwhile.
+				arrived.is_met = false
+				if meeting.is_valid():
+					await meeting.call()
+					leaves = maxf(leaves, clock)
+				continue
+			if landing.is_valid():
+				landing.call(arrived)
+			_land(arrived, target, landed == 0, grid)
+			landed += 1
+		if landed == outcome.rounds.size():
+			break
+		await get_tree().process_frame
+		if not get_tree().paused:
+			clock += get_process_delta_time()
+	if outcome.message.get("stunned", false) and is_instance_valid(target) and target.health > 0:
+		target.stunned = true
+		target.reel()
 	if leaned and is_instance_valid(target):
 		target.lean_back()
+
+
+## [param next] leaves the gun, of a shot at [param target]: the figure's kick and the flash,
+## and where the round is going to be seen to land. A hit lands on the body somewhere facing
+## the gun, not always at the eye it flies to, and its tracer is drawn there.
+func _send(next: Ballistics.Round, shot: LineOfSight.Shot, target: Variant, grid: CombatGrid) -> void:
+	if model != null:
+		next.muzzle = model.fire()
+	if next.hit and is_instance_valid(target) and (target as Unit).model != null:
+		var wound := _wound_on(shot, target, next.drawn_from(), grid)
+		if wound.is_finite():
+			next.path.wound = wound
+
+
+## [param arrived] gets to where it was going: the target takes it, or ducks it if it is
+## the [param first] of its shot, and it does to the ground what the battle said it did.
+func _land(arrived: Ballistics.Round, target: Variant, first: bool, grid: CombatGrid) -> void:
+	var path := arrived.path
+	# Gone, once a round before this has killed it.
+	if is_instance_valid(target) and (target as Unit).health > 0:
+		if arrived.hit:
+			if arrived.critical:
+				(target as Unit)._sound(&"critical")
+			(target as Unit).take_hit(
+				arrived.damage, arrived.drawn_from(), false, path.wound if path.wound != null else Vector3.INF)
+		elif first:
+			(target as Unit).dodge()
+	# Along the line its tracer was drawn, for the debris it tears through.
+	grid.fly(arrived.drawn_from(), path.drawn_to(), weapon.environment_damage, arrived.toll)
+	if path.struck != null:
+		grid.strike(path.struck, weapon.environment_damage, arrived.toll)
 
 
 ## Where a hit by [param shot], fired from [param from], is seen to land on its
@@ -715,58 +1039,126 @@ func _wound_on(shot: LineOfSight.Shot, target: Unit, from: Vector3, grid: Combat
 	return wound
 
 
-## Plays out a strike at [param target], standing next to this unit, with its
-## [member melee_weapon], which took [param damage] off them, or null for a miss.
+## Has the unit walk back in the [param seconds] a step takes into the cover it stepped out of to shoot, whose tile it was
+## on all the while ([member Combatant.pinned]). At once if it never left.
+func come_back(seconds: float) -> void:
+	if state.pinned == null:
+		return
+	var cover: Vector3 = state.pinned
+	if not global_position.is_equal_approx(cover):
+		await walk([cover], seconds, true)
+	state.pinned = null
+
+
+## Has the unit's figure stand where it is, though it is stopped on its way somewhere, for as long as it is
+## [param halted]: to strike at somebody or be struck at, rather than hang in the middle of a stride.
+func halt(halted: bool) -> void:
+	if model != null:
+		model.halted = halted
+
+
+## Brings the unit's melee weapon up to turn aside a blow coming from [param from] in the world, and
+## returns once it is there: a reaction, spent. At once for a unit with no figure.
+func parry(from: Vector3) -> void:
+	_spend_reaction()
+	if model != null:
+		await model.parry(from)
+
+
+## Plays out a strike at [param target], standing next to this unit on [param grid], with
+## its [member melee_weapon], as [param event] tells it: the [code]damage[/code] it took off
+## them, null for a miss that did none or one [code]parried[/code], and off everyone it [code]cleaved[/code] through;
+## and what else a hit did to its target, whose armor it may have hacked away at, who may be
+## stunned, and who may have been pushed off their tile. [param meeting], if given, is
+## awaited just before it lands, and may change all that: a shield raised against it.
 ##
 ## Nothing flies, and a miss touches nothing: no terrain is struck either way.
 ## It lands as the unit's swing does, so await it; [method recover] waits out
-## the follow-through after. A miss is ducked.
-func strike(target: Unit, damage: Variant) -> void:
+## the follow-through after. A miss is ducked. [param landing], if given, is called as it
+## lands, just before anything comes of it.
+func strike(
+	target: Unit, event: Dictionary, grid: CombatGrid, landing := Callable(), meeting := Callable()
+) -> void:
 	if model != null:
-		await model.strike(target.global_position)
-	if not is_instance_valid(target):
+		await model.strike(target.global_position, Shield.AHEAD if meeting.is_valid() else 0.0)
+	if meeting.is_valid():
+		await meeting.call()
+		if model != null:
+			await get_tree().create_timer(Shield.AHEAD, false).timeout
+	if landing.is_valid():
+		landing.call()
+	# Read now: whoever it kills is gone after.
+	var others: Array = (event.cleaved as Array).map(func(entry: Array) -> Array:
+		return [grid.unit(entry[0]), entry[1], entry[2]])
+	for id: int in event.parried:
+		var parrier := grid.unit(id)
+		if parrier != null:
+			parrier.turn_aside()
+	var turned_aside: bool = event.parried.has(event.target)
+	if is_instance_valid(target) and not turned_aside:
+		if event.damage == null:
+			target.dodge()
+			return
+		target._sound(_arm_sound(melee_weapon, "_hit"))
+		if event.critical:
+			target._sound(&"critical")
+		_land_blow(target, event.damage)
+	for entry: Array in others:
+		if is_instance_valid(entry[0]):
+			_land_blow(entry[0], entry[1])
+			if entry[2]:
+				entry[0].stunned = true
+				entry[0].reel()
+	if not is_instance_valid(target) or target.health <= 0 or not event.hit or turned_aside:
 		return
-	if damage == null:
-		target.dodge()
-		return
-	# Where the blade lands, and the way it sweeps across the body, for the
-	# wound and its spray. Only for show.
-	var at := Vector3.INF
-	var sweep := Vector3.ZERO
+	target.state.shredded += int(event.shredded)
+	if event.pushed != null:
+		target.be_pushed(grid.tile_position(event.pushed))
+	elif event.slammed:
+		target.be_slammed(global_position)
+	if event.stunned:
+		target.stunned = true
+		target.reel()
+
+
+## A blow lands on the weapon the unit has up against it ([method parry]), and does nothing. Steel on
+## steel, as on a shield.
+func turn_aside() -> void:
+	_sound(&"shield_metal_block")
+
+
+## This unit's swing lands on [param struck], and takes [param taken] off them: where the
+## blade does, and the way it sweeps across the body, for the wound and its spray, are only
+## for show.
+func _land_blow(struck: Unit, taken: int) -> void:
 	var from := global_position + Vector3.UP * STRIKE_HEIGHT
-	if model != null:
-		sweep = model.swing()
-	if target.model != null:
-		at = target.model.pick_wound(from)
-	target._sound(_arm_sound(melee_weapon, "_hit"))
-	target.take_hit(damage, from, false, at, sweep)
+	var at := struck.model.pick_wound(from) if struck.model != null else Vector3.INF
+	struck.take_hit(taken, from, false, at, model.swing() if model != null else Vector3.ZERO)
 
 
 ## Plays out a throw of [param thrown] along [param throw], and returns what its
 ## blast did, once it has gone off: a [code][over, damage][/code] pair for
-## everyone in [param caught], [code]over[/code] being the eye of the unit as it
-## stood. [param caught] is a [code][unit, damage][/code] pair for each, this unit
-## perhaps among them, and [param toll] what the blast broke.
+## everyone it caught, this unit perhaps among them, [code]over[/code] being the eye of the
+## unit as it stood.
 ##
-## The unit's figure winds up and throws, and the grenade is used up the moment it
-## leaves the hand ([method use_up]). [param show_flight], if given, is called
+## The unit's figure winds up and throws, and the throw of it is spent the moment it
+## leaves the hand ([method Combatant.spend_grenade]). [param show_flight] is called
 ## then with the throw, the grenade and where the hand let go of it, and
 ## awaited, so whoever is drawing the flight holds the blast until the grenade
-## is seen to arrive. Then everyone caught takes their damage, and the blast is
+## is seen to arrive. It says what comes of it: a [code][unit, damage][/code] pair for
+## everyone caught, and the [Toll] of what it broke. Then everyone caught takes their damage, and the blast is
 ## reported to [param grid] for the terrain to break.
-func throw_at(
-	throw: Throwing.Throw, thrown: Grenade, caught: Array, toll: Toll, grid: CombatGrid, show_flight := Callable()
-) -> Array:
+func throw_at(throw: Throwing.Throw, thrown: Grenade, grid: CombatGrid, show_flight: Callable) -> Array:
 	var release := throw.start
 	if model != null:
 		release = await model.throw_toward(throw.end)
-		_dress()
-	use_up(thrown)
+	state.spend_grenade()
+	_dress()
 	_sound(&"grenade_throw")
-	if show_flight.is_valid():
-		await show_flight.call(throw, thrown, release)
+	var came_of_it: Array = await show_flight.call(throw, thrown, release)
+	var toll: Toll = came_of_it[1]
 	var landed := []
-	for entry: Array in caught:
+	for entry: Array in came_of_it[0]:
 		if not is_instance_valid(entry[0]):
 			continue
 		var unit := entry[0] as Unit
@@ -781,14 +1173,6 @@ func throw_at(
 		toll,
 	)
 	return landed
-
-
-## Takes [param item] out of [member equipment] for good, used up, as a
-## grenade is once thrown. With its last grenade gone, the unit has no Throw
-## Grenade.
-func use_up(item: Item) -> void:
-	if state.use_up(item):
-		_dress()
 
 
 ## Removes the unit from play. It leaves its groups at once rather than when
@@ -836,9 +1220,9 @@ func start_walk(points: Array[Vector3], seconds_per_step: float, keep_facing := 
 	if points.is_empty():
 		return null
 	# Only a step out of cover to shoot keeps its facing, and it comes back to
-	# where it was; any other walk leaves the cover it was hunkered behind.
+	# where it was; any other walk leaves the cover it was hunkered behind, and where it took aim.
 	if not keep_facing:
-		hunkered = false
+		_lose_footing()
 	var tween := create_tween()
 	for point in points:
 		tween.tween_property(self, ^"global_position", point, seconds_per_step)
@@ -846,6 +1230,12 @@ func start_walk(points: Array[Vector3], seconds_per_step: float, keep_facing := 
 	if model != null:
 		model.begin_walk(points, keep_facing, vaults)
 	return tween
+
+
+## The unit is no longer where it hunkered down and took aim, as [method Combatant.lose_footing] has it.
+func _lose_footing() -> void:
+	hunkered = false
+	aiming = false
 
 
 ## Whether the unit is walking or dropping.
@@ -860,7 +1250,7 @@ func is_moving() -> bool:
 ## it would grind them into the ground. Falling is moving, so it stands a
 ## hunkered unit up.
 func drop_to(point: Vector3, rubble: Array[RID] = []) -> void:
-	hunkered = false
+	_lose_footing()
 	state.position = point
 	var height := maxf(global_position.y - point.y, 0.0)
 	if _motion != null:
@@ -874,6 +1264,56 @@ func drop_to(point: Vector3, rubble: Array[RID] = []) -> void:
 	pass_through(rubble)
 	if model != null:
 		model.fall()
+
+
+## Knocks the unit off its tile to [param point], where a blow has sent it: straight across
+## to over there, on its feet but no more than that, and down if the ground is lower. As
+## falling does, it stands a hunkered unit up.
+func be_pushed(point: Vector3) -> void:
+	_lose_footing()
+	state.position = point
+	var over := Vector3(point.x, global_position.y, point.z)
+	if _motion != null:
+		_motion.kill()
+	_motion = create_tween()
+	_motion.tween_property(self, ^"global_position", over, PUSH_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if model != null:
+		model.shove()
+	var height := over.y - point.y
+	if height < 0.01:
+		return
+	if model != null:
+		_motion.tween_callback(model.fall)
+	if height > HEARD_FALL:
+		_motion.tween_callback(_sound.bind(&"fall"))
+	_motion.tween_property(self, ^"global_position", point, sqrt(2.0 * height / FALL_ACCELERATION)) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if height > HEARD_FALL:
+		_motion.tween_callback(_sound.bind(&"land"))
+
+
+## Throws the unit against whatever is behind it, struck from [param from] in the world
+## with nowhere to go, and back on to its own spot. It never leaves its tile, so nothing it
+## was doing there ends.
+func be_slammed(from: Vector3) -> void:
+	var here := global_position
+	var away := (here - from) * Vector3(1.0, 0.0, 1.0)
+	if _motion != null and _motion.is_running():
+		return
+	_motion = create_tween()
+	_motion.tween_property(self, ^"global_position", here + away.normalized() * SLAM_REACH, SLAM_SECONDS)
+	_motion.tween_callback(_sound.bind(&"body_fall"))
+	_motion.tween_property(self, ^"global_position", here, SLAM_SECONDS * 2.0)
+	if model != null:
+		model.shove()
+
+
+## Has the unit's figure reel, stunned by the blow that has just landed on it.
+func reel() -> void:
+	_sound(&"stun")
+	if model != null:
+		model.stagger()
 
 
 ## Lets the unit pass through [param bodies], physics bodies, for good: more of
@@ -959,11 +1399,60 @@ func has_leaned_out() -> bool:
 	return model == null or model.has_leaned_out()
 
 
+## Has the unit's figure step out of its cover to [param tile], the tile beside its own
+## that a shot lined up is to be taken from ([member LineOfSight.Shot.from]), and stay there
+## until [method step_back], or until the shot is taken ([method take_up_step]). Only the
+## figure moves: the unit is on its own tile, and everything is still reckoned from there.
+func step_out(tile: Vector3i, grid: CombatGrid) -> void:
+	if model != null:
+		model.step_out(grid.tile_position(tile) - global_position)
+
+
+## Has the unit's figure step back behind its cover, the shot not being taken.
+func step_back() -> void:
+	if model != null:
+		model.step_back()
+
+
+## How far from its tile the unit's figure has stepped, across the ground in the world.
+func stepped() -> Vector3:
+	return model.stepped() if model != null else Vector3.ZERO
+
+
+## Goes to where its figure has stepped out to, as far as it has got.
+func take_up_step() -> void:
+	if model != null:
+		global_position += model.take_up_step()
+
+
+## The middle of its head, where its figure has it: what a bracket round it is drawn on.
+## Only for show: a shot flies to its eye, over its tile ([method aim_point]).
+func head() -> Vector3:
+	return model.head() if model != null else global_position + Vector3.UP * CharacterModel.HEAD_HEIGHT
+
+
 ## Squares the unit's figure up to [param point] in the world, its melee
 ## weapon drawn, as a strike is lined up.
 func ready_strike(point: Vector3) -> void:
 	if model != null:
 		model.ready_strike(point)
+
+
+## Throws everything into its attacks ([member all_out]): its figure turns to [param point] in the world, or stays facing
+## as it is with none, and has its melee weapon up.
+func go_all_out(point: Variant = null) -> void:
+	all_out = true
+	if model != null:
+		model.ready_strike(point if point != null else global_position + model.global_basis.z * AIM_AHEAD)
+
+
+## Takes aim, for the shots it is to make from where it stands: its figure turns to [param point] in the world,
+## or stays facing as it is with none, and has its gun up when this returns. At once for a unit with no figure.
+func take_aim(point: Variant = null) -> void:
+	aiming = true
+	if model != null:
+		await model.take_aim(point if point != null else (
+			global_position + model.global_basis.z * AIM_AHEAD + Vector3.UP * STRIKE_HEIGHT))
 
 
 ## Has the unit's figure turn to [param target] and look at it, nothing in
@@ -1013,26 +1502,45 @@ func recover() -> void:
 		await model.recover()
 
 
+## Has the unit seen through while it stands in the way of a view from close to
+## ([CameraDirector]), or seen as ever. Its shadow stays.
+func set_see_through(on: bool) -> void:
+	if model == null:
+		return
+	for node in model.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).transparency = SEE_THROUGH if on else 0.0
+
+
 ## Paints the Model child's body [param tint].
 func _paint(tint: Color) -> void:
 	if model != null:
 		model.paint(tint)
 
 
-## Shows on the unit's figure what it carries: its gun in hand, its melee
-## weapon, and on the belt a grenade for each it has left and every medkit,
-## used or not.
+## Shows on the unit's figure what it carries: its guns and melee weapons, one of them in
+## hand and the rest on its back, and on the belt every grenade it has a throw of left, the next to be thrown first, and
+## every medkit, used or not.
 func _dress() -> void:
 	if model == null:
 		return
 	var grenades: Array[Item] = []
+	var carried := state.grenades()
+	for which in carried.size():
+		if state.throws_left_of(which) > 0:
+			grenades.append(carried[which])
 	var kits: Array[Item] = []
-	for item in equipment:
-		if item is Grenade:
-			grenades.append(item)
-		elif item is Medkit:
-			kits.append(item)
-	model.equip(weapon, melee_weapon, grenades, kits)
+	kits.assign(state.medkits())
+	var held_guns: Array[Item] = []
+	held_guns.assign(guns)
+	var held_blades: Array[Item] = []
+	held_blades.assign(blades)
+	var shields: Array[Item] = []
+	if state.shield() != null:
+		shields.append(state.shield())
+		for item in equipment:
+			if item is Shield and item != shields[0]:
+				shields.append(item)
+	model.equip(held_guns, held_blades, grenades, kits, shields)
 
 
 ## Gives the unit an upright cylinder round its figure for mouse clicks to

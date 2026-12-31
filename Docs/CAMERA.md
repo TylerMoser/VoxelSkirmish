@@ -1,17 +1,19 @@
 # Camera
 
-The combat camera in full: how `CameraRig` moves, the player's way and the game's; what it does on the
-enemies' turn, `TurnManager` bringing each enemy into view, following its walks and showing its shots,
-and `Reactions` framing a reaction window; how far it may see; and the gamepad cursor's part in it. It
-was split out of `CLAUDE.md`, which keeps a summary. A section named here that is not in this file
-(Gotchas, Verification, another subsystem's notes) is `CLAUDE.md`'s.
+The tactical camera in full, the one over the battlefield: how `CameraRig` moves, the player's way and the
+game's; what it does on the enemies' turn, `TurnManager` bringing each enemy into view, following its walks
+and showing its shots, and `Reactions` framing a reaction window; how far it may see; and the gamepad
+cursor's part in it. The other camera, over a shoulder as an attack is lined up and close on attacks as they
+play out, is `Docs/ACTION_CAMERA.md`'s. It was split out of `CLAUDE.md`, which keeps a summary. A section
+named here that is not in this file (Gotchas, Verification, another subsystem's notes) is `CLAUDE.md`'s.
 
 ## How it works
 
 **The player's moves ease; the game's glide.** What the player does to the camera answers at once,
 eased exponentially as it always was: the pan keys, the screen edge and the drag (`pan_smoothing`),
 Q / E (`rotate_smoothing`), the wheel and the right stick (`zoom_smoothing`), and the gamepad's stick
-stepping the tile cursor, which carries the camera through `CameraRig.pan_to()`. What the game does to
+stepping the tile cursor (or the arrow keys, which step the same one), which carries the camera through
+`CameraRig.pan_to()`. What the game does to
 it glides, as XCOM 2's camera moves (its `X2Camera_LookAt`: `InterpolateLocation`, `InterpolateZoom`,
 `InterpolateRotation`), ported as `CameraRig.Glide`: from rest the speed ramps up to a top speed over a
 ramp, and once the goal is closer than the ramp's seconds times the top speed times a brake share, the
@@ -34,12 +36,15 @@ as long however far in the camera is, and shows faster on screen zoomed in: at m
 
 What glides: `focus_on()` (the selected squad member as the player's turn starts, and the gamepad cursor's
 jumps: L3, a new selection, the next target lined up), `bring_into_view()`, which goes through `focus_on()`
-when it has to move (an enemy about to act, and with the mouse a target lined up to be shot at out of view,
-as with no limit on range it often is; never one lined up by a click, or the next would miss it; and back to
-whoever is selected as Shoot is put away, if it had gone anywhere, `ShootAction.LOOK_SECONDS` (0.8) after a
-last shot lands), `follow()`, and `frame()` / `release_frame()` for a reaction window and an enemy's shot,
+when it has to move (an enemy about to act, and, lined up from above with the mouse, a target out of view: to be
+shot at, as with no limit on range it often is, or to be struck or treated, the player having scrolled away; never
+one lined up by a click, or the next would miss it; and back to whoever is selected as Shoot is put away, if it had gone anywhere, `ShootAction.LOOK_SECONDS`
+(0.8) after a last shot lands, or out of sight as soon as the view is over their shoulder again; with the cursor,
+which stays on the target with the camera, only if the view has been over their shoulder at all, for the cursor is
+put back on them then: `_is_to_come_back()`), `follow()`, and `frame()` / `release_frame()` for a reaction window and an enemy's shot,
 which glide the pivot, the distance and the pitch together. The pitch always glides, since only the game
-tilts it; the distance glides when framing or unframing moved it, and eases when the player zooms. A
+tilts it; the distance glides when framing or unframing moved it, or the game sent the camera to somebody
+too high up for the zoom (below), and eases when the player zooms, pans or steps the cursor. A
 `focus_on()` of the spot the camera is on its way to already, gliding or easing, is left to it, which is
 what keeps a gamepad stick step easing when it lands the cursor on a target that the action then lines up,
 snapping the cursor to it: the cursor sends the camera (`pan_to()`) before it tells the action it moved. The
@@ -48,6 +53,14 @@ got to, anything followed is let go, and the pan goes on from there; the wheel o
 distance back the same way. A stick step of the cursor during a glide glides on to the cursor's tile rather
 than stopping it, so a step right after a jump goes on smoothly.
 
+**While the other camera has the view** the rig goes on as if it had not: everything above still glides,
+follows and frames, out of sight, and the view comes back to wherever that has got to. Only the player is not
+heard (`held`, which `CameraDirector` sets: no key, stick, wheel, drag or screen edge), until it is on its way
+back. A target lined up over a shoulder sends the rig nowhere, so putting the action away returns the view just
+as it was. `camera()` is the rig's own `Camera3D`: whatever means the tactical view and not whichever has the
+screen asks for that, as `CombatGrid.show_floor_of()` does, through `tactical_rig`, to choose a floor
+(`Docs/CUTAWAY.md`).
+
 **In view.** A unit is in view when its feet and the top of its head (two cells up,
 `CameraRig.standing(feet)`) are inside the framing margins (`frame_margin_x` and `frame_margin_top` 0.8
 of the way to the edge, `frame_margin_bottom` 0.55, for the squad panel and action bar), worked out as
@@ -55,6 +68,41 @@ framing is: `_distance_to_fit()` says how far back the camera would have to be t
 far back it is (`_holds()`). Tested against the view now, it is `is_in_view(points)` (`has_in_view(unit)`
 for a unit); tested against the view the camera is settling on (`_pivot`, the distance and pitch it is
 going to), `will_be_in_view(points)`, which decides whether to move at all.
+
+**Somebody high up** (the user's, 2026-12-28: "Zoom out automatically in these cases"). The camera looks at
+the ground, and whoever stands above it is that much nearer to it. At the nearest zoom (`near_distance`, 6 m)
+somebody two blocks up has their head at the very top of the screen, and of somebody three up only the legs
+showed. So it sits as far back as it must for them to be in view, and `HIGH_SLACK` (0.25 m) more:
+
+| Blocks up | 0 | 1 | 2 | 3 | 4 | 5 | 6 (the house's roof) |
+|---|---|---|---|---|---|---|---|
+| Metres back, looking at the ground under them | 3.8 | 5.5 | 7.3 | 9.0 | 10.8 | 12.5 | 14.3 |
+
+They are then about as large on the screen as somebody on the ground is at the nearest zoom. Nothing changes for
+anybody less than two up, nor on either map at the zoom it starts at (15 and 16 m).
+
+The player's zoom is kept as they set it, and `_goal_distance()` is the further back of that and
+`_least_distance`, which `_make_room()` works out whenever the view is moved, whoever moves it, and never
+otherwise: at rest nothing zooms by itself, whoever walks where. It is the most that any of these needs:
+
+- What the camera was last sent to see (`_see()`): whoever stands there, or soon will, or the tile cursor, whose
+  marker needs less room than a unit (`TileCursor._tall()`).
+- Every unit about the middle of the view, so a player who pans over to somebody by hand sees them whole as well.
+  Somebody high up is in the middle of the screen while the pivot is on the ground well behind them, so how far
+  off they are is measured from the line down the middle of the view, between the pivot and their own height. Within
+  `LOOK_NEAR` (2) tiles of it they are made room for in full, and less and less out to `LOOK_FAR` (4.5), so
+  panning past them the camera rises and sinks as over a hill, no faster three blocks up than a notch of the wheel
+  moves it. Nobody hidden counts: not in the fog, where the zoom would give them away, nor with what is
+  cut away, so with its roof off the zoom goes right into a house whoever stands on that roof.
+
+A walk that is followed is sat back for all the way, as far as its highest point needs (`_follow_least`), or
+the view would go in and out with every block climbed. The wheel and the right stick bring the camera no nearer
+than all this while it looks at them, though the zoom goes on in, for wherever it looks next; out, they go from
+where the camera is, so the first notch shows. A squad member's own walk is the player's to look at and moves
+nothing, unless it ends too high up for the zoom: then the camera goes there as they set off (`go_up_to()`, from
+`TurnManager._play_deed()`). As Shoot is put away, `go_back_to()` asks whether whoever is selected would be in
+view at the player's own zoom, or a camera sat back for a target high up would stay with it. A frame goes by what
+it frames, as ever, and once let go by where the camera is then.
 
 **How far it sees.** The scenery ring around a combat map is deep enough to hide its outer edge from the
 camera zoomed all the way out (`far_distance` at `view_pitch`) and from the reaction view as far back as it
@@ -98,7 +146,7 @@ the new selection, but the camera follows it there only on the player's turn
 
 **The reaction view** (`Reactions`, see `CLAUDE.md`'s "Enemies walk through `Reactions.walk()`") is framed
 once, as a window opens: `Reactions._frame_view()` frames the mover where it is, the rest of its walk, and
-everyone ready to react (on overwatch, holding their reaction, with a round and a key to fire them) who may
+everyone ready to react (on overwatch, holding a reaction, with a round and a key to fire them) who may
 react to it on a tile of the rest of the walk (`_yet_to_react()`, from the `ReactionWatch` the battle told
 with it), at `Reactions.camera_pitch` (62), pulled back to fit, no nearer than `min_frame_distance` and no
 further than `max_frame_distance`. So the camera has no need to move again as the enemy goes, nor as prompts
@@ -129,7 +177,10 @@ shot waits until they are all in view or the glide is over, then plays, and the 
 next would only undo a glide back. An enemy's reaction shot at one of the squad walking is framed the same
 way (`Reactions._play_reaction()`), and the camera goes back to where it was after. The squad's reaction
 shots are inside the reaction view already, and their shots on their own turn are the player's to look at,
-so neither is framed.
+so neither is framed. Asking whether to fire at somebody before they act (`FirstFire._frame()`) brings everyone who may, whoever is about to act and whom
+to into view as an enemy's shot is, let go once something else is told (`release_view()`). All of that comes first for a shot that is then filmed from close to as well: the two
+ends are framed, and the cut down to the shooter's shoulder comes from there, so it is known where on the
+field the shot is before it is seen from inside it.
 
 **In the fog of war** the camera goes to nobody the player is not shown (`Docs/FOG.md`): an enemy is brought
 into view, and its walk followed, only as far as the squad sees it, and one who attacks is shown before the
@@ -163,7 +214,8 @@ framing the shot alone, it travels the straight 8.5 and the shot shows at 0.6 s.
 The camera is probed headless with `--fixed-fps 60`, as the rest is (`CLAUDE.md`'s Verification). Set
 `root.size = Vector2i(1280, 720)` and await a frame before anything else: headless, the root is square
 (1280 x 1280), and every in-view test, framing distance and `Camera3D.unproject_position()` is off until
-it has the game's shape. Settle the rig where it should start (`rig.focus_on(point)`, then
+it has the game's shape. Set `CameraDirector.often` to `NEVER` and `targeting` to false, or some of what is
+measured is seen by the other camera. Settle the rig where it should start (`rig.focus_on(point)`, then
 `rig._current_pivot = rig._pivot`), start the enemies' turn with `turn_manager.end_player_turn()`, not
 awaited, and log a frame at a time until `turn_manager.side` is 0 again: `rig._pivot` is where the
 camera is going and `_current_pivot`, `_current_distance` and `_current_pitch` where it is,
@@ -186,6 +238,11 @@ by ending the player's turn. An
 `InputEventJoypadMotion` past `InputDevice.STICK_THRESHOLD` (0.5) switches to the gamepad and steps the
 cursor in the same frame; `Input.action_press(&"camera_pan_right")` pans as D does.
 
+For somebody high up, set `rig._zoom` to 0, put a unit on a tile at y 4 (three blocks up: TestMap has seven that can
+be walked to, (2, 4, -5) and (14, 4, -15) among them; its roof, y 6 and 7, cannot be) and send the camera with
+`rig.focus_on(unit.global_position)`, or pan it there. `_goal_distance()` and `_least_distance` say how far back it is
+going, and the camera's `unproject_position()` of the feet and of 1.75 over them whether they are whole.
+
 `frame()` points far apart up and down the screen to see the limit (`_frame_distance` stops at
 `far_distance` at `view_pitch`, at `max_frame_distance` at 62 degrees), and `_step_zoom(1.0)` while
 framed to see the wheel stop there too. Whether a view sees past the scenery is seen in a window: turn
@@ -198,6 +255,11 @@ render in a window and save the root's texture on `RenderingServer.frame_post_dr
 
 ## Known gaps
 
+- Room is made only for whoever is about the middle of the view. Zoomed far in, somebody high up elsewhere on the
+  screen can still be cut off at the top of it, until the view is moved towards them. And the ground close to
+  somebody high up cannot be looked at from as near as it could without them.
+- Dragged past somebody high up, the ground slips a little from under the cursor as the camera sits back. Holding
+  it there would move the view, and so how far back the camera sits, and so the view again.
 - The reaction view frames, as it opens, everyone who will get a shot somewhere along the rest of the
   walk, so it can be wider at first than the shots on offer need. It is worked out from sight as it is
   then: cover shot away later in the window widens it, a glide in the middle of the player's choice.
@@ -211,7 +273,8 @@ render in a window and save the root's texture on `RenderingServer.frame_post_dr
   mouse left it to the cursor, which can be across the map, at the player's own rate, not a glide.
 - The player taking the camera back stops a glide dead, from up to 31 tiles a second to the pan's speed
   in one frame. A mouse left at the edge of the screen pans, so on the enemies' turn it takes the camera
-  back every frame and the camera never goes to them.
+  back every frame and the camera never goes to them. (Not while the gamepad's or the arrow keys' tile cursor
+  is in use, when the edge pans nothing.)
 - Nothing the game does turns the camera, so the yaw never glides.
 - The follow's lead is a flat tile; XCOM 2's grows as its camera pulls back.
 - A unit that cannot be held inside the margins at all (none can yet) is glided to and centred, and the
@@ -241,3 +304,7 @@ up out of view with the mouse, and back afterwards; an enemy's reaction shot fra
 long shots framed as above. Of 3,664 shots there could be on TestMap, at 8 headings each, both ends are now on
 the screen in every one up to 45 tiles, and in 96% of those from 45 to 50, where from over their middle it was
 87% from 25 to 30, half from 35 to 40 and a tenth from 45 to 50; whatever fitted before is framed as it was.
+For somebody high up, asked only to zoom out by itself: that they are to be inside the framing margins, not only on the
+screen, so it is done from two blocks up; that it comes back in as the view leaves them; that it is done for the player's
+own panning and a squad member's walk too, not only where the game sends the camera; and that the wheel stops there,
+as a zoom that went on in would be pushed straight back out.

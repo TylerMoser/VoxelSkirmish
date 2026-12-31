@@ -1,12 +1,16 @@
 ## The player's settings ([code]Settings[/code]), a row each: their name, the
-## window, how battles look, and how loud everything is. Each takes hold, and is saved, as it is changed.
+## window, the cameras, how battles look, and how loud everything is. Each takes hold, and is
+## saved, as it is changed.
 class_name SettingsPage
 extends CenterContainer
 
 const WIDTH := 720
 const CONTROL_WIDTH := 300
-## How tall a volume's row is.
+## How tall a row is, and a volume's, and the gap between them: every one of them has to fit
+## a window 720 high, where the frame has 553 for them.
+const ROW_HEIGHT := 40
 const SLIDER_HEIGHT := 28
+const ROW_GAP := 7
 
 var _name: TextEntry
 var _resolutions: OptionButton
@@ -17,7 +21,7 @@ func _init() -> void:
 	name = "Settings"
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = WIDTH
-	column.add_theme_constant_override(&"separation", 10)
+	column.add_theme_constant_override(&"separation", ROW_GAP)
 	add_child(column)
 
 	_name = TextEntry.new(Settings.NAME_LENGTH, 18)
@@ -37,6 +41,15 @@ func _init() -> void:
 		"The window's size. In full screen, how finely battles are drawn, scaled up to fill the screen.")
 
 	_add_switch(column, "Display Mode", &"fullscreen", "Full Screen", "Windowed")
+	_add_switch(column, "Targeting Camera", &"targeting_camera", "On", "Off", CameraDirector.TARGETING_TIP)
+	var often := OptionButton.new()
+	MenuStyle.dress(often, 18)
+	_dress_list(often.get_popup())
+	for words in CameraDirector.OFTEN_NAMES:
+		often.add_item(words)
+	often.select(Settings.action_cameras)
+	often.item_selected.connect(func(index: int) -> void: Settings.action_cameras = index as CameraDirector.Often)
+	_add_row(column, "Action Cameras", often, CameraDirector.OFTEN_TIP)
 	_add_switch(column, "Blood", &"blood", "On", "Off",
 		"Wounds, blood spray and pools in combat. Off, battles are fought clean.")
 	_add_switch(column, "Lamp Lights", &"area_lights", "Area", "Omni",
@@ -78,7 +91,7 @@ func _add_switch(column: Control, caption: String, setting: StringName, when_on:
 	_add_row(column, caption, button, tip)
 
 
-func _add_row(column: Control, caption: String, control: Control, tip := "", height := 46) -> void:
+func _add_row(column: Control, caption: String, control: Control, tip := "", height := ROW_HEIGHT) -> void:
 	var row := HBoxContainer.new()
 	row.tooltip_text = tip
 	control.tooltip_text = tip

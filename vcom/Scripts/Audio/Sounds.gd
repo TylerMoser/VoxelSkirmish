@@ -60,6 +60,8 @@ var _last := {}
 var _sounding := {}
 var _began := {}
 var _stops_with_game: Node3D
+## How fast sounds in the world go ([method run_at]).
+var _pace := 1.0
 var _music: AudioStreamPlayer
 var _queue: Array[StringName] = []
 var _next_track := 0
@@ -125,6 +127,16 @@ static func surround(time: TimeOfDay.Period) -> void:
 static func leave_surroundings() -> void:
 	if is_instance_valid(_one):
 		_one._surround_with.call_deferred({}, &"", Vector2.ZERO)
+
+
+## Has every sound in the world, those sounding now and those to come, go at
+## [param pace] of its usual speed, and as much lower ([SlowMotion]). The music, the
+## ambience and the interface go on as they were.
+static func run_at(pace: float) -> void:
+	var sounds := _node()
+	for placed in sounds._stops_with_game.get_children():
+		(placed as AudioStreamPlayer3D).pitch_scale *= pace / sounds._pace
+	sounds._pace = pace
 
 
 ## The voice of whoever is called [param who]: one of [constant SoundCues.SPEAKERS], always
@@ -248,7 +260,7 @@ func _play(cue: StringName, at: Variant) -> void:
 		placed.panning_strength = PANNING
 		# Far off is lower, not duller: the far side of the map is still the battle.
 		placed.attenuation_filter_cutoff_hz = 20500.0
-		placed.pitch_scale = pitch
+		placed.pitch_scale = pitch * _pace
 		placed.bus = SoundBuses.ready_bus(SoundCues.BUSES[folder])
 		placed.position = at
 		_stops_with_game.add_child(placed)

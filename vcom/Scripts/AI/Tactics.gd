@@ -55,13 +55,13 @@ func adjacent_foes() -> Array[Combatant]:
 
 ## Every shot the unit has at [param targets], each as an action with its
 ## odds, nearest target first. None with its magazine empty
-## ([method Combatant.can_fire]).
+## ([method Combatant.can_fire]) or without the actions its gun's shot takes.
 func shots_at(targets: Array[Combatant]) -> Array[AIAction]:
 	var shots: Array[AIAction] = []
-	if not unit.can_fire():
+	if not unit.can_fire() or unit.actions < unit.shoot_cost():
 		return shots
 	for shot in _line_of_sight.find_shots(unit, targets):
-		shots.append(AIAction.shoot(shot, HitChance.for_shot(unit, shot)))
+		shots.append(AIAction.shoot(shot, HitChance.for_shot(_line_of_sight, unit, shot)))
 	return shots
 
 

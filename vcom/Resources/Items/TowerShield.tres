@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Items/Shield.gd" id="1_shield"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/TowerShield.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_shield")
+raised_defense = 2
+hunker_anywhere = true
+damage = 0
+environment_damage = 0
+sound = &"shield_metal"
+hold = &"tower"
+magazine = 0
+model = ExtResource("2_model")
+display_name = "Tower Shield"
+description = "A wall of steel as tall as the one behind it. Equipped in a weapon slot, beside any weapon.
+
+While equipped it gives the Raise Shield reaction: when an attack hits, you may raise it for +2 Defense against that hit and every other until the end of the turn. It uses up the one reaction the bearer has each round, and ends any overwatch they were on.
+
+Its bearer can also Hunker Down anywhere, in cover or out in the open. Behind the planted shield they count as in Full Cover from every side, and cannot be flanked, until they move or their next turn."
+price = 15
+tags = Array[StringName]([&"shield"])

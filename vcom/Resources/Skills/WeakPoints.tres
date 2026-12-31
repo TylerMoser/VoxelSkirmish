@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_r6ysa"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_3wfak"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_1kiww"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ccjo4"]
+
+[sub_resource type="Resource" id="Resource_amu5k"]
+script = ExtResource("3_1kiww")
+amount = 5
+ability = &"weak_points"
+
+[sub_resource type="Resource" id="Resource_kayf7"]
+script = ExtResource("1_r6ysa")
+description = "Attacks on enemies this character has marked also have +5% chance of a critical hit"
+effects = Array[ExtResource("2_3wfak")]([SubResource("Resource_amu5k")])
+
+[sub_resource type="Resource" id="Resource_3y6hv"]
+script = ExtResource("3_1kiww")
+amount = 5
+ability = &"weak_points"
+
+[sub_resource type="Resource" id="Resource_0i0aq"]
+script = ExtResource("1_r6ysa")
+description = "Attacks on enemies this character has marked also have +10% chance of a critical hit (up from +5%)"
+effects = Array[ExtResource("2_3wfak")]([SubResource("Resource_3y6hv")])
+
+[sub_resource type="Resource" id="Resource_1g4ea"]
+script = ExtResource("3_1kiww")
+amount = 5
+ability = &"weak_points"
+
+[sub_resource type="Resource" id="Resource_bmr6d"]
+script = ExtResource("1_r6ysa")
+description = "Attacks on enemies this character has marked also have +15% chance of a critical hit (up from +10%)"
+effects = Array[ExtResource("2_3wfak")]([SubResource("Resource_1g4ea")])
+
+[sub_resource type="Resource" id="Resource_64y7x"]
+script = ExtResource("3_1kiww")
+amount = 5
+ability = &"weak_points"
+
+[sub_resource type="Resource" id="Resource_2vnbt"]
+script = ExtResource("1_r6ysa")
+description = "Attacks on enemies this character has marked also have +20% chance of a critical hit (up from +15%)"
+effects = Array[ExtResource("2_3wfak")]([SubResource("Resource_64y7x")])
+
+[resource]
+script = ExtResource("4_ccjo4")
+display_name = "Weak Points"
+flavor = "There is a gap in every suit of armor. Usually two."
+levels = Array[ExtResource("1_r6ysa")]([SubResource("Resource_kayf7"), SubResource("Resource_0i0aq"), SubResource("Resource_bmr6d"), SubResource("Resource_2vnbt")])

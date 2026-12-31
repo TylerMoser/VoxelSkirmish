@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_5ntrm"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_vmpat"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_j44ev"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_he7mp"]
+
+[sub_resource type="Resource" id="Resource_6nves"]
+script = ExtResource("3_j44ev")
+ability = &"hair_trigger"
+
+[sub_resource type="Resource" id="Resource_k2k8l"]
+script = ExtResource("1_5ntrm")
+description = "On overwatch, this character can also shoot at an enemy who is about to shoot, before they do"
+effects = Array[ExtResource("2_vmpat")]([SubResource("Resource_6nves")])
+
+[sub_resource type="Resource" id="Resource_4533n"]
+script = ExtResource("3_j44ev")
+ability = &"hair_trigger"
+
+[sub_resource type="Resource" id="Resource_q2lio"]
+script = ExtResource("1_5ntrm")
+description = "Also at an enemy who is about to throw a grenade"
+effects = Array[ExtResource("2_vmpat")]([SubResource("Resource_4533n")])
+
+[sub_resource type="Resource" id="Resource_higwb"]
+script = ExtResource("3_j44ev")
+ability = &"hair_trigger"
+
+[sub_resource type="Resource" id="Resource_hh6sh"]
+script = ExtResource("1_5ntrm")
+description = "Also at an enemy who is about to use a medkit"
+effects = Array[ExtResource("2_vmpat")]([SubResource("Resource_higwb")])
+
+[sub_resource type="Resource" id="Resource_cw7gp"]
+script = ExtResource("3_j44ev")
+ability = &"hair_trigger"
+
+[sub_resource type="Resource" id="Resource_kjmnf"]
+script = ExtResource("1_5ntrm")
+description = "Also at an enemy who is about to make a melee attack"
+effects = Array[ExtResource("2_vmpat")]([SubResource("Resource_cw7gp")])
+
+[resource]
+script = ExtResource("4_he7mp")
+display_name = "Hair Trigger"
+flavor = "They only have to think about it."
+levels = Array[ExtResource("1_5ntrm")]([SubResource("Resource_k2k8l"), SubResource("Resource_q2lio"), SubResource("Resource_hh6sh"), SubResource("Resource_kjmnf")])

@@ -1,4 +1,4 @@
-## The unit's reaction: a filled triangle while it is available, a hollow one
+## One of the unit's reactions: a filled triangle while it is available, a hollow one
 ## once spent. Same colours as the action circles; the shape alone marks it
 ## as the reaction. While the reaction is [member readied] - held for
 ## overwatch - the triangle gets a bright rim.

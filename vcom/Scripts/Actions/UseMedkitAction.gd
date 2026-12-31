@@ -1,19 +1,22 @@
 ## Use a medkit on a wounded ally standing next to the unit, or on the unit
 ## itself, for one action, giving back the medkit's [member Medkit.heal] in
-## health, never above the most. It can be taken only while the unit has a use
-## to draw on ([method supplier]) and someone to treat: the unit itself wounded,
-## or a wounded ally next to it, next to as [method Tactics.is_next_to] has it,
-## as a strike's reach is.
+## health, and what skills add ([method Combatant.heal_with]), never above the most. It can be
+## taken only while there is someone to treat, and a use of a medkit for them to draw on ([method supplier]):
+## the unit itself wounded, or a wounded ally next to it, next to as [method Tactics.is_next_to] has it,
+## as a strike's reach is, or further off with the skill for that ([method LineOfSight.can_treat]).
 ##
-## A use is drawn from the unit's own medkits first ([member Unit.medkits]: one
-## a battle for each medkit it carries), and once those are spent, or if it
-## carries none, from a squad member next to it whose medkits have a use left
-## ([method _lenders]): the use is theirs, so it is gone for them too. A unit
+## What the skills for medkits do, they do for whoever carries the one used and for whoever is healed with it,
+## the better of the two ([method Combatant.medkit_skill]). So how much one heals, how far off, and how many
+## times it can still be used are all of a medkit and somebody to heal, never of the unit using it.
+##
+## A use is drawn from the unit's own medkits first (once a battle for each it carries, or more with the
+## skill), and where those will not do, or if it carries none, from a squad member next to it whose will
+## ([method _sources]): the use is theirs, so it is gone for them too. A unit
 ## carrying a medkit always has the action, dimmed with nothing to draw on; one
-## carrying none has it only while such a squad member stands next to it
+## carrying none has it only while a squad member with a use to lend stands next to it
 ## ([method is_granted]).
 ##
-## Lined up as a strike is: on offer are the wounded allies next to the unit,
+## Lined up as a strike is: on offer are the wounded allies there is a medkit for,
 ## nearest first, then the unit itself if it is wounded, and the line, reticle
 ## and panel follow the one lined up, in green (no line to the unit itself), the
 ## panel showing the health they would gain rather than a chance, since nothing
@@ -27,7 +30,8 @@
 ## them, and the cursor turns to a hand over any of them. A left click on one of
 ## them is the action's, not a change of selection ([method takes_click_on]);
 ## on any other squad member it selects them, as ever. With the gamepad, as
-## a strike is lined up: LB / RB, A, and the tile cursor on the ally.
+## a strike is lined up from above: LB / RB, A, and the tile cursor on the ally, which
+## the arrow keys move too. The camera goes to an ally out of view, as to a strike's target.
 ##
 ## While an ally is lined up the unit turns to them, and lined up on itself it
 ## looks down at its own middle; the panel names whose medkit it would be, when
@@ -74,48 +78,81 @@ func _process(_delta: float) -> void:
 
 
 ## A unit carrying a medkit has it, as the tag says, and so does one standing
-## next to a squad member with a medkit use left to lend, for as long as it
-## stands there.
+## next to a squad member with a medkit use left to lend, to anybody or to someone it could treat now, for as
+## long as it stands there.
 func is_granted(unit: Unit) -> bool:
-	return super(unit) or not _lenders(unit).is_empty()
+	return super(unit) or uses_left(unit) > 0
 
 
 func is_available(unit: Unit) -> bool:
-	return supplier(unit) != null and unit.actions_remaining >= COST and not _patients(unit).is_empty()
+	return unit.actions_remaining >= COST and not _patients(unit).is_empty()
 
 
 ## The medkit uses [param unit] can draw on where it stands, for the count on
-## the action's button: its own, and those of every squad member next to it
-## with any left.
+## the action's button: its own, and those of every squad member next to it. For whoever is lined
+## up, while somebody is; before that for the one it can treat there are the most for, or for anybody.
 func uses_left(unit: Unit) -> int:
-	var uses := unit.medkits.size()
-	for lender in _lenders(unit):
-		uses += lender.medkits.size()
+	if unit == _unit and current_target() != null:
+		return _uses_for(unit, current_target(), true)
+	var most := _uses_for(unit)
+	for patient in _patients(unit):
+		most = maxi(most, _uses_for(unit, patient, true))
+	return most
+
+
+## Whose medkit [param unit] would use on [param target]: its own if it has one that will do, else that of
+## the first squad member next to it who has, in the squad's order ([method _sources]); null with none.
+## One will do that can still be used on them, and from where the unit stands.
+func supplier(unit: Unit, target: Unit) -> Unit:
+	var line_of_sight := LineOfSight.new(controller.grid.board)
+	for from in _sources(unit):
+		if from.state.next_medkit(target.state) >= 0 and line_of_sight.can_treat(unit.state, target.state, from.state):
+			return from
+	return null
+
+
+## The uses left for [param target] of every medkit [param unit] can draw on, or for nobody in particular:
+## only of those that reach them from here, if [param from_here].
+func _uses_for(unit: Unit, target: Unit = null, from_here := false) -> int:
+	var line_of_sight := LineOfSight.new(controller.grid.board)
+	var uses := 0
+	for from in _sources(unit):
+		if not from_here or line_of_sight.can_treat(unit.state, target.state, from.state):
+			uses += from.state.medkit_uses_left(target.state if target != null else null)
 	return uses
 
 
-## Whose medkit [param unit] would use now: its own while it has a use left,
-## else the first squad member next to it with one, in the squad's order
-## ([method _lenders]); null with none.
-func supplier(unit: Unit) -> Unit:
-	if not unit.medkits.is_empty():
-		return unit
-	var lenders := _lenders(unit)
-	return lenders[0] if not lenders.is_empty() else null
-
-
 func describe(unit: Unit) -> String:
-	var from := supplier(unit)
-	var kit: Medkit = from.medkits[0] if from != null else null
-	if kit == null:
-		return "Heal %s, or a wounded ally standing beside them. Costs %s." % [unit.display_name, actions_text(COST)]
-	return "Heal %s, or a wounded ally standing beside them, by up to %d HP. Costs %s." % [
-		unit.display_name, kit.heal, actions_text(COST)]
+	var reach := 0
+	var most := 0
+	for from in _sources(unit):
+		if from.state.medkit_uses_left() == 0:
+			continue
+		reach = maxi(reach, from.state.medkit_skill(Abilities.LONG_TOSS))
+		most = maxi(most, from.state.heal_with(from.state.medkits()[0]))
+	for patient in _patients(unit):
+		var from := supplier(unit, patient)
+		most = maxi(most, from.state.heal_with(from.state.medkits()[0], patient.state))
+	var whom := "standing beside them" if reach == 0 else "they can see within %d tiles" % reach
+	# Those with the skill themselves can be healed from as far off as it says, whoever has the medkit.
+	for ally in _allies(unit):
+		var further := ally.state.ability_amount(Abilities.LONG_TOSS)
+		if further > reach and _uses_for(unit, ally) > 0:
+			whom += ", or %s within %d tiles" % [ally.display_name, further]
+	return "Heal %s, or a wounded ally %s%s. Costs %s." % [
+		unit.display_name, whom, ", by up to %d HP" % most if most > 0 else "", actions_text(COST)]
 
 
 func why_not(unit: Unit) -> String:
-	if supplier(unit) == null:
-		return "Every medkit here has been used this battle."
+	if _uses_for(unit) == 0 and _patients(unit).is_empty():
+		# There may be some left for those with the skill for more.
+		var names := PackedStringArray()
+		for ally: Unit in [unit] + _allies(unit):
+			if _uses_for(unit, ally) > 0:
+				names.append(ally.display_name)
+		if names.is_empty():
+			return "Every medkit here has been used this battle."
+		return "The medkits here can only be used again on %s." % " or ".join(names)
 	var tired := too_few_actions(unit, COST)
 	return tired if not tired.is_empty() else "Nobody within reach is wounded."
 
@@ -171,11 +208,6 @@ func cycles_targets() -> bool:
 	return true
 
 
-## Nothing is rolled, so LT has no sum to open.
-func shows_odds() -> bool:
-	return false
-
-
 ## A left click on an ally on offer lines them up or heals them, rather than
 ## selecting them; on any other squad member it still selects. The unit itself
 ## is selected already, so a click on it, while it is on offer, is the
@@ -184,14 +216,19 @@ func takes_click_on(unit: Unit) -> bool:
 	return _targets.has(unit)
 
 
-## The cursor moved on to [param tile]: a wounded ally beside the unit there, or
+## The cursor moved on to [param tile]: a wounded ally in the unit's reach there, or
 ## the unit itself if wounded and the tile is its own, is lined up.
 func cursor_moved(tile: Vector3i) -> void:
 	for at in _targets.size():
 		if at != _index and controller.grid.tile_at(_targets[at].global_position) == tile:
 			_index = at
 			_show_target()
+			controller.changed.emit()
 			return
+
+
+func pointer_changed(_healer: Unit) -> void:
+	_show_target()
 
 
 ## Uses a medkit on the ally lined up. Nothing is rolled: it always works.
@@ -199,7 +236,7 @@ func _heal() -> void:
 	var lined_up: Variant = current_target()
 	if lined_up == null:
 		return
-	var from := supplier(_unit)
+	var from := supplier(_unit, lined_up)
 	if from == null:
 		return
 	await controller.carry_out(
@@ -215,6 +252,8 @@ func _clear_aim() -> void:
 func _cycle(step: int) -> void:
 	_index = posmod(_index + step, _targets.size())
 	_show_target()
+	# The bar counts the uses there are for whoever is lined up.
+	controller.changed.emit()
 
 
 ## Heals [param clicked] if it is the ally lined up, lines it up if it is
@@ -227,7 +266,8 @@ func _click(clicked: Unit) -> bool:
 		_heal()
 	else:
 		_index = at
-		_show_target()
+		_show_target(true)
+		controller.changed.emit()
 	return true
 
 
@@ -237,60 +277,67 @@ func _on_confirmed() -> void:
 		_heal()
 
 
-## Whom [param unit] can treat: the living, wounded allies standing next to it,
+## Whom [param unit] can treat: the living, wounded allies there is a medkit for ([method supplier]),
 ## its own side, nearest first, then itself if it is wounded. Last, so the ally
 ## beside it comes up first, as a strike's nearest target does.
 func _patients(unit: Unit) -> Array[Unit]:
-	var grid := controller.grid
-	var tile := grid.tile_at(unit.global_position)
-	var adjacent: Array[Unit] = []
-	for node in get_tree().get_nodes_in_group(ally_group):
-		var ally := node as Unit
-		if ally == null or ally == unit or not ally.is_wounded():
-			continue
-		if Tactics.is_next_to(tile, grid.tile_at(ally.global_position)):
-			adjacent.append(ally)
+	var patients: Array[Unit] = []
+	for ally in _allies(unit):
+		if ally.is_wounded() and supplier(unit, ally) != null:
+			patients.append(ally)
 	var from := unit.global_position
-	adjacent.sort_custom(func(a: Unit, b: Unit) -> bool:
+	patients.sort_custom(func(a: Unit, b: Unit) -> bool:
 		return from.distance_squared_to(a.global_position) < from.distance_squared_to(b.global_position))
-	if unit.is_wounded():
-		adjacent.append(unit)
-	return adjacent
+	if unit.is_wounded() and supplier(unit, unit) != null:
+		patients.append(unit)
+	return patients
 
 
-## The living squad members standing next to [param unit], itself left out,
-## with a medkit use left that it can draw on, in the squad's order.
-func _lenders(unit: Unit) -> Array[Unit]:
-	var lenders: Array[Unit] = []
-	var grid := controller.grid
-	var tile := grid.tile_at(unit.global_position)
+## The rest of [param unit]'s side, those still standing, in the squad's order.
+func _allies(unit: Unit) -> Array[Unit]:
+	var allies: Array[Unit] = []
 	for node in get_tree().get_nodes_in_group(ally_group):
 		var ally := node as Unit
-		if ally == null or ally == unit or ally.medkits.is_empty():
-			continue
-		if Tactics.is_next_to(tile, grid.tile_at(ally.global_position)):
-			lenders.append(ally)
-	return lenders
+		if ally != null and ally != unit and ally.health > 0:
+			allies.append(ally)
+	return allies
 
 
-## The health [param target] would gain from the next medkit the unit uses
-## ([method supplier]): its [member Medkit.heal], or what it is missing if that
+## Everyone whose medkits [param unit] can use where it stands, used or not: itself, if it carries any, then
+## the squad members standing next to it who do, in the squad's order.
+func _sources(unit: Unit) -> Array[Unit]:
+	var sources: Array[Unit] = []
+	if not unit.state.medkits().is_empty():
+		sources.append(unit)
+	var grid := controller.grid
+	var tile := grid.tile_at(unit.global_position)
+	for ally in _allies(unit):
+		if not ally.state.medkits().is_empty() and Tactics.is_next_to(tile, grid.tile_at(ally.global_position)):
+			sources.append(ally)
+	return sources
+
+
+## The health [param target] would gain from the medkit the unit would use on them
+## ([method supplier]): what that gives back ([method Combatant.heal_with]), or what they are missing if that
 ## is less.
 func _gain(target: Unit) -> int:
-	var from := supplier(_unit)
+	var from := supplier(_unit, target)
 	if from == null:
 		return 0
-	return mini(from.medkits[0].heal, target.max_health - target.health)
+	var kit := from.state.medkits()[from.state.next_medkit(target.state)]
+	return mini(from.state.heal_with(kit, target.state), target.max_health - target.health)
 
 
-## What the panel calls the medkit the unit would use: plainly a Medkit when it
+## What the panel calls the medkit the unit would use on [param target]: plainly a Medkit when it
 ## is its own, else whose it is.
-func _kit_name() -> String:
-	var from := supplier(_unit)
+func _kit_name(target: Unit) -> String:
+	var from := supplier(_unit, target)
 	return "Medkit" if from == null or from == _unit else "%s's Medkit" % from.display_name
 
 
-func _show_target() -> void:
+## Shows the ally lined up. [param clicked] says they were lined up by a click on them:
+## the camera stays where it is then, as with a strike.
+func _show_target(clicked := false) -> void:
 	var lined_up: Variant = current_target()
 	if lined_up == null:
 		return
@@ -299,8 +346,10 @@ func _show_target() -> void:
 	# ([method CombatGrid.show_floor_of]).
 	controller.grid.show_floor_of([target.global_position, _unit.global_position])
 	_unit.attend(target)
-	if InputDevice.gamepad and controller.cursor != null:
+	if InputDevice.points_with_cursor() and controller.cursor != null:
 		controller.cursor.snap_to(controller.grid.tile_at(target.global_position))
+	elif controller.camera_rig != null and not clicked:
+		controller.camera_rig.bring_into_view(target)
 	if _overlay != null:
 		var grid := controller.grid
 		_overlay.show_heal(
@@ -309,5 +358,5 @@ func _show_target() -> void:
 			target,
 			_gain(target),
 			true,
-			_kit_name(),
+			_kit_name(target),
 		)

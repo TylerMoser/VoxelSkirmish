@@ -9,7 +9,7 @@
 ## The gamepad's Menu button opens it too, and Menu or B closes it.
 ##
 ## Its tabs are Campaign, Roster, Inventory, Controls and System, refilled from
-## [code]Campaign[/code] (and the System tab from [code]TileGrid[/code]) each
+## [code]Campaign[/code] (and the System tab from [TileGrid] and [CameraDirector]) each
 ## time it opens.
 extends TabbedMenu
 
@@ -63,7 +63,7 @@ func _refresh() -> void:
 	_campaign.show_gold(Campaign.gold)
 	_roster.show_roster(Campaign.roster)
 	_inventory.show_inventory(Campaign.inventory)
-	_system.show_grid_state()
+	_system.show_state()
 	_system.show_running(not _stops_game())
 
 

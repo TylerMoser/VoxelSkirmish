@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/Warhammer.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/warhammer.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+model = ExtResource("2_model")
+display_name = "Warhammer"
+description = "A block of iron on an ash haft. It is hard to land, but nobody it lands on stays where they were.
+
+7–9 damage, -10% to hit. The first strike of a turn takes 1 action, and each one after it 2 actions.
+
+Push: a hit knocks the target back a tile, or does 2 more damage if there is nowhere for them to go.
+Blunt 4: +4 damage to a target wearing no armor, unless they raise a shield against it.
+Critical 10%: half as much damage again, and the target is stunned, with 1 action less on their next turn."
+price = 12
+tags = Array[StringName]([&"melee"])
+sound = &"hammer_heavy"
+hold = &"warhammer"
+action_icon = ExtResource("9_action_icon")
+strike_bonus = -10
+damage = 8
+additional_attack_actions = 1
+push = true
+blunt = 4

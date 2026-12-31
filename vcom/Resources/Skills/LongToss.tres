@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_tdcwn"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_nr854"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_4lwy5"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_nqb3q"]
+
+[sub_resource type="Resource" id="Resource_etke1"]
+script = ExtResource("3_4lwy5")
+amount = 4
+ability = &"long_toss"
+
+[sub_resource type="Resource" id="Resource_w5m5i"]
+script = ExtResource("1_tdcwn")
+description = "Medkits this character carries, or is healed with, can be used on any ally in sight within 4 tiles"
+effects = Array[ExtResource("2_nr854")]([SubResource("Resource_etke1")])
+
+[sub_resource type="Resource" id="Resource_53sgv"]
+script = ExtResource("3_4lwy5")
+amount = 4
+ability = &"long_toss"
+
+[sub_resource type="Resource" id="Resource_sbion"]
+script = ExtResource("1_tdcwn")
+description = "Medkits this character carries, or is healed with, can be used on any ally in sight within 8 tiles (up from 4)"
+effects = Array[ExtResource("2_nr854")]([SubResource("Resource_53sgv")])
+
+[sub_resource type="Resource" id="Resource_130nq"]
+script = ExtResource("3_4lwy5")
+amount = 4
+ability = &"long_toss"
+
+[sub_resource type="Resource" id="Resource_ebxdk"]
+script = ExtResource("1_tdcwn")
+description = "Medkits this character carries, or is healed with, can be used on any ally in sight within 12 tiles (up from 8)"
+effects = Array[ExtResource("2_nr854")]([SubResource("Resource_130nq")])
+
+[sub_resource type="Resource" id="Resource_tgk41"]
+script = ExtResource("3_4lwy5")
+amount = 4
+ability = &"long_toss"
+
+[sub_resource type="Resource" id="Resource_efjvo"]
+script = ExtResource("1_tdcwn")
+description = "Medkits this character carries, or is healed with, can be used on any ally in sight within 16 tiles (up from 12)"
+effects = Array[ExtResource("2_nr854")]([SubResource("Resource_tgk41")])
+
+[resource]
+script = ExtResource("4_nqb3q")
+display_name = "Long Toss"
+flavor = "Catch!"
+levels = Array[ExtResource("1_tdcwn")]([SubResource("Resource_w5m5i"), SubResource("Resource_sbion"), SubResource("Resource_ebxdk"), SubResource("Resource_efjvo")])

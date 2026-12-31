@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_4er43"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_h8hxo"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_bvkgv"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="4_qdqgv"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="5_vxlg6"]
+
+[sub_resource type="Resource" id="Resource_s78mo"]
+script = ExtResource("3_bvkgv")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_hftnu"]
+script = ExtResource("1_4er43")
+description = "+1 Move on the first move of each turn"
+effects = Array[ExtResource("2_h8hxo")]([SubResource("Resource_s78mo")])
+
+[sub_resource type="Resource" id="Resource_f5slg"]
+script = ExtResource("3_bvkgv")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_quvbk"]
+script = ExtResource("1_4er43")
+description = "+2 Move on the first move of each turn (up from +1)"
+effects = Array[ExtResource("2_h8hxo")]([SubResource("Resource_f5slg")])
+
+[sub_resource type="Resource" id="Resource_3rmx4"]
+script = ExtResource("3_bvkgv")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_hllb2"]
+script = ExtResource("1_4er43")
+description = "+3 Move on the first move of each turn (up from +2)"
+effects = Array[ExtResource("2_h8hxo")]([SubResource("Resource_3rmx4")])
+
+[sub_resource type="Resource" id="Resource_8kl83"]
+script = ExtResource("4_qdqgv")
+stat = "move_range"
+
+[sub_resource type="Resource" id="Resource_2smrx"]
+script = ExtResource("3_bvkgv")
+amount = -1
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_amf3w"]
+script = ExtResource("1_4er43")
+description = "+1 Move on every move, and another +2 on the first of each turn (in place of +3 on the first alone)"
+effects = Array[ExtResource("2_h8hxo")]([SubResource("Resource_8kl83"), SubResource("Resource_2smrx")])
+
+[resource]
+script = ExtResource("5_vxlg6")
+display_name = "Mobility"
+flavor = "First off the line, and halfway there before anyone else has looked up."
+levels = Array[ExtResource("1_4er43")]([SubResource("Resource_hftnu"), SubResource("Resource_quvbk"), SubResource("Resource_hllb2"), SubResource("Resource_amf3w")])

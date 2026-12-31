@@ -4,7 +4,7 @@ Everything the player hears: the rules audio keeps to, how it is played, every c
 to add or change one, and where every file came from. `CLAUDE.md` keeps a summary. Read this before adding a
 sound file, a cue, or anything that makes a noise.
 
-All 290 files in `vcom/Audio/` are public domain (CC0, or for the music the Public Domain Mark): free, fit
+All 303 files in `vcom/Audio/` are public domain (CC0, or for the music the Public Domain Mark): free, fit
 to redistribute in a public repository, fit to sell, and with no credit owed to anyone. They were chosen by
 what their makers called them and by measuring them (length, loudness, pitch, where the sound starts), **not by
 ear**, so expect to want some changed.
@@ -40,7 +40,7 @@ ear**, so expect to want some changed.
 
 | Script (`Scripts/Audio/`) | What it does |
 |---|---|
-| `Sounds.gd` | Plays everything, by static calls: `play(cue)`, `play_at(cue, point)`, `play_music(tracks)`, `play_battle_music(time)`, `surround(time)`, `voice_of(name)` |
+| `Sounds.gd` | Plays everything, by static calls: `play(cue)`, `play_at(cue, point)`, `play_music(tracks)`, `play_battle_music(time)`, `surround(time)`, `voice_of(name)`, `run_at(pace)` |
 | `SoundCues.gd` | The table of cues: decibels, how far the pitch strays, the most at once, the least time between two |
 | `SoundBuses.gd` | The buses, one a slider, their default volumes, and what they do to each other |
 | `BattleSound.gd` | A node in each combat map, after `TimeOfDay`: its music and ambience by the hour |
@@ -48,9 +48,14 @@ ear**, so expect to want some changed.
 `Sounds` is one node, made by the first call (`Settings` makes it as the game starts) and kept under the root,
 so music carries over from scene to scene. A cue with several files never plays the same one twice running.
 
-**In the world.** `play_at()` is heard from the camera: at full loudness within `Sounds.FULL_WITHIN` (16) of
-it, half as loud at twice that, and panned most of the way to its side. That keeps a battle audible with the
-camera zoomed right out.
+**In the world.** `play_at()` is heard from the tactical camera, whichever has the view (`CameraDirector` puts an
+`AudioListener3D` on it, or every cut to a close view would throw the battle to the other ear): at full loudness
+within `Sounds.FULL_WITHIN` (16) of it, half as loud at twice that, and panned most of the way to its side. That
+keeps a battle audible with the camera zoomed right out.
+
+**In slow motion** (`Docs/ACTION_CAMERA.md`) what is heard in the world goes as slowly, and so as much lower:
+`Sounds.run_at(pace)`, which `SlowMotion` calls, for what is sounding and what comes next alike. Music, ambience and
+the interface go on as they were.
 
 **The interface** needs no calls. `Sounds` listens to every button and tab container as it enters the tree: a
 hover, a press, the keyboard's or pad's selection moving, a tab changing. A press that makes a sound of its own
@@ -84,13 +89,19 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | Cue | When |
 |---|---|
 | `<weapon>_shot`, `_reload` | A gun fires, or is reloaded: `Weapon.sound` names the family (the Rifle's is `rifle`) |
-| `<weapon>_swing`, `_hit` | A melee weapon is swung, and lands (the Shortsword's is `sword_light`) |
+| `<weapon>_swing`, `_hit` | A melee weapon is swung, and lands: `sword`, `axe` or `hammer`, `_light` for a light one and `_heavy` for the medium and heavy. The swing is heard at its clip's `swing` moment |
+| `critical` | A critical hit lands, over the hit's own |
+| `stun` | Someone is stunned |
 | `body_hit` | A round or blast hurts someone |
-| `armor_light_hit`, `armor_light_move` | A hit meets armor or defense; its wearer hunkers down or takes up overwatch (`Armor.sound`) |
+| `<armor>_hit`, `_move` | A hit meets armor, whether or not it gets through; its wearer hunkers down, takes up overwatch or changes weapons. `Armor.sound`: Light Armor's is `armor_light`, and Chainmail's, Half-Plate's and Full-Plate's `armor_heavy` |
 | `<voice>_hurt`, `_death`, `_effort` | A unit is hurt and lives; dies; swings a weapon |
-| `body_fall` | A unit dies |
+| `body_fall` | A unit dies, or is pushed by a hammer with nowhere to go |
 | `grenade_pin`, `grenade_throw`, `explosion` | A grenade is readied, leaves the hand, goes off |
-| `medkit_open`, `medkit_heal` | A medkit is taken out, and heals |
+| `medkit_open`, `medkit_heal` | A medkit is taken out, and heals. One tossed is heard leaving the hand as a grenade is |
+| `mark` | An enemy is marked, by the action or by a shot that does it |
+| `aim` | A unit takes aim |
+| `all_out` | A unit makes an All Out Attack |
+| `shield_raise`, `shield_metal_block` | A shield is raised, or moved between the arm and the back; a hit lands on one raised. `Shield.sound` is `shield_metal` |
 | `step_grass` | Each stride of a walk, slowing with it in a reaction window |
 | `fall`, `land` | A unit's ground goes from under it, and it comes down |
 | `<material>_hit`, `_break` | A round chips a piece; a piece breaks. `Destruction.sound`: `wood`, `stone`, `dirt` or `grass` |
@@ -98,7 +109,7 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | `block_land` | A block that lost its support lands |
 | `coin_appear`, `coin_pickup` | A coin comes out of a broken block; the squad takes one |
 | `match_start`, `turn_yours`, `turn_enemy` | The battle's first turn; every turn after it |
-| `reaction_open`, `reaction_tick` | A reaction window is the player's to answer; each second of it going |
+| `reaction_open`, `reaction_tick` | A reaction window, a shield to raise, or an enemy to fire at before they act, is the player's to answer; each second of it going |
 | `timer_warning`, `timer_tick` | The player's own turn has 30 seconds left; each of its last 10 |
 | `select_unit`, `select_action`, `action_unavailable` | A squad member or an action is picked; a dimmed action is clicked |
 | `confirm`, `error` | An order is given; the battle refuses it |
@@ -111,7 +122,7 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | `menu_move`, `menu_hover`, `menu_select` | The selection moves; the mouse comes over a button; a button is pressed |
 | `menu_tab`, `menu_back` | A tab or page is turned to; a page, dialog or action is backed out of |
 | `menu_open`, `menu_close` | The pause menu or any other full-window menu opens or closes |
-| `buy`, `sell`, `hire`, `learn`, `equip`, `unequip` | As it is done |
+| `buy`, `sell`, `hire`, `learn`, `equip`, `unequip` | As it is done; `equip` as a class is chosen too |
 | `player_joined` | Another player joins the match, heard by both |
 | `error` | A host turns the player away |
 
@@ -132,10 +143,7 @@ In the repository and in `SoundCues` (marked `waiting`), and heard as soon as so
 
 | For | Cues | To hear them |
 |---|---|---|
-| Other guns | `pistol`, `shotgun`, `sniper`, `lmg`, `hmg`: `_shot`, `_reload` | Set the new `Weapon`'s `sound` |
-| Other melee weapons | `sword_heavy`, `axe_light`, `axe_heavy`, `hammer_light`, `hammer_heavy`: `_swing`, `_hit` | The same |
-| Heavy armor | `armor_heavy_hit`, `armor_heavy_move` | Set the `Armor`'s `sound` to `armor_heavy` |
-| Shields | `shield_raise`, `shield_bash`, `shield_wood_block`, `shield_wood_break`, `shield_metal_block`, `shield_metal_break` | Call `Sounds.play_at()` from whatever a shield comes to do |
+| Shields | `shield_bash`, `shield_wood_block`, `shield_wood_break`, `shield_metal_break` | Set a wooden `Shield`'s `sound` to `shield_wood`; the bash and the breaks need `Sounds.play_at()` from whatever a shield comes to do |
 | Other ground | `step_dirt`, `step_stone`, `step_wood` | Have `Unit._tread()` ask what the tile is made of |
 
 ## Changing it
@@ -155,12 +163,20 @@ In the repository and in `SoundCues` (marked `waiting`), and heard as soon as so
 
 Every effect, voice and interface sound is mono Ogg Vorbis at 44.1 kHz, cut to start at once and faded at its
 end, and levelled so that its loudest 50 milliseconds average -14 dBFS. Many are several recordings laid over
-each other, or one at another pitch, which is why some rows below name more than one source. Ambience loops are
+each other, or one at another pitch, which is why some rows below name more than one source. `critical` and `stun`
+are made of files already here (`body_hit`, `shield_metal_block`, `hammer_heavy_hit`), lower, with those files' sources, and
+`mark` of two of the interface's (`select_unit_1`, `reaction_tick`), two notes rising; `all_out` is armor shifting, two low bashes and a swing
+(`armor_heavy_move`, `shield_bash`, `sword_heavy_swing`). Ambience loops are
 stereo, crossfaded into themselves so the join is not heard. Music is stereo, about -18 LUFS, with the quiet
 passages brought up so they are not lost under a battle.
 
-A reload is timed to the figure's clip, the magazine going home about 0.75 seconds in, as `Unit.reload()` fills
-it. Keep that in a replacement.
+A reload is timed to the figure's clip, or rather the clip to it: the times in `HumanoidAnimations.gd`'s `GUNS` (`seat`)
+and `_reload_keys()` are the clicks in the gun's sound, the rifle's magazine going home about 0.75 seconds in. Keep
+them in a replacement, or change both. Two variations of one reload have their last click at the same time.
+
+**A machine gun's shot is its whole burst**, five rounds to a file, as `Weapon.rounds` has it, and `Weapon.pace`
+(0.093 s the light one, 0.115 the heavy) is how far apart they are in it. The shotgun is racked after each shot
+(`shotgun_pump`), at the `rack` of its clip.
 
 ## Probing it
 
@@ -176,9 +192,9 @@ LUFS overall, peaking at -2.2 dBFS, so nothing clipped.
 - A character has no gender, so a voice may not suit a name. Give `Character` a voice of its own to settle it.
 - Every footstep is on grass, whatever is underfoot, and a landing sounds the same on anything.
 - A crate, a wall, a lamp and a tree trunk all break as wood.
+- Chainmail and plate sound the same, and no armor is heard as its wearer walks.
 - The street lamps do not hum, being indoors muffles nothing, and there is no weather.
 - The game goes on being heard while its window is not in front.
-- Shotgun, sniper and pistol reloads are not timed to a clip, there being none for them yet.
 - **Someone streaming the game may still get a copyright claim on the music.** The recordings are public
   domain, but automatic checks mix up performances of famous pieces. The table below is what to dispute it with.
 - An exported build needs nothing special: `.ogg` files are imported as resources.
@@ -255,10 +271,14 @@ one say which files each was used in.
 | [Tick and Tock](https://opengameart.org/content/tick-and-tock) | cemkalyoncu | CC0 | 2026-12-28 |
 | [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 | 2026-12-28 |
 
-### `Audio/Effects/` (185 files)
+### `Audio/Effects/` (198 files)
 
 | File | Length | Made from |
 |---|---|---|
+| `aim_1.ogg` | 0.4 s | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library), Vehicle: `sfx/quiver-leather-squeeze-07.wav`; [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/metalLatch.ogg` |
+| `aim_2.ogg` | 0.4 s | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library), Vehicle: `sfx/quiver-leather-squeeze-05.wav`; [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/metalLatch.ogg` |
+| `all_out_1.ogg` | 0.8 s | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), rubberduck: `chain_01.ogg`; [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/cloth1.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `slam_01.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `wood_slam_01.ogg`; [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack), artisticdude: `swishes/swish-3.wav`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_air_03.ogg` |
+| `all_out_2.ogg` | 0.8 s | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), rubberduck: `chain_02.ogg`; [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/cloth2.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `slam_02.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `wood_slam_02.ogg`; [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack), artisticdude: `swishes/swish-4.wav`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_air_03.ogg` |
 | `armor_heavy_hit_1.ogg` | 0.3 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMetal.flac`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_hit_01.ogg` |
 | `armor_heavy_hit_2.ogg` | 0.3 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMetal.flac`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_hit_04.ogg` |
 | `armor_heavy_hit_3.ogg` | 0.3 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMetal.flac`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_hit_05.ogg` |
@@ -298,6 +318,9 @@ one say which files each was used in.
 | `coin_pickup_2.ogg` | 0.3 s | [12 Coin Sound Effects](https://opengameart.org/content/12-coin-sound-effects), StarNinjas: `coin.3.ogg` |
 | `coin_pickup_3.ogg` | 0.3 s | [12 Coin Sound Effects](https://opengameart.org/content/12-coin-sound-effects), StarNinjas: `coin.8.ogg` |
 | `coin_pickup_4.ogg` | 0.4 s | [12 Coin Sound Effects](https://opengameart.org/content/12-coin-sound-effects), StarNinjas: `coin.9.ogg` |
+| `critical_1.ogg` | 0.7 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_01.ogg`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword_clash.1.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_sheet_01.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `metal_07.ogg`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_wood_hit_01.ogg` |
+| `critical_2.ogg` | 0.7 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat02.flac`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_02.ogg`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword_clash.3.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_sheet_02.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `metal_08.ogg`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_wood_hit_01.ogg` |
+| `critical_3.ogg` | 0.7 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword_clash.1.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_sheet_01.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `metal_09.ogg`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_wood_hit_01.ogg` |
 | `dirt_break_1.ogg` | 1.3 s | [Cave In](https://opengameart.org/content/cave-in), StarNinjas: `cave_in_-_starninjas.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg` |
 | `dirt_break_2.ogg` | 1.3 s | [Cave In](https://opengameart.org/content/cave-in), StarNinjas: `cave_in_-_starninjas.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg` |
 | `dirt_break_3.ogg` | 1.3 s | [Cave In](https://opengameart.org/content/cave-in), StarNinjas: `cave_in_-_starninjas.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg` |
@@ -337,16 +360,18 @@ one say which files each was used in.
 | `hammer_light_swing_2.ogg` | 0.3 s | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack), artisticdude: `swishes/swish-2.wav`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_air_03.ogg` |
 | `hammer_light_swing_3.ogg` | 0.3 s | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack), artisticdude: `swishes/swish-4.wav`; [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck: `sfx100v2_air_03.ogg` |
 | `hmg_reload.ogg` | 1.8 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `assaultriflereload1_0.wav`; [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), rubberduck: `chain_03.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_close_01.ogg` |
-| `hmg_shot_1.ogg` | 1.8 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
-| `hmg_shot_2.ogg` | 1.8 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
-| `hmg_shot_3.ogg` | 1.7 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
+| `hmg_shot_1.ogg` | 1.5 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
+| `hmg_shot_2.ogg` | 1.6 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
+| `hmg_shot_3.ogg` | 1.6 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_36P.wav` |
 | `land_1.ogg` | 0.4 s | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library), Vehicle: `sfx/boots-leather-jump-01.wav`; [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandL1.flac` |
 | `land_2.ogg` | 0.5 s | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library), Vehicle: `sfx/boots-leather-jump-02.wav`; [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandL2.flac` |
 | `land_3.ogg` | 0.3 s | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library), Vehicle: `sfx/boots-leather-jump-03.wav`; [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandL3.flac` |
 | `lmg_reload.ogg` | 1.6 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `assaultriflereload1_0.wav`; [equipment clicks III](https://opengameart.org/content/equipment-clicks-iii), LFA: `equipment_clicks3.wav` |
-| `lmg_shot_1.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
-| `lmg_shot_2.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
-| `lmg_shot_3.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
+| `lmg_shot_1.ogg` | 1.3 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
+| `lmg_shot_2.ogg` | 1.3 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
+| `lmg_shot_3.ogg` | 1.3 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AK-47/C_34P.wav` |
+| `mark_1.ogg` | 0.4 s | [Interface Sounds](https://opengameart.org/content/interface-sounds), Kenney: `Audio/pluck_001.ogg`; [Tick and Tock](https://opengameart.org/content/tick-and-tock), cemkalyoncu: `tick2.wav` |
+| `mark_2.ogg` | 0.4 s | [Interface Sounds](https://opengameart.org/content/interface-sounds), Kenney: `Audio/pluck_001.ogg`; [Tick and Tock](https://opengameart.org/content/tick-and-tock), cemkalyoncu: `tick2.wav` |
 | `medkit_heal_1.ogg` | 0.5 s | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/cloth1.ogg`; [Fantasy Accessory SFX Library](https://opengameart.org/content/fantasy-accessory-sfx-library), Vehicle: `sfx/vial-glass-round-uncork-01.wav`; [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), rubberduck: `item_gem_03.ogg` |
 | `medkit_heal_2.ogg` | 0.3 s | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/cloth2.ogg`; [Fantasy Accessory SFX Library](https://opengameart.org/content/fantasy-accessory-sfx-library), Vehicle: `sfx/vial-glass-round-uncork-02.wav`; [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), rubberduck: `item_gem_03.ogg` |
 | `medkit_open_1.ogg` | 0.5 s | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/clothBelt2.ogg`, `OGG/beltHandle1.ogg` |
@@ -381,13 +406,15 @@ one say which files each was used in.
 | `shield_wood_block_4.ogg` | 0.3 s | [10 Impact/Shield Blocks](https://opengameart.org/content/10-impactshield-blocks), StarNinjas: `impact.9.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `wood_hit_08.ogg` |
 | `shield_wood_break_1.ogg` | 0.7 s | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `wood_breaking_01.ogg`, `wood_falling_01.ogg` |
 | `shield_wood_break_2.ogg` | 0.5 s | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `wood_breaking_02.ogg`, `wood_falling_02.ogg` |
+| `shotgun_pump_1.ogg` | 0.5 s | [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), zer0_sol: `ShotgunSounds/Rack.mp3` |
+| `shotgun_pump_2.ogg` | 0.5 s | [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), zer0_sol: `ShotgunSounds/Rack.mp3` |
 | `shotgun_reload_1.ogg` | 1.7 s | [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), zer0_sol: `ShotgunSounds/First Shell.mp3`, `ShotgunSounds/Rack.mp3` |
-| `shotgun_reload_2.ogg` | 0.9 s | [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), zer0_sol: `ShotgunSounds/Shell in Chamber.mp3` |
+| `shotgun_reload_2.ogg` | 1.8 s | [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), zer0_sol: `ShotgunSounds/Shell in Chamber.mp3`, `ShotgunSounds/Rack.mp3` |
 | `shotgun_shot_1.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Nova/O_17P.wav` |
 | `shotgun_shot_2.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Nova/O_17P.wav` |
 | `shotgun_shot_3.ogg` | 1.0 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/CD/H_16P.wav` |
 | `shotgun_shot_4.ogg` | 1.0 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/CD/H_16P.wav` |
-| `sniper_reload_1.ogg` | 1.5 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `gunreload1.wav` |
+| `sniper_reload_1.ogg` | 1.2 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `gunreload1.wav` |
 | `sniper_reload_2.ogg` | 1.3 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `gunreload1.wav`, `shotguncock_0.wav` |
 | `sniper_shot_1.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Mosin Nagant/M_26P.wav` |
 | `sniper_shot_2.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Mosin Nagant/M_26P.wav` |
@@ -422,6 +449,8 @@ one say which files each was used in.
 | `stone_hit_2.ogg` | 0.3 s | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx), rubberduck: `bfh1_rock_falling_05.ogg`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactStone.flac` |
 | `stone_hit_3.ogg` | 0.3 s | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx), rubberduck: `bfh1_rock_falling_07.ogg`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactStone.flac` |
 | `stone_hit_4.ogg` | 0.3 s | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx), rubberduck: `bfh1_rock_falling_08.ogg`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactStone.flac` |
+| `stun_1.ogg` | 1.3 s | [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword_clash.1.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_sheet_01.ogg`; a ringing tone made for the game |
+| `stun_2.ogg` | 1.3 s | [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword_clash.3.ogg`; [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck: `metal_sheet_02.ogg`; a ringing tone made for the game |
 | `sword_heavy_hit_1.ogg` | 1.0 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword - StarNinjas/sword.1.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `slam_02.ogg` |
 | `sword_heavy_hit_2.ogg` | 0.7 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat02.flac`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword - StarNinjas/sword.7.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `slam_02.ogg` |
 | `sword_heavy_hit_3.ogg` | 0.7 s | [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes), StarNinjas: `sword - StarNinjas/sword.8.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `slam_02.ogg` |

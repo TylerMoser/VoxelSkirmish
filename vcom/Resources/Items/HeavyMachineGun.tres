@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/HeavyMachineGun.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/heavy_machine_gun.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+magazine = 3
+reload = 3
+shoot = 3
+two_handed = true
+rounds = 5
+pace = 0.115
+damage = 4
+environment_damage = 10
+aim_drop = 5
+sound = &"hmg"
+hold = &"hmg"
+model = ExtResource("2_model")
+display_name = "Heavy Machine Gun"
+description = "Fires a burst of 5 heavy rounds for 3 actions, 3–5 damage each at any distance: the first at full aim, the second at -25%, the rest at -50%, but never under 10%. Tears cover apart. Holds 3 bursts, and takes 3 actions to reload. Two-handed."
+price = 50
+tags = Array[StringName]([&"gun"])
+action_icon = ExtResource("9_action_icon")

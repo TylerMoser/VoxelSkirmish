@@ -9,8 +9,13 @@
 ## what the floor selector has cut away, or lost inside a house
 ## ([method CombatGrid.show_floor_of]).
 ##
-##   Execute - right-click; e.g. hold to preview a move, release to go.
-##   Cancel  - Esc puts the active action away.
+##   Choose an action - 1 to 9, 0, - and =, as they are numbered along the bar; again to put it
+##                      away.
+##   Execute          - right-click; e.g. hold to preview a move, release to go.
+##   Go back          - Esc, from any other action to the first, and from that to none.
+##   Point at a tile  - the mouse, or the arrow keys: the press of one brings out the tile
+##                      cursor, on whoever is selected, and Enter then does at it what A
+##                      does. Using the mouse again puts it away.
 ##
 ## With the gamepad it also owns the tile cursor ([TileCursor]), the gamepad's
 ## pointer on the map, which it shows on the player's turn and puts on whoever
@@ -19,8 +24,11 @@
 ##
 ##   Choose an action - d-pad left / right, through those the unit can take.
 ##   Execute          - A (confirm_action), at the cursor where it points.
-##   Cancel           - B puts the active action away.
+##   Go back          - B.
 ##   Cursor           - left stick; L3 puts it back on the unit selected.
+##
+## While an attack is lined up over a shoulder ([CameraDirector]) there is no map to point
+## at, so there is no cursor, and a click is only ever on whoever can be attacked.
 ##
 ## An action carries nothing out itself. Confirmed, it gives the [Battle] an order
 ## ([method carry_out]) and waits: the battle does it, or will not have it, and what
@@ -38,6 +46,12 @@ const SELECTED_COLOR := Color(1.0, 1.0, 1.0)
 ## between them and the ammo indicator under them.
 const HINTS_MARGIN := 16.0
 const HINTS_GAP := 8.0
+## The number keys, for the actions as they are numbered along the bar. The first four
+## are a reaction's as well, but nothing of the bar's can be taken while one is decided.
+const NUMBER_KEYS: Array[StringName] = [
+	&"action_1", &"action_2", &"action_3", &"action_4", &"action_5", &"action_6", &"action_7", &"action_8",
+	&"action_9", &"action_10", &"action_11", &"action_12", &"action_13",
+]
 
 @export var squad_path: NodePath = ^"../PlayerSquad"
 @export var grid_path: NodePath = ^"../CombatGrid"
@@ -46,8 +60,12 @@ const HINTS_GAP := 8.0
 @export var camera_path: NodePath = ^"../CameraRig"
 ## Where the gamepad's prompts go. Optional.
 @export var hud_path: NodePath = ^"../HUD"
-## The ammo indicator in the corner, which the prompts stand on. Optional.
+## The ammo indicator in the corner and the row of targets on it, which the prompts stand
+## on. Optional.
 @export var ammo_path: NodePath = ^"../HUD/AmmoIndicator"
+@export var target_row_path: NodePath = ^"../HUD/TargetRow"
+## Takes the view down to whoever lines up an attack. Optional.
+@export var director_path: NodePath = ^"../CameraDirector"
 
 var squad: PlayerSquad
 var grid: CombatGrid
@@ -57,11 +75,14 @@ var active: UnitAction
 ## The camera, for the cursor and the actions to show the player what they point at.
 ## Null without one.
 var camera_rig: CameraRig
+## What takes the view over the shoulder of whoever is lining up an attack. Null without
+## one: it stays above.
+var director: CameraDirector
 ## The gamepad's pointer on the map.
 var cursor: TileCursor
 ## The gamepad's prompts. Null without a HUD.
 var hints: ControlHints
-var _ammo: Control
+var _under_hints: Array[Control] = []
 ## The order waited on, by its number, or 0; what to call as it starts to be
 ## played; and whether it has been played out, or refused.
 var _ordered := 0
@@ -130,8 +151,11 @@ func _ready() -> void:
 		var action := child as UnitAction
 		if action != null:
 			action.controller = self
-			action.completed.connect(_on_action_completed)
 			actions.append(action)
+			if action.by_weapon:
+				actions.append(_for_second_weapon(action))
+	for action in actions:
+		action.completed.connect(_on_action_completed)
 
 	cursor = TileCursor.new()
 	cursor.name = "TileCursor"
@@ -139,6 +163,9 @@ func _ready() -> void:
 	cursor.highlights = highlights
 	camera_rig = get_node_or_null(camera_path) as CameraRig
 	cursor.camera_rig = camera_rig
+	director = get_node_or_null(director_path) as CameraDirector
+	if director != null:
+		director.changed.connect(_on_view_changed)
 	cursor.moved.connect(_on_cursor_moved)
 	add_child(cursor)
 	var hud := get_node_or_null(hud_path)
@@ -155,10 +182,12 @@ func _ready() -> void:
 		hints.offset_left = -HINTS_MARGIN
 		hints.offset_top = -HINTS_MARGIN
 		hud.add_child(hints)
-		_ammo = get_node_or_null(ammo_path) as Control
-		if _ammo != null:
-			_ammo.visibility_changed.connect(_place_hints)
-			_ammo.resized.connect(_place_hints)
+		for path in [ammo_path, target_row_path]:
+			var under := get_node_or_null(path) as Control
+			if under != null:
+				under.visibility_changed.connect(_place_hints)
+				under.item_rect_changed.connect(_place_hints)
+				_under_hints.append(under)
 		_place_hints()
 	changed.connect(_show_hints)
 	InputDevice.watch(_on_device_changed)
@@ -176,7 +205,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle_action(1 if event.is_action_pressed(&"next_action") else -1)
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"recenter"):
+	for index in NUMBER_KEYS.size():
+		if event.is_action_pressed(NUMBER_KEYS[index]):
+			_choose_number(index)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventKey and not is_close():
+		for key: StringName in TileCursor.KEYS:
+			if event.is_action_pressed(key):
+				_point_with(key)
+				get_viewport().set_input_as_handled()
+				return
+	if event.is_action_pressed(&"recenter") and not is_close():
 		_put_cursor_on_selected()
 		get_viewport().set_input_as_handled()
 		return
@@ -185,7 +225,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Left-clicking a squad member selects it; PlayerSquad handles that,
 	# unless the action up takes them as its target (an ally, or the one
 	# selected itself, for a medkit).
-	if event.is_action_pressed(&"select_unit") and event is InputEventMouseButton:
+	if event.is_action_pressed(&"select_unit") and event is InputEventMouseButton and not is_close():
 		var clicked := squad.unit_at((event as InputEventMouseButton).position)
 		if clicked in squad.members and not active.takes_click_on(clicked):
 			return
@@ -193,10 +233,98 @@ func _unhandled_input(event: InputEvent) -> void:
 	# such as a path preview, before Esc puts the whole action away.
 	if active.handle_input(event):
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"cancel_action"):
+	elif active.goes_back_on(event):
 		Sounds.play(&"menu_back")
-		deactivate()
+		go_back()
 		get_viewport().set_input_as_handled()
+	elif is_close() and event.is_action_pressed(&"select_unit"):
+		# Over a shoulder the squad is not there to be clicked: a click that just misses the
+		# target or the button would drop the aim for whoever is behind, faded or not.
+		get_viewport().set_input_as_handled()
+
+
+## [param action] again beside it, for the second weapon of a unit that carries two it can
+## be made with ([member UnitAction.by_weapon]): as many as there are slots for.
+func _for_second_weapon(action: UnitAction) -> UnitAction:
+	var second := action.duplicate() as UnitAction
+	second.name = "%sSecond" % action.name
+	second.which = 1
+	second.controller = self
+	add_child(second)
+	return second
+
+
+## The player picked [param action] on the bar, by its button or its number: takes it up,
+## or puts it away if it is up.
+func choose(action: UnitAction) -> void:
+	if active == action:
+		Sounds.play(&"menu_back")
+		go_back()
+	else:
+		Sounds.play(&"select_action")
+		activate(action)
+
+
+## The number key [param index] along was pressed: chooses the action that many along the
+## bar, of those the selected unit has.
+func _choose_number(index: int) -> void:
+	var unit := squad.selected
+	if unit == null:
+		return
+	var shown := actions.filter(func(action: UnitAction) -> bool: return action.is_granted(unit))
+	if index >= shown.size():
+		return
+	if shown[index] == active or shown[index].is_available(unit):
+		choose(shown[index])
+	else:
+		Sounds.play(&"action_unavailable")
+
+
+## The arrow key [param key] was pressed: steps the tile cursor, taking it out first, on
+## whoever is selected, if the mouse was pointing at tiles until now.
+func _point_with(key: StringName) -> void:
+	if squad.selected == null:
+		return
+	if not InputDevice.arrows:
+		put_cursor_back()
+		InputDevice.use_arrows(true)
+	cursor.press(key)
+
+
+## The button over the bar for the action that is up was clicked, one that has only to be
+## confirmed ([member UnitAction.has_button]): carries it out.
+func confirm() -> void:
+	if active != null and not is_closed():
+		active.confirm()
+
+
+## [param target]'s head in the row of those who can be attacked was clicked: lines them up
+## with [param action], taking that up if it is not, or makes the attack if they are lined
+## up already.
+func pick(action: UnitAction, target: Unit) -> void:
+	if is_closed():
+		return
+	if active == action:
+		action.pick(target)
+		return
+	Sounds.play(&"select_action")
+	action.first = target
+	activate(action)
+	action.first = null
+
+
+## Puts the active action away: back to the first on the bar, Move, or from that to none.
+func go_back() -> void:
+	var was_default := not actions.is_empty() and active == actions[0]
+	deactivate()
+	if not was_default:
+		_activate_default()
+
+
+## Whether the view is over a shoulder or on an attack, where nothing of the map is
+## pointed at but whoever can be aimed at.
+func is_close() -> bool:
+	return director != null and director.is_close()
 
 
 ## Whether the player can do nothing with the squad now: it is not their turn, or
@@ -214,6 +342,9 @@ func activate(action: UnitAction) -> void:
 	if not action.is_granted(unit) or not action.is_available(unit):
 		return
 	if active != null:
+		# The other weapon, at whoever the first was lined up on.
+		if active.by_weapon and active.get_script() == action.get_script() and action.first == null:
+			action.first = active.lined_up()
 		active.end()
 	active = action
 	_acting = unit
@@ -239,9 +370,15 @@ func carry_out(what: Dictionary, begun := Callable()) -> bool:
 	return _was_played
 
 
+## Whether [param number] is that of the order it is waiting to see played: not one the player has given since, about
+## something that came in the middle of it, as a shot of theirs fired first ([FirstFire]).
+func awaits(number: int) -> bool:
+	return _ordered != 0 and number == _ordered
+
+
 ## The [TurnManager] starts to play what answers order [param number].
 func on_begun(number: int) -> void:
-	if _ordered == 0 or number != _ordered:
+	if not awaits(number):
 		return
 	if _on_begun.is_valid():
 		_on_begun.call()
@@ -250,7 +387,7 @@ func on_begun(number: int) -> void:
 
 ## It has been played out.
 func on_played(number: int) -> void:
-	if _ordered != 0 and number == _ordered:
+	if awaits(number):
 		_was_played = true
 
 
@@ -270,17 +407,20 @@ func deactivate() -> void:
 	changed.emit()
 
 
-## The tile the player points at: with the gamepad the tile cursor's, else
-## the one under the mouse. Null on no tile. What Move walks to and Throw
+## The tile the player points at: with the gamepad or the arrow keys the tile
+## cursor's, else the one under the mouse. Null on no tile. What Move walks to and Throw
 ## Grenade aims at.
 func pointed_tile() -> Variant:
-	if InputDevice.gamepad:
+	if InputDevice.points_with_cursor():
 		return cursor.current() if cursor != null and cursor.shown else null
 	return tile_under_cursor(get_viewport().get_mouse_position())
 
 
-## The unit standing where the gamepad's cursor is, seen and alive, or null.
+## The unit standing where the tile cursor is, seen and alive, or whoever is lined up
+## over a shoulder, where there is no cursor; or null.
 func unit_under_cursor() -> Unit:
+	if is_close():
+		return active.lined_up() if active != null and not is_closed() else null
 	if cursor == null or not cursor.shown or cursor.current() == null:
 		return null
 	for each in grid.board.combatants:
@@ -329,9 +469,11 @@ func _on_action_completed() -> void:
 			# grenade, and the selection moved on while it played out: whoever
 			# has it now starts afresh, as on any change of selection.
 			_activate_default()
-		elif action.is_available(unit):
+		elif action.is_available(unit) and action.stays_up():
 			active = action
 			action.begin(unit)
+		elif not action.stays_up():
+			_activate_default()
 	changed.emit()
 
 
@@ -375,80 +517,92 @@ func _cycle_action(step: int) -> void:
 ## which moves the selection on, must not take it away from them.
 func _put_cursor_on_selected() -> void:
 	if cursor != null and squad.selected != null:
-		cursor.snap_to(grid.tile_at(squad.selected.global_position), InputDevice.gamepad and enabled)
+		cursor.snap_to(
+			grid.tile_at(squad.selected.global_position), InputDevice.points_with_cursor() and enabled)
 
 
-## Shows the cursor while the gamepad is in use on the player's turn, with
-## nothing playing out.
+## Puts the cursor back on whoever is selected, the camera left where it is: once they are
+## done aiming over their shoulder at somebody it was never sent to, or before the arrow
+## keys take it from there.
+func put_cursor_back() -> void:
+	if cursor != null and squad.selected != null:
+		cursor.snap_to(grid.tile_at(squad.selected.global_position), false)
+
+
+## Shows the cursor while the gamepad is in use on the player's turn, or the arrow keys
+## are, with nothing playing out.
 func _update_cursor() -> void:
 	if cursor == null:
 		return
-	cursor.shown = InputDevice.gamepad and not is_closed() and squad.selected != null
+	cursor.shown = (
+		InputDevice.points_with_cursor() and not is_closed() and squad.selected != null and not is_close())
 	if cursor.shown and cursor.tile == null:
 		_put_cursor_on_selected()
 
 
 func _on_cursor_moved(tile: Vector3i) -> void:
-	if active != null and not is_closed() and InputDevice.gamepad:
+	if active != null and not is_closed() and InputDevice.points_with_cursor():
 		active.cursor_moved(tile)
-	if InputDevice.gamepad and not is_closed():
+	if InputDevice.points_with_cursor() and not is_closed():
 		Sounds.play(&"cursor_move")
+	_show_hints()
+
+
+## The view has gone down among the units, or come back.
+func _on_view_changed() -> void:
+	_update_cursor()
 	_show_hints()
 
 
 func _on_device_changed(_gamepad: bool) -> void:
 	_update_cursor()
-	if active != null and not is_closed():
-		# An action showing what the mouse points at shows the cursor's now,
-		# and the other way round: begun again, it starts from the pointer.
-		var action := active
-		action.end()
-		action.begin(_acting)
+	# Over a shoulder nothing of the map is pointed at, by either.
+	if active != null and not is_closed() and not is_close():
+		active.pointer_changed(_acting)
 	_show_hints()
 
 
 ## Fills the gamepad's prompts for what is up now: what A does with the active
-## action, B to put it away, and what the rest of the pad does on the
-## player's turn. Nothing between turns.
+## action, B to go back, and what the rest of the pad does on the
+## player's turn, over a shoulder only what it does there. Nothing between turns.
 func _show_hints() -> void:
 	if hints == null:
 		return
 	if is_closed() or squad.selected == null:
 		hints.show_hints([])
 		return
+	var close := is_close()
 	var rows := []
 	if active != null:
 		rows.append([[&"A"], active.confirm_hint()])
-		rows.append([[&"B"], "Put away"])
+		rows.append([[&"B"], "Put away" if active == actions[0] else "Back"])
 	rows.append([[&"dpad_horizontal"], "Choose action"])
-	if active != null and active.cycles_targets():
-		rows.append([[&"LB", &"RB"], "Target"])
-		if active.shows_odds():
-			rows.append([[&"LT"], "Hold: odds breakdown"])
-	else:
-		rows.append([[&"LB", &"RB"], "Squad member"])
+	rows.append([[&"LB", &"RB"], "Target" if active != null and active.cycles_targets() else "Squad member"])
 	if unit_under_cursor() != null:
 		rows.append([[&"Y"], "Additional info"])
-	rows.append([[&"LS"], "Move cursor"])
-	rows.append([[&"L3"], "Cursor to squad member"])
-	rows.append([[&"RS"], "Turn and zoom"])
-	# The d-pad's up / down are the floor selector's, on a map with floors.
-	if grid.level != null and not grid.level.cutaway_heights.is_empty():
-		rows.append([[&"dpad_vertical"], "Floor"])
-	rows.append([[&"R3"], "Tile grid"])
+	if not close:
+		rows.append([[&"LS"], "Move cursor"])
+		rows.append([[&"L3"], "Cursor to squad member"])
+		rows.append([[&"RS"], "Turn and zoom"])
+		# The d-pad's up / down are the floor selector's, on a map with floors.
+		if grid.level != null and not grid.level.cutaway_heights.is_empty():
+			rows.append([[&"dpad_vertical"], "Floor"])
+		rows.append([[&"R3"], "Tile grid"])
 	rows.append([[&"View"], "Hold: end turn"])
 	rows.append([[&"Menu"], "Menu"])
 	hints.show_hints(rows)
 
 
-## Stands the prompts on the ammo indicator while it shows, else in the
-## corner: their bottom edge there, and their size grows them up from it.
+## Stands the prompts on whichever shows of the ammo indicator and the row of targets, the
+## higher of them, else in the corner: their bottom edge there, and their size grows them up
+## from it.
 func _place_hints() -> void:
 	if hints == null:
 		return
 	var bottom := -HINTS_MARGIN
-	if _ammo != null and _ammo.visible:
-		bottom -= _ammo.size.y + HINTS_GAP
+	for under in _under_hints:
+		if under.visible:
+			bottom = minf(bottom, under.offset_bottom - under.size.y - HINTS_GAP)
 	hints.offset_bottom = bottom
 	hints.offset_top = bottom
 

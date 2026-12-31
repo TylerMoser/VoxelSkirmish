@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_rn3r4"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_crdbx"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_ebmhh"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_vcgom"]
+
+[sub_resource type="Resource" id="Resource_84emk"]
+script = ExtResource("3_ebmhh")
+
+[sub_resource type="Resource" id="Resource_0lcxy"]
+script = ExtResource("1_rn3r4")
+description = "+1 HP"
+effects = Array[ExtResource("2_crdbx")]([SubResource("Resource_84emk")])
+
+[sub_resource type="Resource" id="Resource_obl55"]
+script = ExtResource("3_ebmhh")
+
+[sub_resource type="Resource" id="Resource_nw7m5"]
+script = ExtResource("1_rn3r4")
+description = "+2 HP (up from +1)"
+effects = Array[ExtResource("2_crdbx")]([SubResource("Resource_obl55")])
+
+[sub_resource type="Resource" id="Resource_1n1li"]
+script = ExtResource("3_ebmhh")
+
+[sub_resource type="Resource" id="Resource_eqwnu"]
+script = ExtResource("1_rn3r4")
+description = "+3 HP (up from +2)"
+effects = Array[ExtResource("2_crdbx")]([SubResource("Resource_1n1li")])
+
+[sub_resource type="Resource" id="Resource_2a60f"]
+script = ExtResource("3_ebmhh")
+amount = 2
+
+[sub_resource type="Resource" id="Resource_ifdbw"]
+script = ExtResource("1_rn3r4")
+description = "+5 HP (up from +3)"
+effects = Array[ExtResource("2_crdbx")]([SubResource("Resource_2a60f")])
+
+[resource]
+script = ExtResource("4_vcgom")
+display_name = "Vigor"
+flavor = "It only hurts when they stop to count."
+levels = Array[ExtResource("1_rn3r4")]([SubResource("Resource_0lcxy"), SubResource("Resource_nw7m5"), SubResource("Resource_eqwnu"), SubResource("Resource_ifdbw")])

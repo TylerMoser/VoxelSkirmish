@@ -14,6 +14,9 @@
 ## takes them. On a map with no heights to cut away from it never shows, and
 ## they do nothing there.
 ##
+## With the view down among the units ([CameraDirector]) nothing is cut away and there is
+## nothing to choose: it hides, and its keys do nothing.
+##
 ## The game changes the floor as well, when it must show a unit it gives its
 ## focus to, hidden with the cut or inside a house
 ## ([method CombatGrid.show_floor_of]): the sheet chosen follows the cut.
@@ -47,8 +50,11 @@ const SHOWN_COLOR := Color(0.6, 0.62, 0.68)
 const CUT_COLOR := Color(0.6, 0.62, 0.68, 0.3)
 
 @export var level_path: NodePath = ^"../../Level"
+## Optional.
+@export var director_path: NodePath = ^"../../CameraDirector"
 
 var _level: VoxelLevel
+var _director: CameraDirector
 ## The heights the level can be cut away from, highest first.
 var _heights := PackedInt32Array()
 ## The sheet chosen, and the one under the pointer (-1 for none): 0 is the top,
@@ -87,9 +93,14 @@ func _ready() -> void:
 	visible = true
 	custom_minimum_size = Vector2(ART_WIDTH, _art_height()) + Vector2.ONE * PADDING * 2.0
 	_level.cut_changed.connect(_on_cut_changed)
+	_director = get_node_or_null(director_path) as CameraDirector
+	if _director != null:
+		_director.changed.connect(func() -> void: visible = not _director.is_close())
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
 	if event.is_action_pressed(&"floor_up"):
 		choose(_chosen - 1)
 		get_viewport().set_input_as_handled()

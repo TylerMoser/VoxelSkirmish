@@ -37,6 +37,13 @@ func facts() -> Dictionary:
 	return {"seed": seed, "broke": broke, "panes": panes, "coins": coins}
 
 
+## One that did nothing at all.
+static func none() -> Toll:
+	var toll := Toll.new(0)
+	toll.settled = true
+	return toll
+
+
 static func told(facts_of: Dictionary) -> Toll:
 	var toll := Toll.new(facts_of.seed)
 	toll.broke = facts_of.broke

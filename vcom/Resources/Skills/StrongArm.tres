@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_hnulp"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_gfymm"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_setdo"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ymrqo"]
+
+[sub_resource type="Resource" id="Resource_mfgvx"]
+script = ExtResource("3_setdo")
+ability = &"strong_arm"
+
+[sub_resource type="Resource" id="Resource_vkao7"]
+script = ExtResource("1_hnulp")
+description = "Grenades can be thrown 1 tile further"
+effects = Array[ExtResource("2_gfymm")]([SubResource("Resource_mfgvx")])
+
+[sub_resource type="Resource" id="Resource_2p7ya"]
+script = ExtResource("3_setdo")
+ability = &"strong_arm"
+
+[sub_resource type="Resource" id="Resource_no3o1"]
+script = ExtResource("1_hnulp")
+description = "Grenades can be thrown 2 tiles further (up from 1)"
+effects = Array[ExtResource("2_gfymm")]([SubResource("Resource_2p7ya")])
+
+[sub_resource type="Resource" id="Resource_v7m2g"]
+script = ExtResource("3_setdo")
+ability = &"strong_arm"
+
+[sub_resource type="Resource" id="Resource_wysl2"]
+script = ExtResource("1_hnulp")
+description = "Grenades can be thrown 3 tiles further (up from 2)"
+effects = Array[ExtResource("2_gfymm")]([SubResource("Resource_v7m2g")])
+
+[sub_resource type="Resource" id="Resource_023fc"]
+script = ExtResource("3_setdo")
+amount = 2
+ability = &"strong_arm"
+
+[sub_resource type="Resource" id="Resource_qkvpi"]
+script = ExtResource("1_hnulp")
+description = "Grenades can be thrown 5 tiles further (up from 3)"
+effects = Array[ExtResource("2_gfymm")]([SubResource("Resource_023fc")])
+
+[resource]
+script = ExtResource("4_ymrqo")
+display_name = "Strong Arm"
+flavor = "If you can see the far side, you can reach it."
+levels = Array[ExtResource("1_hnulp")]([SubResource("Resource_vkao7"), SubResource("Resource_no3o1"), SubResource("Resource_wysl2"), SubResource("Resource_qkvpi")])

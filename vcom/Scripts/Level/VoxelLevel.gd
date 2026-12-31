@@ -90,6 +90,10 @@ var _pending := {}
 ## Whether a piece has left the rules since what is cut away was worked out,
 ## which works it out again at the end of the frame.
 var _recut_pending := false
+## Whether everything is shown for now ([method show_whole]), and the height to cut the
+## view away from again after.
+var _whole := false
+var _cut_after := UNCUT
 
 
 func _ready() -> void:
@@ -172,14 +176,44 @@ func build() -> void:
 func cut_away(from_level: int) -> void:
 	if rules == null or renderer == null:
 		return
+	if not _whole:
+		_cut(from_level)
+	elif from_level != _cut_after:
+		_cut_after = from_level
+		cut_changed.emit()
+
+
+## Shows all of the level for as long as [param on], whatever height it is cut away from,
+## then cuts it away from there again: for a view from down among the buildings, which
+## have their roofs on there ([CameraDirector]). A height chosen meanwhile is cut from
+## after.
+func show_whole(on: bool) -> void:
+	if on == _whole or rules == null or renderer == null:
+		return
+	if on:
+		_cut_after = cut_level()
+	_whole = on
+	if _cut_after != UNCUT:
+		_cut(UNCUT if on else _cut_after)
+
+
+## Whether all of it is shown for now, whatever height it is cut away from.
+func is_shown_whole() -> bool:
+	return _whole
+
+
+## The height the view is cut away from, or [constant UNCUT]: while it is shown whole
+## ([method show_whole]), what it goes back to.
+func cut_level() -> int:
+	if _whole:
+		return _cut_after
+	return cutaway.from_level if cutaway != null else UNCUT
+
+
+func _cut(from_level: int) -> void:
 	cutaway = null if from_level == UNCUT else LevelCutaway.new(data, volume.kinds, rules, from_level)
 	renderer.cut(cutaway.pieces if cutaway != null else {})
 	cut_changed.emit()
-
-
-## The height the view is cut away from, or [constant UNCUT].
-func cut_level() -> int:
-	return cutaway.from_level if cutaway != null else UNCUT
 
 
 ## Cuts the view away less, if it must, so that something at [param world]

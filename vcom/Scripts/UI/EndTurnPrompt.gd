@@ -1,15 +1,23 @@
 ## "End Turn" bar that fills while Shift (View on the gamepad) is held, above the
-## action bar.
+## action bar, and above an attack being lined up there.
 extends VBoxContainer
 
+const GAP := 8.0
+
 @export var turn_manager_path: NodePath = ^"../../TurnManager"
+## Optional.
+@export var overlay_path: NodePath = ^"../ShotOverlay"
 
 var _bar: ProgressBar
+var _overlay: ShotOverlay
+var _bottom := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
+	_bottom = offset_bottom
+	_overlay = get_node_or_null(overlay_path) as ShotOverlay
 
 	var label := Label.new()
 	label.text = "End Turn"
@@ -33,6 +41,11 @@ func _ready() -> void:
 
 
 func _on_hold_changed(progress: float) -> void:
+	if progress > 0.0 and not visible:
+		var attack := _overlay.attack_rect() if _overlay != null else Rect2()
+		var rise := attack.size.y + GAP if attack.has_area() else 0.0
+		offset_top += _bottom - rise - offset_bottom
+		offset_bottom = _bottom - rise
 	visible = progress > 0.0
 	_bar.value = progress
 

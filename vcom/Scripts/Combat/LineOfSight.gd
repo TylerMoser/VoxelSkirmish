@@ -27,7 +27,9 @@
 ## shares all of it: whoever one of them sees is revealed to every one of them
 ## ([method is_revealed]). A shot needs its target revealed and a clear line of the
 ## shooter's own, and nothing else, so anyone may shoot whoever a squad member has
-## found for them, however far off, as XCOM's Squadsight has it. With no fog
+## found for them, however far off, as XCOM's Squadsight has it, but for a gun whose
+## damage drops with distance, which has no shot where there is none left of it
+## ([method Weapon.reach]). With no fog
 ## everyone is revealed to everyone and only the clear line is left to ask: how far
 ## a unit sees counts for nothing. Docs/FOG.md has the whole of it.
 class_name LineOfSight
@@ -41,6 +43,9 @@ const COVER_DIRECTIONS: Array[Vector2i] = [
 ]
 ## Cells above its own tile that a unit sights from.
 const EYE_HEIGHT := 1
+## How many tiles off somebody still has the help of those whose skills help whoever is near them
+## ([method help_near]).
+const NEAR := 4
 
 
 ## One unit's shot at another: where it is taken from, and what the target
@@ -62,18 +67,28 @@ class Shot:
 	## The cover the target has against this shot: its own tile's, wherever it
 	## is seen.
 	var cover: Cover
+	## True when that is only half cover, which its skill has count as full
+	## ([constant Abilities.LOW_PROFILE]).
+	var low_profile: bool
 	## True when the target is in cover, but none of it faces this shot.
 	## Catching a target in the open is not flanking it: there was nothing to
 	## get around.
 	var flanked: bool
 	## Distance from [member from] to the tile the target stands on, in tiles.
 	var distance: float
+	## Which of the shooter's guns it is taken with ([member Combatant.guns]).
+	var gun := 0
+
+	## How many levels higher than its target it is fired from, or 0 for one from below.
+	func levels_above() -> int:
+		return maxi(from.y - target_tile.y, 0)
 
 	## All of it as plain values, to send, the target by its id.
 	func facts() -> Dictionary:
 		return {
 			"target": target.id, "target_tile": target_tile, "from": from, "stepped_out": stepped_out,
-			"seen_at": seen_at, "leaning": leaning, "cover": cover, "flanked": flanked, "distance": distance,
+			"seen_at": seen_at, "leaning": leaning, "cover": cover, "low_profile": low_profile, "flanked": flanked,
+			"distance": distance, "gun": gun,
 		}
 
 	## The shot [param told], another's [method facts], tells of, at
@@ -87,8 +102,10 @@ class Shot:
 		shot.seen_at = told.seen_at
 		shot.leaning = told.leaning
 		shot.cover = told.cover
+		shot.low_profile = told.low_profile
 		shot.flanked = told.flanked
 		shot.distance = told.distance
+		shot.gun = told.gun
 		return shot
 
 
@@ -255,6 +272,52 @@ func is_revealed(target: Combatant, side: int, leans := true) -> bool:
 	return false
 
 
+## How many enemies [param unit] sees for itself, from where it stands ([method sees]), for the skills
+## that go by that. What the rest of its side sees is no part of it, nor is the fog of war: those
+## it sees are revealed to it, fog or none.
+func enemies_seen(unit: Combatant) -> int:
+	var eyes := eyes_of(unit)
+	var seen := 0
+	for other in _board.combatants:
+		if other.side != unit.side and other.is_alive() and _see(eyes, other, true):
+			seen += 1
+	return seen
+
+
+## The most of [param ability], which helps whoever is near its character, that anyone on [param unit]'s
+## side gives it where it stands: anyone within [constant NEAR] tiles, itself among them, whatever is
+## between the two. Two who could help do not add up: the better one does.
+func help_near(unit: Combatant, ability: StringName) -> int:
+	var tile := _board.tile_at(unit.position)
+	var most := 0
+	for other in _board.combatants:
+		if other.side != unit.side or not other.is_alive():
+			continue
+		var amount := other.ability_amount(ability)
+		if amount > most and _tile_distance(tile, _board.tile_at(other.position)) <= NEAR:
+			most = amount
+	return most
+
+
+## Whether [param unit] could use a medkit of [param carrier]'s on [param target], from where the two stand:
+## on itself, on somebody next to it, or with the skill for it ([constant Abilities.LONG_TOSS]), the
+## carrier's or the target's own ([method Combatant.medkit_skill]), on anyone it sees for itself, no further off than
+## that says.
+func can_treat(unit: Combatant, target: Combatant, carrier: Combatant) -> bool:
+	var from := _board.tile_at(unit.position)
+	var to := _board.tile_at(target.position)
+	if unit == target or Tactics.is_next_to(from, to):
+		return true
+	var reach := carrier.medkit_skill(Abilities.LONG_TOSS, target)
+	return reach > 0 and _tile_distance(from, to) <= reach and sees(unit, target)
+
+
+## Whether [param unit] could shoot at [param target] with any of its guns, were there a round in it
+## and the actions to fire it ([method find_shot]): what it takes to mark somebody.
+func could_shoot(unit: Combatant, target: Combatant) -> bool:
+	return range(unit.guns.size()).any(func(gun: int) -> bool: return find_shot(unit, target, true, gun) != null)
+
+
 ## The tiles [param unit] has to walk round, as far as its side knows, as a set:
 ## everyone else's it sees. Someone it does not see may be in the way all the same,
 ## and is only found by walking up to them ([method Battle._order_move]).
@@ -267,9 +330,10 @@ func known_obstacles(unit: Combatant) -> Dictionary:
 
 
 ## The shot [param shooter] has at [param target], or null if there is none: it
-## has no clear line to it, or, in the fog of war, nobody on its side sees it
-## ([method is_revealed]). How far off the target is matters only to whoever sees
-## it. Firing from where it stands beats leaning out, so a unit only steps
+## has no clear line to it, in the fog of war nobody on its side sees it
+## ([method is_revealed]), or its gun does no damage that far off
+## ([method Weapon.reach]), counted from the tile it fires from: it may step out into
+## range. Firing from where it stands beats leaning out, so a unit only steps
 ## out when it has to.
 ##
 ## The target is seen on its own tile wherever any of the shooter's positions
@@ -278,11 +342,12 @@ func known_obstacles(unit: Combatant) -> Dictionary:
 ## the first of the shooter's positions that sees one. Its cover, and the
 ## shot's distance and height, are still its own tile's. [param leans] false
 ## leaves its leans out, for a target on the move, which leans nowhere: a
-## reaction has to see it where it stands.
-func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
+## reaction has to see it where it stands. [param gun] is which of the shooter's guns it
+## is to be taken with, the one in its hands unless said.
+func find_shot(shooter: Combatant, target: Combatant, leans := true, gun := Combatant.IN_HAND) -> Variant:
 	var shooter_tile := _board.tile_at(shooter.position)
 	var target_tile := _board.tile_at(target.position)
-	var positions := firing_positions(shooter)
+	var positions := _within_reach(shooter.gun(gun), firing_positions(shooter), target_tile)
 	var seen_at := target_tile
 	var sighted: Variant = _first_in_sight(positions, target_tile)
 	if sighted == null and leans:
@@ -301,9 +366,17 @@ func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
 	shot.stepped_out = from != shooter_tile
 	shot.seen_at = seen_at
 	shot.leaning = seen_at != target_tile
-	shot.cover = cover_against(target_tile, from)
-	shot.flanked = shot.cover == Cover.NONE and not cover_at(target_tile).is_empty()
+	# Somebody throwing everything into their attacks takes no cover, wherever they are: they are in the open.
+	shot.cover = cover_against(target_tile, from) if not target.all_out else Cover.NONE
+	shot.low_profile = (
+		shot.cover == Cover.LOW and target.ability_level(Abilities.LOW_PROFILE) > 0
+		and not target.is_behind_shield())
+	if shot.low_profile or target.is_behind_shield():
+		# Turned to whoever shoots at it, from whichever side.
+		shot.cover = Cover.HIGH
+	shot.flanked = shot.cover == Cover.NONE and not target.all_out and not cover_at(target_tile).is_empty()
 	shot.distance = _tile_distance(from, target_tile)
+	shot.gun = shooter.drawn if gun == Combatant.IN_HAND else gun
 	return shot
 
 
@@ -311,8 +384,8 @@ func find_shot(shooter: Combatant, target: Combatant, leans := true) -> Variant:
 ## the ground a unit on overwatch covers: a reaction's target is on the move,
 ## so where it could lean out to from there counts for nothing. In the fog of war
 ## it covers what its whole side sees, wherever it has a clear line itself, as
-## [method find_shot] with no leans finds.
-func watched_tiles(unit: Combatant) -> Dictionary:
+## [method find_shot] with no leans finds, and as far as [param gun] of its reaches.
+func watched_tiles(unit: Combatant, gun := Combatant.IN_HAND) -> Dictionary:
 	var own := eyes_of(unit)
 	var squad: Array[Eyes] = []
 	if _board.fog:
@@ -321,21 +394,40 @@ func watched_tiles(unit: Combatant) -> Dictionary:
 	for tile in _board.tiles():
 		if tile == own.tile or (_board.fog and not _any_reaches(squad, tile)):
 			continue
-		if _first_in_sight(own.positions, tile) == null:
+		if _first_in_sight(_within_reach(unit.gun(gun), own.positions, tile), tile) == null:
 			continue
 		if not _board.fog or own.reaches(tile) or _any_sees(squad, tile):
 			watched[tile] = true
 	return watched
 
 
+## Whether [param target] is out of range of [param gun] of [param shooter]'s and nothing
+## else keeps it from a shot: for telling a player why there is none.
+func is_only_too_far(shooter: Combatant, target: Combatant, gun := Combatant.IN_HAND) -> bool:
+	var tile := _board.tile_at(target.position)
+	var positions := firing_positions(shooter)
+	if not _within_reach(shooter.gun(gun), positions, tile).is_empty() or not is_revealed(target, shooter.side):
+		return false
+	return _first_in_sight(positions, tile) != null or _find_leaning(positions, target) != null
+
+
+## Those of [param positions] that [param gun] would do any damage from to
+## someone on [param tile], in the same order.
+static func _within_reach(gun: Weapon, positions: Array[Vector3i], tile: Vector3i) -> Array[Vector3i]:
+	var reach := gun.reach() if gun != null else INF
+	if reach == INF:
+		return positions
+	return positions.filter(func(from: Vector3i) -> bool: return _tile_distance(from, tile) < reach)
+
+
 ## Every shot [param shooter] has at the living units in [param targets],
-## nearest first.
-func find_shots(shooter: Combatant, targets: Array[Combatant]) -> Array[Shot]:
+## nearest first, with [param gun] of its guns.
+func find_shots(shooter: Combatant, targets: Array[Combatant], gun := Combatant.IN_HAND) -> Array[Shot]:
 	var shots: Array[Shot] = []
 	for target in targets:
 		if not target.is_alive():
 			continue
-		var shot: Variant = find_shot(shooter, target)
+		var shot: Variant = find_shot(shooter, target, true, gun)
 		if shot != null:
 			shots.append(shot)
 	shots.sort_custom(func(a: Shot, b: Shot) -> bool: return a.distance < b.distance)

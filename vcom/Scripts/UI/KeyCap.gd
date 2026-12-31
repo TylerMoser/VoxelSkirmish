@@ -19,6 +19,7 @@ const TEXT_COLOR := Color(0.95, 0.96, 0.98)
 ## Godot's names for keys, where a cap has a shorter one.
 const SHORT := {
 	"Escape": "Esc", "PageUp": "PgUp", "PageDown": "PgDn", "Control": "Ctrl", "Delete": "Del",
+	"Backspace": "Bksp",
 }
 
 var text: String

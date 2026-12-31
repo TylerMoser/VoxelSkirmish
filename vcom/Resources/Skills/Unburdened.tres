@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_cfrcn"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_c1fxa"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_uvluk"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_72ije"]
+
+[sub_resource type="Resource" id="Resource_ei2ci"]
+script = ExtResource("3_uvluk")
+ability = &"unburdened"
+
+[sub_resource type="Resource" id="Resource_cocan"]
+script = ExtResource("1_cfrcn")
+description = "Armor no longer takes anything off this character's Move"
+effects = Array[ExtResource("2_c1fxa")]([SubResource("Resource_ei2ci")])
+
+[resource]
+script = ExtResource("4_72ije")
+display_name = "Unburdened"
+flavor = "You stop noticing the weight. The stairs do not."
+levels = Array[ExtResource("1_cfrcn")]([SubResource("Resource_cocan")])

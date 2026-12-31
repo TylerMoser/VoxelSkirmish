@@ -4,9 +4,9 @@
 ## does a squad member standing next to it while it has a use left, drawing on
 ## its uses.
 ##
-## Unlike a [Grenade] it is never used up: each one carried can be used once a
-## battle ([member Unit.medkits]), and is ready again for the next. Two carried
-## are two uses.
+## Like a [Grenade] it is never used up: each one carried can be used once a
+## battle ([member Combatant.medkits_used]), or more with the skill for it, and is ready again for the
+## next. Two carried are two uses.
 ##
 ## Shared between every stack and unit that holds one, so, like every
 ## [Item], it stays stateless: the uses left are the unit's.

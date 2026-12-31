@@ -84,7 +84,8 @@ func _settle(unit: Unit, foes: Array[Unit], is_over: bool) -> void:
 	var best_side := Vector2i.ZERO
 	# With nobody to hide from any side will do.
 	var best_facing := facing_enough if nearest != null else -2.0
-	var sides := _sight.cover_at(tile)
+	# One throwing everything into its attacks stands clear of whatever is beside it.
+	var sides := _sight.cover_at(tile) if not unit.all_out else {}
 	for side: Vector2i in sides:
 		var facing := Vector2(side).normalized().dot(toward)
 		var cover: LineOfSight.Cover = sides[side]

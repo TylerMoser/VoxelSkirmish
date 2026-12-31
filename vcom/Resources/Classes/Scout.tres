@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="CharacterClass" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/CharacterClass.gd" id="1_r024m"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_t2blb"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="3_0of76"]
+[ext_resource type="Resource" path="res://Resources/Skills/Mobility.tres" id="3_htp57"]
+[ext_resource type="Resource" path="res://Resources/Skills/Elusive.tres" id="4_tjxq0"]
+[ext_resource type="Resource" path="res://Resources/Skills/LightningReflexes.tres" id="5_e7n86"]
+[ext_resource type="Resource" path="res://Resources/Skills/HitAndRun.tres" id="6_pjp1q"]
+[ext_resource type="Resource" path="res://Resources/Skills/Flanker.tres" id="7_l14ov"]
+[ext_resource type="Resource" path="res://Resources/Skills/TargetRich.tres" id="8_ghpg0"]
+[ext_resource type="Resource" path="res://Resources/Skills/Opportunist.tres" id="9_0vxp6"]
+[ext_resource type="Resource" path="res://Resources/Skills/Bladestorm.tres" id="10_lf8xv"]
+[ext_resource type="Resource" path="res://Resources/Skills/Parry.tres" id="11_18j12"]
+[ext_resource type="Resource" path="res://Resources/Skills/Charge.tres" id="12_rjex7"]
+
+[sub_resource type="Resource" id="Resource_um2hg"]
+script = ExtResource("2_t2blb")
+id = &"mobility"
+skill = ExtResource("3_htp57")
+cell = Vector2i(1, 0)
+
+[sub_resource type="Resource" id="Resource_t1wcc"]
+script = ExtResource("2_t2blb")
+id = &"elusive"
+skill = ExtResource("4_tjxq0")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"mobility"])
+
+[sub_resource type="Resource" id="Resource_lnpv0"]
+script = ExtResource("2_t2blb")
+id = &"lightning_reflexes"
+skill = ExtResource("5_e7n86")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"elusive"])
+
+[sub_resource type="Resource" id="Resource_1jss3"]
+script = ExtResource("2_t2blb")
+id = &"hit_and_run"
+skill = ExtResource("6_pjp1q")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"lightning_reflexes"])
+
+[sub_resource type="Resource" id="Resource_wes4f"]
+script = ExtResource("2_t2blb")
+id = &"flanker"
+skill = ExtResource("7_l14ov")
+cell = Vector2i(1, 1)
+requires = Array[StringName]([&"mobility"])
+
+[sub_resource type="Resource" id="Resource_ky5vu"]
+script = ExtResource("2_t2blb")
+id = &"target_rich"
+skill = ExtResource("8_ghpg0")
+cell = Vector2i(1, 2)
+requires = Array[StringName]([&"flanker"])
+
+[sub_resource type="Resource" id="Resource_7xwiq"]
+script = ExtResource("2_t2blb")
+id = &"opportunist"
+skill = ExtResource("9_0vxp6")
+cell = Vector2i(1, 3)
+requires = Array[StringName]([&"target_rich"])
+
+[sub_resource type="Resource" id="Resource_aimbf"]
+script = ExtResource("2_t2blb")
+id = &"bladestorm"
+skill = ExtResource("10_lf8xv")
+cell = Vector2i(2, 1)
+requires = Array[StringName]([&"mobility"])
+
+[sub_resource type="Resource" id="Resource_xvl8d"]
+script = ExtResource("2_t2blb")
+id = &"parry"
+skill = ExtResource("11_18j12")
+cell = Vector2i(2, 2)
+requires = Array[StringName]([&"bladestorm"])
+
+[sub_resource type="Resource" id="Resource_h2wim"]
+script = ExtResource("2_t2blb")
+id = &"charge"
+skill = ExtResource("12_rjex7")
+cell = Vector2i(2, 3)
+requires = Array[StringName]([&"parry"])
+
+[sub_resource type="Resource" id="Resource_sxwo5"]
+script = ExtResource("3_0of76")
+nodes = Array[ExtResource("2_t2blb")]([SubResource("Resource_um2hg"), SubResource("Resource_t1wcc"), SubResource("Resource_lnpv0"), SubResource("Resource_1jss3"), SubResource("Resource_wes4f"), SubResource("Resource_ky5vu"), SubResource("Resource_7xwiq"), SubResource("Resource_aimbf"), SubResource("Resource_xvl8d"), SubResource("Resource_h2wim")])
+
+[resource]
+script = ExtResource("1_r024m")
+description = "Quick and hard to hit, at home among the enemy."
+display_name = "Scout"
+tree = SubResource("Resource_sxwo5")

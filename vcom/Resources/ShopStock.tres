@@ -7,6 +7,24 @@
 [ext_resource type="Resource" uid="uid://de4cpifu51rip" path="res://Resources/Items/LightArmor.tres" id="5_light_armor"]
 [ext_resource type="Resource" uid="uid://ben8g8m4b4vgv" path="res://Resources/Items/FragGrenade.tres" id="6_frag_grenade"]
 [ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="7_medkit"]
+[ext_resource type="Resource" path="res://Resources/Items/Pistol.tres" id="8_pistol"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="9_shotgun"]
+[ext_resource type="Resource" path="res://Resources/Items/SniperRifle.tres" id="10_sniper_rifle"]
+[ext_resource type="Resource" path="res://Resources/Items/LightMachineGun.tres" id="11_light_machine_gun"]
+[ext_resource type="Resource" path="res://Resources/Items/HeavyMachineGun.tres" id="12_heavy_machine_gun"]
+[ext_resource type="Resource" path="res://Resources/Items/Chainmail.tres" id="13_chainmail"]
+[ext_resource type="Resource" path="res://Resources/Items/HalfPlate.tres" id="14_half_plate"]
+[ext_resource type="Resource" path="res://Resources/Items/FullPlate.tres" id="15_full_plate"]
+[ext_resource type="Resource" path="res://Resources/Items/SteelShield.tres" id="16_steel_shield"]
+[ext_resource type="Resource" path="res://Resources/Items/TowerShield.tres" id="17_tower_shield"]
+[ext_resource type="Resource" path="res://Resources/Items/Longsword.tres" id="18_longsword"]
+[ext_resource type="Resource" path="res://Resources/Items/Greatsword.tres" id="19_greatsword"]
+[ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="20_handaxe"]
+[ext_resource type="Resource" path="res://Resources/Items/BattleAxe.tres" id="21_battle_axe"]
+[ext_resource type="Resource" path="res://Resources/Items/GreatAxe.tres" id="22_great_axe"]
+[ext_resource type="Resource" path="res://Resources/Items/LightHammer.tres" id="23_light_hammer"]
+[ext_resource type="Resource" path="res://Resources/Items/Warhammer.tres" id="24_warhammer"]
+[ext_resource type="Resource" path="res://Resources/Items/GreatHammer.tres" id="25_great_hammer"]
 
 [sub_resource type="Resource" id="Resource_rifle"]
 script = ExtResource("2_stack")
@@ -15,6 +33,38 @@ item = ExtResource("3_rifle")
 [sub_resource type="Resource" id="Resource_shortsword"]
 script = ExtResource("2_stack")
 item = ExtResource("4_shortsword")
+
+[sub_resource type="Resource" id="Resource_longsword"]
+script = ExtResource("2_stack")
+item = ExtResource("18_longsword")
+
+[sub_resource type="Resource" id="Resource_greatsword"]
+script = ExtResource("2_stack")
+item = ExtResource("19_greatsword")
+
+[sub_resource type="Resource" id="Resource_handaxe"]
+script = ExtResource("2_stack")
+item = ExtResource("20_handaxe")
+
+[sub_resource type="Resource" id="Resource_battle_axe"]
+script = ExtResource("2_stack")
+item = ExtResource("21_battle_axe")
+
+[sub_resource type="Resource" id="Resource_great_axe"]
+script = ExtResource("2_stack")
+item = ExtResource("22_great_axe")
+
+[sub_resource type="Resource" id="Resource_light_hammer"]
+script = ExtResource("2_stack")
+item = ExtResource("23_light_hammer")
+
+[sub_resource type="Resource" id="Resource_warhammer"]
+script = ExtResource("2_stack")
+item = ExtResource("24_warhammer")
+
+[sub_resource type="Resource" id="Resource_great_hammer"]
+script = ExtResource("2_stack")
+item = ExtResource("25_great_hammer")
 
 [sub_resource type="Resource" id="Resource_light_armor"]
 script = ExtResource("2_stack")
@@ -28,6 +78,46 @@ item = ExtResource("6_frag_grenade")
 script = ExtResource("2_stack")
 item = ExtResource("7_medkit")
 
+[sub_resource type="Resource" id="Resource_pistol"]
+script = ExtResource("2_stack")
+item = ExtResource("8_pistol")
+
+[sub_resource type="Resource" id="Resource_shotgun"]
+script = ExtResource("2_stack")
+item = ExtResource("9_shotgun")
+
+[sub_resource type="Resource" id="Resource_sniper_rifle"]
+script = ExtResource("2_stack")
+item = ExtResource("10_sniper_rifle")
+
+[sub_resource type="Resource" id="Resource_light_machine_gun"]
+script = ExtResource("2_stack")
+item = ExtResource("11_light_machine_gun")
+
+[sub_resource type="Resource" id="Resource_heavy_machine_gun"]
+script = ExtResource("2_stack")
+item = ExtResource("12_heavy_machine_gun")
+
+[sub_resource type="Resource" id="Resource_chainmail"]
+script = ExtResource("2_stack")
+item = ExtResource("13_chainmail")
+
+[sub_resource type="Resource" id="Resource_half_plate"]
+script = ExtResource("2_stack")
+item = ExtResource("14_half_plate")
+
+[sub_resource type="Resource" id="Resource_full_plate"]
+script = ExtResource("2_stack")
+item = ExtResource("15_full_plate")
+
+[sub_resource type="Resource" id="Resource_steel_shield"]
+script = ExtResource("2_stack")
+item = ExtResource("16_steel_shield")
+
+[sub_resource type="Resource" id="Resource_tower_shield"]
+script = ExtResource("2_stack")
+item = ExtResource("17_tower_shield")
+
 [resource]
 script = ExtResource("1_inventory")
-stacks = Array[ExtResource("2_stack")]([SubResource("Resource_rifle"), SubResource("Resource_shortsword"), SubResource("Resource_light_armor"), SubResource("Resource_frag_grenade"), SubResource("Resource_medkit")])
+stacks = Array[ExtResource("2_stack")]([SubResource("Resource_rifle"), SubResource("Resource_pistol"), SubResource("Resource_shotgun"), SubResource("Resource_sniper_rifle"), SubResource("Resource_light_machine_gun"), SubResource("Resource_heavy_machine_gun"), SubResource("Resource_shortsword"), SubResource("Resource_longsword"), SubResource("Resource_greatsword"), SubResource("Resource_handaxe"), SubResource("Resource_battle_axe"), SubResource("Resource_great_axe"), SubResource("Resource_light_hammer"), SubResource("Resource_warhammer"), SubResource("Resource_great_hammer"), SubResource("Resource_steel_shield"), SubResource("Resource_tower_shield"), SubResource("Resource_light_armor"), SubResource("Resource_chainmail"), SubResource("Resource_half_plate"), SubResource("Resource_full_plate"), SubResource("Resource_frag_grenade"), SubResource("Resource_medkit")])

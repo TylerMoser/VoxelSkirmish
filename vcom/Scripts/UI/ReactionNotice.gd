@@ -86,23 +86,24 @@ func _init() -> void:
 	rows.add_child(_bar)
 
 
-## The player has [param left] of [param total] seconds left to choose.
-func show_ours(left: float, total: float) -> void:
+## The player has [param left] of [param total] seconds left to choose, what being in
+## [param title] and [param words].
+func show_ours(left: float, total: float, title: String, words: String) -> void:
 	# Heard as each second goes, but for the one it opens on.
 	var second := ceili(left)
 	if visible and second < _second and second > 0:
 		Sounds.play(&"reaction_tick")
 	_second = second
-	_show("Choose a reaction", "Fire, or let the enemy go by", OURS_COLOR, left, total)
+	_show(title, words, OURS_COLOR, left, total)
 
 
 ## The other player, [param who], has.
-func show_theirs(who: String, left: float, total: float) -> void:
-	_show("%s is choosing" % who, "They may react to your move", THEIRS_COLOR, left, total)
+func show_theirs(who: String, left: float, total: float, words := "They may react to your move") -> void:
+	_show("%s is choosing" % who, words, THEIRS_COLOR, left, total)
 
 
 func _show(title: String, words: String, color: Color, left: float, total: float) -> void:
-	if _title.text != title:
+	if _title.text != title or _words.text != words:
 		_title.text = title
 		_words.text = words
 		# Shrunk to the middle, for the words to push it out evenly again.

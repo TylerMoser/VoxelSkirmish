@@ -2,12 +2,27 @@
 
 [ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/Shortsword.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/strike.png" id="9_action_icon"]
 
 [resource]
 script = ExtResource("1_weapon")
 model = ExtResource("2_model")
 display_name = "Shortsword"
-description = "A simple melee weapon"
+description = "A light, quick blade whose point finds the gaps in a coat of mail.
+
+2–4 damage, +10% to hit, Armor Piercing 2. Every strike takes 1 action.
+
+Graze: a strike that misses still does half damage.
+Puncture 1: +1 damage to a target in armor, if their Armor is 2 or less.
+Critical 5%: half as much damage again, and the target is stunned, with 1 action less on their next turn."
 price = 4
 tags = Array[StringName]([&"melee"])
 sound = &"sword_light"
+hold = &"shortsword"
+action_icon = ExtResource("9_action_icon")
+strike_bonus = 10
+armor_piercing = 2
+damage = 3
+crit_chance = 5
+graze = true
+puncture = 1

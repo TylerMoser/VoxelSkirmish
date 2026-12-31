@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" uid="uid://ci47t5y6vgtiw" path="res://Scripts/Combat/Weapon.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/Shotgun.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://UI/Icons/shotgun.png" id="9_action_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+magazine = 5
+reload = 1
+shoot = 1
+additional_attack_actions = 1
+two_handed = true
+damage = 8
+environment_damage = 10
+aim_drop = 10
+damage_drop = 2
+sound = &"shotgun"
+hold = &"shotgun"
+model = ExtResource("2_model")
+display_name = "Shotgun"
+description = "Pump-action shotgun. Devastating up close, for 7–9 damage, but it scatters: every 4 tiles cost it 2 damage and 10% to hit, and from 16 tiles away it can do no harm at all. Each shot after the first in a turn takes 1 more action. Two-handed."
+price = 5
+tags = Array[StringName]([&"gun"])
+action_icon = ExtResource("9_action_icon")

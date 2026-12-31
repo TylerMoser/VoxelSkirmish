@@ -2,9 +2,10 @@
 ## name, the window, how battles look and how loud everything is. Kept in [constant FILE] from one
 ## launch to the next, read back as the game starts and written as each changes.
 ##
-## An autoload. Whether there is blood and how lamps are lit stay where the
-## battle reads them ([member Blood.enabled], [member Lamps.area_lights]); this
-## sets and saves them.
+## An autoload. Whether there is blood, how lamps are lit and what the camera does of
+## itself stay where the battle reads them ([member Blood.enabled],
+## [member Lamps.area_lights], [member CameraDirector.targeting] and
+## [member CameraDirector.often]); this sets and saves them.
 ##
 ## The resolution is the window's size. Full screen, Godot always fills the
 ## screen at the desktop's own resolution, so there it is how finely the battle
@@ -52,6 +53,21 @@ var area_lights: bool:
 		return Lamps.area_lights
 	set(value):
 		Lamps.area_lights = value
+		_save()
+
+## Whether attacks are lined up from over the shoulder.
+var targeting_camera: bool:
+	get:
+		return CameraDirector.targeting
+	set(value):
+		CameraDirector.targeting = value
+		_save()
+## How many attacks are filmed from close to.
+var action_cameras: CameraDirector.Often:
+	get:
+		return CameraDirector.often
+	set(value):
+		CameraDirector.often = value
 		_save()
 
 ## While reading the file, when nothing is to be written or applied yet.
@@ -137,6 +153,10 @@ func _load() -> void:
 	fullscreen = bool(file.get_value("window", "fullscreen", fullscreen))
 	blood = bool(file.get_value("battle", "blood", blood))
 	area_lights = bool(file.get_value("battle", "area_lights", area_lights))
+	targeting_camera = bool(file.get_value("battle", "targeting_camera", targeting_camera))
+	action_cameras = clampi(
+		int(file.get_value("battle", "action_cameras", action_cameras)), 0, CameraDirector.Often.size() - 1
+	) as CameraDirector.Often
 	for bus: StringName in SoundBuses.DEFAULTS:
 		SoundBuses.set_volume(bus, float(file.get_value("sound", bus.to_lower(), SoundBuses.DEFAULTS[bus])))
 	_loading = false
@@ -152,6 +172,8 @@ func _save() -> void:
 	file.set_value("window", "fullscreen", fullscreen)
 	file.set_value("battle", "blood", blood)
 	file.set_value("battle", "area_lights", area_lights)
+	file.set_value("battle", "targeting_camera", targeting_camera)
+	file.set_value("battle", "action_cameras", action_cameras)
 	for bus: StringName in SoundBuses.DEFAULTS:
 		file.set_value("sound", bus.to_lower(), SoundBuses.volume(bus))
 	var error := file.save(FILE)

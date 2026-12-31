@@ -18,10 +18,15 @@ extends RefCounted
 
 ## The gun a unit without a character carries when nothing gives it one.
 const PLAIN_RIFLE := "res://Resources/Rifle.tres"
+## For anything asked of one of its weapons by its place: whichever is in its hands.
+const IN_HAND := -1
+## What an overwatch may be for besides walking, in the order the skill's levels add them, by the kind of message
+## that tells of each ([method reacts_to]).
+const TRIGGERS: Array[String] = ["shot", "throw", "heal", "strike"]
 ## What a map gives a unit it places itself ([method placed]).
 const PLACED_STATS: Array[StringName] = [
 	&"max_health", &"defense", &"actions_per_turn", &"move_range", &"sight_range", &"weapon", &"ai", &"aim",
-	&"melee_accuracy", &"strength", &"evasion", &"height_bonus", &"distance_penalty",
+	&"melee_accuracy", &"strength", &"evasion", &"height_bonus",
 ]
 
 ## Which unit this is, in every message about it. 0 until a [Battle] numbers it.
@@ -45,14 +50,22 @@ var defense := 0
 var actions_per_turn := 3
 var move_range := 4
 var sight_range := 20
-var weapon: Weapon
+## The gun in its hands, one of its [member guns]. Setting it leaves it that gun alone.
+var weapon: Weapon:
+	get:
+		return gun()
+	set(value):
+		var left := rounds
+		guns.assign([value] if value != null else [])
+		drawn = 0
+		loads.assign([0] if value != null else [])
+		rounds = left
 var ai: EnemyAI
 var aim := 90
 var melee_accuracy := 90
 var strength := 0
 var evasion := 0
 var height_bonus := 5
-var distance_penalty := 5
 
 var health := 0:
 	set(value):
@@ -60,16 +73,92 @@ var health := 0:
 var actions := 0:
 	set(value):
 		actions = clampi(value, 0, actions_per_turn)
-var reaction_available := true
+## How many moves it has made this turn: the actions it has spent walking, a walk that
+## took two counting as two. Some armor shortens all but the first, and some skills lengthen
+## the first ([method move_tiles]).
+var moves := 0
+## The moves it has to make for nothing, before it spends any action on one: one for every enemy it
+## has killed this turn, with the skill for it ([constant Abilities.HIT_AND_RUN]). They are
+## good for walking alone, and gone with the turn.
+var free_moves := 0
+## How many shots it has taken this turn with each of its [member guns], and strikes with each
+## of its [member blades], by their place there; none is in it for a weapon not used yet. Some
+## weapons take more actions for all but the first ([member Weapon.additional_attack_actions]).
+## A reaction is no part of its turn, and is not counted.
+var fired := {}
+var struck := {}
+## The reactions it has left to spend, out of [method reactions_per_turn]: on overwatch shots, on
+## raising its shield, and on whatever else its skills let it do out of its turn.
+var reactions := 1
+## Whether it is holding them for a shot at an enemy it sees move. It goes on watching until the last
+## of them is spent, whatever on, or it has nothing left to fire.
 var overwatching := false
+## Whether it has slipped an overwatch shot this turn, whoever's turn it is: only the first is sure to
+## miss it ([method slips_overwatch]).
+var slipped := false
 var hunkered := false
-var rounds := 0:
+## What it is marked with, by the side that marked it: what every attack of theirs on it gains, its
+## chance to hit in [code]x[/code] and of being a critical hit in [code]y[/code]. A side's marks are
+## over as its next turn starts ([method lose_marks_of]).
+var marks := {}
+## Whether it has shot at anybody this turn, whoever's turn it is: some skills are for the first
+## ([method marks_by_shooting]).
+var has_shot := false
+## Whether it has attacked anybody this turn, whoever's turn it is, in a reaction or not: shot, struck or thrown a
+## grenade. Some skills are for a turn it has not in ([method digs_in]).
+var attacked := false
+## Whether it has taken aim ([constant Abilities.AIM]): its shots are the likelier to hit, reactions too, until it
+## moves. Unlike hunkering down, that is not over as its next turn starts.
+var aiming := false
+## Whether it has thrown everything into its attacks ([method go_all_out]): until its next turn starts nothing protects it,
+## neither Armor, Defense, Evasion nor cover, and it neither raises a shield nor hunkers down. And whether its strikes
+## do double for that, which is over with the turn it did it in.
+var all_out := false
+var doubling := false
+## Whether its shield is raised ([method raise_shield]): from the hit it was raised against
+## until the turn that landed in is over, whoever's turn that is ([method lower_shield]).
+var shield_raised := false
+## Points of its armor hacked off it so far ([member Weapon.shred]): gone for the rest of
+## the battle, and whole again for the next.
+var shredded := 0
+## Whether it has been stunned, by a critical hit with a melee weapon or by any hit of somebody
+## with the skill for it ([method stun_chance]): its next turn is an action short, however many did
+## ([method start_turn]).
+var stunned := false
+## Every gun it carries, Weapon 1 before Weapon 2, two alike being two guns; the shots left
+## in each one's magazine; and which of them is in its hands: the one it last shot, reloaded
+## or went on overwatch with, the first to begin with. Whoever acts says with which.
+var guns: Array[Weapon] = []
+var loads: Array[int] = []
+var drawn := 0
+## The shots left in the magazine of the gun in its hands.
+var rounds: int:
+	get:
+		return rounds_in()
 	set(value):
-		rounds = clampi(value, 0, magazine_size())
+		if not loads.is_empty():
+			loads[drawn] = clampi(value, 0, magazine_size())
 var equipment: Array[Item] = []
-var melee_weapon: Weapon
-var grenade: Grenade
-var medkits: Array[Medkit] = []
+## Every kind of melee weapon it carries, Weapon 1 before Weapon 2, and which of them it
+## last struck with. Two alike are one: there is nothing to choose between them.
+var blades: Array[Weapon] = []
+var drawn_blade := 0
+## The melee weapon it last struck with, or the first; null without one.
+var melee_weapon: Weapon:
+	get:
+		return blade()
+## The grenade it throws next: the first it carries, by its slots, with a throw left this battle; null with none.
+var grenade: Grenade:
+	get:
+		var which := next_grenade()
+		return grenades()[which] if which >= 0 else null
+## How many times each of the grenades it carries ([method grenades]) has been thrown this battle, in the same order.
+## None is ever used up: like the medkits, they are all there again for the next battle.
+var grenades_used: Array[int] = []
+## How many times each of the medkits it carries ([method medkits]) has been used this battle, in the same
+## order. How many more times one can be depends on whom for ([method medkit_uses]), so it is what
+## is spent that is kept, not what is left.
+var medkits_used: Array[int] = []
 
 ## The [Unit] it is seen as, on a map. Null where nobody is looking: a server's.
 ## Nothing in the rules reads it but for where its feet are ([member position]).
@@ -91,10 +180,14 @@ var position: Vector3:
 var pinned: Variant = null
 
 var _position := Vector3.ZERO
+## Whether the last reaction it spent may still be had back ([method regain_reaction]), and whether it was on
+## overwatch as it spent it.
+var _may_regain := false
+var _was_watching := false
 
 
 ## Someone of a roster's, as they enter a battle: their name, colour, stats with
-## their skills and armor counted, and what they carry. They come as hurt as
+## their skills counted, and what they wear and carry. They come as hurt as
 ## they left the last one, but alive.
 static func of(whose: Character) -> Combatant:
 	var made := Combatant.new()
@@ -104,9 +197,8 @@ static func of(whose: Character) -> Combatant:
 	return made
 
 
-## Takes on [param whose] name, colour, stats and equipment: the gun it shoots
-## with is the first carried, Weapon 1 before Weapon 2, as are the melee weapon
-## and the grenade.
+## Takes on [param whose] name, colour, stats and equipment: it begins with the first gun
+## it carries in its hands, Weapon 1 before Weapon 2.
 func take_character(whose: Character) -> void:
 	who = whose
 	character = whose.uid
@@ -127,16 +219,19 @@ func take_character(whose: Character) -> void:
 	take_in_hand()
 
 
-## Takes in hand the first gun, melee weapon and grenade it carries.
+## Sorts out the guns and melee weapons it carries, and takes the first of each in hand.
 func take_in_hand() -> void:
-	weapon = null
-	melee_weapon = null
+	guns.clear()
+	loads.clear()
+	blades.clear()
+	drawn = 0
+	drawn_blade = 0
 	for item in equipment:
-		if weapon == null and item is Weapon and item.has_tag(Item.GUN):
-			weapon = item as Weapon
-		if melee_weapon == null and item is Weapon and item.has_tag(Item.MELEE):
-			melee_weapon = item as Weapon
-	grenade = _first_grenade()
+		if item is Weapon and item.has_tag(Item.GUN):
+			guns.append(item as Weapon)
+			loads.append(0)
+		if item is Weapon and item.has_tag(Item.MELEE) and not blades.has(item):
+			blades.append(item as Weapon)
 
 
 ## A copy of [param unit], placed by its map rather than spawned for the battle,
@@ -167,29 +262,184 @@ func carry_only_weapon() -> void:
 	if weapon == null:
 		weapon = load(PLAIN_RIFLE)
 	equipment = [weapon]
-	melee_weapon = weapon if weapon.has_tag(Item.MELEE) else null
-	grenade = null
+	drawn_blade = 0
+	blades.assign([weapon] if weapon.has_tag(Item.MELEE) else [])
 
 
-## Readies it for a battle: whole, its actions and reaction to spend, its
-## magazine full and every medkit it carries good for one use.
+## Readies it for a battle: whole, its actions and reactions to spend, every
+## magazine full and every medkit and grenade it carries unused.
 func ready_up() -> void:
-	medkits = []
-	for item in equipment:
-		if item is Medkit and item.has_tag(Item.MEDKIT):
-			medkits.append(item as Medkit)
+	grenades_used.resize(grenades().size())
+	grenades_used.fill(0)
+	medkits_used.resize(medkits().size())
+	medkits_used.fill(0)
 	health = max_health
-	rounds = magazine_size()
+	for which in guns.size():
+		loads[which] = magazine_size(which)
 	start_turn()
 
 
-## Refills its actions and its reaction, and stands down any overwatch or
-## hunkering left from its last turn.
+## The grenades it carries, in the order of its slots. None is ever used up.
+func grenades() -> Array[Grenade]:
+	var carried: Array[Grenade] = []
+	for item in equipment:
+		if item is Grenade and item.has_tag(Item.GRENADE):
+			carried.append(item as Grenade)
+	return carried
+
+
+## How many times a battle each grenade it carries can be thrown.
+func grenade_uses() -> int:
+	return 1 + ability_amount(Abilities.BANDOLIER)
+
+
+## How many more times this battle the grenade at [param which] of its [method grenades] can be thrown.
+func throws_left_of(which: int) -> int:
+	return maxi(grenade_uses() - grenades_used[which], 0) if which < grenades_used.size() else 0
+
+
+## How many more it can throw this battle, all of them together.
+func throws_left() -> int:
+	var left := 0
+	for which in grenades_used.size():
+		left += throws_left_of(which)
+	return left
+
+
+## Which of its [method grenades] it throws next; -1 with none left to throw.
+func next_grenade() -> int:
+	for which in grenades_used.size():
+		if throws_left_of(which) > 0:
+			return which
+	return -1
+
+
+## Spends a throw of the grenade it throws next, and returns the grenade, or null with none.
+func spend_grenade() -> Grenade:
+	var which := next_grenade()
+	if which < 0:
+		return null
+	grenades_used[which] += 1
+	return grenades()[which]
+
+
+## How far it can throw one, in tiles across the ground: as far as anybody ([constant Throwing.RANGE]), and what its
+## skills add.
+func throw_range() -> int:
+	return Throwing.RANGE + ability_amount(Abilities.STRONG_ARM)
+
+
+## What its skill for that adds to the damage of every hit with [param item], a grenade or a gun
+## ([constant Abilities.FIREPOWER]): once, whichever of the things it is for the gun may be.
+func firepower(item: Item) -> int:
+	var level := ability_level(Abilities.FIREPOWER)
+	var from_level := 0
+	if item is Grenade:
+		from_level = 1
+	elif item is Weapon and item.has_tag(Item.GUN):
+		from_level = 2 if (item as Weapon).rounds > 1 else 3 if (item as Weapon).two_handed else 0
+	if from_level == 0 or level < from_level:
+		return 0
+	return 2 if level > 3 else 1
+
+
+## The medkits it carries, in the order of its slots. None is ever used up.
+func medkits() -> Array[Medkit]:
+	var carried: Array[Medkit] = []
+	for item in equipment:
+		if item is Medkit and item.has_tag(Item.MEDKIT):
+			carried.append(item as Medkit)
+	return carried
+
+
+## How much of [param ability], a skill for medkits, goes for one it carries when it is used on
+## [param target], whoever uses it: the better of what the two have (the user's), never both. Its own
+## alone for nobody in particular.
+func medkit_skill(ability: StringName, target: Combatant = null) -> int:
+	return maxi(ability_amount(ability), target.ability_amount(ability) if target != null else 0)
+
+
+## How many times a battle each medkit it carries can be used, the last of them on [param target].
+func medkit_uses(target: Combatant = null) -> int:
+	return 1 + medkit_skill(Abilities.WELL_STOCKED, target)
+
+
+## How many times its medkits can still be used on [param target], all together.
+func medkit_uses_left(target: Combatant = null) -> int:
+	var each := medkit_uses(target)
+	var left := 0
+	for used in medkits_used:
+		left += maxi(each - used, 0)
+	return left
+
+
+## Which of its medkits is the one to use on [param target]: the most used that still can be, so that
+## a fresh one is kept for somebody it takes a fresh one to heal. -1 with none.
+func next_medkit(target: Combatant = null) -> int:
+	var each := medkit_uses(target)
+	var next := -1
+	for which in medkits_used.size():
+		if medkits_used[which] < each and (next < 0 or medkits_used[which] > medkits_used[next]):
+			next = which
+	return next
+
+
+## Spends a use of the medkit there is for [param target] ([method next_medkit]), and returns the
+## medkit, or null with none.
+func spend_medkit(target: Combatant) -> Medkit:
+	var which := next_medkit(target)
+	if which < 0:
+		return null
+	medkits_used[which] += 1
+	return medkits()[which]
+
+
+## Refills its actions and its reactions, and stands down any overwatch or
+## hunkering left from its last turn. Stunned, it has [constant Battle.STUN_ACTIONS] fewer
+## actions for this one, and is over it.
 func start_turn() -> void:
-	actions = actions_per_turn
-	reaction_available = true
+	actions = actions_per_turn - (Battle.STUN_ACTIONS if stunned else 0)
+	stunned = false
+	moves = 0
+	free_moves = 0
+	forget_attacks()
+	reactions = reactions_per_turn()
 	overwatching = false
 	hunkered = false
+	all_out = false
+	doubling = false
+
+
+## A turn has begun, its own or anyone's: whatever lasts only for the turn it came about in is over.
+func turn_over() -> void:
+	# Up for the turn it was raised in, whoever's that was.
+	lower_shield()
+	slipped = false
+	has_shot = false
+	attacked = false
+	free_moves = 0
+	doubling = false
+
+
+## Its next attack with any weapon is the first of a turn.
+func forget_attacks() -> void:
+	fired = {}
+	struck = {}
+
+
+## Counts a shot with the gun at [param which] of its [member guns] towards what its next costs.
+func count_shot(which: int) -> void:
+	fired[which] = fired.get(which, 0) + 1
+
+
+## Counts a strike with the melee weapon at [param which] of its [member blades], likewise.
+func count_strike(which: int) -> void:
+	struck[which] = struck.get(which, 0) + 1
+
+
+## The strike last counted with it was never made.
+func take_back_strike(which: int) -> void:
+	struck[which] = maxi(struck.get(which, 0) - 1, 0)
 
 
 ## Where the battle last said it stands, wherever its [member view] has it.
@@ -208,27 +458,381 @@ func carries(tag: StringName) -> bool:
 	return false
 
 
-## How many rounds its gun's magazine holds: 0 without a gun that has one.
-func magazine_size() -> int:
-	return weapon.magazine if weapon != null and weapon.has_magazine() else 0
+## How many levels of [param ability] its character's skills give it
+## ([method Character.ability_level]); 0 without the ability, or without a character.
+func ability_level(ability: StringName) -> int:
+	return who.ability_level(ability) if who != null else 0
 
 
-func has_magazine() -> bool:
-	return magazine_size() > 0
+## How much of [param ability], one that comes in amounts, its character's skills give it
+## ([method Character.ability_amount]).
+func ability_amount(ability: StringName) -> int:
+	return who.ability_amount(ability) if who != null else 0
 
 
-## Whether it has a round to fire: one left in its magazine, or a gun with none
+## Whether the next overwatch shot at it this turn is sure to miss.
+func slips_overwatch() -> bool:
+	return not slipped and ability_level(Abilities.LIGHTNING_REFLEXES) > 0
+
+
+## Whether it may strike an enemy who walks next to it, spending a reaction: it has the
+## skill, and a melee weapon. It needs nothing done beforehand, and on overwatch it is that same reaction.
+func can_bladestorm() -> bool:
+	return _can_strike_out_of_turn() and ability_level(Abilities.BLADESTORM) > 0
+
+
+## Whether it may turn a melee hit aside and strike back, likewise.
+func can_parry() -> bool:
+	return _can_strike_out_of_turn() and ability_level(Abilities.PARRY) > 0
+
+
+func _can_strike_out_of_turn() -> bool:
+	return is_alive() and reactions > 0 and blade() != null
+
+
+## Whether it may move as part of a strike, and strike whoever it gets to.
+func can_charge() -> bool:
+	return ability_level(Abilities.CHARGE) > 0
+
+
+## The reactions it has for every turn of its side's: one, and what its skills add.
+func reactions_per_turn() -> int:
+	return 1 + ability_amount(Abilities.VIGILANT)
+
+
+## Spends a reaction on something. With the last of them goes any overwatch, which holds
+## whichever are left.
+func spend_reaction() -> void:
+	_may_regain = true
+	_was_watching = overwatching
+	reactions = maxi(reactions - 1, 0)
+	if reactions == 0:
+		overwatching = false
+
+
+## Gives back the last reaction it spent, once at the most, and has it on overwatch again if it was as it spent
+## it and still has a round to fire: one that killed somebody, with the skill for that
+## ([constant Abilities.CLEAN_KILL]), or that came to nothing before it could be made.
+func regain_reaction() -> void:
+	if not _may_regain or not is_alive():
+		return
+	_may_regain = false
+	reactions = mini(reactions + 1, reactions_per_turn())
+	overwatching = _was_watching and can_fire()
+
+
+## Whether its overwatch is for whoever is about to do [param deed] as well, by the kind of message that tells of
+## it, and not only for whoever walks ([constant Abilities.HAIR_TRIGGER]).
+func reacts_to(deed: String) -> bool:
+	var level := TRIGGERS.find(deed)
+	return level >= 0 and ability_level(Abilities.HAIR_TRIGGER) > level
+
+
+## Whether it hunkers down by itself as its turn ends, if it has anything to hunker down behind: after a turn
+## it has attacked nobody in, or after any.
+func digs_in() -> bool:
+	return not all_out and (ability_level(Abilities.DUG_IN) > 0 or (ability_level(Abilities.GO_TO_GROUND) > 0 and not attacked))
+
+
+## Whether it may throw everything into its attacks, whether or not it has already: it has the skill, and a melee
+## weapon to gain by it.
+func can_go_all_out() -> bool:
+	return ability_level(Abilities.ALL_OUT_ATTACK) > 0 and blade() != null
+
+
+## Throws everything into its attacks ([member all_out]), out of whatever it was hunkered down behind and with no shield
+## up.
+func go_all_out() -> void:
+	all_out = true
+	doubling = true
+	hunkered = false
+	lower_shield()
+
+
+## Whether it may empty the magazine of a gun at somebody ([constant Abilities.UNLEASH]), actions aside: with no
+## magazine there is nothing to empty.
+func can_unleash(which := IN_HAND) -> bool:
+	return ability_level(Abilities.UNLEASH) > 0 and has_magazine(which) and can_fire(which)
+
+
+## Whether it may take aim, whether or not it has already.
+func can_aim() -> bool:
+	return ability_amount(Abilities.AIM) > 0 and carries(Item.GUN)
+
+
+## What its having taken aim gives every shot of its.
+func aim_bonus() -> int:
+	return ability_amount(Abilities.AIM) if aiming else 0
+
+
+## It has moved, or been moved, off where it was: out of whatever it was hunkered down behind, and its aim
+## is gone.
+func lose_footing() -> void:
+	hunkered = false
+	aiming = false
+
+
+## Whether spending a reaction on something else would end its overwatch.
+func is_last_of_overwatch() -> bool:
+	return overwatching and reactions <= 1
+
+
+## The chance, as a percentage, that an attack of its that hits stuns whoever it was made on
+## ([constant Abilities.STOPPING_POWER]): a shot, however many of its rounds hit, or a strike, which has it
+## of everyone it cleaves through as well. A grenade is none (the user's).
+func stun_chance() -> int:
+	return clampi(ability_amount(Abilities.STOPPING_POWER), 0, 100)
+
+
+## The health [param kit], one it carries, gives back to [param target].
+func heal_with(kit: Medkit, target: Combatant = null) -> int:
+	return kit.heal + medkit_skill(Abilities.FIELD_MEDIC, target)
+
+
+## Whether it may mark an enemy ([constant Abilities.MARK]).
+func can_mark() -> bool:
+	return ability_amount(Abilities.MARK) > 0
+
+
+## What it marks somebody with, as [member marks] has it; nothing without the skill.
+func mark_of_its() -> Vector2i:
+	if not can_mark():
+		return Vector2i.ZERO
+	return Vector2i(ability_amount(Abilities.MARK), ability_amount(Abilities.WEAK_POINTS))
+
+
+## What attacks of [param by_side]'s on it gain from its being marked.
+func mark_from(by_side: int) -> Vector2i:
+	return marks.get(by_side, Vector2i.ZERO)
+
+
+## Marks it for [param by_side] with [param worth]. Marked twice over it is worth the best of each
+## to them, never the two together.
+func take_mark(by_side: int, worth: Vector2i) -> void:
+	if worth != Vector2i.ZERO:
+		marks[by_side] = mark_from(by_side).max(worth)
+
+
+## Whether marking it would do anything for [param marker]'s side, that it is not marked with already.
+func would_gain_from(marker: Combatant) -> bool:
+	return mark_from(marker.side).max(marker.mark_of_its()) != mark_from(marker.side)
+
+
+## [param side]'s next turn has started, and their marks are over.
+func lose_marks_of(by_side: int) -> void:
+	marks.erase(by_side)
+
+
+## Whether the next shot it takes marks whoever it is at, before it is fired
+## ([constant Abilities.TRACER_ROUNDS]): the first it takes this turn, whoever's turn it is, or every one.
+func marks_by_shooting() -> bool:
+	var level := ability_level(Abilities.TRACER_ROUNDS)
+	return level > 1 or (level == 1 and not has_shot)
+
+
+## The armor it wears, or null.
+func armor() -> Armor:
+	for item in equipment:
+		if item is Armor:
+			return item as Armor
+	return null
+
+
+## Its Armor: what the armor it wears takes off every hit, less what has been hacked off
+## it. 0 without any, or with none of it left, but it is wearing it still ([method armor]). So for one that is
+## [member all_out].
+func armor_value() -> int:
+	return maxi(armor().armor_value - shredded, 0) if armor() != null and not all_out else 0
+
+
+## Its [member defense] as it counts now, but for its shield's: none while it is [member all_out].
+func defense_value() -> int:
+	return defense if not all_out else 0
+
+
+## Its [member evasion] as it counts now, likewise.
+func evasion_value() -> int:
+	return evasion if not all_out else 0
+
+
+## Hacks [param points] of its Armor off for the rest of the battle, or what is left of it,
+## and returns how many that was.
+func shred(points: int) -> int:
+	var lost := mini(points, armor_value())
+	shredded += lost
+	return lost
+
+
+## The shield it raises, or null without one: of two, the one that stops more.
+func shield() -> Shield:
+	var best: Shield = null
+	for item in equipment:
+		if item is Shield and item.has_tag(Item.SHIELD):
+			if best == null or (item as Shield).raised_defense > best.raised_defense:
+				best = item as Shield
+	return best
+
+
+## Whether it may raise its shield against a hit: it has one, not raised already, and a
+## reaction to spend on it. On overwatch it is one of those it holds.
+func can_raise_shield() -> bool:
+	return is_alive() and not all_out and reactions > 0 and not shield_raised and shield() != null
+
+
+## Raises its shield for the rest of the turn, spending a reaction.
+func raise_shield() -> void:
+	spend_reaction()
+	shield_raised = true
+
+
+## The turn it was raised in is over.
+func lower_shield() -> void:
+	shield_raised = false
+
+
+## What its shield adds to its [member defense] while it is raised; 0 while it is not.
+func raised_defense() -> int:
+	return shield().raised_defense if shield_raised and shield() != null else 0
+
+
+## Whether it carries a shield that it can hunker down behind anywhere, in cover or not
+## ([member Shield.hunker_anywhere]).
+func can_hunker_anywhere() -> bool:
+	for item in equipment:
+		if item is Shield and (item as Shield).hunker_anywhere:
+			return true
+	return false
+
+
+## Whether it is hunkered down behind such a shield: in full cover then, whichever side it
+## is shot at from and whatever else is round it ([method LineOfSight.find_shot]).
+func is_behind_shield() -> bool:
+	return hunkered and can_hunker_anywhere()
+
+
+## How many tiles one move takes it, a move being an action spent walking: its next, or
+## the one it makes [param after] others from now. Its [member move_range], and on a turn's first what
+## its skills add to that ([constant Abilities.MOBILITY]); but in armor
+## that shortens every move after the first, less ([member Armor.later_move_penalty]).
+func move_tiles(after := 0) -> int:
+	if moves + after == 0:
+		return move_range + ability_amount(Abilities.MOBILITY)
+	var worn := slowing_armor()
+	return worn.later_move(move_range) if worn != null else move_range
+
+
+## The armor it wears, if it may slow it down ([method Character.slowing_armor]); or null.
+func slowing_armor() -> Armor:
+	return armor() if ability_level(Abilities.UNBURDENED) == 0 else null
+
+
+## The moves it can still make this turn: one for each action it has left, and those it has for
+## nothing.
+func moves_left() -> int:
+	return actions + free_moves
+
+
+## Makes [param cost] moves, the free ones first, or fails with fewer than that left.
+func spend_moves(cost: int) -> bool:
+	if cost > moves_left():
+		return false
+	var free := mini(cost, free_moves)
+	free_moves -= free
+	actions -= cost - free
+	moves += cost
+	return true
+
+
+## The furthest it can walk in [param cost] moves, made from now on.
+func tiles_for(cost: int) -> int:
+	var tiles := 0
+	for after in cost:
+		tiles += move_tiles(after)
+	return tiles
+
+
+## The moves a walk of [param tiles] tiles takes it, from now: whole ones, however little
+## of the last it uses.
+func moves_for(tiles: int) -> int:
+	var cost := 0
+	while tiles > 0:
+		tiles -= maxi(move_tiles(cost), 1)
+		cost += 1
+	return cost
+
+
+## The gun at [param which] of its [member guns], or in its hands; null for none. So for
+## all that is asked of a gun below.
+func gun(which := IN_HAND) -> Weapon:
+	which = drawn if which == IN_HAND else which
+	return guns[which] if which >= 0 and which < guns.size() else null
+
+
+## The melee weapon at [param which] of its [member blades], or the one it last used; null
+## for none.
+func blade(which := IN_HAND) -> Weapon:
+	which = drawn_blade if which == IN_HAND else which
+	return blades[which] if which >= 0 and which < blades.size() else null
+
+
+## The shots left in a gun's magazine.
+func rounds_in(which := IN_HAND) -> int:
+	return loads[drawn if which == IN_HAND else which] if gun(which) != null else 0
+
+
+## How many shots a gun's magazine holds: 0 without a gun that has one.
+func magazine_size(which := IN_HAND) -> int:
+	var asked := gun(which)
+	return asked.magazine if asked != null and asked.has_magazine() else 0
+
+
+func has_magazine(which := IN_HAND) -> bool:
+	return magazine_size(which) > 0
+
+
+## Whether it has a shot to fire: one left in the gun's magazine, or a gun with none
 ## to run out of.
-func can_fire() -> bool:
-	return weapon != null and (rounds > 0 or not has_magazine())
+func can_fire(which := IN_HAND) -> bool:
+	return gun(which) != null and (rounds_in(which) > 0 or not has_magazine(which))
 
 
-func can_reload() -> bool:
-	return has_magazine() and rounds < magazine_size()
+func can_reload(which := IN_HAND) -> bool:
+	return has_magazine(which) and rounds_in(which) < magazine_size(which)
 
 
-func reload_cost() -> int:
-	return weapon.reload if weapon != null else 1
+## Actions its next shot takes: [member Weapon.shoot], and after its first of the turn with
+## that gun [member Weapon.additional_attack_actions] more. The first of the turn with any gun may take fewer,
+## or none, with the skill for it ([constant Abilities.QUICKDRAW]).
+func shoot_cost(which := IN_HAND) -> int:
+	var asked := gun(which)
+	if asked == null:
+		return 1
+	var again: bool = fired.get(drawn if which == IN_HAND else which, 0) > 0
+	var cost := asked.shoot + (asked.additional_attack_actions if again else 0)
+	var quick := ability_level(Abilities.QUICKDRAW)
+	if quick == 0 or fired.values().any(func(shots: int) -> bool: return shots > 0):
+		return cost
+	return 0 if quick > 1 else maxi(cost - 1, 0)
+
+
+## The fewest actions it must have left to go on overwatch: [member Weapon.shoot], however
+## many shots it has taken and whatever its first would cost it, as the shot it holds is no part of this turn.
+func overwatch_cost(which := IN_HAND) -> int:
+	return gun(which).shoot if gun(which) != null else 1
+
+
+## Actions its next strike takes: [member Weapon.strike], and after its first of the
+## turn with that melee weapon [member Weapon.additional_attack_actions] more.
+func strike_cost(which := IN_HAND) -> int:
+	var asked := blade(which)
+	if asked == null:
+		return 1
+	var again: bool = struck.get(drawn_blade if which == IN_HAND else which, 0) > 0
+	return asked.strike + (asked.additional_attack_actions if again else 0)
+
+
+func reload_cost(which := IN_HAND) -> int:
+	return gun(which).reload if gun(which) != null else 1
 
 
 ## Whether it has lost health and still stands, so a medkit would do something.
@@ -244,16 +848,40 @@ func spend(cost: int) -> bool:
 	return true
 
 
-## What a hit of [param amount] would take off its health: the amount less its
-## defense, down to none.
-func damage_from(amount: int) -> int:
-	return maxi(amount - defense, 0)
+## What [param blow] would take off its health: what it is worth, less its Armor but for
+## what that goes through, its defense, and its shield's while that is raised, down to none.
+func damage_from(blow: Blow) -> int:
+	return _left_of(blow, shield_raised, raised_defense())
 
 
-## Takes a hit of [param amount], less its defense, and returns what the hit was
-## worth. Every hit in a [Battle] comes through here.
-func take_damage(amount: int) -> int:
-	var taken := damage_from(amount)
+## What the same hit would take off it behind its shield, raised already or not.
+func damage_behind_shield(blow: Blow) -> int:
+	return _left_of(blow, true, shield().raised_defense) if shield() != null else damage_from(blow)
+
+
+## The least and the most that [param blow], not rolled yet, may take off its health.
+func damage_range(blow: Blow) -> Vector2i:
+	return Vector2i(damage_from(blow.least()), damage_from(blow.most()))
+
+
+## The same behind its shield.
+func damage_range_behind_shield(blow: Blow) -> Vector2i:
+	return Vector2i(damage_behind_shield(blow.least()), damage_behind_shield(blow.most()))
+
+
+func _left_of(blow: Blow, shield_up: bool, from_shield: int) -> int:
+	return maxi(blow.worth(shield_up) - armor_against(blow) - defense_value() - from_shield, 0)
+
+
+## The points of its Armor that [param blow] does not go through.
+func armor_against(blow: Blow) -> int:
+	return maxi(armor_value() - blow.piercing, 0)
+
+
+## Takes [param blow], and returns what it was worth: what it would have taken off, had it
+## that much to lose. Every hit in a [Battle] comes through here.
+func take_damage(blow: Blow) -> int:
+	var taken := damage_from(blow)
 	health -= taken
 	return taken
 
@@ -264,16 +892,6 @@ func heal(amount: int) -> int:
 	var before := health
 	health += maxi(amount, 0)
 	return health - before
-
-
-## Takes [param item] out of what it carries for good. False if it has none.
-func use_up(item: Item) -> bool:
-	var index := equipment.find(item)
-	if index < 0:
-		return false
-	equipment.remove_at(index)
-	grenade = _first_grenade()
-	return true
 
 
 ## What a player's game is told of it, to send. For its [param own] side it says
@@ -290,9 +908,14 @@ func facts(own: bool) -> Dictionary:
 		"position": position, "health": health, "max_health": max_health, "defense": defense,
 		"evasion": evasion, "aim": aim, "melee_accuracy": melee_accuracy, "strength": strength,
 		"move_range": move_range, "sight_range": sight_range, "height_bonus": height_bonus,
-		"distance_penalty": distance_penalty, "actions_per_turn": actions_per_turn, "actions": actions,
-		"reaction": reaction_available, "overwatching": overwatching, "hunkered": hunkered, "rounds": rounds,
-		"medkits": medkits.size(), "equipment": equipment.map(Combatant.path_of),
+		"actions_per_turn": actions_per_turn, "actions": actions, "moves": moves, "free_moves": free_moves,
+		"fired": fired.duplicate(), "struck": struck.duplicate(),
+		"reactions": reactions, "overwatching": overwatching, "slipped": slipped, "has_shot": has_shot,
+		"attacked": attacked, "aiming": aiming, "all_out": all_out, "doubling": doubling, "hunkered": hunkered, "marks": marks.duplicate(),
+		"shield_raised": shield_raised, "shredded": shredded, "stunned": stunned,
+		"loads": loads.duplicate(), "gun": drawn, "blade": drawn_blade,
+		"medkits_used": medkits_used.duplicate(), "grenades_used": grenades_used.duplicate(),
+		"equipment": equipment.map(Combatant.path_of),
 	}
 
 
@@ -314,7 +937,6 @@ func take_facts(told: Dictionary) -> void:
 	move_range = told.move_range
 	sight_range = told.sight_range
 	height_bonus = told.height_bonus
-	distance_penalty = told.distance_penalty
 	actions_per_turn = told.actions_per_turn
 	position = told.position
 	if node.is_empty():
@@ -326,14 +948,28 @@ func take_facts(told: Dictionary) -> void:
 		take_in_hand()
 	health = told.health
 	actions = told.actions
-	reaction_available = told.reaction
+	moves = told.moves
+	free_moves = told.free_moves
+	fired = told.fired.duplicate()
+	struck = told.struck.duplicate()
+	reactions = told.reactions
 	overwatching = told.overwatching
+	slipped = told.slipped
+	has_shot = told.has_shot
+	attacked = told.attacked
+	aiming = told.aiming
+	all_out = told.all_out
+	doubling = told.doubling
+	marks = told.marks.duplicate()
 	hunkered = told.hunkered
-	rounds = told.rounds
-	medkits = []
-	for item in equipment:
-		if item is Medkit and medkits.size() < int(told.medkits):
-			medkits.append(item as Medkit)
+	shield_raised = told.shield_raised
+	shredded = told.shredded
+	stunned = told.stunned
+	loads.assign(told.loads)
+	drawn = told.gun
+	drawn_blade = told.blade
+	medkits_used.assign(told.medkits_used)
+	grenades_used.assign(told.grenades_used)
 
 
 ## The path [param item] is found by in every copy of the game; empty for none,
@@ -345,10 +981,3 @@ static func path_of(item: Item) -> String:
 ## The item at [param path], or null.
 static func item_at(path: String) -> Item:
 	return load(path) as Item if path.begins_with("res://Resources/") and ResourceLoader.exists(path) else null
-
-
-func _first_grenade() -> Grenade:
-	for item in equipment:
-		if item is Grenade and item.has_tag(Item.GRENADE):
-			return item as Grenade
-	return null

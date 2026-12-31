@@ -1,7 +1,8 @@
-## The pause menu's System tab: back to the game, the tile grid on or off, save,
-## load, forfeit the match, or quit. Save and Load are shown but disabled until
-## a battle can be saved. Everything else the player can set is on the main
-## menu's Settings page, since a battle keeps what it began with.
+## The pause menu's System tab: back to the game, the tile grid on or off, the cameras,
+## save, load, forfeit the match, or quit. Save and Load are shown but disabled until
+## a battle can be saved. The cameras are on the main menu's Settings page too, and can be
+## changed here because each attack asks after them afresh; everything else the player can
+## set is only there, since a battle keeps what it began with.
 class_name SystemTab
 extends VBoxContainer
 
@@ -20,6 +21,8 @@ const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const ACCENT_COLOR := Color(1.0, 0.9, 0.55)
 
 var _grid_button: Button
+var _targeting_button: Button
+var _action_button: Button
 var _note: Label
 
 
@@ -33,7 +36,13 @@ func _init() -> void:
 	_grid_button = _add_button("")
 	_grid_button.tooltip_text = "Lines along the edges of the ground's tiles in combat. G toggles them there too."
 	_grid_button.pressed.connect(_on_grid_pressed)
-	show_grid_state()
+	_targeting_button = _add_button("")
+	_targeting_button.tooltip_text = CameraDirector.TARGETING_TIP
+	_targeting_button.pressed.connect(_on_targeting_pressed)
+	_action_button = _add_button("")
+	_action_button.tooltip_text = CameraDirector.OFTEN_TIP
+	_action_button.pressed.connect(_on_action_pressed)
+	show_state()
 
 	var save_button := _add_button("Save")
 	save_button.disabled = true
@@ -59,10 +68,12 @@ func _init() -> void:
 	add_child(_note)
 
 
-## Labels the grid's button with whether the grid is on. The menu calls it as
-## it opens, since G may have changed it in the meantime.
-func show_grid_state() -> void:
+## Labels the grid's button and the cameras' with how they are set. The menu calls it as
+## it opens, since G, or the main menu's page, may have changed them in the meantime.
+func show_state() -> void:
 	_grid_button.text = "Tile Grid: %s" % ("On" if TileGrid.shown else "Off")
+	_targeting_button.text = "Targeting Camera: %s" % ("On" if CameraDirector.targeting else "Off")
+	_action_button.text = "Action Cameras: %s" % CameraDirector.OFTEN_NAMES[CameraDirector.often]
 
 
 ## Says whether the game has stopped for the menu, which one with another player in
@@ -73,7 +84,18 @@ func show_running(goes_on: bool) -> void:
 
 func _on_grid_pressed() -> void:
 	TileGrid.toggle()
-	show_grid_state()
+	show_state()
+
+
+func _on_targeting_pressed() -> void:
+	Settings.targeting_camera = not Settings.targeting_camera
+	show_state()
+
+
+## On to the next of them, and from the last to the first.
+func _on_action_pressed() -> void:
+	Settings.action_cameras = (Settings.action_cameras + 1) % CameraDirector.Often.size() as CameraDirector.Often
+	show_state()
 
 
 func _on_exit_pressed() -> void:

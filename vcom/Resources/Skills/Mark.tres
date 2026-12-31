@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_pd0ax"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_d8s8n"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_668qc"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_oe4j4"]
+
+[sub_resource type="Resource" id="Resource_akpvv"]
+script = ExtResource("3_668qc")
+amount = 5
+ability = &"mark"
+
+[sub_resource type="Resource" id="Resource_86dnc"]
+script = ExtResource("1_pd0ax")
+description = "Action: mark an enemy this character could shoot at. Allies attack them at +5 to hit until your next turn"
+effects = Array[ExtResource("2_d8s8n")]([SubResource("Resource_akpvv")])
+
+[sub_resource type="Resource" id="Resource_e3ftj"]
+script = ExtResource("3_668qc")
+amount = 5
+ability = &"mark"
+
+[sub_resource type="Resource" id="Resource_fppd1"]
+script = ExtResource("1_pd0ax")
+description = "Allies attack marked enemies at +10 to hit (up from +5)"
+effects = Array[ExtResource("2_d8s8n")]([SubResource("Resource_e3ftj")])
+
+[sub_resource type="Resource" id="Resource_mvgmi"]
+script = ExtResource("3_668qc")
+amount = 5
+ability = &"mark"
+
+[sub_resource type="Resource" id="Resource_al0s5"]
+script = ExtResource("1_pd0ax")
+description = "Allies attack marked enemies at +15 to hit (up from +10)"
+effects = Array[ExtResource("2_d8s8n")]([SubResource("Resource_mvgmi")])
+
+[sub_resource type="Resource" id="Resource_4jnuy"]
+script = ExtResource("3_668qc")
+amount = 5
+ability = &"mark"
+
+[sub_resource type="Resource" id="Resource_sx6xs"]
+script = ExtResource("1_pd0ax")
+description = "Allies attack marked enemies at +20 to hit (up from +15)"
+effects = Array[ExtResource("2_d8s8n")]([SubResource("Resource_4jnuy")])
+
+[resource]
+script = ExtResource("4_oe4j4")
+display_name = "Mark"
+flavor = "That one. No, the other one. Yes. That one."
+levels = Array[ExtResource("1_pd0ax")]([SubResource("Resource_86dnc"), SubResource("Resource_fppd1"), SubResource("Resource_al0s5"), SubResource("Resource_sx6xs")])
