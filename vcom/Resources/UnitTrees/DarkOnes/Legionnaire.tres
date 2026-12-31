@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_63ow0"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_lfdbp"]
+[ext_resource type="Resource" path="res://Resources/Skills/BloodRite.tres" id="3_wm65s"]
+[ext_resource type="Resource" path="res://Resources/Skills/WarpedStride.tres" id="4_g4ke1"]
+[ext_resource type="Resource" path="res://Resources/Skills/HardenedShell.tres" id="5_8c6ye"]
+[ext_resource type="Resource" path="res://Resources/Skills/FlawlessGuard.tres" id="6_mliuo"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_bar2a"]
+
+[sub_resource type="Resource" id="Resource_jowxl"]
+script = ExtResource("2_lfdbp")
+id = &"blood_rite"
+skill = ExtResource("3_wm65s")
+
+[sub_resource type="Resource" id="Resource_hbtqa"]
+script = ExtResource("2_lfdbp")
+id = &"warped_stride"
+skill = ExtResource("4_g4ke1")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"blood_rite"])
+
+[sub_resource type="Resource" id="Resource_vyoi5"]
+script = ExtResource("2_lfdbp")
+id = &"hardened_shell"
+skill = ExtResource("5_8c6ye")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"warped_stride"])
+
+[sub_resource type="Resource" id="Resource_0wj64"]
+script = ExtResource("2_lfdbp")
+id = &"flawless_guard"
+skill = ExtResource("6_mliuo")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"hardened_shell"])
+
+[sub_resource type="Resource" id="Resource_xl562"]
+script = ExtResource("7_bar2a")
+nodes = Array[ExtResource("2_lfdbp")]([SubResource("Resource_jowxl"), SubResource("Resource_hbtqa"), SubResource("Resource_vyoi5"), SubResource("Resource_0wj64")])
+
+[resource]
+script = ExtResource("1_63ow0")
+display_name = "Legionnaire"
+tree = SubResource("Resource_xl562")

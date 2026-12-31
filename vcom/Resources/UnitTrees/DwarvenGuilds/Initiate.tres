@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_p3ak0"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_14vqm"]
+[ext_resource type="Resource" path="res://Resources/Skills/EagerApprentice.tres" id="3_ao4rv"]
+[ext_resource type="Resource" path="res://Resources/Skills/SettleTheScore.tres" id="4_2loix"]
+[ext_resource type="Resource" path="res://Resources/Skills/GrudgeHardened.tres" id="5_j1d0w"]
+[ext_resource type="Resource" path="res://Resources/Skills/Unbowed.tres" id="6_g5gtl"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_1wqt6"]
+
+[sub_resource type="Resource" id="Resource_qsdm5"]
+script = ExtResource("2_14vqm")
+id = &"eager_apprentice"
+skill = ExtResource("3_ao4rv")
+
+[sub_resource type="Resource" id="Resource_lrdod"]
+script = ExtResource("2_14vqm")
+id = &"settle_the_score"
+skill = ExtResource("4_2loix")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"eager_apprentice"])
+
+[sub_resource type="Resource" id="Resource_fdvot"]
+script = ExtResource("2_14vqm")
+id = &"grudge_hardened"
+skill = ExtResource("5_j1d0w")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"settle_the_score"])
+
+[sub_resource type="Resource" id="Resource_t80h3"]
+script = ExtResource("2_14vqm")
+id = &"unbowed"
+skill = ExtResource("6_g5gtl")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"grudge_hardened"])
+
+[sub_resource type="Resource" id="Resource_yypjm"]
+script = ExtResource("7_1wqt6")
+nodes = Array[ExtResource("2_14vqm")]([SubResource("Resource_qsdm5"), SubResource("Resource_lrdod"), SubResource("Resource_fdvot"), SubResource("Resource_t80h3")])
+
+[resource]
+script = ExtResource("1_p3ak0")
+display_name = "Initiate"
+tree = SubResource("Resource_yypjm")

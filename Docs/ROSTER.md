@@ -28,13 +28,13 @@ map for every unit the battle tells of, its own in `players`, another player's i
 `CombatGrid`'s and before anything that reads the members. A marker's order among its side's is its
 number; in the editor it draws a square on the tile it counts as over, and nothing in game. So they are
 linked: a `Combatant` takes its `display_name`, colour and the character's stats (`max_health`, `defense`,
-`move_range`, `aim`, `melee_accuracy`, `strength`, `evasion`) from its character as it is made
+`move_range`, `aim`, `melee_accuracy`, `strength`, `evasion`, `actions_per_turn`) from its character as it is made
 (`Combatant.take_character()`), and the `Unit` is told them. Each is `Character.total(stat)`, not the
 character's own property: their own with what their learned skills add (`Docs/SKILLS.md`) and what their
 armor does to `move_range`. The armor's own **Armor is a stat apart from Defense** ("Armor" below): it is read off
-what is worn (`Character.armor_value()`, `Combatant.armor_value()`), and nothing else adds to it. They are copied once, when the
+what is worn (`Character.armor_value()`, `Combatant.armor_value()`), a Guardian's Master Fitting adding to that (`Character.fitted()`), and nothing else does. They are copied once, when the
 unit enters the battle: the rules read the `Combatant`, never the character. The unit's other stats
-(actions, sight, height bonus, distance penalty) are still its own, set in `SquadUnit.tscn`. A stat that
+(sight, height bonus) are still its own, set in `SquadUnit.tscn`. A stat that
 should differ per character moves to `Character`, gets copied in `Combatant.take_character()` through
 `total()`, gets a row in `DetailsPage.STATS`, and a name in `StatBonus`'s list, so a skill can add to it.
 `Character.experience` (out of `Character.EXPERIENCE_TO_LEVEL`, 100) is the character's alone and never
@@ -65,6 +65,7 @@ Every way there is to earn it, each a constant of `Battle`'s and a call to `Batt
 - A hit counts even if armor stops all of it. A miss earns nothing, nor does one that grazes, unless it kills.
 - A grenade's blast is no "hit": one that only hurts earns the 1 for the item.
 - Whoever *uses* a medkit earns for it, not whoever lent it. Reloading, overwatch and hunkering earn nothing.
+- Lending an action, inspiring, naming a debt and taking up a Devotion earn nothing, as marking does. A shot fired to assist somebody is the experience of whoever fires it.
 - Killing one's own side earns nothing (`_hit()` counts it as nobody's kill), nor does what a fall or a
   collapse does. A unit with no character (the computer's) earns nothing.
 
@@ -88,7 +89,8 @@ That is the only way gear leaves a character mid-battle. The gear a dying member
 the map (`Docs/ANIMATIONS.md`, 9.8) is only for show: it is in the inventory already. As the map goes,
 `Campaign.settle_battle()` mends everyone left and saves the roster. Unlike an `Item`, a character is
 state and changes in play, so what a new property of one holds has to be written and read by `RosterStore`
-too. Enemies and `LineOfSightTest`'s units have no character and keep the scene's name and tint; the
+too. The computer's units have no character: they keep the scene's tint and gear, and have the name and stats of a unit type of
+whichever faction the computer fields (`Combatant.take_type()`; `Docs/FACTIONS.md`). `LineOfSightTest`'s keep the scene's name too; the
 harness has no `SquadStart`s, so its eight fixed units are its squad and nothing is spawned.
 
 ### Items and the inventory
@@ -201,17 +203,17 @@ tab's widgets are listed there in full already.
 
 ```
   Roster/
-    Character.gd       Resource: display_name, color, portrait, species / sub_species / main_class / multi_class
+    Character.gd       Resource: display_name, color, portrait, faction_tree / unit_tree / main_class / multi_class
                        (TREES), learned (node ids by SkillSource, one for each time taken), learned_of() /
                        times_learned() / can_learn() / learn(), skill_effects(), its own stats and total(stat)
-                       (with its skills' bonuses, and armor for move_range), armor_value(), two_hander_barring(), combat_gold() (what its skills find
+                       (with its skills' bonuses, and armor for move_range), armor_value(), fitted(), two_hander_barring(), combat_gold() (what its skills find
                        after a battle), take_class() / can_change_class() / class_words(), ability_level(), wounds / health,
                        experience, skill_points, gain_experience(), equipment slots
     Roster.gd          characters in display order; its name, faction, inventory, gold and id
-    Faction.gd         Resource: name, description, the unit types it can hire
+    Faction.gd         Resource: name, description, the unit types it can hire, the tree it teaches them
     RosterStore.gd     rosters to and from user://rosters (Docs/MENUS.md)
-    Species.gd         SkillSource: what someone is born (Human)
-    SubSpecies.gd      SkillSource: a kind of one Species (Minor Noble), its species
+    FactionTree.gd     SkillSource: what a faction teaches everyone of its (Docs/FACTIONS.md)
+    UnitTree.gd        SkillSource: what one unit type of a faction can learn
     CharacterClass.gd  SkillSource: what someone trained as, and a line on it; one tree, as Main Class or Multi-Class
 ```
 
@@ -242,7 +244,7 @@ long walk is several; that Chainmail, Half-Plate and Full-Plate share the heavy 
 
 - Nothing calls out experience on the battlefield as it is earned: it shows in Additional Info and the
   battle report. No item is ever used up, so gold goes on gear bought once.
-- Armor is flat, so Full-Plate, or Half-Plate with Hardiness, takes nothing from any hit of 4 that pierces none of it: a
+- Armor is flat, so Full-Plate, or Half-Plate with a point of Defense, takes nothing from any hit of 4 that pierces none of it: a
   Rifle, a Pistol, every round of a machine gun, but for a critical one, which does 2. The user knows, and leaves it for now (2026-12-29).
 - The computer's units wear no armor, and the AI does not look at a target's armor or defense: it goes on shooting at someone
   it cannot hurt.

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_klpjf"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_epl66"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_ikkr2"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_e8doi"]
+
+[sub_resource type="Resource" id="Resource_6lkr0"]
+script = ExtResource("3_ikkr2")
+ability = &"mounting_anger"
+
+[sub_resource type="Resource" id="Resource_u8ua2"]
+script = ExtResource("1_klpjf")
+description = "+1 Strength against enemies with a Grudge Mark"
+effects = Array[ExtResource("2_epl66")]([SubResource("Resource_6lkr0")])
+
+[sub_resource type="Resource" id="Resource_3lrnd"]
+script = ExtResource("3_ikkr2")
+ability = &"mounting_anger"
+
+[sub_resource type="Resource" id="Resource_jko36"]
+script = ExtResource("1_klpjf")
+description = "+1 Strength for each Grudge Mark on the enemy, up to +2 (up from +1)"
+effects = Array[ExtResource("2_epl66")]([SubResource("Resource_3lrnd")])
+
+[sub_resource type="Resource" id="Resource_5b210"]
+script = ExtResource("3_ikkr2")
+ability = &"mounting_anger"
+
+[sub_resource type="Resource" id="Resource_2lo67"]
+script = ExtResource("1_klpjf")
+description = "+1 Strength for each Grudge Mark on the enemy, up to +3 (up from +2)"
+effects = Array[ExtResource("2_epl66")]([SubResource("Resource_5b210")])
+
+[sub_resource type="Resource" id="Resource_l5bit"]
+script = ExtResource("3_ikkr2")
+ability = &"mounting_anger"
+
+[sub_resource type="Resource" id="Resource_2e4e5"]
+script = ExtResource("1_klpjf")
+description = "+1 Strength for each Grudge Mark on the enemy, up to +4 (up from +3)"
+effects = Array[ExtResource("2_epl66")]([SubResource("Resource_l5bit")])
+
+[resource]
+script = ExtResource("4_e8doi")
+display_name = "Mounting Anger"
+flavor = "They are not shouting. That is how you know."
+levels = Array[ExtResource("1_klpjf")]([SubResource("Resource_u8ua2"), SubResource("Resource_jko36"), SubResource("Resource_2lo67"), SubResource("Resource_2e4e5")])

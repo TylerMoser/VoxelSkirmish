@@ -140,6 +140,11 @@ func _init(board: Board) -> void:
 	_board = board
 
 
+## The tile [param unit] stands on.
+func tile_of(unit: Combatant) -> Vector3i:
+	return _board.tile_at(unit.position)
+
+
 ## The cell a unit standing on [param tile] sights from.
 static func eye_cell(tile: Vector3i) -> Vector3i:
 	return tile + Vector3i.UP * EYE_HEIGHT
@@ -282,6 +287,101 @@ func enemies_seen(unit: Combatant) -> int:
 		if other.side != unit.side and other.is_alive() and _see(eyes, other, true):
 			seen += 1
 	return seen
+
+
+## Whether [param viewer] sees [param other], whichever side they are on, for itself and no further off than
+## [param reach] tiles across the ground: with a clear line from anywhere it could shoot from, to where they stand or lean
+## out to. It is what everything with a reach of its own goes by, a call for help or an aura, and not how far
+## [param viewer] sees at all: a reach may be further than that. But in the fog of war an enemy that far off has to be
+## seen by somebody on its side ([method is_revealed]).
+func makes_out(viewer: Combatant, other: Combatant, reach: int) -> bool:
+	var eyes := eyes_of(viewer)
+	var tile := _board.tile_at(other.position)
+	if _tile_distance(eyes.tile, tile) > reach:
+		return false
+	if not (
+		_is_a_step_away(eyes.tile, tile) or _first_in_sight(eyes.positions, tile) != null
+		or _find_leaning(eyes.positions, other) != null
+	):
+		return false
+	return other.side == viewer.side or eyes.reaches(tile) or is_revealed(other, viewer.side)
+
+
+## The ground [param viewer] sees for itself within [param reach] tiles, wherever somebody would have to stand to be made
+## out there ([method makes_out]), as a set.
+func tiles_within(viewer: Combatant, reach: int) -> Dictionary:
+	var eyes := eyes_of(viewer)
+	var seen := {}
+	for tile in _board.tiles():
+		if tile != eyes.tile and _tile_distance(eyes.tile, tile) <= reach and (
+				_is_a_step_away(eyes.tile, tile) or _first_in_sight(eyes.positions, tile) != null):
+			seen[tile] = true
+	return seen
+
+
+## Everyone on [param unit]'s side it makes out within [param reach] tiles ([method makes_out]), itself left out.
+func allies_within(unit: Combatant, reach: int) -> Array[Combatant]:
+	return _board.combatants.filter(func(other: Combatant) -> bool:
+		return (
+			other != unit and other.side == unit.side and other.is_alive() and makes_out(unit, other, reach)))
+
+
+## How many living units of [param unit]'s side, itself left out, are next to somebody on [param tile], as somebody has to
+## be to be struck.
+func allies_next_to(unit: Combatant, tile: Vector3i) -> int:
+	return _board.combatants.reduce(func(count: int, other: Combatant) -> int:
+		var is_there := (
+			other != unit and other.side == unit.side and other.is_alive()
+			and Tactics.is_next_to(tile, _board.tile_at(other.position)))
+		return count + int(is_there), 0)
+
+
+## Whether [param unit] is next to anybody on its side.
+func has_company(unit: Combatant) -> bool:
+	return allies_next_to(unit, _board.tile_at(unit.position)) > 0
+
+
+## What [param unit] loses, where it stands, of its Evasion and its chance to hit for fear of an enemy near it
+## ([constant Abilities.FEARSOME]). Of two it is the worse.
+func fear_on(unit: Combatant) -> int:
+	var worst := 0
+	for other in _board.combatants:
+		if other.side != unit.side and other.is_alive() and other.fearsome() > worst and (
+				makes_out(other, unit, other.fear_reach())):
+			worst = other.fearsome()
+	return worst
+
+
+## Whether [param unit] has no Strength where it stands, for an enemy near it ([constant Abilities.SAPPING_PRESENCE]), and
+## whether every move of its is a tile short ([constant Abilities.DRAGGING_PRESENCE]).
+func is_sapped(unit: Combatant) -> bool:
+	return _board.combatants.any(func(other: Combatant) -> bool:
+		return (
+			other.side != unit.side and other.is_alive() and other.saps()
+			and makes_out(other, unit, Combatant.FACTION_REACH)))
+
+
+func is_dragged(unit: Combatant) -> bool:
+	return _board.combatants.any(func(other: Combatant) -> bool:
+		return (
+			other.side != unit.side and other.is_alive() and other.drags()
+			and makes_out(other, unit, Combatant.FACTION_REACH)))
+
+
+## Whether the target of [param shot], one of [param shooter]'s, is flanked by it and by somebody else on the shooter's side
+## as well ([constant Abilities.PINCER]): anyone with a clear line to them, however far off and with a gun or without, from
+## somewhere their cover does not face either.
+func is_pincered(shooter: Combatant, shot: Shot) -> bool:
+	if not shot.flanked:
+		return false
+	var leans := lean_tiles(shot.target)
+	return _board.combatants.any(func(other: Combatant) -> bool:
+		return (
+			other != shooter and other.side == shooter.side and other.is_alive()
+			and firing_positions(other).any(func(from: Vector3i) -> bool:
+				return cover_against(shot.target_tile, from) == Cover.NONE and (
+					_board.is_line_clear(eye_cell(from), eye_cell(shot.target_tile))
+					or _nearest_in_sight(from, leans) != null))))
 
 
 ## The most of [param ability], which helps whoever is near its character, that anyone on [param unit]'s

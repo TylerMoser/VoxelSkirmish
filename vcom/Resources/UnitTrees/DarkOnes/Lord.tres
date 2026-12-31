@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_uxd16"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_g11p2"]
+[ext_resource type="Resource" path="res://Resources/Skills/Fearsome.tres" id="3_56q7s"]
+[ext_resource type="Resource" path="res://Resources/Skills/LongShadow.tres" id="4_87ir6"]
+[ext_resource type="Resource" path="res://Resources/Skills/FedByPain.tres" id="5_20t07"]
+[ext_resource type="Resource" path="res://Resources/Skills/RefuseToDie.tres" id="6_1qwdv"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_6y5d4"]
+
+[sub_resource type="Resource" id="Resource_1a0xl"]
+script = ExtResource("2_g11p2")
+id = &"fearsome"
+skill = ExtResource("3_56q7s")
+
+[sub_resource type="Resource" id="Resource_gejp0"]
+script = ExtResource("2_g11p2")
+id = &"long_shadow"
+skill = ExtResource("4_87ir6")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"fearsome"])
+
+[sub_resource type="Resource" id="Resource_6mmbi"]
+script = ExtResource("2_g11p2")
+id = &"fed_by_pain"
+skill = ExtResource("5_20t07")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"long_shadow"])
+
+[sub_resource type="Resource" id="Resource_upj3j"]
+script = ExtResource("2_g11p2")
+id = &"refuse_to_die"
+skill = ExtResource("6_1qwdv")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"fed_by_pain"])
+
+[sub_resource type="Resource" id="Resource_jci5s"]
+script = ExtResource("7_6y5d4")
+nodes = Array[ExtResource("2_g11p2")]([SubResource("Resource_1a0xl"), SubResource("Resource_gejp0"), SubResource("Resource_6mmbi"), SubResource("Resource_upj3j")])
+
+[resource]
+script = ExtResource("1_uxd16")
+display_name = "Lord"
+tree = SubResource("Resource_jci5s")

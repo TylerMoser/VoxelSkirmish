@@ -97,17 +97,17 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | `<voice>_hurt`, `_death`, `_effort` | A unit is hurt and lives; dies; swings a weapon |
 | `body_fall` | A unit dies, or is pushed by a hammer with nowhere to go |
 | `grenade_pin`, `grenade_throw`, `explosion` | A grenade is readied, leaves the hand, goes off |
-| `medkit_open`, `medkit_heal` | A medkit is taken out, and heals. One tossed is heard leaving the hand as a grenade is |
-| `mark` | An enemy is marked, by the action or by a shot that does it |
+| `medkit_open`, `medkit_heal` | A medkit is taken out, and heals. The second for an ally healed by Inspire too. One tossed is heard leaving the hand as a grenade is |
+| `mark` | An enemy is marked, by the action or by a shot that does it; an ally is lent an action; a debt is named |
 | `aim` | A unit takes aim |
-| `all_out` | A unit makes an All Out Attack |
+| `all_out` | A unit makes an All Out Attack, inspires its allies, or takes up a Devotion |
 | `shield_raise`, `shield_metal_block` | A shield is raised, or moved between the arm and the back; a hit lands on one raised. `Shield.sound` is `shield_metal` |
 | `step_grass` | Each stride of a walk, slowing with it in a reaction window |
 | `fall`, `land` | A unit's ground goes from under it, and it comes down |
 | `<material>_hit`, `_break` | A round chips a piece; a piece breaks. `Destruction.sound`: `wood`, `stone`, `dirt` or `grass` |
 | `glass_break` | A window or lamp shatters |
 | `block_land` | A block that lost its support lands |
-| `coin_appear`, `coin_pickup` | A coin comes out of a broken block; the squad takes one |
+| `coin_appear`, `coin_pickup` | A coin comes out of a broken block; the squad takes one, or is paid for a kill |
 | `match_start`, `turn_yours`, `turn_enemy` | The battle's first turn; every turn after it |
 | `reaction_open`, `reaction_tick` | A reaction window, a shield to raise, or an enemy to fire at before they act, is the player's to answer; each second of it going |
 | `timer_warning`, `timer_tick` | The player's own turn has 30 seconds left; each of its last 10 |
@@ -190,6 +190,7 @@ LUFS overall, peaking at -2.2 dBFS, so nothing clipped.
 
 - **Nobody has listened to it.** The files and the mix were chosen and set by measuring.
 - A character has no gender, so a voice may not suit a name. Give `Character` a voice of its own to settle it.
+- The factions' actions have no sounds of their own, only others' (`mark`, `all_out`, `medkit_heal`), and dwarves and Dark Ones have the voices everyone has.
 - Every footstep is on grass, whatever is underfoot, and a landing sounds the same on anything.
 - A crate, a wall, a lamp and a tree trunk all break as wood.
 - Chainmail and plate sound the same, and no armor is heard as its wearer walks.

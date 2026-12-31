@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_5pban"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_ubqw0"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_tmiws"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_rnum6"]
+
+[sub_resource type="Resource" id="Resource_1eghe"]
+script = ExtResource("3_tmiws")
+ability = &"ledger_sights"
+
+[sub_resource type="Resource" id="Resource_ovkth"]
+script = ExtResource("1_5pban")
+description = "+1 Aim for each Grudge Mark on the target"
+effects = Array[ExtResource("2_ubqw0")]([SubResource("Resource_1eghe")])
+
+[sub_resource type="Resource" id="Resource_7umi3"]
+script = ExtResource("3_tmiws")
+ability = &"ledger_sights"
+
+[sub_resource type="Resource" id="Resource_jah8o"]
+script = ExtResource("1_5pban")
+description = "+2 Aim for each Grudge Mark on the target (up from +1)"
+effects = Array[ExtResource("2_ubqw0")]([SubResource("Resource_7umi3")])
+
+[sub_resource type="Resource" id="Resource_2gebs"]
+script = ExtResource("3_tmiws")
+ability = &"ledger_sights"
+
+[sub_resource type="Resource" id="Resource_hu45l"]
+script = ExtResource("1_5pban")
+description = "+3 Aim for each Grudge Mark on the target (up from +2)"
+effects = Array[ExtResource("2_ubqw0")]([SubResource("Resource_2gebs")])
+
+[sub_resource type="Resource" id="Resource_gdk01"]
+script = ExtResource("3_tmiws")
+ability = &"ledger_sights"
+
+[sub_resource type="Resource" id="Resource_edhpb"]
+script = ExtResource("1_5pban")
+description = "+4 Aim for each Grudge Mark on the target (up from +3)"
+effects = Array[ExtResource("2_ubqw0")]([SubResource("Resource_gdk01")])
+
+[resource]
+script = ExtResource("4_rnum6")
+display_name = "Ledger Sights"
+flavor = "Every entry in the book makes the next one easier to read."
+levels = Array[ExtResource("1_5pban")]([SubResource("Resource_ovkth"), SubResource("Resource_jah8o"), SubResource("Resource_hu45l"), SubResource("Resource_edhpb")])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_w1kxm"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_7p822"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_p0pev"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_2r4qc"]
+
+[sub_resource type="Resource" id="Resource_if2ku"]
+script = ExtResource("3_p0pev")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_sggwq"]
+script = ExtResource("1_w1kxm")
+description = "+1 Move on the first move of each turn"
+effects = Array[ExtResource("2_7p822")]([SubResource("Resource_if2ku")])
+
+[resource]
+script = ExtResource("4_2r4qc")
+display_name = "Eager"
+flavor = "Nobody told them what was over there. Nobody had to."
+levels = Array[ExtResource("1_w1kxm")]([SubResource("Resource_sggwq")])

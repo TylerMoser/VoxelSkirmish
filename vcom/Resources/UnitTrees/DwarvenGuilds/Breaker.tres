@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_j7xj6"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_3kior"]
+[ext_resource type="Resource" path="res://Resources/Skills/RollingStart.tres" id="3_0t00t"]
+[ext_resource type="Resource" path="res://Resources/Skills/MountingAnger.tres" id="4_i5um6"]
+[ext_resource type="Resource" path="res://Resources/Skills/CrackTheShell.tres" id="5_2odsa"]
+[ext_resource type="Resource" path="res://Resources/Skills/Unburdened.tres" id="6_th5bw"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_bmbui"]
+
+[sub_resource type="Resource" id="Resource_py6uu"]
+script = ExtResource("2_3kior")
+id = &"rolling_start"
+skill = ExtResource("3_0t00t")
+
+[sub_resource type="Resource" id="Resource_uxvho"]
+script = ExtResource("2_3kior")
+id = &"mounting_anger"
+skill = ExtResource("4_i5um6")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"rolling_start"])
+
+[sub_resource type="Resource" id="Resource_x7p2k"]
+script = ExtResource("2_3kior")
+id = &"crack_the_shell"
+skill = ExtResource("5_2odsa")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"mounting_anger"])
+
+[sub_resource type="Resource" id="Resource_g74x3"]
+script = ExtResource("2_3kior")
+id = &"unburdened"
+skill = ExtResource("6_th5bw")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"crack_the_shell"])
+
+[sub_resource type="Resource" id="Resource_woanj"]
+script = ExtResource("7_bmbui")
+nodes = Array[ExtResource("2_3kior")]([SubResource("Resource_py6uu"), SubResource("Resource_uxvho"), SubResource("Resource_x7p2k"), SubResource("Resource_g74x3")])
+
+[resource]
+script = ExtResource("1_j7xj6")
+display_name = "Breaker"
+tree = SubResource("Resource_woanj")

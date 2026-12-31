@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_gxeuv"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_6oqty"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_325xo"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_mx1r1"]
+
+[sub_resource type="Resource" id="Resource_o8rcj"]
+script = ExtResource("3_325xo")
+ability = &"firing_line"
+
+[sub_resource type="Resource" id="Resource_qpvx4"]
+script = ExtResource("1_gxeuv")
+description = "Two allies can assist each of this character's shots (up from one)"
+effects = Array[ExtResource("2_6oqty")]([SubResource("Resource_o8rcj")])
+
+[sub_resource type="Resource" id="Resource_sc1n6"]
+script = ExtResource("3_325xo")
+ability = &"firing_line"
+
+[sub_resource type="Resource" id="Resource_4poes"]
+script = ExtResource("1_gxeuv")
+description = "Three allies can assist each of this character's shots (up from two)"
+effects = Array[ExtResource("2_6oqty")]([SubResource("Resource_sc1n6")])
+
+[resource]
+script = ExtResource("4_mx1r1")
+display_name = "Firing Line"
+flavor = "Front rank, kneel. Second rank, what are you waiting for?"
+levels = Array[ExtResource("1_gxeuv")]([SubResource("Resource_qpvx4"), SubResource("Resource_4poes")])

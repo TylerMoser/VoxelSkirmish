@@ -16,21 +16,22 @@ from 0 at the top left) and `requires`, the ids of nodes in the same tree that m
 before it can be (`SkillTree.is_open()`). A tree's shape is nothing more than where its nodes sit and what
 they require: a column of nodes each requiring the one above is a path, two requiring one node a
 fork, one requiring two a join. A skill is kept apart from where it sits so one can sit in several
-trees (decided with the user), though no skill sits in two yet. A node's `id` is what a character's
+trees (decided with the user), as three do: Pincer, Grudge-Hardened, and Unburdened, the Heavy's and the
+Breaker's. A node's `id` is what a character's
 progress keys on, in saves too, so never rename one once in play.
 
-A tree belongs to a `SkillSource`, the base of `Species` (`Resources/Species/`), `SubSpecies`
-(`Resources/SubSpecies/`) and `CharacterClass`, each with its tree as a sub-resource in its `.tres`.
-A sub-species is a kind of exactly one species (`SubSpecies.species`; decided with the user); a class
-has one tree, shown the same whether it is the Main Class or the Multi-Class (also decided). A
-`Character` holds one of each, `species`, `sub_species`, `main_class` and `multi_class`, any of them
-unset, listed with their titles in `Character.TREES`. Every character is a Human Minor Noble, and
-nobody has a class until the player gives them one ("Classes" below). Nothing checks that a character's sub-species is one of their species' kinds: keep
-them agreeing.
+A tree belongs to a `SkillSource`, the base of `FactionTree` (`Resources/FactionTrees/`), `UnitTree`
+(`Resources/UnitTrees/`) and `CharacterClass`, each with its tree as a sub-resource in its `.tres`. A
+class has one tree, shown the same whether it is the Main Class or the Multi-Class (decided with the
+user). A `Character` holds one of each, `faction_tree`, `unit_tree`, `main_class` and `multi_class`, any
+of them unset, listed with their titles in `Character.TREES`. The first two come with the unit type they
+were hired as, and are for good: `Docs/FACTIONS.md` has every skill in them. Nobody has a class until the
+player gives them one ("Classes" below). (Until 2026-12-31 the first two were a species and a sub-species,
+VCOM's, and everyone a Human Minor Noble.)
 
 **Skills are learned by holding a node.** What a character has learned is theirs, like their wounds:
 `Character.learned`, the node ids of each tree in the order learned, keyed by the `SkillSource`
-resource (not by the column, so a tree's progress follows the species or class, wherever it shows).
+resource (not by the column, so a tree's progress follows the faction or class, wherever it shows).
 It only changes through `Character.learn()`, which spends one skill point a node, every node the
 same, and refuses, changing nothing, unless `can_learn()`: the tree is one of the character's own
 (`TREES`), the node is in it and not yet taken as often as it can be, everything it requires is
@@ -50,27 +51,18 @@ same in every tree that places it, and `SkillTreeNode.takes()` is its node's cou
 `Character.learned` lists the node's id once for each (`times_learned()` counts them), so the list is
 still the order things were learned in. A requirement is met by taking the node once, however often
 it can be taken (`is_open()` only asks whether the id is there): assumed, not asked of the user, as
-is a press of the button taking it once at most, as every hold does. `Ambition.tres` (five levels)
-is the Human tree's first node, `ambition`, and `Hardiness.tres` (one level, so no rings: +1
-`defense`, which Armor Piercing does nothing to) its second, `hardiness`, which requires it, and `Dexterity.tres` (one level with two
-effects, +1 `move_range` and +5 `evasion`) its third, `dexterity`, which requires that, and
-`Adaptability.tres` (one level, a `SkillPointGrant` of 5) its last, `adaptability`. That is the whole
-Human tree. The Minor Noble tree starts with `MoneyGrubbing.tres` (five levels, each a `CombatGold`:
-1, 1, 3, 5 and 5, 15 in all), `money_grubbing`, then `BallisticsSkill.tres` (one level, +10 `aim`),
-`ballistics_skill`, which requires it, and `WeaponSkill.tres` (two levels, so one ring: +10
-`melee_accuracy`, then +1 `strength`, a level giving a different stat from the one before it),
-`weapon_skill`, its last. (VCOM's had one more, Rich Blood, for its markets' rare goods: it did nothing
-yet and went with the markets.) Hardiness, Dexterity, Ballistics Skill and Weapon Skill took no code: a
-skill of a kind of effect that exists is its `.tres` and its node in the tree. With every node a real skill, the
-`Placeholder.tres` they started as is gone.
+is a press of the button taking it once at most, as every hold does. `Stoneblood.tres` (four levels),
+the dwarves' first, is a plain one: +1 `max_health` three times and then +1 `defense`, a level giving a
+different stat from the ones before it. It took no code: a skill of a kind of effect that exists is its
+`.tres` and its node in the tree.
 
 **What a skill gives is its levels' effects, and a character has those of every level taken.** An
 effect is a `SkillEffect` resource in a level's `effects`, and a kind of effect is a subclass, as a
 kind of enemy is an `EnemyAI` subclass: `StatBonus` (a `stat` from its list, an `amount`),
 `CombatGold` and `SkillPointGrant` (an `amount` each) so far. Levels add up: a character has the
 effects of each level they have taken, the earlier
-with the later, so a level holds only what it adds (Ambition's five are +1, +1, +1, +2 and +5
-`max_health`, +10 in all, as their words say: "An additional +2 HP (for a total of +5 HP)").
+with the later, so a level holds only what it adds, though its words say what it comes to: Vigor's four are
++1, +1, +1 and +2 `max_health`, and the last says "+5 HP (up from +3)".
 `Character.skill_effects()` gathers them, from every node of the character's own trees (`TREES`) by
 how often `learned` has it; what was learned of a tree no longer theirs gives nothing.
 
@@ -80,13 +72,13 @@ skill is learned, and nothing stored but `learned`: the rules ask the effects wh
 answer. So far the one question is `bonus_to(stat)`, asked by `Character.total(stat)`:
 the character's own stat (the exported property, never changed by a skill or by gear) plus every
 effect's bonus to it, less what armor takes off `move_range`. Everything that wants a character's stat reads
-`total()`: `Combatant.take_character()` for all seven, so a bonus goes into battle with the unit;
-`Character.health` (`total(&"max_health")` less `wounds`), so a level of Ambition raises the most
+`total()`: `Combatant.take_character()` for all eight, so a bonus goes into battle with the unit;
+`Character.health` (`total(&"max_health")` less `wounds`), so a level of Vigor raises the most
 health and what is left alike, and a wounded character stays as wounded; and the Details page, which
 refreshes as it comes into view. A unit copies its stats as the map loads, which is why learning is
 refused during a mission.
 
-The next question is `gold_after_combat()`, which `CombatGold` answers with its `amount` and
+The next question is `gold_after_combat()`, which `CombatGold` (the last level of Unmatched Greed) answers with its `amount` and
 `Character.combat_gold()` adds up. `Battle._end()` asks it of each unit's character as the battle is
 decided, beside their experience, and pays it into their side's purse, which `Campaign` puts in the
 roster's gold. Who it asks is the whole rule, decided with the user: only those who fought, so a
@@ -100,9 +92,9 @@ The third is `gives_ability(ability)`, which `AbilityGrant` answers for the one 
 
 The other sort happens once, as the level is taken: `Character.learn()`, having spent the point and
 recorded the take, calls `when_taken(character)` on each effect of that level, and what it does is
-the character's from then on, with nothing to ask later. `SkillPointGrant` is it: Adaptability's
-`skill_points += 5`, so learning it with one point left leaves five (the page's sub-tab count follows,
-since it shows progress again after every skill learned). It is not done for a level a character
+the character's from then on, with nothing to ask later. `SkillPointGrant` is it, `skill_points += amount`, so one of 5
+learned with one point left leaves five (the page's sub-tab count follows, since it shows progress again
+after every skill learned). No skill has one since Adaptability went. It is not done for a level a character
 starts out with in their `.tres`, which goes through no `learn()`: set what it would have given there
 too. Nothing undoes it, as nothing unlearns a skill.
 
@@ -124,7 +116,7 @@ filled (a section each below). The rules for having one are the user's (2026-12-
 
 `Character` has all of it. `CLASS_SLOTS` names the two properties, `can_change_class(slot)` says whether one is
 still the player's to choose, `can_take_class(slot, trained)` whether it may be that one, and `take_class()` takes it.
-A species' skill counts for neither. A page goes through `Campaign.take_class()`, which refuses in a mission, as
+A skill of the faction's or the unit type's counts for neither. A page goes through `Campaign.take_class()`, which refuses in a mission, as
 `learn()` does, and saves. `RosterStore` writes both classes by their paths, so never move or rename one; a roster
 saved before there were any reads as having none. A match is sent them with the squad, and `SquadWire` refuses a class
 that is none, one that cannot be had yet (`has_fair_classes()`), and skills of a class the character does not have.
@@ -181,7 +173,9 @@ in `Abilities`:
   most anyone on its side within `NEAR` (4) tiles gives, itself among them. It needs an amount (`AbilityBonus`).
 - Raise `MatchServer.VERSION` for any of them.
 
-The computer's units have no character, and so no abilities.
+The computer's units are of a unit type but have learned nothing, and so have no abilities.
+
+The factions' and unit types' skills are made of the same things: `Docs/FACTIONS.md`, whose "Recipes" say where each kind of bonus goes.
 
 ## The Scout
 
@@ -356,7 +350,7 @@ The last of the four, in the user's words (2026-12-30):
 - **Strong Arm** is `Combatant.throw_range()`: `Throwing.RANGE` and the amount. The arc, the tint, the check in `Battle._order_throw()` and
   Additional Info all ask it, never the constant (`Docs/GRENADES.md`).
 - **Vigor, Stalwart and Brute Strength** are `StatBonus`es, and took no code. What each level says is the total (the user's), so it holds the
-  difference: 1, 1, 1 and 2 for the +5. Vigor raises what is left as well as the most, as Ambition does.
+  difference: 1, 1, 1 and 2 for the +5. Vigor raises what is left as well as the most.
 - **Unburdened**: `slowing_armor()`, `Character`'s and `Combatant`'s, is the armor worn or none with the skill, and is what every sum of
   tiles reads. The armor's Armor is as it was.
 - **Bandolier** is the number of throws in each grenade, `Combatant.grenade_uses()` (`Docs/GRENADES.md`).
@@ -366,7 +360,7 @@ The last of the four, in the user's words (2026-12-30):
 - **Unleash** is `Docs/SHOOTING.md`'s, "Emptying the magazine".
 - **All Out Attack** is two states on the `Combatant`, set by `go_all_out()`. `doubling`, till its side's turn ends, is what `Blow.of_blade()` reads: the
   whole hit twice over, before a critical hit's half (`Docs/MELEE.md`, "One hit, in order"). `all_out`, till its own next turn starts, takes the rest away wherever
-  it is asked for: `armor_value()`, `defense_value()`, `evasion_value()` (Elusive with it, which is Evasion), `can_raise_shield()`, hunkering in every
+  it is asked for: `armor_value()`, `defense_value()`, `HitChance.evasion_parts()` (Elusive with it, which is Evasion), `can_raise_shield()`, hunkering in every
   way there is, and the cover in `LineOfSight.find_shot()`, which finds them in the open and so never flanked. Whoever was hunkered gets up, and a shield already
   up comes down. It needs a melee weapon.
 - **Giant's Grip** is asked by `Character.two_hander_barring()` alone (`Docs/ROSTER.md`, "Equipment"), so the level has to be learned before the second
@@ -384,7 +378,7 @@ all out is In the Open rather than flanked; what Unleash does when the target ca
 
 The Skills page has a column per `Character.TREES` entry, its share of the width from
 `SkillsPage.SHARES`, and is rebuilt for every character, a column headed by its source's
-`display_name` ("Human"), or by its plain title ("Species") with no tree under it while the
+`display_name` ("Freemen", "Raider"), or by its plain title ("Faction") with no tree under it while the
 character has none. A new kind of tree is a `SkillSource` subclass, a `Character` property and a
 row in `TREES` (and in `SHARES`, unless 1 will do). Each tree is a `SkillTreeView`,
 which places its `SkillButton`s itself by their cells (`GAP` apart) rather than in containers, and
@@ -521,7 +515,6 @@ Skills page's.
 
 ## Known gaps
 
-- Every unit type has the same two trees, a Human's and a Minor Noble's, dwarves and Dark Ones among them.
 - Every take costs one skill point, and nothing unlearns one.
 - **Parry and Lightning Reflexes do nothing against the computer yet**: its units never strike nor go on overwatch. They
   come up between two players. All of the Support's work against it, as it walks into overwatch and can be marked and stunned, and all

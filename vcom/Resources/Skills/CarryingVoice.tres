@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_aamob"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_x2ssg"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_64me6"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_iyhv4"]
+
+[sub_resource type="Resource" id="Resource_5lusa"]
+script = ExtResource("3_64me6")
+amount = 4
+ability = &"carrying_voice"
+
+[sub_resource type="Resource" id="Resource_r5x58"]
+script = ExtResource("1_aamob")
+description = "This character can ask allies within 8 tiles to assist (up from 4)"
+effects = Array[ExtResource("2_x2ssg")]([SubResource("Resource_5lusa")])
+
+[sub_resource type="Resource" id="Resource_j2p7r"]
+script = ExtResource("3_64me6")
+amount = 4
+ability = &"carrying_voice"
+
+[sub_resource type="Resource" id="Resource_54gjf"]
+script = ExtResource("1_aamob")
+description = "This character can ask allies within 12 tiles to assist (up from 8)"
+effects = Array[ExtResource("2_x2ssg")]([SubResource("Resource_j2p7r")])
+
+[sub_resource type="Resource" id="Resource_7kl6m"]
+script = ExtResource("3_64me6")
+amount = 4
+ability = &"carrying_voice"
+
+[sub_resource type="Resource" id="Resource_h06s6"]
+script = ExtResource("1_aamob")
+description = "This character can ask allies within 16 tiles to assist (up from 12)"
+effects = Array[ExtResource("2_x2ssg")]([SubResource("Resource_7kl6m")])
+
+[sub_resource type="Resource" id="Resource_h7a3w"]
+script = ExtResource("3_64me6")
+amount = 1000
+ability = &"carrying_voice"
+
+[sub_resource type="Resource" id="Resource_avheo"]
+script = ExtResource("1_aamob")
+description = "This character can ask any ally they can see to assist, however far away (up from 16 tiles)"
+effects = Array[ExtResource("2_x2ssg")]([SubResource("Resource_h7a3w")])
+
+[resource]
+script = ExtResource("4_iyhv4")
+display_name = "Carrying Voice"
+flavor = "You learn to shout over cannon, and then you never learn to stop."
+levels = Array[ExtResource("1_aamob")]([SubResource("Resource_r5x58"), SubResource("Resource_54gjf"), SubResource("Resource_h06s6"), SubResource("Resource_avheo")])

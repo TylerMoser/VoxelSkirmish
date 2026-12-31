@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_34nca"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_aa730"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_q5jl4"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_rq2ci"]
+
+[sub_resource type="Resource" id="Resource_qgrj0"]
+script = ExtResource("3_q5jl4")
+ability = &"every_slight"
+
+[sub_resource type="Resource" id="Resource_mq7o7"]
+script = ExtResource("1_34nca")
+description = "An enemy who hits this character at all gets a Grudge Mark, and another if any of it was a critical hit"
+effects = Array[ExtResource("2_aa730")]([SubResource("Resource_qgrj0")])
+
+[resource]
+script = ExtResource("4_rq2ci")
+display_name = "Every Slight"
+flavor = "The small ones go in a smaller book."
+levels = Array[ExtResource("1_34nca")]([SubResource("Resource_mq7o7")])

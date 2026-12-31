@@ -105,3 +105,100 @@ const UNLEASH := &"unleash"
 const ALL_OUT_ATTACK := &"all_out_attack"
 ## Two two-handed melee weapons carried at once; with a second level, any two ([method Character.two_hander_barring]).
 const GIANTS_GRIP := &"giants_grip"
+
+# --- The Freemen's ---
+
+## Two gold for every coin its character walks on to; with a second level, gold for every enemy they kill as well
+## ([method Combatant.coin_gold], [method Combatant.kill_gold]).
+const UNMATCHED_GREED := &"unmatched_greed"
+## Asking somebody else to shoot at whoever its character shoots at ([Assist]): as an overwatch shot, with a second
+## level giving nothing up for that, and with a third sure to hit.
+const ASSIST := &"assist"
+## Tiles added to how far off whoever is asked may be ([method Combatant.assist_reach]).
+const CARRYING_VOICE := &"carrying_voice"
+## Damage added to every round of a shot its character has asked for ([method Combatant.assist_damage]).
+const CONCENTRATED_FIRE := &"concentrated_fire"
+## Evasion next to somebody on its character's side ([method HitChance.evasion_of]).
+const SHOULDER_TO_SHOULDER := &"shoulder_to_shoulder"
+## Handing an action of its character's to somebody on their side, and how far off, in tiles
+## ([method Combatant.can_lend]).
+const LEND_A_HAND := &"lend_a_hand"
+## Melee accuracy and Strength for everyone else on its character's side who is next to whoever they strike
+## ([method Blow.ganging_up]).
+const GANG_UP := &"gang_up"
+## The chance to hit somebody who is flanked by its character's shot, and by somebody else on their side as well
+## ([method LineOfSight.is_pincered]): with a second level, a certainty.
+const PINCER := &"pincer"
+## The chance to hit with a shot next to somebody on its character's side ([HitChance]).
+const SPOTTER := &"spotter"
+## Asking for shots that take no reaction of whoever is asked ([Assist]).
+const STANDING_ORDERS := &"standing_orders"
+## Asking more than one for the same shot ([method Combatant.most_assists]).
+const FIRING_LINE := &"firing_line"
+## Inspiring everyone on its character's side near them, and what that gives them of Evasion, and of the chance to hit
+## with a shot or a strike ([member Combatant.inspired]).
+const INSPIRE := &"inspire"
+## Tiles added to how far that goes ([method Combatant.inspire_reach]).
+const RALLYING_CRY := &"rallying_cry"
+## The damage with guns, and the Strength, it gives as well; and the health it gives back.
+const BATTLE_FERVOR := &"battle_fervor"
+const SECOND_WIND := &"second_wind"
+
+# --- The Dark Ones' ---
+
+## The Devotions ([member Combatant.devotion]), each by what it gives: Strength; tiles on the first move of a turn;
+## Defense, at the price of all Evasion; and the chance to hit, with a shot or a strike.
+const DEVOTION_TO_BLOOD := &"devotion_to_blood"
+const DEVOTION_TO_CHANGE := &"devotion_to_change"
+const DEVOTION_TO_SURVIVAL := &"devotion_to_survival"
+const DEVOTION_TO_PERFECTION := &"devotion_to_perfection"
+## What a Legionnaire has while devoted to each: melee accuracy; a tile on every move; a point off the Armor Piercing of
+## whatever hits them; and a point of Defense.
+const BLOOD_RITE := &"blood_rite"
+const WARPED_STRIDE := &"warped_stride"
+const HARDENED_SHELL := &"hardened_shell"
+const FLAWLESS_GUARD := &"flawless_guard"
+## What a Chosen has, likewise: enemies near them with no Strength ([method LineOfSight.is_sapped]), or a tile short on
+## every move ([method LineOfSight.is_dragged]); their Evasion kept, and more of it; and more of what perfection gives.
+const SAPPING_PRESENCE := &"sapping_presence"
+const DRAGGING_PRESENCE := &"dragging_presence"
+const UNCANNY_SURVIVAL := &"uncanny_survival"
+const BEYOND_PERFECTION := &"beyond_perfection"
+## What a Lord has, whichever they are devoted to: enemies near them with less Evasion and less of a chance to hit
+## ([method LineOfSight.fear_on]), and how much further off; Strength for every attack that hurts them
+## ([member Combatant.fed]); and living through what would have killed them, once ([method Combatant.take_damage]).
+const FEARSOME := &"fearsome"
+const LONG_SHADOW := &"long_shadow"
+const FED_BY_PAIN := &"fed_by_pain"
+const REFUSE_TO_DIE := &"refuse_to_die"
+
+# --- The Dwarven Guilds' ---
+
+## A Grudge Mark ([member Combatant.grudges]) on whoever lands a critical hit on its character; and on whoever lands any.
+const LONG_MEMORY := &"long_memory"
+const EVERY_SLIGHT := &"every_slight"
+## Giving an enemy one, and how far off, in tiles ([method Combatant.can_name_debts]).
+const NAME_THE_DEBT := &"name_the_debt"
+## Strength against anyone with any ([method Blow.strength_of]).
+const SETTLE_THE_SCORE := &"settle_the_score"
+## A point off the Armor Piercing of whatever they hit its character with, and a point of Defense against it
+## ([method Combatant.damage_from]).
+const GRUDGE_HARDENED := &"grudge_hardened"
+const UNBOWED := &"unbowed"
+## The chance to hit them with a shot, for each of theirs ([HitChance]); damage with guns against them; critical hits on
+## them that do twice as much ([member Blow.ruthless]); and shooting at them again after a miss, for a reaction
+## ([method Combatant.can_shoot_again]).
+const LEDGER_SIGHTS := &"ledger_sights"
+const PAID_IN_LEAD := &"paid_in_lead"
+const DOUBLE_ENTRY := &"double_entry"
+const SECOND_BARREL := &"second_barrel"
+## Strength for each of theirs, up to as much as this; and a point more of their armor shredded by every strike
+## ([method Combatant.shred_on]).
+const MOUNTING_ANGER := &"mounting_anger"
+const CRACK_THE_SHELL := &"crack_the_shell"
+## A point more of Armor from whatever armor its character wears ([method Character.fitted]).
+const MASTER_FITTING := &"master_fitting"
+## A point more of Defense from a raised shield against them; and a shield that is never down
+## ([method Combatant.lower_shield]).
+const HELD_AGAINST_THEM := &"held_against_them"
+const NEVER_LOWERED := &"never_lowered"

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_uvl7q"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_6vwue"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_uennq"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="4_nvfvr"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="5_njcyd"]
+
+[sub_resource type="Resource" id="Resource_7srrw"]
+script = ExtResource("3_uennq")
+stat = "move_range"
+
+[sub_resource type="Resource" id="Resource_1ibvq"]
+script = ExtResource("4_nvfvr")
+amount = -1
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_vgg61"]
+script = ExtResource("1_uvl7q")
+description = "+1 Move on every move (up from the first of each turn alone)"
+effects = Array[ExtResource("2_6vwue")]([SubResource("Resource_7srrw"), SubResource("Resource_1ibvq")])
+
+[resource]
+script = ExtResource("5_njcyd")
+display_name = "Restless"
+flavor = "Standing still gives the voices time to finish their sentences."
+levels = Array[ExtResource("1_uvl7q")]([SubResource("Resource_vgg61")])

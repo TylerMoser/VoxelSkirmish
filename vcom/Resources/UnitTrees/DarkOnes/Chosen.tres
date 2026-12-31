@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_atb6g"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_0cgfm"]
+[ext_resource type="Resource" path="res://Resources/Skills/SappingPresence.tres" id="3_w2qpk"]
+[ext_resource type="Resource" path="res://Resources/Skills/DraggingPresence.tres" id="4_c8slo"]
+[ext_resource type="Resource" path="res://Resources/Skills/UncannySurvival.tres" id="5_8m082"]
+[ext_resource type="Resource" path="res://Resources/Skills/BeyondPerfection.tres" id="6_nit3p"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_y6lvj"]
+
+[sub_resource type="Resource" id="Resource_x3sie"]
+script = ExtResource("2_0cgfm")
+id = &"sapping_presence"
+skill = ExtResource("3_w2qpk")
+
+[sub_resource type="Resource" id="Resource_e3qrp"]
+script = ExtResource("2_0cgfm")
+id = &"dragging_presence"
+skill = ExtResource("4_c8slo")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"sapping_presence"])
+
+[sub_resource type="Resource" id="Resource_u66rf"]
+script = ExtResource("2_0cgfm")
+id = &"uncanny_survival"
+skill = ExtResource("5_8m082")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"dragging_presence"])
+
+[sub_resource type="Resource" id="Resource_ucir7"]
+script = ExtResource("2_0cgfm")
+id = &"beyond_perfection"
+skill = ExtResource("6_nit3p")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"uncanny_survival"])
+
+[sub_resource type="Resource" id="Resource_jc0g7"]
+script = ExtResource("7_y6lvj")
+nodes = Array[ExtResource("2_0cgfm")]([SubResource("Resource_x3sie"), SubResource("Resource_e3qrp"), SubResource("Resource_u66rf"), SubResource("Resource_ucir7")])
+
+[resource]
+script = ExtResource("1_atb6g")
+display_name = "Chosen"
+tree = SubResource("Resource_jc0g7")

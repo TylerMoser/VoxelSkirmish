@@ -23,10 +23,32 @@ const IN_HAND := -1
 ## What an overwatch may be for besides walking, in the order the skill's levels add them, by the kind of message
 ## that tells of each ([method reacts_to]).
 const TRIGGERS: Array[String] = ["shot", "throw", "heal", "strike"]
+## The Devotions there are, in the order they are offered ([member devotion]), and what each is to be called for.
+const DEVOTIONS: Array[StringName] = [
+	Abilities.DEVOTION_TO_BLOOD, Abilities.DEVOTION_TO_CHANGE, Abilities.DEVOTION_TO_SURVIVAL,
+	Abilities.DEVOTION_TO_PERFECTION,
+]
+const DEVOTION_NAMES := {
+	Abilities.DEVOTION_TO_BLOOD: "Blood", Abilities.DEVOTION_TO_CHANGE: "Change",
+	Abilities.DEVOTION_TO_SURVIVAL: "Survival", Abilities.DEVOTION_TO_PERFECTION: "Perfection",
+}
+## How far an Assist, an Inspire and an aura go before any skill has them go further, in tiles.
+const FACTION_REACH := 4
+## What Uncanny Survival adds to Evasion, and Beyond Perfection to the chance to hit.
+const UNCANNY_EVASION := 20
+const BEYOND_PERFECTION := 5
+## The gold a coin is worth to somebody with Unmatched Greed, and an enemy killed.
+const GREEDY_COIN := 2
+const GREEDY_KILL := 2
 ## What a map gives a unit it places itself ([method placed]).
 const PLACED_STATS: Array[StringName] = [
 	&"max_health", &"defense", &"actions_per_turn", &"move_range", &"sight_range", &"weapon", &"ai", &"aim",
 	&"melee_accuracy", &"strength", &"evasion", &"height_bonus",
+]
+
+## What a unit takes from its unit type, or its character ([method Character.total]).
+const TYPE_STATS: Array[StringName] = [
+	&"max_health", &"defense", &"actions_per_turn", &"move_range", &"aim", &"melee_accuracy", &"strength", &"evasion",
 ]
 
 ## Which unit this is, in every message about it. 0 until a [Battle] numbers it.
@@ -41,7 +63,11 @@ var node := ""
 var character := ""
 ## The character itself, in the game or server that has it. The other side is sent
 ## a copy, to look at ([method facts]).
-var who: Character
+var who: Character:
+	set(value):
+		who = value
+		_levels.clear()
+		_amounts.clear()
 var display_name := "Unit"
 var color := Color.WHITE
 
@@ -125,6 +151,21 @@ var shredded := 0
 ## with the skill for it ([method stun_chance]): its next turn is an action short, however many did
 ## ([method start_turn]).
 var stunned := false
+## What being inspired gives it until its side's next turn starts ([constant Abilities.INSPIRE]): its Evasion and its
+## chance to hit in [code]x[/code], its Strength and the damage of its guns in [code]y[/code], and in [code]z[/code] the
+## health it has been offered by that since its turn started. Inspired twice over it has the better of each, never the two
+## together.
+var inspired := Vector3i.ZERO
+## Whether it has inspired anybody since its turn started: it may once.
+var has_inspired := false
+## Which of [constant DEVOTIONS] it is devoted to: none until it chooses, and then the same for the rest of the battle.
+var devotion := &""
+## The Strength being hurt has given it so far ([constant Abilities.FED_BY_PAIN]), for the rest of the battle.
+var fed := 0
+## Whether it has lived through what would have killed it ([constant Abilities.REFUSE_TO_DIE]): it may once a battle.
+var refused := false
+## The Grudge Marks on it, by the side that holds them against it: there for the battle, however many.
+var grudges := {}
 ## Every gun it carries, Weapon 1 before Weapon 2, two alike being two guns; the shots left
 ## in each one's magazine; and which of them is in its hands: the one it last shot, reloaded
 ## or went on overwatch with, the first to begin with. Whoever acts says with which.
@@ -160,6 +201,14 @@ var grenades_used: Array[int] = []
 ## is spent that is kept, not what is left.
 var medkits_used: Array[int] = []
 
+## The [Board] it fights on, for what goes by who is near it ([method is_dragged]); null before it is on one. Weakly held: the
+## board holds everyone on it, and neither would ever be freed.
+var on: Board:
+	get:
+		return _on.get_ref() as Board if _on != null else null
+	set(value):
+		_on = weakref(value) if value != null else null
+
 ## The [Unit] it is seen as, on a map. Null where nobody is looking: a server's.
 ## Nothing in the rules reads it but for where its feet are ([member position]).
 var view: Node3D
@@ -179,11 +228,20 @@ var position: Vector3:
 ## a player's game finds just what the battle does.
 var pinned: Variant = null
 
+var _on: WeakRef
 var _position := Vector3.ZERO
 ## Whether the last reaction it spent may still be had back ([method regain_reaction]), and whether it was on
 ## overwatch as it spent it.
 var _may_regain := false
 var _was_watching := false
+## What its character's skills give it of each ability it has been asked for ([method ability_level],
+## [method ability_amount]). Nobody learns anything in a battle, and some are asked for of everyone at every attack.
+var _levels := {}
+var _amounts := {}
+## Whether the attack being made has left it on its last health, having refused to die, and whether it has hurt it: both
+## count once an attack, however many of its rounds hit ([method attack_over]).
+var _holding_on := false
+var _hurt_already := false
 
 
 ## Someone of a roster's, as they enter a battle: their name, colour, stats with
@@ -204,19 +262,23 @@ func take_character(whose: Character) -> void:
 	character = whose.uid
 	display_name = whose.display_name
 	color = whose.color
-	max_health = whose.total(&"max_health")
-	defense = whose.total(&"defense")
-	move_range = whose.total(&"move_range")
-	aim = whose.total(&"aim")
-	melee_accuracy = whose.total(&"melee_accuracy")
-	strength = whose.total(&"strength")
-	evasion = whose.total(&"evasion")
+	for stat in TYPE_STATS:
+		set(stat, whose.total(stat))
 	equipment = []
 	for slot in Character.slots:
 		var item := whose.get(slot[1]) as Item
 		if item != null:
 			equipment.append(item)
 	take_in_hand()
+
+
+## Becomes one of [param type], a unit type for hire, by name and stats, keeping its weapon, and is ready to fight as that:
+## one of the computer's, who is nobody's character and has no skills.
+func take_type(type: Character) -> void:
+	display_name = type.display_name
+	for stat in TYPE_STATS:
+		set(stat, type.total(stat))
+	ready_up()
 
 
 ## Sorts out the guns and melee weapons it carries, and takes the first of each in hand.
@@ -408,6 +470,10 @@ func start_turn() -> void:
 	hunkered = false
 	all_out = false
 	doubling = false
+	inspired = Vector3i.ZERO
+	has_inspired = false
+	# Up again, for one whose shield is never down but while it throws everything into its attacks.
+	lower_shield()
 
 
 ## A turn has begun, its own or anyone's: whatever lasts only for the turn it came about in is over.
@@ -461,13 +527,21 @@ func carries(tag: StringName) -> bool:
 ## How many levels of [param ability] its character's skills give it
 ## ([method Character.ability_level]); 0 without the ability, or without a character.
 func ability_level(ability: StringName) -> int:
-	return who.ability_level(ability) if who != null else 0
+	if who == null:
+		return 0
+	if not _levels.has(ability):
+		_levels[ability] = who.ability_level(ability)
+	return _levels[ability]
 
 
 ## How much of [param ability], one that comes in amounts, its character's skills give it
 ## ([method Character.ability_amount]).
 func ability_amount(ability: StringName) -> int:
-	return who.ability_amount(ability) if who != null else 0
+	if who == null:
+		return 0
+	if not _amounts.has(ability):
+		_amounts[ability] = who.ability_amount(ability)
+	return _amounts[ability]
 
 
 ## Whether the next overwatch shot at it this turn is sure to miss.
@@ -630,6 +704,179 @@ func marks_by_shooting() -> bool:
 	return level > 1 or (level == 1 and not has_shot)
 
 
+## The Grudge Marks [param by_side] holds against it.
+func grudge_of(by_side: int) -> int:
+	return grudges.get(by_side, 0)
+
+
+## [param by_side] holds [param marks] more against it.
+func be_resented(by_side: int, marks := 1) -> void:
+	if marks > 0:
+		grudges[by_side] = grudge_of(by_side) + marks
+
+
+## The Grudge Marks an attack that has hit it gives whoever made it, [param critical] if any of it was a critical hit.
+func marks_for_hit(critical: bool) -> int:
+	return (
+		mini(ability_level(Abilities.EVERY_SLIGHT), 1)
+		+ (mini(ability_level(Abilities.LONG_MEMORY), 1) if critical else 0))
+
+
+## Whether it may give an enemy a Grudge Mark ([constant Abilities.NAME_THE_DEBT]), and how far off, in tiles.
+func can_name_debts() -> bool:
+	return debt_reach() > 0
+
+
+func debt_reach() -> int:
+	return ability_amount(Abilities.NAME_THE_DEBT)
+
+
+## Whether it may shoot at [param target] again, having missed them, for a reaction
+## ([constant Abilities.SECOND_BARREL]).
+func can_shoot_again(target: Combatant) -> bool:
+	return (
+		is_alive() and target.is_alive() and reactions > 0 and can_fire() and target.grudge_of(side) > 0
+		and ability_level(Abilities.SECOND_BARREL) > 0)
+
+
+## The points of its Armor a strike that hits [param target] takes off for the battle, with the melee weapon at
+## [param which] of its [member blades]: the weapon's own, and one more of somebody its side holds a grudge against, with
+## the skill for that ([constant Abilities.CRACK_THE_SHELL]).
+func shred_on(target: Combatant, which := IN_HAND) -> int:
+	var cracks := target.grudge_of(side) > 0 and ability_level(Abilities.CRACK_THE_SHELL) > 0
+	return blade(which).shred + int(cracks)
+
+
+## Whether it has a Devotion, whichever it is.
+func is_devoted() -> bool:
+	return not devotion.is_empty()
+
+
+## Whether it is devoted to [param to], and has the skill [param ability] for that.
+func is_devoted_with(to: StringName, ability: StringName) -> bool:
+	return devotion == to and ability_level(ability) > 0
+
+
+## How much of [param ability], one that comes in amounts, being devoted to [param to] gives it; 0 while it is not.
+func devoted_amount(to: StringName, ability: StringName) -> int:
+	return ability_amount(ability) if devotion == to else 0
+
+
+## The Devotions it has learned, which it may still choose from with none taken up ([method can_devote]).
+func devotions() -> Array[StringName]:
+	return DEVOTIONS.filter(func(which: StringName) -> bool: return ability_amount(which) > 0)
+
+
+func can_devote() -> bool:
+	return not is_devoted() and not devotions().is_empty()
+
+
+## What enemies near it lose for fear of it, of their Evasion and their chance to hit
+## ([constant Abilities.FEARSOME]), and how far off they do.
+func fearsome() -> int:
+	return ability_amount(Abilities.FEARSOME) if is_devoted() else 0
+
+
+func fear_reach() -> int:
+	return FACTION_REACH + ability_amount(Abilities.LONG_SHADOW)
+
+
+## Whether enemies near it have no Strength for it, or are a tile short on every move.
+func saps() -> bool:
+	return is_devoted_with(Abilities.DEVOTION_TO_BLOOD, Abilities.SAPPING_PRESENCE)
+
+
+func drags() -> bool:
+	return is_devoted_with(Abilities.DEVOTION_TO_CHANGE, Abilities.DRAGGING_PRESENCE)
+
+
+## How far off the furthest of its auras tells on enemies, in tiles: 0 with none.
+func aura_reach() -> int:
+	if fearsome() > 0:
+		return fear_reach()
+	return FACTION_REACH if saps() or drags() else 0
+
+
+## Whether it may ask others to shoot at whoever it shoots at ([Assist]); how far off they may be; how many of them for
+## one shot; what it adds to the damage of every round of theirs; and whether they spend no reaction on it.
+func can_ask() -> bool:
+	return ability_level(Abilities.ASSIST) > 0
+
+
+func assist_reach() -> int:
+	return FACTION_REACH + ability_amount(Abilities.CARRYING_VOICE)
+
+
+func most_assists() -> int:
+	return 1 + ability_level(Abilities.FIRING_LINE) if can_ask() else 0
+
+
+func assist_damage() -> int:
+	return ability_amount(Abilities.CONCENTRATED_FIRE)
+
+
+func asks_for_nothing() -> bool:
+	return ability_level(Abilities.STANDING_ORDERS) > 0
+
+
+## Whether it may hand somebody one of its actions ([constant Abilities.LEND_A_HAND]), and how far off, in tiles.
+func can_lend() -> bool:
+	return lend_reach() > 0
+
+
+func lend_reach() -> int:
+	return ability_amount(Abilities.LEND_A_HAND)
+
+
+## Whether it has room for an action more: never above what it has for a turn.
+func wants_action() -> bool:
+	return is_alive() and actions < actions_per_turn
+
+
+## Whether it may inspire others, having done so this turn or not, how far off, and what with, as [member inspired] has
+## it.
+func can_inspire() -> bool:
+	return ability_amount(Abilities.INSPIRE) > 0
+
+
+func inspire_reach() -> int:
+	return FACTION_REACH + ability_amount(Abilities.RALLYING_CRY)
+
+
+func inspiration() -> Vector3i:
+	return Vector3i(
+		ability_amount(Abilities.INSPIRE), ability_amount(Abilities.BATTLE_FERVOR), ability_amount(Abilities.SECOND_WIND))
+
+
+## Is inspired with [param with], as [member inspired] has it, and returns the health it gains by it: what that offers
+## over what it has been offered this turn already, up to its most.
+func be_inspired(with: Vector3i) -> int:
+	var more := maxi(with.z - inspired.z, 0)
+	inspired = inspired.max(with)
+	return heal(more)
+
+
+## The gold each coin it walks on to is worth to its side, and each enemy it kills
+## ([constant Abilities.UNMATCHED_GREED]).
+func coin_gold() -> int:
+	return GREEDY_COIN if ability_level(Abilities.UNMATCHED_GREED) > 0 else Battle.COIN_GOLD
+
+
+func kill_gold() -> int:
+	return gold_for_kill(ability_level(Abilities.UNMATCHED_GREED))
+
+
+## What a kill is worth to somebody with [param greed] levels of that.
+static func gold_for_kill(greed: int) -> int:
+	return GREEDY_KILL if greed > 1 else 0
+
+
+## It has reacted without spending anything on it: there is no reaction to have back for that
+## ([method regain_reaction]).
+func react_for_nothing() -> void:
+	_may_regain = false
+
+
 ## The armor it wears, or null.
 func armor() -> Armor:
 	for item in equipment:
@@ -642,17 +889,46 @@ func armor() -> Armor:
 ## it. 0 without any, or with none of it left, but it is wearing it still ([method armor]). So for one that is
 ## [member all_out].
 func armor_value() -> int:
-	return maxi(armor().armor_value - shredded, 0) if armor() != null and not all_out else 0
+	return maxi(full_armor() - shredded, 0) if not all_out else 0
 
 
-## Its [member defense] as it counts now, but for its shield's: none while it is [member all_out].
+## What the armor it wears was worth as the battle began, with what its skill for wearing it adds
+## ([constant Abilities.MASTER_FITTING]).
+func full_armor() -> int:
+	return Character.fitted(armor(), ability_level(Abilities.MASTER_FITTING))
+
+
+## Its Defense as it counts now, but for its shield's: none while it is [member all_out].
 func defense_value() -> int:
-	return defense if not all_out else 0
+	return total_of(defense_parts())
 
 
-## Its [member evasion] as it counts now, likewise.
-func evasion_value() -> int:
-	return evasion if not all_out else 0
+## Each thing that makes up its Defense, against [param blow] if one is given, as a [code][name, points][/code] pair:
+## its own, and what its skills give. None while it is [member all_out].
+func defense_parts(blow: Blow = null) -> Array:
+	if all_out:
+		return []
+	return worth_naming([
+		["Defense", defense],
+		["Devotion to Survival", devoted_amount(Abilities.DEVOTION_TO_SURVIVAL, Abilities.DEVOTION_TO_SURVIVAL)],
+		["Flawless Guard", 1 if is_devoted_with(Abilities.DEVOTION_TO_PERFECTION, Abilities.FLAWLESS_GUARD) else 0],
+		["Unbowed", 1 if _resents(blow, Abilities.UNBOWED) else 0],
+	])
+
+
+## Whether its skill [param ability], for those it holds a grudge against, is for whoever [param blow] comes from.
+func _resents(blow: Blow, ability: StringName) -> bool:
+	return blow != null and blow.is_resented_by(side) and ability_level(ability) > 0
+
+
+## Those of [param parts], [code][name, amount][/code] pairs, that come to anything.
+static func worth_naming(parts: Array) -> Array:
+	return parts.filter(func(part: Array) -> bool: return part[1] != 0)
+
+
+## What [param parts] come to together.
+static func total_of(parts: Array) -> int:
+	return parts.reduce(func(sum: int, part: Array) -> int: return sum + part[1], 0)
 
 
 ## Hacks [param points] of its Armor off for the rest of the battle, or what is left of it,
@@ -685,14 +961,32 @@ func raise_shield() -> void:
 	shield_raised = true
 
 
-## The turn it was raised in is over.
+## The turn it was raised in is over; but some have theirs up all the time ([constant Abilities.NEVER_LOWERED]), and only
+## put it down to throw everything into their attacks.
 func lower_shield() -> void:
-	shield_raised = false
+	shield_raised = keeps_shield_up()
 
 
-## What its shield adds to its [member defense] while it is raised; 0 while it is not.
-func raised_defense() -> int:
-	return shield().raised_defense if shield_raised and shield() != null else 0
+## Whether its shield is up without being raised, and stays so.
+func keeps_shield_up() -> bool:
+	return shield() != null and not all_out and ability_level(Abilities.NEVER_LOWERED) > 0
+
+
+## What its shield adds to its [member defense] while it is raised, against [param blow] if one is given; 0 while it is
+## not.
+func raised_defense(blow: Blow = null) -> int:
+	return shield_defense(blow) if shield_raised else 0
+
+
+## What its shield adds raised, whether or not it is: more against somebody it holds a grudge against, with the skill for
+## that ([constant Abilities.HELD_AGAINST_THEM]). 0 without a shield.
+func shield_defense(blow: Blow = null) -> int:
+	return shield().raised_defense + held_against(blow) if shield() != null else 0
+
+
+## The part of that which is for the grudge.
+func held_against(blow: Blow) -> int:
+	return 1 if _resents(blow, Abilities.HELD_AGAINST_THEM) else 0
 
 
 ## Whether it carries a shield that it can hunker down behind anywhere, in cover or not
@@ -713,12 +1007,30 @@ func is_behind_shield() -> bool:
 ## How many tiles one move takes it, a move being an action spent walking: its next, or
 ## the one it makes [param after] others from now. Its [member move_range], and on a turn's first what
 ## its skills add to that ([constant Abilities.MOBILITY]); but in armor
-## that shortens every move after the first, less ([member Armor.later_move_penalty]).
+## that shortens every move after the first, less ([member Armor.later_move_penalty]). Devoted to change, it goes further, and
+## near an enemy with the skill for that every move is a tile short ([method LineOfSight.is_dragged]), but always a tile
+## at least.
 func move_tiles(after := 0) -> int:
-	if moves + after == 0:
-		return move_range + ability_amount(Abilities.MOBILITY)
+	return _stride(after, is_dragged())
+
+
+## Whether an enemy near it has every move of its a tile short, from where it stands now.
+func is_dragged() -> bool:
+	return on != null and LineOfSight.new(on).is_dragged(self)
+
+
+func _stride(after: int, dragged: bool) -> int:
 	var worn := slowing_armor()
-	return worn.later_move(move_range) if worn != null else move_range
+	var tiles := move_range
+	if moves + after == 0:
+		tiles += (
+			ability_amount(Abilities.MOBILITY)
+			+ devoted_amount(Abilities.DEVOTION_TO_CHANGE, Abilities.DEVOTION_TO_CHANGE))
+	elif worn != null:
+		tiles = worn.later_move(move_range)
+	if is_devoted_with(Abilities.DEVOTION_TO_CHANGE, Abilities.WARPED_STRIDE):
+		tiles += 1
+	return maxi(tiles - 1, 1) if dragged else tiles
 
 
 ## The armor it wears, if it may slow it down ([method Character.slowing_armor]); or null.
@@ -746,8 +1058,9 @@ func spend_moves(cost: int) -> bool:
 ## The furthest it can walk in [param cost] moves, made from now on.
 func tiles_for(cost: int) -> int:
 	var tiles := 0
+	var dragged := is_dragged()
 	for after in cost:
-		tiles += move_tiles(after)
+		tiles += _stride(after, dragged)
 	return tiles
 
 
@@ -755,8 +1068,9 @@ func tiles_for(cost: int) -> int:
 ## of the last it uses.
 func moves_for(tiles: int) -> int:
 	var cost := 0
+	var dragged := is_dragged()
 	while tiles > 0:
-		tiles -= maxi(move_tiles(cost), 1)
+		tiles -= maxi(_stride(cost, dragged), 1)
 		cost += 1
 	return cost
 
@@ -851,12 +1165,12 @@ func spend(cost: int) -> bool:
 ## What [param blow] would take off its health: what it is worth, less its Armor but for
 ## what that goes through, its defense, and its shield's while that is raised, down to none.
 func damage_from(blow: Blow) -> int:
-	return _left_of(blow, shield_raised, raised_defense())
+	return _left_of(blow, shield_raised, raised_defense(blow))
 
 
 ## What the same hit would take off it behind its shield, raised already or not.
 func damage_behind_shield(blow: Blow) -> int:
-	return _left_of(blow, true, shield().raised_defense) if shield() != null else damage_from(blow)
+	return _left_of(blow, true, shield_defense(blow)) if shield() != null else damage_from(blow)
 
 
 ## The least and the most that [param blow], not rolled yet, may take off its health.
@@ -870,20 +1184,55 @@ func damage_range_behind_shield(blow: Blow) -> Vector2i:
 
 
 func _left_of(blow: Blow, shield_up: bool, from_shield: int) -> int:
-	return maxi(blow.worth(shield_up) - armor_against(blow) - defense_value() - from_shield, 0)
+	return maxi(
+		blow.worth(shield_up) - armor_against(blow) - total_of(defense_parts(blow)) - from_shield, 0)
 
 
 ## The points of its Armor that [param blow] does not go through.
 func armor_against(blow: Blow) -> int:
-	return maxi(armor_value() - blow.piercing, 0)
+	return maxi(armor_value() - piercing_of(blow), 0)
+
+
+## The points of its Armor that [param blow] would go through, were they there: its Armor Piercing, less what its skills
+## make of that ([constant Abilities.HARDENED_SHELL], [constant Abilities.GRUDGE_HARDENED]).
+func piercing_of(blow: Blow) -> int:
+	var hardened := int(is_devoted_with(Abilities.DEVOTION_TO_SURVIVAL, Abilities.HARDENED_SHELL))
+	return maxi(blow.piercing - hardened - int(_resents(blow, Abilities.GRUDGE_HARDENED)), 0)
 
 
 ## Takes [param blow], and returns what it was worth: what it would have taken off, had it
 ## that much to lose. Every hit in a [Battle] comes through here.
 func take_damage(blow: Blow) -> int:
 	var taken := damage_from(blow)
-	health -= taken
+	var before := health
+	lose(taken)
+	if health < before and health > 0 and not _hurt_already and ability_level(Abilities.FED_BY_PAIN) > 0 and is_devoted():
+		_hurt_already = true
+		fed += 1
 	return taken
+
+
+## Loses [param amount] of its health, as a player's game sees it do as well as in the battle: down to none, but for one
+## that refuses to die, which is left on 1, and on that through the rest of the same attack
+## ([constant Abilities.REFUSE_TO_DIE]).
+func lose(amount: int) -> void:
+	if amount >= health and (_holding_on or refuses_to_die()):
+		_holding_on = true
+		refused = true
+		health = 1
+	else:
+		health -= amount
+
+
+## Whether what would kill it now would leave it on 1 instead.
+func refuses_to_die() -> bool:
+	return is_alive() and is_devoted() and not refused and ability_level(Abilities.REFUSE_TO_DIE) > 0
+
+
+## The attack that was being made is over, or another has begun: what counts once an attack may count again.
+func attack_over() -> void:
+	_holding_on = false
+	_hurt_already = false
 
 
 ## Gives back [param amount] health, never above its most, and returns what it
@@ -913,6 +1262,8 @@ func facts(own: bool) -> Dictionary:
 		"reactions": reactions, "overwatching": overwatching, "slipped": slipped, "has_shot": has_shot,
 		"attacked": attacked, "aiming": aiming, "all_out": all_out, "doubling": doubling, "hunkered": hunkered, "marks": marks.duplicate(),
 		"shield_raised": shield_raised, "shredded": shredded, "stunned": stunned,
+		"inspired": inspired, "has_inspired": has_inspired, "devotion": devotion, "fed": fed, "refused": refused,
+		"grudges": grudges.duplicate(),
 		"loads": loads.duplicate(), "gun": drawn, "blade": drawn_blade,
 		"medkits_used": medkits_used.duplicate(), "grenades_used": grenades_used.duplicate(),
 		"equipment": equipment.map(Combatant.path_of),
@@ -965,11 +1316,22 @@ func take_facts(told: Dictionary) -> void:
 	shield_raised = told.shield_raised
 	shredded = told.shredded
 	stunned = told.stunned
+	take_faction_facts(told)
 	loads.assign(told.loads)
 	drawn = told.gun
 	drawn_blade = told.blade
 	medkits_used.assign(told.medkits_used)
 	grenades_used.assign(told.grenades_used)
+
+
+## The part of [param told] that comes of factions' skills, which is all of it told anew whenever any of it changes.
+func take_faction_facts(told: Dictionary) -> void:
+	inspired = told.inspired
+	has_inspired = told.has_inspired
+	devotion = told.devotion
+	fed = told.fed
+	refused = told.refused
+	grudges = told.grudges.duplicate()
 
 
 ## The path [param item] is found by in every copy of the game; empty for none,

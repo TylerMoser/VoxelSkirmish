@@ -1,14 +1,17 @@
-[gd_resource type="Resource" script_class="Character" format=3 uid="uid://mpe52ugt6vad"]
+[gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_6cudr"]
-[ext_resource type="Resource" uid="uid://d2l5k82w4sccd" path="res://Resources/Rifle.tres" id="2_fc67n"]
-[ext_resource type="Resource" path="res://Resources/Species/Human.tres" id="human"]
-[ext_resource type="Resource" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="1_6cudr"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/Freemen.tres" id="1_kftcs"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillSource.gd" id="2_dwk32"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="2_fc67n"]
+[ext_resource type="Resource" path="res://Resources/UnitTrees/Freemen/Freeknight.tres" id="4_spn1t"]
 
 [resource]
 script = ExtResource("1_6cudr")
 display_name = "Purple"
 color = Color(0.6, 0.35, 0.85, 1)
-species = ExtResource("human")
-sub_species = ExtResource("minor_noble")
+faction_tree = ExtResource("1_kftcs")
+unit_tree = ExtResource("4_spn1t")
+max_health = 20
+evasion = 10
 weapon_1 = ExtResource("2_fc67n")

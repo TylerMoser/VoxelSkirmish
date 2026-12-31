@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_v4ekf"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_o48yh"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_miug3"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_lhm1w"]
+
+[sub_resource type="Resource" id="Resource_ctn6n"]
+script = ExtResource("3_miug3")
+ability = &"battle_fervor"
+
+[sub_resource type="Resource" id="Resource_ujnli"]
+script = ExtResource("1_v4ekf")
+description = "Inspired allies have +1 Strength and +1 damage with guns"
+effects = Array[ExtResource("2_o48yh")]([SubResource("Resource_ctn6n")])
+
+[sub_resource type="Resource" id="Resource_e7khh"]
+script = ExtResource("3_miug3")
+ability = &"battle_fervor"
+
+[sub_resource type="Resource" id="Resource_i28nr"]
+script = ExtResource("1_v4ekf")
+description = "Inspired allies have +2 Strength and +2 damage with guns (up from +1)"
+effects = Array[ExtResource("2_o48yh")]([SubResource("Resource_e7khh")])
+
+[sub_resource type="Resource" id="Resource_fmhyl"]
+script = ExtResource("3_miug3")
+ability = &"battle_fervor"
+
+[sub_resource type="Resource" id="Resource_i0t41"]
+script = ExtResource("1_v4ekf")
+description = "Inspired allies have +3 Strength and +3 damage with guns (up from +2)"
+effects = Array[ExtResource("2_o48yh")]([SubResource("Resource_fmhyl")])
+
+[resource]
+script = ExtResource("4_lhm1w")
+display_name = "Battle Fervor"
+flavor = "Remember what they did. If they did nothing, remember that."
+levels = Array[ExtResource("1_v4ekf")]([SubResource("Resource_ujnli"), SubResource("Resource_i28nr"), SubResource("Resource_i0t41")])

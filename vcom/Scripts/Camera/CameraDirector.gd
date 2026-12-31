@@ -379,9 +379,14 @@ func open_shot(shooter: Unit, shot: LineOfSight.Shot, lined_up: bool) -> void:
 		return
 	var target := Unit.of(shot.target)
 	_film.stand = _grid.tile_position(shot.from)
-	_film.at = target.global_position + target.lean()
-	_film.facing = target.model.global_basis.z if target.model != null else Vector3.ZERO
-	_film.party = [shooter, target]
+	if target != null:
+		_film.at = target.global_position + target.lean()
+		_film.facing = target.model.global_basis.z if target.model != null else Vector3.ZERO
+		_film.party = [shooter, target]
+	else:
+		# Fired at where somebody stood ([Assist]).
+		_film.at = _grid.tile_position(shot.seen_at)
+		_film.party = [shooter]
 	if not _film.opens:
 		return
 	_say_screen()

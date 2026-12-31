@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_ls8kl"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_j3coi"]
+[ext_resource type="Resource" path="res://Resources/Skills/HeadStart.tres" id="3_5n6c0"]
+[ext_resource type="Resource" path="res://Resources/Skills/HardToPin.tres" id="4_3ncu6"]
+[ext_resource type="Resource" path="res://Resources/Skills/GangUp.tres" id="5_ycyuq"]
+[ext_resource type="Resource" path="res://Resources/Skills/Pincer.tres" id="6_vhb5k"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_flamb"]
+
+[sub_resource type="Resource" id="Resource_alhv7"]
+script = ExtResource("2_j3coi")
+id = &"head_start"
+skill = ExtResource("3_5n6c0")
+
+[sub_resource type="Resource" id="Resource_w5gv8"]
+script = ExtResource("2_j3coi")
+id = &"hard_to_pin"
+skill = ExtResource("4_3ncu6")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"head_start"])
+
+[sub_resource type="Resource" id="Resource_rcf5v"]
+script = ExtResource("2_j3coi")
+id = &"gang_up"
+skill = ExtResource("5_ycyuq")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"hard_to_pin"])
+
+[sub_resource type="Resource" id="Resource_nuskk"]
+script = ExtResource("2_j3coi")
+id = &"pincer"
+skill = ExtResource("6_vhb5k")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"gang_up"])
+
+[sub_resource type="Resource" id="Resource_44hq3"]
+script = ExtResource("7_flamb")
+nodes = Array[ExtResource("2_j3coi")]([SubResource("Resource_alhv7"), SubResource("Resource_w5gv8"), SubResource("Resource_rcf5v"), SubResource("Resource_nuskk")])
+
+[resource]
+script = ExtResource("1_ls8kl")
+display_name = "Raider"
+tree = SubResource("Resource_44hq3")

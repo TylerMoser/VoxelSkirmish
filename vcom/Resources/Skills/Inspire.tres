@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_0wt2w"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_wtdpu"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_03hxb"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_1qjsb"]
+
+[sub_resource type="Resource" id="Resource_th2pq"]
+script = ExtResource("3_03hxb")
+amount = 2
+ability = &"inspire"
+
+[sub_resource type="Resource" id="Resource_hi3em"]
+script = ExtResource("1_0wt2w")
+description = "Action: once a turn, allies this character can see within 4 tiles have +2 Aim, Melee Accuracy and Evasion until your next turn"
+effects = Array[ExtResource("2_wtdpu")]([SubResource("Resource_th2pq")])
+
+[sub_resource type="Resource" id="Resource_omoh8"]
+script = ExtResource("3_03hxb")
+amount = 3
+ability = &"inspire"
+
+[sub_resource type="Resource" id="Resource_0xyyn"]
+script = ExtResource("1_0wt2w")
+description = "Inspired allies have +5 Aim, Melee Accuracy and Evasion (up from +2)"
+effects = Array[ExtResource("2_wtdpu")]([SubResource("Resource_omoh8")])
+
+[sub_resource type="Resource" id="Resource_kx77w"]
+script = ExtResource("3_03hxb")
+amount = 5
+ability = &"inspire"
+
+[sub_resource type="Resource" id="Resource_63x8o"]
+script = ExtResource("1_0wt2w")
+description = "Inspired allies have +10 Aim, Melee Accuracy and Evasion (up from +5)"
+effects = Array[ExtResource("2_wtdpu")]([SubResource("Resource_kx77w")])
+
+[resource]
+script = ExtResource("4_1qjsb")
+display_name = "Inspire"
+flavor = "There is a speech. It is short, it is loud, and nobody remembers a word of it."
+levels = Array[ExtResource("1_0wt2w")]([SubResource("Resource_hi3em"), SubResource("Resource_0xyyn"), SubResource("Resource_63x8o")])

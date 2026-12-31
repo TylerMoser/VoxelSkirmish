@@ -61,7 +61,8 @@ func _ready() -> void:
 	board = Board.new(level.data, level.library, level.rules, level.volume, level.global_transform)
 	# Readied again (a probe taking up rules made afresh), it keeps who is on it.
 	if before != null:
-		board.combatants = before.combatants
+		for each in before.combatants:
+			board.take_on(each)
 		board.fog = before.fog
 
 

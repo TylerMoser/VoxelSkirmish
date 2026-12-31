@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_if61r"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_uykib"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_pquil"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_bc6fi"]
+
+[sub_resource type="Resource" id="Resource_n3u0t"]
+script = ExtResource("3_pquil")
+ability = &"unbowed"
+
+[sub_resource type="Resource" id="Resource_o2lgi"]
+script = ExtResource("1_if61r")
+description = "+1 Defense against attacks by enemies with a Grudge Mark"
+effects = Array[ExtResource("2_uykib")]([SubResource("Resource_n3u0t")])
+
+[resource]
+script = ExtResource("4_bc6fi")
+display_name = "Unbowed"
+flavor = "They have been hit by better. They have the names."
+levels = Array[ExtResource("1_if61r")]([SubResource("Resource_o2lgi")])

@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_character"]
-[ext_resource type="Resource" uid="uid://boolev5y0joc4" path="res://Resources/Species/Human.tres" id="human"]
-[ext_resource type="Resource" uid="uid://dicls3ejtfpe4" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/DwarvenGuilds.tres" id="1_nljqm"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillSource.gd" id="2_4ulvj"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="3_kdc0e"]
+[ext_resource type="Resource" path="res://Resources/UnitTrees/DwarvenGuilds/Initiate.tres" id="4_slnsr"]
 
 [resource]
-script = ExtResource("1_character")
+script = ExtResource("3_kdc0e")
 display_name = "Initiate"
 color = Color(0.55, 0.4, 0.25, 1)
-species = ExtResource("human")
-sub_species = ExtResource("minor_noble")
+faction_tree = ExtResource("1_nljqm")
+unit_tree = ExtResource("4_slnsr")
+max_health = 12
+move_range = 3
+aim = 65
+melee_accuracy = 65
 hire_cost = 20

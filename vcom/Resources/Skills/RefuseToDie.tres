@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_uj58m"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_qbo1h"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_4dh1c"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_t3g5c"]
+
+[sub_resource type="Resource" id="Resource_m64l3"]
+script = ExtResource("3_4dh1c")
+ability = &"refuse_to_die"
+
+[sub_resource type="Resource" id="Resource_uxigg"]
+script = ExtResource("1_uj58m")
+description = "While this character has a Devotion, the first attack of the battle that would kill them leaves them on 1 HP"
+effects = Array[ExtResource("2_qbo1h")]([SubResource("Resource_m64l3")])
+
+[resource]
+script = ExtResource("4_t3g5c")
+display_name = "Refuse to Die"
+flavor = "Death came. It was told to wait outside."
+levels = Array[ExtResource("1_uj58m")]([SubResource("Resource_uxigg")])

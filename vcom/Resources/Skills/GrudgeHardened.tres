@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_6sbrm"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_820m1"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_0i0pt"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_5qsn0"]
+
+[sub_resource type="Resource" id="Resource_3fg2g"]
+script = ExtResource("3_0i0pt")
+ability = &"grudge_hardened"
+
+[sub_resource type="Resource" id="Resource_7yafx"]
+script = ExtResource("1_6sbrm")
+description = "Attacks by enemies with a Grudge Mark have 1 less Armor Piercing against this character"
+effects = Array[ExtResource("2_820m1")]([SubResource("Resource_3fg2g")])
+
+[resource]
+script = ExtResource("4_5qsn0")
+display_name = "Grudge-Hardened"
+flavor = "Spite does not stop a bullet, but it takes the edge off."
+levels = Array[ExtResource("1_6sbrm")]([SubResource("Resource_7yafx")])

@@ -1,7 +1,7 @@
 ## One ability a character can learn: what it is called, what it looks like
 ## and what it says about itself. Where it sits in a tree, and what must come
 ## before it there, belongs to the [SkillTreeNode] placing it, so one skill can
-## sit in several trees: the same +1 Move in a species' tree and a class's.
+## sit in several trees: the Raider's Pincer is the Marksman's too.
 ##
 ## It has a level for each time it can be taken ([member levels]), each giving
 ## something more, or something else, on top of the levels before it.

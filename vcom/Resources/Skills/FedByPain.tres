@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_yq15y"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_qy0yq"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_i4i5l"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ex0rk"]
+
+[sub_resource type="Resource" id="Resource_8x1g0"]
+script = ExtResource("3_i4i5l")
+ability = &"fed_by_pain"
+
+[sub_resource type="Resource" id="Resource_ucvnd"]
+script = ExtResource("1_yq15y")
+description = "While this character has a Devotion, every attack that hurts them gives them +1 Strength until the battle ends"
+effects = Array[ExtResource("2_qy0yq")]([SubResource("Resource_8x1g0")])
+
+[resource]
+script = ExtResource("4_ex0rk")
+display_name = "Fed by Pain"
+flavor = "Again. Harder. No, that was not it either."
+levels = Array[ExtResource("1_yq15y")]([SubResource("Resource_ucvnd")])

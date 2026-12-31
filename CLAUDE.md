@@ -6,9 +6,8 @@ working in the code.
 
 It is a fork of VCOM (git remote `upstream`, fetch only: never push there), being turned into a
 different game: a campaign of rosters kept in menus, as in Mordheim or Necromunda, fought out in battles
-between two players or against the computer. It was first cut back to its combat (2026-12-26): VCOM's
-world map went, with its travel, encounters, settlements and quests, and its older combat maps,
-`BoundaryMap` and `CombatMap`. Its hiring, shop and squad picker came back as the main menu's. The main
+between two players or against the computer. It was first cut back to its combat (2026-12-26), without VCOM's
+world map and its older combat maps, `BoundaryMap` and `CombatMap`. The main
 scene is `Scenes/MainMenu.tscn`, and the one battle `Scenes/TestMap.tscn`. Git keeps what went, at
 1340af70. `BoundaryMap` still turns up in `Docs/` where something was measured or checked on it: it was
 the same field and ring of forest as TestMap's, without the house and lamps.
@@ -37,7 +36,8 @@ subsystem a file, each with how it works in full, how to probe it and its known 
 camera over a shoulder as an attack is lined up, and close on attacks as they play out; slow motion), `AMMO.md` (a
 gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the tactical camera moves), `CUTAWAY.md` (seeing inside
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
-breakable block, voxel wear, loose models, the physics of debris), `FOG.md` (the fog of war: who is revealed
+breakable block, voxel wear, loose models, the physics of debris), `FACTIONS.md` (the three factions, their unit types
+and every skill and action of theirs), `FOG.md` (the fog of war: who is revealed
 to whom, how it is shown, turning it off), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
 shards, the window piece, the importer's part), `GRENADES.md`, `HUD.md` (an attack lined up, the action bar's
@@ -114,7 +114,7 @@ vcom/Scripts/
   Campaign.gd          autoload: state that outlives a scene; rosters, roster (the open one) and its inventory and
                        gold; create_roster(), open_roster(), delete_roster(), save(); dismiss(), equip() / unequip(), learn(), take_class(), hire(), buy(),
                        sell() (each refused in battle, and saved); in_mission; client (the match being played) and the
-                       server of one run here: start_battle(map, chosen, fog), host_match(), join_match(), rejoin_match(),
+                       server of one run here; FACTIONS, enemy_faction (a probe's); start_battle(map, chosen, fog), host_match(), join_match(), rejoin_match(),
                        leave_match(), battle_on() (a map's own battle); squad(count) (who fights: those chosen),
                        SQUAD_SIZE; _record() (what the battle says happened, on to the roster): lose() (killed in
                        battle); forfeit_battle(),
@@ -179,6 +179,8 @@ vcom/Scripts/
                        player's by the same prompts, and has it go on (Docs/SHIELDS.md)
     FirstFire.gd       Reactions' child: whether to fire at somebody about to shoot, throw, heal or strike before they
                        do, by the same prompts; plays that shot, and what is called off for it (Docs/SHOOTING.md, "Firing first")
+    ShootAgain.gd      Reactions' child: whether to shoot again after a miss (Second Barrel; Docs/SHOOTING.md)
+    Assist.gd          who could shoot at a target as well as the unit asking, and at what odds: the panel's and the battle's
     MuzzleFlash.gd     a gun's flash as it fires, under its Muzzle marker, for show; frees itself
     BattleReport.gd    what a battle came to for a side, a Fighter each: a tally kept by the Battle and sent as it ends,
                        for the BattleReportScreen (Docs/MENUS.md)
@@ -285,10 +287,9 @@ vcom/Scripts/
     Character.gd       Resource: who someone is: name, colour, stats and total(stat), skills learned, wounds,
                        experience, equipment slots; take_class(), can_change_class(); ability_level(); hire_cost and hire() (a unit type's: a copy), unit_type
     Roster.gd          characters in display order; its name, faction, inventory, gold, id
-    Faction.gd         Resource: name, description, recruits (the unit types it can hire)
+    Faction.gd         Resource: name, description, recruits (the unit types it can hire), teaches (its FactionTree)
     RosterStore.gd     rosters to and from user://rosters, a JSON file each (Docs/MENUS.md)
-    Species.gd         SkillSource: what someone is born (Human)
-    SubSpecies.gd      SkillSource: a kind of one Species (Minor Noble), its species
+    FactionTree.gd     SkillSource: what a faction teaches all of its; UnitTree.gd, what one unit type can learn
     CharacterClass.gd  SkillSource: what someone trained as, and a line on it; one tree, as Main Class or Multi-Class
   Skills/              skills, their levels and effects, the trees placing them (Docs/SKILLS.md, its scripts in full)
     Skill.gd           Resource: one ability and its levels (at most MOST_LEVELS, 5); shared by every tree placing it
@@ -316,7 +317,8 @@ vcom/Scripts/
                        medkit; supplier(): its own first, then a squad member's beside it, _sources()),
                        Mark (an enemy it could shoot at; Docs/HUD.md, "Marking"),
                        Aim (its shots likelier to hit until it moves; AimBadge.gd on its card),
-                       Unleash (a ShootAction that empties the magazine), AllOutAttack (AllOutBadge.gd)
+                       Unleash (a ShootAction that empties the magazine), AllOutAttack (AllOutBadge.gd),
+                       and the factions' (Docs/FACTIONS.md): Lend and NameDebt (both a ReachAction), Inspire, Devotion (choices(), in the caption)
   UI/                  every HUD widget, built in code
     TabbedMenu.gd      base CanvasLayer for full-window tab menus: dim, styled tabs, open() / close() pause the tree;
                        LB / RB tabs, LT / RT sub-tabs (_sub_tabs()), the gamepad's prompts in the strip under
@@ -335,6 +337,8 @@ vcom/Scripts/
     AttackPanel.gd     an attack lined up: odds and their terms, damage, the button that makes it; owned by ShotOverlay.gd,
                        which draws the reticle, the target's name and health, tracers, results, a throw's arc
     ConfirmButton.gd   the gold button that goes ahead (attacks; over the bar, Overwatch, Hunker Down, Aim, Reload)
+    AssistList.gd      on that panel: who could assist the shot; FactionBadges.gd (over a card) and GrudgeBadge.gd: what factions' skills
+                       have going on with a unit
     TargetRow.gd       HUD node: a TargetHead.gd with its odds for each enemy the unit selected could attack
     SoldierPanel.gd    HUD node: whoever is lining an attack up, in place of the squad's cards
     HealthBars.gd      HUD node: health over the hurt, the stunned and whoever is pointed at (HealthPips.gd draws a row,
@@ -485,9 +489,8 @@ it could lean out to (XCOM 2's rule: `LineOfSight.lean_tiles()`), tried only whe
 its own tile; such a shot has `Shot.leaning` and `Shot.seen_at`, keeps the target's own cover, and is flown,
 hit and missed where it leans, and the target's figure leans out there for it (`Unit.lean_out()`) while the
 unit stays on its tile. The shooter's figure steps out as the shot is lined up (`Unit.step_out()`), its unit
-still on its tile too. `Docs/SHOOTING.md` has the rest: the clicks and the hand cursor, how a miss is placed, the
-figure leaning out and hit out there, the harness's lanes for it, its gaps and what was
-decided without asking the user. Read it before touching sight, shots or strikes.
+still on its tile too. `Docs/SHOOTING.md` has the rest: read it before touching
+sight, shots or strikes.
 
 **Every hit is a `Blow`, and a melee weapon is its numbers and rules** (`Docs/MELEE.md`: read it before touching damage,
 armor, a melee weapon or anything a strike does). A `Blow` holds how hard one hit comes down, the AP it goes through
@@ -525,9 +528,7 @@ any piece meets blocks it, and its constants (`RELEASE_HEIGHT`, `ARC_RISE`, `ARC
 `Battle._order_throw()` plans the throw again, spends a use of the grenade (one a battle, more with Bandolier; none is ever lost) and settles the blast: `take_damage()`
 on everyone `Throwing.caught()` names, then the cube's cells (`BattleTerrain.blast()`).
 `Unit.throw_at()` shows it: the grenade leaves the hand at the throw's `release`, and the blast lands as
-it arrives. `Docs/GRENADES.md` has the rest: the clicks,
-the preview, the flight and the explosion, what the action waits out, how to probe a throw, and its
-gaps.
+it arrives. `Docs/GRENADES.md` has the rest.
 
 **A medkit heals an ally next to the unit, or the unit itself, once a battle for each one carried,
 and the squad members beside its carrier can draw on its uses** (more HP, more uses and a longer reach with a Support's
@@ -541,9 +542,7 @@ member's standing next to it (`_sources()`), which is why `is_granted()` overrid
 `Battle._order_medkit()` is the single place one is used (`Combatant.heal()`, never above `max_health`),
 the heal seen to land at the clip's `apply`. Its targets being squad members, the action takes a left
 click on one it offers (`UnitAction.takes_click_on()`), which would otherwise select them.
-`Docs/MEDKIT.md` has the rest: the targets and the clicks, the panel, the figure's showing of it,
-borrowing, how to probe it, its gaps and what was decided without asking the user. Read it before touching
-the medkit.
+`Docs/MEDKIT.md` has the rest: read it before touching the medkit.
 
 **Hunkering down is a state on the unit that one term of the hit chance reads.** `HunkerDownAction`
 (every unit's, for `Battle.HUNKER_COST`, 1, and available only in cover:
@@ -579,8 +578,7 @@ shot, and nothing lines a shot up without a round: `can_fire()` is asked by Shoo
 and the AI's `Tactics`. `ReloadAction` (a gun with a magazine; dimmed while it is full) plays
 `Unit.reload()`, which fills it at the clip's `seat`. Enemies reload too, the assault AI when empty or
 with nothing else to do. `AmmoIndicator`, a HUD node in each map, draws the magazine of the selected squad member's gun in
-use. `Docs/AMMO.md` has the rest: the action, the AI's reloads, the indicator and the gamepad's
-prompts above it, how to probe it, its gaps and the user's calls.
+use. `Docs/AMMO.md` has the rest.
 
 **Highlights are named layers.** `TileHighlights.set_layer(name, {tile: Color}, fill)` — each caller
 owns a layer, last set draws on top. Current layers: `selected`, `move`, `move_path`,
@@ -633,9 +631,7 @@ a shoulder there is no cursor. The prompts are `ControlHints` panels of `ButtonG
 words, shown only with the gamepad: A's words come from the active action's `confirm_hint()` in
 combat, and from the focused control's `gamepad_hint(focused)`, or the first ancestor's that says
 something, in a menu. Text is typed on an `OnScreenKeyboard`, which every `TextEntry` opens for itself
-and which has every button while it is up. `Docs/GAMEPAD.md` has the rest: every binding, how the cursor steps, where
-each prompt's words come from, what the HUD swaps for a glyph, how to probe the pad headless, its
-gaps and what was decided without asking the user. Read it before touching input.
+and which has every button while it is up. `Docs/GAMEPAD.md` has the rest: read it before touching input.
 
 **The game opens on the main menu, and battles are fought from it.** `Scenes/MainMenu.tscn`
 (`MainMenu`, a `TabbedMenu`) asks for the player's name the first time, then offers Rejoin Match (while
@@ -718,10 +714,18 @@ its gaps. Read it before touching the figure.
 be taken (`Skill.takes()`, at most `Skill.MOST_LEVELS`, 5), each with its words and its `effects`. A
 `SkillTree` places skills as `SkillTreeNode`s (an `id` unique in its tree, a `cell` on the tree's
 grid, the ids it `requires`), so a tree's shape is only where its nodes sit and what they require,
-and belongs to a `SkillSource`: a `Species`, a `SubSpecies` or a `CharacterClass`. A `Character`
-holds a species, a sub-species and up to two classes (`Character.TREES`); every character is a Human
-Minor Noble. A node's `id` is what a character's progress keys on, in saves too, so never rename one once
+and belongs to a `SkillSource`: a `FactionTree`, a `UnitTree` or a `CharacterClass`. A `Character`
+has their faction's, their unit type's and up to two classes (`Character.TREES`). A node's `id` is what a character's progress keys on, in saves too, so never rename one once
 in play.
+
+**There are three factions, the Freemen, the Dwarven Guilds and the Dark Ones, of four unit types each** (the user's, 2026-12-30;
+`Docs/FACTIONS.md`: read it before touching any of it, or a stat's sum). A `Faction` teaches everyone of its the same tree, and
+a unit type, a `Character` in `Resources/Recruits/`, has a tree of its own; the computer fields one of each type of a faction
+drawn at random, with their stats and no skills. What their skills add to an attack is never a sum worked out
+where it is needed: `HitChance.accuracy_parts()` and `evasion_parts()`, `Blow.added_to_shot()` and `strength_of()`, and
+`Combatant.defense_parts(blow)` give it as named parts, for the panel, the prompts and the battle alike, so put anything new in those.
+Freemen ask others to shoot after them (`Assist`), dwarves hold Grudge Marks against enemies, and Dark Ones take
+up one Devotion a battle, with which some have an aura.
 
 **A class is the player's to choose, and to change until a skill of it is learned** (the user's, 2026-12-29).
 There are four, Scout, Support, Sharpshooter and Heavy (`Resources/Classes/`; their trees filled 2026-12-30:
@@ -749,7 +753,7 @@ effect that exists is only its `.tres` and its node in a tree; a new kind is a `
 subclass and, if neither sort fits, a new method on the base class and a call where the rules need
 it.
 
-`Docs/SKILLS.md` has the rest: each skill in the four trees and what it gives, filling a class's tree and giving an
+`Docs/SKILLS.md` has the rest: each skill in the four classes' trees and what it gives, filling a class's tree and giving an
 ability step by step, the Skills page
 (`SkillsPage`, `SkillTreeView`, `SkillButton`: its columns and their scrolling, links and rings,
 holding a node to learn it, the selection and the arrow keys), the `SkillTooltip`, the skills' gaps
@@ -956,10 +960,8 @@ its rig, which draws it and which a shot draws its tracer on to, but `Blood` sto
 `Blood` must not name `Campaign` or `Settings`, or no probe could name `Blood` (see Gotchas). And blood never looks for coins: a drop flies straight through one, and no coin is ever
 stained. Keep it so.
 
-`Docs/BLOOD.md` has the rest: how a hit bleeds and sprays, what a drop meets, how blood runs, where
-stains live and how each is handed on, what was decided with the user (so not to be "fixed"), what
-to tune, what a new block, destruction or material needs for blood to stain it, what it costs, how
-to probe it and its gaps. Read it before touching blood, or anything that turns one voxel model into
+`Docs/BLOOD.md` has the rest, with what was decided with the user (so not to be "fixed") and what a new block,
+destruction or material needs for blood to stain it. Read it before touching blood, or anything that turns one voxel model into
 others.
 
 **Sound is played by name, from anywhere, and is only for show** (`Docs/SOUND.md`: read it before adding a
@@ -1142,6 +1144,7 @@ decided without asking. Read it before touching the floor selector or anything a
   `LineOfSight.help_near()` finds within 4 tiles for overwatch shots, whoever shoots counting as near themself.
 - **Nothing is rolled at odds not shown, a sure miss included**: the first overwatch shot a turn at someone with Lightning
   Reflexes is offered at 0%, with its name (the user's, 2026-12-30).
+- **A Guardian's Never Lowered shield is always raised**, but for All Out Attack: ask `keeps_shield_up()` wherever one comes down.
 - **What an attack costs is only ever `Combatant.shoot_cost()` or `strike_cost()`**: the first of a turn with a weapon its
   plain cost, every other its `additional_attack_actions` more (the user's, 2026-12-29: 1 for the Rifle, the Shotgun
   and the medium and heavy melee weapons, 0 for the rest), each weapon counted apart in `fired` / `struck`. Reactions are not counted (`Docs/SHOOTING.md`, "Guns").
@@ -1174,7 +1177,7 @@ decided without asking. Read it before touching the floor selector or anything a
 - **Unleash fires every round there is, each shot an attack of its own** (the user's): at the odds first shown, though its target fall, through `Battle._fire()`
   and `_about_to()` one after another, for 3 actions paid before the first (`Docs/SHOOTING.md`, "Emptying the magazine").
 - **Whoever is `all_out` has nothing to protect them** till their next turn (the user's): no Armor, Defense, Evasion, cover, shield or hunkering. So ask
-  `armor_value()`, `defense_value()`, `evasion_value()` and `can_raise_shield()`, never the stats. `doubling`, their strikes twice as hard, ends with their own turn.
+  `armor_value()`, `defense_value()`, `HitChance.evasion_of()` and `can_raise_shield()`, never the stats. `doubling`, their strikes twice as hard, ends with their own turn.
 - **The blast is what the preview shows**, but for anyone in the fog of war, whom the preview says nothing
   of. `Throwing.caught()` and `blast_cells()` say whom a blast hurts and what it breaks, for the preview and
   the blast alike: a cube `Grenade.blast_size` cells on a side centred on the target tile's lower cell;
@@ -1228,6 +1231,17 @@ decided without asking. Read it before touching the floor selector or anything a
 - **A raised shield is defense, for the rest of the turn it is raised in**, whosever turn, the hit it was raised against
   included (the user's, 2026-12-29). It takes one of the unit's reactions, is only ever the player's call, against a hit that
   lands and is not sure to kill all the same, and is worked out nowhere but in `Combatant`.
+- **An assist is an overwatch shot nobody is on overwatch for**, after the asker's, in the order picked, by the asker's skills, and its reaction and
+  round are spent though the target be down (the user's). So a shot may have nobody for a target when it is played.
+- **Whoever misses with Second Barrel is asked whether to shoot again**, at full odds, for a reaction and a round; never by itself (the user's).
+- **"Sure to hit" is 100 for the first round alone**: a burst's others lose theirs from it, and Lightning Reflexes still beats it (`Estimate.guarantee()`).
+- **An ally is never the unit itself**, Inspire's included (the user's), and "visible", in a skill, is by its own eyes; "unlimited" still
+  needs a clear line. Being lent an action only fills up what a turn starts with.
+- **Auras are live, never kept**: asked by where everybody is as odds, damage or a walk's reach are worked out (`LineOfSight.fear_on()`, `is_sapped()`,
+  `is_dragged()`). Fear takes no Evasion under 0. A Devotion is one a battle, till it ends.
+- **Grudge Marks are on the enemy, for a side, till the battle ends, without limit**, and are not a Support's marks. An attack's are given once it is
+  over: 1 for a hit on somebody who holds it against them, 2 for a critical, stopped by armor or not (`Battle._give_grudges()`).
+- **What counts once an attack** (Fed by Pain, Refuse to Die) goes by `Combatant.attack_over()`, never by hits: a burst is one.
 - **Reactions are Pathfinder's:** `Combatant.reactions`, one per unit or two with Vigilant (`reactions_per_turn()`, the one place to add
   more), refilled in `start_turn()` and spent only by `spend_reaction()`. Overwatch spends all
   remaining actions, at least a first shot's (`overwatch_cost()`), to hold them, and lasts until the last is gone, two shots at one

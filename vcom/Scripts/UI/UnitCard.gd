@@ -6,6 +6,7 @@
 ## move it has to take ([FreeMoveBadge]). A violet ring over the middle ([MarkBadge]) says it is marked, and
 ## a gunsight at the middle of the left edge ([AimBadge]) that it has taken aim. A red blade at the middle of the right
 ## one ([AllOutBadge]) says that it has thrown everything into its attacks and nothing protects it.
+## What factions' skills have going on with it stands over the card ([FactionBadges]).
 ## Clicking it emits [signal pressed]; [member selected] highlights it.
 class_name UnitCard
 extends PanelContainer
@@ -19,6 +20,8 @@ const PORTRAIT_SIZE := Vector2(72, 72)
 const PIP_GAP := 5
 const TIGHT_PIP_GAP := 3
 const PIP_SIZE := 14
+## Between the card's edge and the portrait.
+const CARD_MARGIN := 6.0
 ## How far in from the portrait's bottom-right corner the hunker shield sits.
 const BADGE_INSET := 3.0
 
@@ -47,6 +50,7 @@ var _free_moves: FreeMoveBadge
 var _mark_badge: MarkBadge
 var _aim_badge: AimBadge
 var _all_out_badge: AllOutBadge
+var _faction_badges: FactionBadges
 
 
 func _init() -> void:
@@ -55,7 +59,7 @@ func _init() -> void:
 	_style = StyleBoxFlat.new()
 	_style.set_corner_radius_all(4)
 	# Fixed margins, so the thicker selected border does not shift the layout.
-	_style.set_content_margin_all(6)
+	_style.set_content_margin_all(CARD_MARGIN)
 	add_theme_stylebox_override(&"panel", _style)
 	_update_style()
 
@@ -102,6 +106,9 @@ func _init() -> void:
 	_all_out_badge.position = Vector2(PORTRAIT_SIZE.x - _all_out_badge.size.x - 1.0, _aim_badge.position.y)
 	_all_out_badge.visible = false
 	_portrait.add_child(_all_out_badge)
+	_faction_badges = FactionBadges.new()
+	_faction_badges.visible = false
+	_portrait.add_child(_faction_badges)
 
 	_health_bar = ProgressBar.new()
 	_health_bar.custom_minimum_size = Vector2(PORTRAIT_SIZE.x, 8)
@@ -149,6 +156,7 @@ func bind(target: Unit) -> void:
 	unit.shield_changed.connect(_on_shield_changed)
 	unit.stun_changed.connect(_on_stun_changed)
 	unit.mark_changed.connect(_on_mark_changed)
+	unit.faction_changed.connect(_on_faction_changed)
 	unit.died.connect(_on_died)
 	_on_health_changed(unit.health, unit.max_health)
 	_on_actions_changed(unit.actions_remaining, unit.actions_per_turn)
@@ -160,6 +168,13 @@ func bind(target: Unit) -> void:
 	_on_shield_changed(unit.shield_raised)
 	_on_stun_changed(unit.stunned)
 	_on_mark_changed(not unit.marks.is_empty())
+	_on_faction_changed()
+
+
+## Where it is on the screen, with whatever stands over it.
+func whole_rect() -> Rect2:
+	var rect := get_global_rect()
+	return rect.merge(_faction_badges.get_global_rect()) if _faction_badges.visible else rect
 
 
 ## The card goes with the unit. It leaves the row at once rather than at the
@@ -269,6 +284,13 @@ func _on_mark_changed(marked: bool) -> void:
 	_update_tooltip()
 
 
+func _on_faction_changed() -> void:
+	_faction_badges.show_unit(unit)
+	# Just clear of the card's top edge, however many rows of them there are.
+	_faction_badges.position = Vector2(0.0, -CARD_MARGIN - 3.0 - _faction_badges.size.y)
+	_update_tooltip()
+
+
 func _update_tooltip() -> void:
 	tooltip_text = unit.display_name
 	if unit.stunned:
@@ -280,6 +302,8 @@ func _update_tooltip() -> void:
 			"\nTheir strikes do double damage this turn" if unit.state.doubling else "")
 	for side: int in unit.marks:
 		tooltip_text += "\nMarked: enemies attack at %s" % MarkBadge.words(unit.marks[side])
+	for line in FactionBadges.lines_of(unit):
+		tooltip_text += "\n" + line
 	if unit.free_moves > 0:
 		tooltip_text += "\n%s left this turn" % FreeMoveBadge.words(unit.free_moves)
 

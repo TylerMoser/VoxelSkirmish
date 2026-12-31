@@ -1,7 +1,7 @@
 ## One level of a [Skill]: what taking the skill that time gives, in words
 ## and in effect. A character has the [member effects] of every level they
 ## have taken, the earlier ones with the later, so a level says and gives only
-## what it adds: Ambition's second is one more HP, not two.
+## what it adds: Vigor's second is one more HP, not two.
 class_name SkillLevel
 extends Resource
 

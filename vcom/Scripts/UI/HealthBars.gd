@@ -2,7 +2,8 @@
 ## and over whoever the player points at, however well they are, with the mouse, the tile
 ## cursor, a card of the squad's or a head in the row of targets. Nobody else has any, so
 ## the map stays clear (the user's choice). Whoever is stunned has theirs as well, with a gold
-## star beside it, and whoever is marked with a violet ring ([MarkBadge]), since the computer's units have
+## star beside it, whoever is marked with a violet ring ([MarkBadge]), whoever a grudge is held against with how many
+## ([GrudgeBadge]), and whoever is in an enemy's aura with its sign, since the computer's units have
 ## nothing else over them to say so.
 ##
 ## Whoever is lined up has theirs over them already ([ShotOverlay]), and the view down
@@ -37,6 +38,7 @@ var _row: TargetRow
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _ready() -> void:
@@ -68,7 +70,11 @@ func _draw() -> void:
 		# Hidden by the fog of war, or with what is cut away from the view.
 		if unit == null or not unit.visible or unit.health <= 0 or unit == lined_up:
 			continue
-		if unit.health >= unit.max_health and not unit.stunned and unit.marks.is_empty() and unit not in pointed:
+		var grudges := FactionBadges.grudges_on(unit)
+		if (
+			unit.health >= unit.max_health and not unit.stunned and unit.marks.is_empty() and grudges == 0
+			and unit.auras.is_empty() and unit not in pointed
+		):
 			continue
 		var over := unit.global_position + Vector3.UP * HEIGHT
 		if camera.is_position_behind(over):
@@ -85,3 +91,11 @@ func _draw() -> void:
 			beside.x += STAR_STEP
 		if not unit.marks.is_empty():
 			MarkBadge.draw_mark(self, beside, STAR_REACH)
+			beside.x += STAR_STEP
+		beside.x -= STAR_REACH
+		if grudges > 0:
+			beside.x += GrudgeBadge.draw_count(self, beside, STAR_REACH * 2.0, grudges) + 3.0
+		if not unit.auras.is_empty():
+			var sign := Rect2(beside - Vector2(0.0, STAR_REACH), Vector2.ONE * STAR_REACH * 2.0)
+			draw_texture_rect(FactionBadges.AURA_ICON, sign.grow(1.5), false, GrudgeBadge.RIM_COLOR)
+			draw_texture_rect(FactionBadges.AURA_ICON, sign, false, FactionBadges.AURA_COLOR)

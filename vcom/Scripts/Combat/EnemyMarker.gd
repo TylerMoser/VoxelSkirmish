@@ -3,7 +3,7 @@
 ## as the player's. The computer's units are all slate grey and have none.
 ##
 ## Under it is what the unit is seen to be doing: aiming, all out, on overwatch, hunkered down, or behind its
-## raised shield. The
+## raised shield; and over that what factions' skills have going on with it. The
 ## rest of it is a [UnitInfoScreen] away.
 ##
 ## A child of its unit, so it goes where the unit goes, hides with it when the view
@@ -76,6 +76,7 @@ func _ready() -> void:
 	unit.shield_changed.connect(_show_stance.unbind(1))
 	unit.stun_changed.connect(_show_stance.unbind(1))
 	unit.mark_changed.connect(_show_stance.unbind(1))
+	unit.faction_changed.connect(_show_stance)
 	_show_stance()
 
 
@@ -85,7 +86,12 @@ func _process(delta: float) -> void:
 
 
 func _show_stance() -> void:
-	_words.text = stance_of(get_parent() as Unit)
+	var unit := get_parent() as Unit
+	var lines := PackedStringArray()
+	for line: String in [", ".join(faction_words(unit)), stance_of(unit)]:
+		if not line.is_empty():
+			lines.append(line)
+	_words.text = "\n".join(lines)
 
 
 ## What [param unit] is seen to be doing, and whether it is stunned or marked, in a few words; empty
@@ -107,3 +113,17 @@ static func stance_of(unit: Unit) -> String:
 	if unit.shield_raised:
 		words.append("Shield Raised")
 	return ", ".join(words)
+
+
+## Whether [param unit] is inspired, what it is devoted to, how many Grudge Marks are held against it and which of its
+## enemies' auras it is in, in a few words each.
+static func faction_words(unit: Unit) -> Array[String]:
+	var words: Array[String] = []
+	if unit.state.inspired != Vector3i.ZERO:
+		words.append("Inspired")
+	if unit.state.is_devoted():
+		words.append(FactionBadges.devotion_words(unit.state.devotion))
+	if FactionBadges.grudges_on(unit) > 0:
+		words.append(GrudgeBadge.words(FactionBadges.grudges_on(unit)))
+	words.append_array(unit.auras)
+	return words

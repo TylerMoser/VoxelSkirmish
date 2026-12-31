@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_ugtac"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_ah57k"]
+[ext_resource type="Resource" path="res://Resources/Skills/RifleDrill.tres" id="3_1da5d"]
+[ext_resource type="Resource" path="res://Resources/Skills/BayonetDrill.tres" id="4_cwhpg"]
+[ext_resource type="Resource" path="res://Resources/Skills/ShoulderToShoulder.tres" id="5_lov3o"]
+[ext_resource type="Resource" path="res://Resources/Skills/LendAHand.tres" id="6_4sxc7"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_lso62"]
+
+[sub_resource type="Resource" id="Resource_kcgwc"]
+script = ExtResource("2_ah57k")
+id = &"rifle_drill"
+skill = ExtResource("3_1da5d")
+
+[sub_resource type="Resource" id="Resource_8xlkj"]
+script = ExtResource("2_ah57k")
+id = &"bayonet_drill"
+skill = ExtResource("4_cwhpg")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"rifle_drill"])
+
+[sub_resource type="Resource" id="Resource_dl8dj"]
+script = ExtResource("2_ah57k")
+id = &"shoulder_to_shoulder"
+skill = ExtResource("5_lov3o")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"bayonet_drill"])
+
+[sub_resource type="Resource" id="Resource_tx31m"]
+script = ExtResource("2_ah57k")
+id = &"lend_a_hand"
+skill = ExtResource("6_4sxc7")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"shoulder_to_shoulder"])
+
+[sub_resource type="Resource" id="Resource_kcdwc"]
+script = ExtResource("7_lso62")
+nodes = Array[ExtResource("2_ah57k")]([SubResource("Resource_kcgwc"), SubResource("Resource_8xlkj"), SubResource("Resource_dl8dj"), SubResource("Resource_tx31m")])
+
+[resource]
+script = ExtResource("1_ugtac")
+display_name = "Infantry"
+tree = SubResource("Resource_kcdwc")

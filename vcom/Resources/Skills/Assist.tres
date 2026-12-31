@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_iprat"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_plfwf"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_nhuv1"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_q6h7e"]
+
+[sub_resource type="Resource" id="Resource_87od2"]
+script = ExtResource("3_nhuv1")
+ability = &"assist"
+
+[sub_resource type="Resource" id="Resource_bn5d7"]
+script = ExtResource("1_iprat")
+description = "When this character shoots, an ally they can see within 4 tiles can spend a reaction to shoot the target as well, at -15 to hit"
+effects = Array[ExtResource("2_plfwf")]([SubResource("Resource_87od2")])
+
+[sub_resource type="Resource" id="Resource_4v8da"]
+script = ExtResource("3_nhuv1")
+ability = &"assist"
+
+[sub_resource type="Resource" id="Resource_5coju"]
+script = ExtResource("1_iprat")
+description = "Allies who assist no longer have -15 to hit"
+effects = Array[ExtResource("2_plfwf")]([SubResource("Resource_4v8da")])
+
+[sub_resource type="Resource" id="Resource_ybvgg"]
+script = ExtResource("3_nhuv1")
+ability = &"assist"
+
+[sub_resource type="Resource" id="Resource_68x8q"]
+script = ExtResource("1_iprat")
+description = "Shots by allies who assist cannot miss"
+effects = Array[ExtResource("2_plfwf")]([SubResource("Resource_ybvgg")])
+
+[resource]
+script = ExtResource("4_q6h7e")
+display_name = "Assist"
+flavor = "Nobody ever shoots alone. It is written into the charter."
+levels = Array[ExtResource("1_iprat")]([SubResource("Resource_bn5d7"), SubResource("Resource_5coju"), SubResource("Resource_68x8q")])

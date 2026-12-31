@@ -31,6 +31,13 @@ extends Node
 const STARTING_ROSTER := preload("res://Resources/StartingRoster.tres")
 const STARTING_INVENTORY := preload("res://Resources/StartingInventory.tres")
 const STARTING_GOLD := 100
+## Every faction there is, in the order listed: those a roster may be of, and the computer's units
+## ([method _field_faction]).
+const FACTIONS: Array[Faction] = [
+	preload("res://Resources/Factions/Freemen.tres"),
+	preload("res://Resources/Factions/DwarvenGuilds.tres"),
+	preload("res://Resources/Factions/DarkOnes.tres"),
+]
 ## The most characters a battle takes: one per [SquadStart] a combat map has.
 const SQUAD_SIZE := 4
 const MAIN_MENU := "res://Scenes/MainMenu.tscn"
@@ -49,6 +56,9 @@ const COLORS: Array[Color] = [
 	Color(0.25, 0.75, 0.8), Color(1.0, 1.0, 1.0), Color(0.95, 0.6, 0.85), Color(0.6, 0.85, 0.3),
 	Color(0.55, 0.4, 0.25), Color(0.15, 0.25, 0.55),
 ]
+
+## The faction the computer fields in every battle, for a probe to pin; null for any of them.
+static var enemy_faction: Faction
 
 ## Every roster the player has made, oldest first.
 var rosters: Array[Roster] = []
@@ -423,6 +433,9 @@ func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
 		battle.add_unit(unit, ours)
 	if not laid_out.starts.is_empty():
 		battle.add_squad(squad(laid_out.starts[0].size()), ours, laid_out.starts[0])
+	if not laid_out.starts.is_empty():
+		# A map with no starts places everyone, as it wants them.
+		_field_faction(laid_out.placed_enemies)
 	for unit in laid_out.placed_enemies:
 		battle.add_unit(unit, theirs)
 	var ends := LocalLink.pair()
@@ -432,6 +445,19 @@ func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
 	# It has begun, and has said so.
 	client.poll(0.0)
 	return client
+
+
+## Makes the computer's [param units] ones of a faction, any of them, the player's own too: one of each of its unit types,
+## in no particular order, and round again if there are more of them. They have the type's name and stats, and what the map
+## gave them to fight with and to think with, and have learned nothing (the user's, 2026-12-30).
+func _field_faction(units: Array[Combatant]) -> void:
+	var faction := enemy_faction if enemy_faction != null else FACTIONS[randi() % FACTIONS.size()]
+	var types: Array[Character] = []
+	for unit in units:
+		if types.is_empty():
+			types = faction.recruits.duplicate()
+			types.shuffle()
+		unit.take_type(types.pop_back())
 
 
 ## Goes back to the main menu once a battle started there is over, and what it
@@ -503,6 +529,8 @@ func claim_battle(coins: Array) -> Dictionary:
 		fighter.kills = last.tally[2]
 		fighter.left_gear = fighter.killed and not unit.equipment.is_empty()
 		fighter.take_character(who, _earned.get(unit.id, 0))
+		if who != null:
+			report.kill_gold += fighter.kills * Combatant.gold_for_kill(who.ability_level(Abilities.UNMATCHED_GREED))
 		if who != null and not fighter.killed:
 			fighter.earn(Battle.SURVIVAL_EXPERIENCE)
 			changed[unit.id] = last.merged({"experience": fighter.experience}, true)
@@ -512,8 +540,8 @@ func claim_battle(coins: Array) -> Dictionary:
 				report.skill_gold += gold
 		report.fighters.append(fighter)
 	report.turns = client.turns_begun
-	# What was taken up before the end: the purse holds nothing else until then.
-	report.coin_gold = _paid + coins.size() * Battle.COIN_GOLD
+	# What was taken up before the end: the purse holds only that until then, and what kills were worth.
+	report.coin_gold = _paid - report.kill_gold + coins.size() * Battle.COIN_GOLD
 	report.victory_gold = Battle.VICTORY_GOLD
 	var over := {
 		"kind": "over", "outcome": Battle.Outcome.WON, "swept": coins, "found": found,

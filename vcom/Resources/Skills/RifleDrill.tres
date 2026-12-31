@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_8ibao"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_ta4p4"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_wvagq"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_vx204"]
+
+[sub_resource type="Resource" id="Resource_lkacp"]
+script = ExtResource("3_wvagq")
+stat = "aim"
+amount = 5
+
+[sub_resource type="Resource" id="Resource_btgeh"]
+script = ExtResource("1_8ibao")
+description = "+5 Aim"
+effects = Array[ExtResource("2_ta4p4")]([SubResource("Resource_lkacp")])
+
+[resource]
+script = ExtResource("4_vx204")
+display_name = "Rifle Drill"
+flavor = "Load. Aim. Fire. Again. No, again."
+levels = Array[ExtResource("1_8ibao")]([SubResource("Resource_btgeh")])

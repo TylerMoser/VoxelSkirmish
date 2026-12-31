@@ -1,13 +1,20 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_character"]
-[ext_resource type="Resource" uid="uid://boolev5y0joc4" path="res://Resources/Species/Human.tres" id="human"]
-[ext_resource type="Resource" uid="uid://dicls3ejtfpe4" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/DarkOnes.tres" id="1_03qfg"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillSource.gd" id="2_jsmsl"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="3_o16hr"]
+[ext_resource type="Resource" path="res://Resources/UnitTrees/DarkOnes/Lord.tres" id="4_ssjto"]
 
 [resource]
-script = ExtResource("1_character")
+script = ExtResource("3_o16hr")
 display_name = "Lord"
 color = Color(0.6, 0.35, 0.8, 1)
-species = ExtResource("human")
-sub_species = ExtResource("minor_noble")
-hire_cost = 20
+faction_tree = ExtResource("1_03qfg")
+unit_tree = ExtResource("4_ssjto")
+max_health = 25
+aim = 95
+melee_accuracy = 95
+strength = 2
+evasion = 10
+defense = 2
+hire_cost = 50

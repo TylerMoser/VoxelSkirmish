@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_im14q"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_lybcf"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_3vfjp"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_11gyj"]
+
+[sub_resource type="Resource" id="Resource_6pmt0"]
+script = ExtResource("3_3vfjp")
+ability = &"held_against_them"
+
+[sub_resource type="Resource" id="Resource_ftvac"]
+script = ExtResource("1_im14q")
+description = "This character's raised shield gives +1 Defense more against enemies with a Grudge Mark"
+effects = Array[ExtResource("2_lybcf")]([SubResource("Resource_6pmt0")])
+
+[resource]
+script = ExtResource("4_11gyj")
+display_name = "Held Against Them"
+flavor = "The shield has names on the inside."
+levels = Array[ExtResource("1_im14q")]([SubResource("Resource_ftvac")])

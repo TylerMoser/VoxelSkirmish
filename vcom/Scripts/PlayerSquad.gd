@@ -139,7 +139,7 @@ func _place_units(map: Node, grid: CombatGrid) -> void:
 		if unit == null:
 			push_error("PlayerSquad: no unit to be '%s'." % facts.name)
 			continue
-		grid.board.combatants.append(unit.state)
+		grid.board.take_on(unit.state)
 		if facts.side == client.side:
 			members.append(unit)
 			unit.died.connect(_on_member_died.bind(unit))

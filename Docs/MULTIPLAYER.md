@@ -80,8 +80,10 @@ A **message** says what happened. `Battle._tell()` is the one place deciding who
 - `changed`: how every unit now stands that has changed since that player was last told, by id, whoever's
   it is (`_standing_of()`): where it is, health, stances, actions, whether it is stunned, armor shredded, moves made, rounds, reactions left, how often each medkit has been used and each grenade thrown,
   its tally and the experience it has earned; and of what skills give, free moves left, whether it has slipped an overwatch shot this turn, whether it
-  has shot at anyone in it, or attacked anyone, whether it has taken aim, whether it is all out and doubles its strikes, and its marks (by side: what they add to a hit, and to a critical one).
-- `regained`, only when a kill has just given somebody an action or a reaction back (Clean Kill): how many of each, by id, so that a game can
+  has shot at anyone in it, or attacked anyone, whether it has taken aim, whether it is all out and doubles its strikes, and its marks (by side: what they add to a hit, and to a critical one); and of what factions' skills do, its Devotion, what it is inspired with and whether it has inspired anyone this turn,
+  the times pain has fed it, whether it has refused to die, and its Grudge Marks by side (`Combatant.take_faction_facts()`).
+- `looted`, only when a kill has just paid somebody's side (Unmatched Greed): how much gold, by the killer's id. `purse` has it already.
+- `regained`, only when a kill has just given somebody an action or a reaction back (Clean Kill), or an ally has lent one: how many of each, by id, so that a game can
   show it spent and then had back. `changed` has how it stands after.
 - `purse`: what the battle has earned that player so far.
 - `seq`: its number, counted for each player apart. `answers`: the order it is the first answer to.
@@ -240,6 +242,12 @@ are orders with numbers of their own, whose answers are not its answer: `ActionC
 `reaction_seconds` and `SHOT_GRACE` for each word (`_wait_for_word()`), and the turn's clock stands still. If whoever may fire drops out, or a side gives up, it
 goes ahead at once; if the other player does, the one asked is told it again once they are back, with all their time.
 
+**Whoever has just missed may be asked whether to shoot again**, with Second Barrel (`Docs/SHOOTING.md`, "Shooting again"): `again` (`unit`, `target`, `shot`, `odds`, and the `along`, `assists` or `interrupts` of the
+shot that missed) is answered with `again` (`asked`, that message's `seq`, and the `odds`) or `pass` (`asked`), and `choosing` with `asked` starts the other screen's count. What follows is a `shot` with `again`, or an `undone` whose `deed` is `again`. The
+wait is as long as for an `about`. A side whose player is away is not asked, and one asked who drops out is asked again once back.
+
+**A shot others were asked to join** is followed by a `shot` for each, with `assists`, the asker's id (`Docs/FACTIONS.md` has all the factions' orders and messages).
+
 ### An attack held for a shield
 
 A hit about to land on someone who may raise a shield is held the same way, by `Battle._hold()`: the `shot`, `strike`
@@ -331,7 +339,7 @@ will come back to this"). What waits for it:
 - **Two processes, headless:** call `Campaign.host_match(chosen)` in one and
   `Campaign.join_match("127.0.0.1", chosen)` in the other, then `Campaign.client.begin()` in the host's
   once `client.names.size()` is 2. The squads have to be hired (`Campaign.create_roster()`, `open_roster()`,
-  `hire()`): `StartingRoster.tres`'s characters are of no unit type, and are refused. Never with `--fixed-fps`: its
+  `hire()`): `StartingRoster.tres`'s characters were never hired, and are refused. Never with `--fixed-fps`: its
   frames run far ahead of the line between the two, which each then gives up on. `Engine.time_scale` speeds
   both up, clocks and all, slow motion included (`SlowMotion` takes its share of whatever it is). With
   `CameraDirector.often` at `ALL` in one and `NEVER` in the other, the two fall as far apart as they can.

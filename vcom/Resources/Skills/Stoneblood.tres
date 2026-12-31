@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_eqoa2"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_sb2iu"]
+[ext_resource type="Script" path="res://Scripts/Skills/StatBonus.gd" id="3_ux7q0"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_wpbnf"]
+
+[sub_resource type="Resource" id="Resource_lt6jj"]
+script = ExtResource("3_ux7q0")
+
+[sub_resource type="Resource" id="Resource_t3aa3"]
+script = ExtResource("1_eqoa2")
+description = "+1 HP"
+effects = Array[ExtResource("2_sb2iu")]([SubResource("Resource_lt6jj")])
+
+[sub_resource type="Resource" id="Resource_xidte"]
+script = ExtResource("3_ux7q0")
+
+[sub_resource type="Resource" id="Resource_0t5xj"]
+script = ExtResource("1_eqoa2")
+description = "+2 HP (up from +1)"
+effects = Array[ExtResource("2_sb2iu")]([SubResource("Resource_xidte")])
+
+[sub_resource type="Resource" id="Resource_s0l7y"]
+script = ExtResource("3_ux7q0")
+
+[sub_resource type="Resource" id="Resource_rrb1q"]
+script = ExtResource("1_eqoa2")
+description = "+3 HP (up from +2)"
+effects = Array[ExtResource("2_sb2iu")]([SubResource("Resource_s0l7y")])
+
+[sub_resource type="Resource" id="Resource_5wtmy"]
+script = ExtResource("3_ux7q0")
+stat = "defense"
+
+[sub_resource type="Resource" id="Resource_gnely"]
+script = ExtResource("1_eqoa2")
+description = "+1 Defense, on top of the +3 HP"
+effects = Array[ExtResource("2_sb2iu")]([SubResource("Resource_5wtmy")])
+
+[resource]
+script = ExtResource("4_wpbnf")
+display_name = "Stoneblood"
+flavor = "You can bruise a dwarf. You will need a day off, and a chisel."
+levels = Array[ExtResource("1_eqoa2")]([SubResource("Resource_t3aa3"), SubResource("Resource_0t5xj"), SubResource("Resource_rrb1q"), SubResource("Resource_gnely")])

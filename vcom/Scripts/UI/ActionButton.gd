@@ -18,6 +18,7 @@ const SMALL_SIZE := Vector2(42, 42)
 const SMALLER_SIZE := Vector2(40, 40)
 const SMALLEST_SIZE := Vector2(37, 37)
 const LEAST_SIZE := Vector2(34, 34)
+const TINY_SIZE := Vector2(31, 31)
 ## Between the icon and the button's edge.
 const ICON_MARGIN := 6
 const SMALL_MARGIN := 4
@@ -41,7 +42,7 @@ const BADGE_TEXT_COLOR := Color(0.85, 0.86, 0.9)
 const BADGE_PADDING := Vector2(5, 1)
 const BADGE_INSET := 3.0
 ## What is on the number keys, in the order the bar is numbered in ([constant ActionController.NUMBER_KEYS]).
-const KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Bksp"]
+const KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Bksp", "\\"]
 const NUMBER_FONT_SIZE := 11
 const NUMBER_COLOR := Color(0.7, 0.72, 0.78)
 
@@ -83,7 +84,7 @@ var mark: Texture2D:
 		mark = value
 		_badge.queue_redraw()
 
-## How big it is drawn, smaller when it is one of many: one of the five sizes above.
+## How big it is drawn, smaller when it is one of many: one of the six sizes above.
 var extent := BUTTON_SIZE:
 	set(value):
 		if extent == value:

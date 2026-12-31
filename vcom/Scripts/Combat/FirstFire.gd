@@ -77,7 +77,7 @@ func _init() -> void:
 
 ## Whether [param event] is one of those played here.
 static func is_for(event: Dictionary) -> bool:
-	return event.kind in ["about", "undone"] or event.get("interrupts", false)
+	return not ShootAgain.is_for(event) and (event.kind in ["about", "undone"] or event.get("interrupts", false))
 
 
 ## Takes what it shows itself with, from the [Reactions] it belongs to, once that has it. Without a camera,
@@ -299,9 +299,15 @@ func _fire_first(event: Dictionary) -> void:
 		shooter.start_reacting(event.changed[shooter.id], event.get("regained", {}).get(shooter.id, Vector2i.ZERO))
 	if not shooter in _squad.members:
 		await _frame(_playback.ends_of(shooter, shot))
-	await _play_shot.call(event, shooter, shot, _asked_odds if shooter in _squad.members else null)
+	await _play_shot.call(event, shooter, shot, _odds_shown(event) if shooter in _squad.members else null)
 	_asked_odds = null
 	await _playback.let_back(LINGER_SECONDS)
+
+
+## The odds the player had the shot [param event] tells of taken at. If it is one taken again, having missed, they saw those
+## elsewhere, and there is only the chance to say.
+func _odds_shown(event: Dictionary) -> HitChance.Estimate:
+	return HitChance.Estimate.told(event.odds) if event.get("again", false) else _asked_odds
 
 
 ## Whoever was about to do what [param event] says does not, being dead, or unable to any more.

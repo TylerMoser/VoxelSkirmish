@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_gqbv3"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_hrq88"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_hmlnb"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ywhk2"]
+
+[sub_resource type="Resource" id="Resource_etf68"]
+script = ExtResource("3_hmlnb")
+ability = &"double_entry"
+
+[sub_resource type="Resource" id="Resource_6ukim"]
+script = ExtResource("1_gqbv3")
+description = "Critical hits on targets with a Grudge Mark do double damage, not half as much again"
+effects = Array[ExtResource("2_hrq88")]([SubResource("Resource_etf68")])
+
+[resource]
+script = ExtResource("4_ywhk2")
+display_name = "Double Entry"
+flavor = "Every wound is written down twice."
+levels = Array[ExtResource("1_gqbv3")]([SubResource("Resource_6ukim")])

@@ -28,7 +28,9 @@
 ## Skills have terms of their own among these, under their own names: those that go by how many enemies
 ## somebody sees ([method LineOfSight.enemies_seen]) or how far above the target the shooter is, those that
 ## make more or less of its cover, and the one that makes an overwatch shot sure to miss
-## ([method Estimate.rule_out]). Aiming is an action of its own, with a skill ([method Combatant.aim_bonus]).
+## ([method Estimate.rule_out]). Those of the factions are among them too: what a unit is inspired by, devoted to or afraid
+## of ([method accuracy_parts], [method evasion_parts]), and the ones that make a shot sure to hit
+## ([method Estimate.guarantee]). Aiming is an action of its own, with a skill ([method Combatant.aim_bonus]).
 ##
 ## Whether a hit is a critical one is no part of the sum: it is rolled on its own once
 ## the attack has hit, at [member Estimate.critical].
@@ -44,6 +46,10 @@ const FULL_COVER := 40
 const HUNKER := 20
 ## Aim gained for catching a target whose cover faces the wrong way.
 const FLANKING := 20
+## Aim gained on top of that when somebody else flanks them as well, with the skill for it ([constant Abilities.PINCER]).
+const PINCER := 40
+## Melee accuracy gained for each point of Strength that ganging up gives ([method Blow.ganging_up]).
+const GANG_UP := 15
 ## Aim a reaction shot, such as overwatch fire, gives up for being snapped
 ## off at a moving target rather than lined up.
 const REACTION_PENALTY := 15
@@ -88,6 +94,13 @@ class Estimate:
 	func _init(rounds := 1) -> void:
 		odds.resize(rounds)
 
+	## One a shot has been fired at already, of which only its [param odds] are told: what makes them up is not.
+	static func told(shown: PackedInt32Array) -> Estimate:
+		var estimate := Estimate.new(shown.size())
+		estimate.odds = shown
+		estimate.chance = shown[0]
+		return estimate
+
 	## Adds [param value] percentage points under [param label].
 	func add(label: String, value: int) -> void:
 		raw += value
@@ -99,6 +112,17 @@ class Estimate:
 		chance = odds[0]
 		if value != 0:
 			terms.append(Term.new(label, value))
+
+	## Adds each of [param parts], [code][name, amount][/code] pairs, [param times] over: -1 for what counts against it.
+	func add_all(parts: Array, times := 1) -> void:
+		for part: Array in parts:
+			add(part[0], part[1] * times)
+
+	## Makes its first round sure to hit, and those after it as likely as that leaves them ([constant BURST]), if they were
+	## not as likely already: [param label] is what does that.
+	func guarantee(label: String) -> void:
+		if raw < 100:
+			add(label, 100 - raw)
 
 	## Makes it a sure miss, whatever else counts for it, every round of a burst with it:
 	## [param label] is what does that, and takes off all there was.
@@ -117,9 +141,10 @@ class Estimate:
 
 ## The chance [param shooter] lands [param shot], with the gun it is taken with. [param reaction] marks a
 ## shot taken as a reaction, out of the shooter's own turn. [param sight] is the board's they
-## are both on, for who sees whom.
+## are both on, for who sees whom. [param asker] is whoever asked for it as they shoot at the same target themselves
+## ([Assist]), whose skills say what it gives up for being a reaction.
 static func for_shot(
-	sight: LineOfSight, shooter: Combatant, shot: LineOfSight.Shot, reaction := false
+	sight: LineOfSight, shooter: Combatant, shot: LineOfSight.Shot, reaction := false, asker: Combatant = null
 ) -> Estimate:
 	var gun := shooter.gun(shot.gun)
 	var estimate := Estimate.new(gun.rounds)
@@ -127,14 +152,23 @@ static func for_shot(
 	if shooter.marks_by_shooting():
 		# It is marked before the shot is fired, which is the first to gain by it.
 		mark = mark.max(shooter.mark_of_its())
+	if asker != null and asker.marks_by_shooting():
+		# As it will be by then, theirs being fired first.
+		mark = mark.max(asker.mark_of_its())
+	var pincer := shooter.ability_level(Abilities.PINCER)
+	if pincer > 0 and not sight.is_pincered(shooter, shot):
+		pincer = 0
 	estimate.critical = clampi(
 		gun.crit_chance + _for_each_seen(sight, shooter, Abilities.OPPORTUNIST) + mark.y, 0, 100)
 	estimate.add("Aim", shooter.aim)
 	estimate.add("Aiming", shooter.aim_bonus())
+	estimate.add_all(accuracy_parts(sight, shooter))
+	estimate.add("Spotter", _in_company(sight, shooter, Abilities.SPOTTER))
 	estimate.add("Target Rich", _for_each_seen(sight, shooter, Abilities.TARGET_RICH))
 	estimate.add("Marked", mark.x)
-	estimate.add("Evasion", -shot.target.evasion_value())
-	estimate.add("Elusive", -_elusive(sight, shot.target))
+	estimate.add(
+		"Ledger Sights", shooter.ability_amount(Abilities.LEDGER_SIGHTS) * shot.target.grudge_of(shooter.side))
+	estimate.add_all(evasion_parts(sight, shot.target), -1)
 	estimate.add("Cover", -(HALF_COVER if shot.low_profile else cover_penalty(shot.cover)))
 	estimate.add("Low Profile", HALF_COVER - FULL_COVER if shot.low_profile else 0)
 	var hunkering := hunker_penalty(shot.target, shot.cover)
@@ -142,6 +176,7 @@ static func for_shot(
 	# Hunkering down is part of the cover it is done behind, and never more is ignored than the two are worth.
 	estimate.add("Keen Eye", mini(shooter.ability_amount(Abilities.KEEN_EYE), cover_penalty(shot.cover) + hunkering))
 	estimate.add("Flanking", FLANKING if shot.flanked else 0)
+	estimate.add("Pincer", PINCER if pincer == 1 else 0)
 	# Height tells both ways: shooting uphill costs as much as shooting down
 	# gains.
 	estimate.add("Height", (shot.from.y - shot.target_tile.y) * shooter.height_bonus)
@@ -149,7 +184,12 @@ static func for_shot(
 	# Only whole steps count, so the number holds still while the player
 	# shuffles about within a step.
 	estimate.add("Distance", -floori(shot.distance / Weapon.DISTANCE_STEP) * gun.aim_drop)
-	estimate.add("Reaction", -reaction_penalty(sight, shooter) if reaction else 0)
+	var asked := asker.ability_level(Abilities.ASSIST) if asker != null else 0
+	estimate.add("Reaction", -reaction_penalty(sight, shooter) if reaction and asked < 2 else 0)
+	if pincer > 1:
+		estimate.guarantee("Pincer")
+	if asked > 2:
+		estimate.guarantee("Assist")
 	if reaction and shot.target.slips_overwatch():
 		estimate.rule_out("Lightning Reflexes")
 	return estimate
@@ -167,10 +207,53 @@ static func _high_ground(shooter: Combatant, shot: LineOfSight.Shot, gun: Weapon
 	return shot.levels_above() * shooter.ability_amount(Abilities.HIGH_GROUND) if gun.has_tag(Item.SNIPER) else 0
 
 
-## The evasion [param target]'s skill for that gives it, for every enemy it sees: none while it is
-## [member Combatant.all_out], as of its own.
-static func _elusive(sight: LineOfSight, target: Combatant) -> int:
-	return _for_each_seen(sight, target, Abilities.ELUSIVE) if not target.all_out else 0
+## Each thing that makes up the Evasion [param target] has where it stands, as a [code][name, amount][/code] pair, which
+## every attack on it loses: its own, and what its skills, those of others on its side, and its enemies' make of it. It has
+## none of any kind while it is [member Combatant.all_out], nor devoted to survival, unless it has the skill for that
+## ([constant Abilities.UNCANNY_SURVIVAL]). What fear takes off it is never more than there is.
+static func evasion_parts(sight: LineOfSight, target: Combatant) -> Array:
+	var survives := target.devotion == Abilities.DEVOTION_TO_SURVIVAL
+	var uncanny := target.is_devoted_with(Abilities.DEVOTION_TO_SURVIVAL, Abilities.UNCANNY_SURVIVAL)
+	if target.all_out or (survives and not uncanny):
+		return []
+	var parts := [
+		["Evasion", target.evasion],
+		["Elusive", _for_each_seen(sight, target, Abilities.ELUSIVE)],
+		["Shoulder to Shoulder", _in_company(sight, target, Abilities.SHOULDER_TO_SHOULDER)],
+		["Inspired Target", target.inspired.x],
+		["Uncanny Survival", Combatant.UNCANNY_EVASION if uncanny else 0],
+	]
+	var fear := sight.fear_on(target)
+	if fear > 0:
+		parts.append(["Fearful Target", -clampi(Combatant.total_of(parts), 0, fear)])
+	return Combatant.worth_naming(parts)
+
+
+## All of it together, on the board it is on.
+static func evasion_of(target: Combatant) -> int:
+	return Combatant.total_of(evasion_parts(LineOfSight.new(target.on), target))
+
+
+## Each thing besides its own Aim or Melee Accuracy that a unit's chance to hit gains or loses by, a shot or, with
+## [param melee], a strike, whoever it is at and as a [code][name, amount][/code] pair: what inspires it, what it is devoted
+## to, and whom it fears.
+static func accuracy_parts(sight: LineOfSight, unit: Combatant, melee := false) -> Array:
+	var perfect := Abilities.DEVOTION_TO_PERFECTION
+	return Combatant.worth_naming([
+		["Inspired", unit.inspired.x],
+		["Devotion to Perfection", unit.devoted_amount(perfect, perfect)],
+		[
+			"Beyond Perfection",
+			Combatant.BEYOND_PERFECTION if unit.is_devoted_with(perfect, Abilities.BEYOND_PERFECTION) else 0],
+		["Blood Rite", unit.devoted_amount(Abilities.DEVOTION_TO_BLOOD, Abilities.BLOOD_RITE) if melee else 0],
+		["Fearsome", -sight.fear_on(unit)],
+	])
+
+
+## What [param unit]'s skills give it of [param ability], one that counts next to anybody on its side.
+static func _in_company(sight: LineOfSight, unit: Combatant, ability: StringName) -> int:
+	var amount := unit.ability_amount(ability)
+	return amount if amount != 0 and sight.has_company(unit) else 0
 
 
 ## What [param unit]'s skills give it of [param ability], one that counts for each enemy it sees.
@@ -195,9 +278,10 @@ static func for_strike(sight: LineOfSight, striker: Combatant, target: Combatant
 	estimate.critical = clampi(blade.crit_chance + mark.y, 0, 100)
 	estimate.add("Melee Accuracy", striker.melee_accuracy)
 	estimate.add(blade.display_name, blade.strike_bonus)
+	estimate.add_all(accuracy_parts(sight, striker, true))
+	estimate.add("Gang Up", GANG_UP * Blow.ganging_up(sight, striker, target))
 	estimate.add("Marked", mark.x)
-	estimate.add("Evasion", -target.evasion_value())
-	estimate.add("Elusive", -_elusive(sight, target))
+	estimate.add_all(evasion_parts(sight, target), -1)
 	return estimate
 
 

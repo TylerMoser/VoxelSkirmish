@@ -124,10 +124,11 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Turn the camera | Hold `Q` / `E` |
 | Zoom | Mouse wheel. Zoomed far in, the camera sits back by itself for anybody standing too high up to fit on the screen, and comes in again as you look elsewhere |
 | Select a squad member | `Tab` / `Shift+Tab`, left-click them, or click their card on the squad panel (bottom left) |
-| Choose an action | Press its number, `1` to `9`, `0` for the tenth, `-` for the eleventh, `=` for the twelfth and `Backspace` for the thirteenth, or click its icon, on the action bar (bottom middle). Over the bar is what the one up, or the one under the mouse, is called, does and costs, and if it is greyed out, why. Choose it again, or press `Esc`, to go back to **Move**, which is taken up whenever a squad member is selected |
+| Choose an action | Press its number, `1` to `9`, `0` for the tenth, `-` for the eleventh, `=` for the twelfth, `Backspace` for the thirteenth and `\` for the fourteenth, or click its icon, on the action bar (bottom middle). Over the bar is what the one up, or the one under the mouse, is called, does and costs, and if it is greyed out, why. Choose it again, or press `Esc`, to go back to **Move**, which is taken up whenever a squad member is selected |
 | Point at a tile without the mouse | The arrow keys bring out the tile cursor, a bright square with a marker bobbing over it, on the squad member selected, and step it a tile at a time, for **Move** and **Throw Grenade**. Using the mouse again puts it away |
 | Move | Hold right-click to preview the path to the tile under the mouse, and let go to walk it. Let go off the tinted tiles, or press `Esc` while holding, to call it off. With the arrow keys, the path to the tile cursor is shown as it moves, and `Enter` / `Space` walks it |
 | Shoot / Strike | The view goes over the squad member's shoulder. `Tab` / `Shift+Tab` go from target to target, or click one, or its head in the row at the bottom right. Fire or strike with `Enter` / `Space`, the button under the target's name, or a click on the target lined up or on its head. Right-click or `Esc` goes back. The cursor turns to a hand over a target. With the Scout's **Charge** a strike is lined up from above: point at a tile beside the target to strike from there, and click it, or strike as usual |
+| Ask allies to shoot too | With a [Freeman's](#the-freemen) **Assist**, while a shot is lined up: `R` goes from one choice of who joins in to the next, then nobody. Or click them at the bottom of the panel, in the order they are to fire. Their odds are beside their names |
 | Skip the close view of an attack | Any key or mouse button, while an attack is shown from close to |
 | Overwatch | `Enter` / `Space`, or the button over the action bar, goes on overwatch, for every action the squad member has left |
 | Hunker Down | `Enter` / `Space`, or the button over the action bar, hunkers down behind cover, for one action. Only in cover; moving afterwards ends it |
@@ -137,9 +138,12 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Reload | `Enter` / `Space`, or the button over the action bar, loads a fresh magazine, for one action (the gun's Reload). Greyed out while the magazine is full. The rounds left show in the bottom-right corner |
 | Throw Grenade | Point at a tile to see the arc and the blast. Click it (left or right button), or press `Enter` / `Space`, to throw. A left click on a squad member still selects them |
 | Mark | With a Support's **Mark**: `Tab` / `Shift+Tab` go from one enemy they could shoot at to the next, or click one, or its head in the row at the bottom right. Mark them with `Enter` / `Space`, or a click on the one lined up, on its head or on the tick beside what the mark gives |
+| Lend a Hand / Name the Debt | As **Mark**: `Tab` / `Shift+Tab` go from one they could be used on to the next, or click one, and `Enter` / `Space`, a click on the one lined up or on the tick goes ahead. The tiles in reach are tinted. Lend a Hand is an [Infantry's](#the-freemen), and picks an ally; Name the Debt is a [dwarf's](#the-dwarven-guilds), and picks an enemy |
+| Inspire | With a [Freeknight's](#the-freemen) **Inspire**: `Enter` / `Space`, or the button over the action bar. The allies it would reach are marked |
+| Devotion | With a [Dark One's](#the-dark-ones) **Devotion**: those they have learned are listed over the action bar. `Tab` / `Shift+Tab` go from one to the next, or click one, and `Enter` / `Space`, the button or a second click takes it up |
 | Use Medkit | `Tab` / `Shift+Tab` cycle the wounded allies next to the squad member (or in reach, with a Support's **Long Toss**), then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
 | See Additional Info on anyone | Point at a squad member, on the map or on their card, or at an enemy, and press `F`: their stats, equipment and skills. `F`, `Esc` or **Close** closes it (see [Additional Info](#additional-info)) |
-| React | During a reaction window, `1`–`4`, or a click on their odds, fires the squad member with that number beside them (their place on the squad panel), or has them strike, and `0`, or a click on **Continue**, lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen. When a hit is about to land on someone with a [shield](#shields), or who can [parry](#the-scout), the same keys raise it, or parry, and `0` takes the hit. When an enemy is about to act in sight of a [Sharpshooter](#the-sharpshooter) with **Hair Trigger** on overwatch, they fire first, and `0`, or a click on **Hold fire**, lets the enemy go ahead. Someone who could do either of two things has a second number, `5`–`8`, for the second |
+| React | During a reaction window, `1`–`4`, or a click on their odds, fires the squad member with that number beside them (their place on the squad panel), or has them strike, and `0`, or a click on **Continue**, lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen. When a hit is about to land on someone with a [shield](#shields), or who can [parry](#the-scout), the same keys raise it, or parry, and `0` takes the hit. When an enemy is about to act in sight of a [Sharpshooter](#the-sharpshooter) with **Hair Trigger** on overwatch, they fire first, and `0`, or a click on **Hold fire**, lets the enemy go ahead. Someone who could do either of two things has a second number, `5`–`8`, for the second. A [Guildgunner](#the-dwarven-guilds) with **Second Barrel** is asked the same way whether to shoot again after a miss |
 | End the turn early | Hold `Shift` for a second, or hold **End Turn** in the top-right corner. Letting go calls it off, and with `Shift` so does pressing any other key |
 | Show or hide the tile grid | `G`, or **Tile Grid** on the pause menu's System tab: faint lines along the edges of the ground's tiles. Off until turned on |
 | See inside a building | On a map with floors, a stack of sheets halfway down the left edge: click a sheet, or press `PageUp` / `PageDown` to go up or down a floor. The top sheet shows everything; a floor under it hides every wall, gable and roof at that height and above, and whatever stands on them, units included. Only the view changes: the hidden units still see, shoot and can be shot |
@@ -190,9 +194,11 @@ closes it again.
 | Move | The path to the cursor is shown as it moves; `A` walks it |
 | Shoot / Strike | The view goes over the squad member's shoulder. `LB` / `RB` go from target to target, `A` fires or strikes, as the button under the target's name says, and `B` goes back. With the Scout's **Charge** a strike is lined up from above: move the cursor on to a tile beside the target to strike from there |
 | Skip the close view of an attack | Any button, while an attack is shown from close to |
-| Overwatch / Hunker Down / Aim / All Out Attack / Reload | `A` |
+| Ask allies to shoot too | With a Freeman's **Assist**, while a shot is lined up: `X` goes from one choice of who joins in to the next, then nobody |
+| Overwatch / Hunker Down / Aim / All Out Attack / Inspire / Reload | `A` |
+| Devotion | `LB` / `RB` go from one to the next, and `A` takes it up |
 | Throw Grenade | The arc and the blast follow the cursor; `A` throws |
-| Mark | `LB` / `RB` go from enemy to enemy, the cursor going with them, or put the cursor on one. `A` marks |
+| Mark / Name the Debt / Lend a Hand | `LB` / `RB` go from one they could be used on to the next, the cursor going with them, or put the cursor on one. `A` goes ahead |
 | Use Medkit | `LB` / `RB` cycle the wounded allies next to the squad member (or in reach, with a Support's **Long Toss**), and the squad member themselves if wounded, the cursor going with them, or put the cursor on one. `A` heals |
 | See Additional Info on anyone | `Y`, with the cursor on them. `LB` / `RB` change tab, d-pad down scrolls or goes into the skill trees, and `Y`, `B` or `Menu` closes it |
 | React | In a reaction window, one squad member's odds have an `A` beside them: `LB` / `RB` pick another, `A` fires or strikes, or raises their shield or parries, `B` lets the move or the enemy's action carry on, or takes the hit. There are 5 seconds to choose |
@@ -244,8 +250,8 @@ The first launch asks for your name. After that the game opens on the main menu:
 
 A roster opens on three tabs. **Characters** shows everyone on it, their details, equipment and
 skills. There you can rename or dismiss a character, and rename or delete the roster; someone
-dismissed leaves their gear behind, but what they cost is not paid back. **Hire** takes on any of the faction's unit types for 20 gold
-each, as often as you like; for now they differ only in name. **Shop** sells every item without
+dismissed leaves their gear behind, but what they cost is not paid back. **Hire** takes on any of the faction's four [unit types](#factions),
+each at its own price, as often as you like. **Shop** sells every item without
 running out, and buys yours for half its price. A new hire carries nothing, so buy them a gun and
 equip it. Everything is saved as you do it.
 
@@ -289,7 +295,7 @@ godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
 ### Battles
 
 The battle is `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by forest. Against the
-computer your squad is at one end and four enemies about the rest; against another player the two squads
+computer your squad is at one end and four enemies about the rest, one of each unit type of a faction drawn at random; against another player the two squads
 start at either end. It ends when either side is wiped out, **Victory**
 or **Defeat**, and then a battle report before the main menu: what each character took, dealt, killed
 and earned, who died, and the gold it brought in. Forfeiting it, or closing the game, counts as a loss.
@@ -298,7 +304,7 @@ What happens to a character in battle stays with them: a death takes
 them off the roster and puts their gear back in the inventory (what they are seen to drop on the
 battlefield is only for show). Wounds heal once the battle is over, and grenades and Medkits are never lost by being used. A victory earns the roster 10 gold, plus a gold for every coin still lying on
 the field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
-head as "+5 Gold". Forfeiting earns none of these.
+head as "+5 Gold". Forfeiting earns none of these. [Freemen](#the-freemen) can earn gold for kills too, there and then.
 
 Characters earn experience, and every 100 becomes a skill point (the rest carries over), shown on the
 Skills tab as "Skills (1)". These are all the ways to earn it:
@@ -314,8 +320,8 @@ So a shot that kills earns 10, and a grenade that kills two enemies earns 21: 1 
 of its own: one that only hurts earns the 1 for being thrown. Killing one's own side earns nothing. It is
 earned there and then, and kept however the battle goes, by whoever lives to the end of it.
 
-That tab lays out a skill tree for each of the character's Species, Sub-Species, Main Class and
-Multi-Class, headed by its name. A skill point learns any skill once every skill linked above it is
+That tab lays out a skill tree for the character's [faction](#factions), their unit type, their Main Class and
+their Multi-Class, each headed by its name. A skill point learns any skill once every skill linked above it is
 learned (see [Menus](#menus)). Some skills can be taken more than once, up to four more times, a
 skill point each: such a skill has a ring round it for every further time, lit from the innermost
 out as it is taken, and taking it once is enough to open the skills below it. What a skill gives, it
@@ -330,21 +336,142 @@ same skill opens their Multi-Class, a second and different class, which can like
 of that. What each can learn is below: the [Scout](#the-scout), the [Support](#the-support), the [Sharpshooter](#the-sharpshooter) and
 the [Heavy](#the-heavy).
 
-Everyone is a Human Minor Noble for now. The Human tree starts with
-**Ambition**: +1 HP, and taken again +1, +1, +2 and +5 more, +10 HP in all. It raises the most health
-the character can have, so one who is wounded stays as wounded as they were. Under it is
-**Hardiness**: +1 Defense, taken once, which comes off every hit as armor does and adds to it. Then
-**Dexterity**: +1 Move, a tile further for every action spent moving, and +5 Evasion, off the chance of
-every shot and strike at the character; taken once. Last is **Adaptability**: 5 skill points, there
-and then, once. It costs the one it takes to learn, so it leaves a character four better off, to
-spend on anything open to them.
+Their faction's tree and their unit type's come with them, and are a single path each: see [Factions](#factions), next.
 
-The Minor Noble tree starts with **Money Grubbing**: +1 Gold for the party after a combat the
-character fights in, and taken again +1, +3, +5 and +5 more, +15 Gold in all, and only if they are
-still standing at the end of it. Under it is **Ballistics Skill**: +10 Aim, taken once, on
-every shot the character takes, reactions included (not on a melee strike, which goes by Melee
-Accuracy). Last is **Weapon Skill**: +10 Melee Accuracy, on every strike, and taken again +1 Strength as
-well, a point more damage on every strike that lands.
+### Factions
+
+A roster is drawn from one of three factions. Each has a skill tree everyone in it shares and four unit types, each with a tree of its own.
+These are what a new hire starts with:
+
+| | HP | Defense | Move | Aim | Melee Accuracy | Strength | Evasion | Actions | Gold |
+|---|---|---|---|---|---|---|---|---|---|
+| **[Freemen](#the-freemen)** | | | | | | | | | |
+| Infantry | 10 | 0 | 4 | 65 | 65 | 0 | 0 | 3 | 20 |
+| Raider | 15 | 0 | 4 | 75 | 75 | 0 | 10 | 3 | 25 |
+| Marksman | 15 | 0 | 4 | 85 | 65 | 0 | 0 | 3 | 25 |
+| Freeknight | 20 | 0 | 4 | 90 | 90 | 0 | 10 | 3 | 40 |
+| **[Dwarven Guilds](#the-dwarven-guilds)** | | | | | | | | | |
+| Initiate | 12 | 0 | 3 | 65 | 65 | 0 | 0 | 3 | 20 |
+| Guildgunner | 18 | 0 | 3 | 80 | 70 | 1 | 0 | 3 | 30 |
+| Breaker | 18 | 0 | 3 | 70 | 85 | 2 | 0 | 3 | 30 |
+| Guardian | 24 | 2 | 3 | 65 | 65 | 1 | 0 | 3 | 40 |
+| **[Dark Ones](#the-dark-ones)** | | | | | | | | | |
+| Cultist | 6 | 0 | 4 | 50 | 50 | 0 | 0 | 2 | 15 |
+| Legionnaire | 15 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 25 |
+| Chosen | 20 | 1 | 4 | 75 | 75 | 1 | 0 | 3 | 30 |
+| Lord | 25 | 2 | 4 | 95 | 95 | 2 | 10 | 3 | 50 |
+
+In all of their skills:
+
+- **An ally** is anyone else on the same side, never the character themself. **Next to** is any of the eight tiles around, up to a level up or down.
+- **Can see** means with their own eyes: a clear line from them, whatever the rest of the squad sees. A skill that reaches **any distance** still needs that.
+- **Two who could give the same thing never add up**: the better of the two counts.
+- Skills in a tree are learned from the top down, each opening the next.
+
+### The Freemen
+
+None of them is much alone. They shoot together, stand together and get paid for it.
+
+| | Skill | Times | What it gives |
+|---|---|---|---|
+| Everyone | **Unmatched Greed** | 3 | Coins the character walks on are worth 2 gold; then every kill pays 2 gold; then 5 gold after every battle they live through |
+| | **Assist** | 3 | When the character shoots, an ally they can see within 4 tiles can shoot the same target too, for a reaction, at −15 to hit; then without the −15; then sure to hit |
+| | **Carrying Voice** | 4 | Allies can assist from 8 tiles; then 12; then 16; then any distance |
+| | **Concentrated Fire** | 4 | Allies who assist do +1 damage; then +2; then +3; then +4 |
+| Infantry | **Rifle Drill** | 1 | +5 Aim |
+| | **Bayonet Drill** | 1 | +5 Melee Accuracy |
+| | **Shoulder to Shoulder** | 2 | +10 Evasion next to an ally; then +20 |
+| | **Lend a Hand** | 4 | A new action, **Lend a Hand**: give one of their actions to an ally they can see within 4 tiles; then 8; then 12; then 16 |
+| Raider | **Head Start** | 3 | +1 Move on the first move of each turn; then +2; then +3 |
+| | **Hard to Pin** | 4 | +5 Evasion; then +10; then +15; then +20 |
+| | **Gang Up** | 4 | For each ally next to the enemy they strike, +15 Melee Accuracy and +1 Strength; then +30 and +2; then +45 and +3; then +60 and +4 |
+| | **Pincer** | 2 | +40 Aim against a flanked target that an ally flanks as well; then sure to hit |
+| Marksman | **Spotter** | 4 | +5 Aim next to an ally; then +10; then +15; then +20 |
+| | **Pincer** | 2 | As the Raider's |
+| | **Standing Orders** | 1 | Allies who assist this character spend no reaction, and need none |
+| | **Firing Line** | 2 | Two allies can assist one shot; then three |
+| Freeknight | **Inspire** | 3 | A new action, **Inspire**: allies they can see within 4 tiles have +2 Aim, Melee Accuracy and Evasion until your next turn; then +5; then +10 |
+| | **Rallying Cry** | 4 | Inspire reaches 8 tiles; then 12; then 16; then any distance |
+| | **Battle Fervor** | 3 | Inspired allies also have +1 Strength and +1 damage with guns; then +2; then +3 |
+| | **Second Wind** | 4 | Inspire heals 1 HP; then 2; then 3; then 5 |
+
+- **Assist** is chosen while you line up a **Shoot**, never for Unleash or a reaction. The character's shot comes first, then their allies', one after another.
+  Each ally fires the gun in their hands, needs a clear shot of their own, and does not have to be on overwatch. **Their reaction and their round are spent even if the target is already down.**
+  How far, how well and how hard they shoot goes by the skills of whoever asked; the ally needs none.
+- **Lend a Hand** only fills an ally up again, never above the actions they have in a turn, and they can use it at once.
+- **Inspire** is once a turn, and never helps the Freeknight who does it, though another can inspire them. An ally inspired twice has the better of the two, the healing too.
+- **Pincer** goes by [flanking](#line-of-sight-and-cover) as it is for everyone: the target is in cover, and that cover faces neither the character nor the ally. The
+  ally needs only a clear line, not a gun.
+
+### The Dwarven Guilds
+
+They forget nothing. Whoever wrongs one of them is written down, for all of them to settle.
+
+**Grudge Marks** are held against an enemy by the whole squad until the battle ends, and there is no limit to them. The number beside an enemy's health says how
+many they have. They do nothing by themselves: the dwarves' skills count them.
+
+| | Skill | Times | What it gives |
+|---|---|---|---|
+| Everyone | **Stoneblood** | 4 | +1 HP; then +2; then +3; then +1 Defense as well |
+| | **Long Memory** | 1 | An enemy who lands a critical hit on the character gets a Grudge Mark |
+| | **Every Slight** | 1 | An enemy who lands any hit on them gets a Grudge Mark |
+| | **Name the Debt** | 4 | A new action, **Name the Debt**: give an enemy they can see within 4 tiles a Grudge Mark; then 8; then 12; then 16 |
+| Initiate | **Eager Apprentice** | 1 | +1 Move on the first move of each turn |
+| | **Settle the Score** | 1 | +1 Strength against enemies with Grudge Marks |
+| | **Grudge-Hardened** | 1 | Attacks by enemies with Grudge Marks have 1 less Armor Piercing against the character |
+| | **Unbowed** | 1 | +1 Defense against enemies with Grudge Marks |
+| Guildgunner | **Ledger Sights** | 4 | +1 Aim for each Grudge Mark on the target; then +2; then +3; then +4 |
+| | **Paid in Lead** | 3 | +1 damage with guns against enemies with Grudge Marks; then +2; then +3 |
+| | **Double Entry** | 1 | Critical hits on enemies with Grudge Marks do double damage, not half as much again |
+| | **Second Barrel** | 1 | After missing an enemy with Grudge Marks, a reaction can be spent to shoot at them again |
+| Breaker | **Rolling Start** | 2 | +1 Move on the first move of each turn; then +2 |
+| | **Mounting Anger** | 4 | +1 Strength for each Grudge Mark on the enemy they strike, up to 1; then 2; then 3; then 4 |
+| | **Crack the Shell** | 1 | Strikes at enemies with Grudge Marks shred 1 more Armor, with any melee weapon |
+| | **Unburdened** | 1 | Armor takes nothing off the character's Move |
+| Guardian | **Master Fitting** | 1 | Armor they wear gives 1 more Armor |
+| | **Grudge-Hardened** | 1 | As the Initiate's |
+| | **Held Against Them** | 1 | Their raised [shield](#shields) gives 1 more Defense against enemies with Grudge Marks |
+| | **Never Lowered** | 1 | Their shield is always raised, for no reaction |
+
+- **An attack gives its marks once it is over**, however many rounds or people it hit each dwarf with: 1 for a hit, 2 for a critical one to a dwarf with both skills. Grenades, grazes and
+  hits that armor stops count, and so does one that kills.
+- **Second Barrel** asks, with the odds of the second shot and 5 seconds to choose. It is at full odds, and costs a reaction and a round. A machine gun
+  has to miss with all five.
+- **Never Lowered** gives way only to a Heavy's **All Out Attack**, until the next turn.
+
+### The Dark Ones
+
+Each may give themself to something once a battle, and is the better for it. Those who are, are worse to stand near.
+
+**A Devotion** is taken up once a battle, for no actions, and lasts until it ends. A Dark One who has learned several chooses one.
+
+| | Skill | Times | What it gives |
+|---|---|---|---|
+| Everyone | **Devotion to Blood** | 3 | +1 Strength; then +2; then +3 |
+| | **Devotion to Change** | 3 | +1 Move on the first move of each turn; then +2; then +3 |
+| | **Devotion to Survival** | 3 | +1 Defense, but no Evasion at all; then +2; then +3 |
+| | **Devotion to Perfection** | 3 | +2 Aim and Melee Accuracy; then +5; then +10 |
+| Cultist | **Eager** | 1 | +1 Move on the first move of each turn |
+| | **Restless** | 1 | +1 Move on every other move |
+| | **Twitchy** | 2 | +5 Evasion; then +10 |
+| | **Frenzied** | 1 | 3 actions a turn, not 2 |
+| Legionnaire | **Blood Rite** | 3 | With Devotion to Blood, +5 Melee Accuracy; then +10; then +15 |
+| | **Warped Stride** | 1 | With Devotion to Change, +1 Move on every move |
+| | **Hardened Shell** | 1 | With Devotion to Survival, attacks on them have 1 less Armor Piercing |
+| | **Flawless Guard** | 1 | With Devotion to Perfection, +1 Defense |
+| Chosen | **Sapping Presence** | 1 | With Devotion to Blood, enemies they can see within 4 tiles have no Strength, wherever it comes from |
+| | **Dragging Presence** | 1 | With Devotion to Change, every move of those enemies is 1 tile shorter |
+| | **Uncanny Survival** | 1 | With Devotion to Survival, they keep their Evasion and have +20 more |
+| | **Beyond Perfection** | 1 | With Devotion to Perfection, +5 more Aim and Melee Accuracy |
+| Lord | **Fearsome** | 3 | With any Devotion, enemies they can see within 4 tiles have −2 Aim, Melee Accuracy and Evasion; then −5; then −10 |
+| | **Long Shadow** | 4 | Fearsome reaches 8 tiles; then 12; then 16; then any distance |
+| | **Fed by Pain** | 1 | With any Devotion, +1 Strength for the rest of the battle each time an attack hurts them |
+| | **Refuse to Die** | 1 | With any Devotion, the first attack that would kill them leaves them on 1 HP |
+
+- **What a Lord or a Chosen does to those near them goes by where everyone is at that moment**: step out of reach or out of sight and it stops. A skull marks whoever is in it, and pointing at the
+  Lord or the Chosen shows how far it goes. It never takes Evasion below 0, nor a move below 1 tile.
+- **Refuse to Die** holds through the whole of the attack that would have killed them, all five rounds of a machine gun's too. The next can kill them.
+- A Cultist cannot fire the Heavy Machine Gun, which takes 3 actions, until they are **Frenzied**.
 
 ### The Scout
 
@@ -501,7 +628,7 @@ this changes the rules, or gives anyone more time.
 ### Actions and gear
 
 Which actions a squad member has depends on what they have equipped. Everyone can **Move** and
-**Hunker Down**. **Shoot**, **Overwatch** and **Reload** need a gun (see [Guns](#guns)) in a weapon slot. **Strike**
+**Hunker Down**, and some skills bring an action of their own. **Shoot**, **Overwatch** and **Reload** need a gun (see [Guns](#guns)) in a weapon slot. **Strike**
 needs a [melee weapon](#melee-weapons) in a weapon slot, and is greyed out until an enemy stands next
 to the squad member. A [shield](#shields) goes in a weapon slot too, and gives a reaction, Raise Shield. Every gun but the Pistol, and the Greatsword, the Great Axe and the Great Hammer, are **two-handed**: a squad member
 can carry only one two-handed weapon, with a one-handed weapon or a shield beside it, unless they are a [Heavy](#the-heavy) with **Giant's Grip**. A squad member with neither gun nor melee weapon can only move and hunker down. **Throw Grenade**
@@ -530,14 +657,15 @@ Pointing at anyone in a battle, friend or enemy, offers **Additional Info** (`F`
 shows what each of their stats is and does, what is in each of their equipment slots and what the battle
 has left of it, their skill trees, what they have left this turn and have done this battle, and their
 experience. It shows all of that for another player's soldiers as it does for your own; the computer's
-units have no skills or experience. It pauses a battle against the computer.
+units have no skills or experience. Whatever faction skills have going on with them is there in words too: that they are
+inspired, their Devotion, the Grudge Marks against them, whose presence they are in. It pauses a battle against the computer.
 
 ### Action points
 
-Every unit gets **3 actions** a turn. Moving costs one action per `move_range` (4) tiles of path,
+Every unit gets **3 actions** a turn, but for a [Cultist](#the-dark-ones), who starts out with 2. Moving costs one action per `move_range` tiles of path (4, or 3 for a dwarf),
 so a long walk can cost two or three. Heavy [armor](#armor) makes them shorter. Striking, throwing a grenade, using a medkit and hunkering down cost
 one each. Shooting and reloading cost what the gun says ([Guns](#guns)): one each for the Rifle, whose second shot in a turn takes two. The player's turn ends when every member has spent their budget, or early by
-holding `Shift` or **End Turn**. Marking an enemy, with a [Support's](#the-support) **Mark**, costs one, and so do a [Sharpshooter's](#the-sharpshooter) **Aim** and a [Heavy's](#the-heavy) **All Out Attack**. A Heavy's **Unleash** costs three.
+holding `Shift` or **End Turn**. Marking an enemy, with a [Support's](#the-support) **Mark**, costs one, and so do a [Sharpshooter's](#the-sharpshooter) **Aim** and a [Heavy's](#the-heavy) **All Out Attack**. A Heavy's **Unleash** costs three. An Infantry's **Lend a Hand**, a Freeknight's **Inspire** and a dwarf's **Name the Debt** cost one, and a Dark One's **Devotion** nothing.
 
 ### Reactions and overwatch
 
@@ -732,7 +860,7 @@ it away for the rest of the battle, while nothing gets past Defense.
 whether you walk there in one go or a piece at a time. The first move of a turn is the first action spent walking,
 whatever else was done before it. A step out of cover to shoot is no move. The tinted tiles always show how far each
 action goes. A character's **Move** has the weight counted: 3 in Full-Plate, and "4, then 3" in Half-Plate.
-Dexterity's extra tile adds to it. Armor cannot be seen on a figure, but heavier armor sounds of metal as it is
+Skills that add to Move add to that. Armor cannot be seen on a figure, but heavier armor sounds of metal as it is
 hit.
 
 ### Ammo and reloading
@@ -779,6 +907,8 @@ standing on a hidden roof still sees, shoots and can be shot. A click goes throu
 the floor you can see, and the gamepad's tile cursor keeps to tiles that are shown.
 
 ### Enemies
+
+The computer fields one of each unit type of a [faction](#factions) drawn at random, with that type's stats, a Rifle and no skills.
 
 Enemies play by the squad's rules: an action per 4 tiles walked, and what their gun
 takes to shoot and to reload, and they walk into overwatch the same way. They only shoot at whoever one of them
@@ -892,9 +1022,9 @@ leans out: its cover, height and distance are its own tile's.
 
 | Term | Source | Default |
 |---|---|---|
-| **Aim** | shooter's stat | 90 |
+| **Aim** | shooter's stat | 50 to 95, by [unit type](#factions) |
 | **Aiming** | the shooter has taken [aim](#the-sharpshooter) and not moved since | +10 to +30 |
-| **Evasion** | target's stat | 0 |
+| **Evasion** | target's stat | 0 or 10 |
 | **Cover** | half cover / full cover | −20 / −40 |
 | **Hunkered** | the target has hunkered down, and its cover counts against the shot | −20 |
 | **Flanking** | target in cover that does not face the shot | +20 |
@@ -908,11 +1038,15 @@ rather than continuous, so the number holds still while you shuffle about within
 is free, 4–7 costs one step, and so on. Nothing else limits how far a shot can be taken from, but for the guns
 that lose damage with distance. A machine gun's later rounds take their penalty off this sum
 ([Guns](#guns)). A [Scout's](#the-scout) Elusive and Target Rich, and a
-[Sharpshooter's](#the-sharpshooter) High Ground, Keen Eye and Low Profile, are terms of their own, by those names.
+[Sharpshooter's](#the-sharpshooter) High Ground, Keen Eye and Low Profile, are terms of their own, by those names, and
+so is everything a [faction's](#factions) skills add or take off.
+
+**Sure to hit**, as some of the [Freemen's](#the-freemen) shots are, means 100% whatever counts against it. For a machine gun that is the
+first round, and the later ones lose their usual share: 75%, then 50%. Only Lightning Reflexes beats it.
 
 The sum itself is beside the odds while you aim, one line per term that mattered.
 
-Every shot that lands deals its weapon's damage (a rifle does 3 to 5 against 10 health), less the
+Every shot that lands deals its weapon's damage (a rifle does 3 to 5 against an Infantry's 10 health), less the
 target's **Armor** and **Defense**, down to nothing: a rifle does 2 to 4 to a target in Light Armor, and 1 at most to one
 in Full-Plate.
 
@@ -930,7 +1064,7 @@ damage while you aim. A [mark](#the-support) can make it likelier, for shots and
 ### Melee
 
 **Strike** hits an enemy on one of the eight tiles around the striker, up to a level above or below.
-Its chance to hit is the same sum with **Melee Accuracy** (90 by default, shown on the Roster's
+Its chance to hit is the same sum with **Melee Accuracy** (a stat, shown on the Roster's
 Details page) in place of Aim, and nothing about the ground counting:
 
 ```
@@ -939,7 +1073,7 @@ Melee Accuracy + the weapon's own bonus or penalty − Evasion + Marked
 
 Cover, flanking, height and distance are all worth nothing in melee for now, and a strike is only ever a
 reaction with a [Scout's](#the-scout) Bladestorm or Parry. A strike that lands deals its weapon's damage (the Shortsword does 2 to 4)
-plus the striker's **Strength** (0 by default, also on the Details page) and whatever its rules add
+plus the striker's **Strength** (0 to 2 to begin with, also on the Details page) and whatever its rules add
 ([Melee weapons](#melee-weapons)); a critical hit does half as much again as all of that; and only then are the
 target's Armor, but for what the weapon pierces, and Defense taken off. So a Warhammer does 11 to 13 to a target with no
 armor on, and 5 to 7 to one in Chainmail. Strength adds nothing to shots. A [Heavy](#the-heavy) who has gone all out does double all of that, before any critical hit. A strike lands at once, with its damage, **GRAZE**,
@@ -1300,11 +1434,12 @@ vcom/                     the Godot project
                           among them)
     Blood/                blood: wounds, the spray, and the pools it runs into
     Actions/              the action bar's actions: Move, Shoot, Strike, Overwatch, Reload, Hunker
-                          Down, Throw Grenade, Use Medkit, and the classes' Mark, Aim, Unleash and All Out Attack
+                          Down, Throw Grenade, Use Medkit, and the skills': Mark, Aim, Unleash, All Out Attack,
+                          Lend a Hand, Inspire, Name the Debt and Devotion
     Audio/                every sound and piece of music: what there is, how loud, and playing it
     Characters/           the rigged voxel figure every unit wears: its rig, animations and how it is baked
     Items/                items: weapons, armor, grenades, and the inventory
-    Roster/               characters, factions, rosters and saving them
+    Roster/               characters, factions and what they teach, rosters and saving them
     UI/                   HUD and menus, built in code rather than scenes, and the gamepad's prompts
       MainMenu/           the main menu's pages
   Resources/              shared resources: weapons and items, characters and their skills, AI,
@@ -1334,7 +1469,7 @@ MagicaVoxel/              source .vox art
 Icons/                    placeholder icons, black and white, for the UI to draw on; those it uses are
                           copied to vcom/UI/Icons/
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the two
-                          cameras, destruction, the fog of war, the gamepad, glass and windows, grenades, the HUD,
+                          cameras, destruction, the factions, the fog of war, the gamepad, glass and windows, grenades, the HUD,
                           hunkering down, levels, the level editor, lights and the time of day, medkits, melee weapons, menus,
                           multiplayer, the roster, seeing inside buildings, shooting, skills, sound and voxel
                           models

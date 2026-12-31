@@ -181,6 +181,33 @@ func cycles_targets() -> bool:
 	return false
 
 
+## What LB and RB go to the next of, for the gamepad's prompt, while [method cycles_targets].
+func cycle_hint() -> String:
+	return "Target"
+
+
+## What else there is for the gamepad to do while the action is up, as rows of its prompts ([ControlHints]).
+func more_hints() -> Array:
+	return []
+
+
+## What there is to choose between before the action is confirmed, for one with [member has_button] that is a choice of
+## several things, as [code][name, what it does][/code] each: the caption over the bar has them, to be clicked
+## ([ActionCaption]). Empty for one that is a single thing.
+func choices(_unit: Unit) -> Array:
+	return []
+
+
+## Which of [method choices] is picked.
+func chosen() -> int:
+	return -1
+
+
+## The choice [param _index] along was clicked: picks it, or carries the action out with it if it is picked already.
+func choose(_index: int) -> void:
+	pass
+
+
 ## Whoever the action has lined up, or null: nobody, or an action that lines nobody up.
 func lined_up() -> Unit:
 	return null

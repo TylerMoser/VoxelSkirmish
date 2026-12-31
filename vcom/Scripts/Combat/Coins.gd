@@ -73,7 +73,7 @@ func _process(_delta: float) -> void:
 			continue
 		var tile := _grid.tile_at(unit.global_position)
 		if _piles.has(tile):
-			_take(tile, _grid.cell_center(LineOfSight.eye_cell(tile)), _is_ours(unit))
+			_take(tile, _grid.cell_center(LineOfSight.eye_cell(tile)), _is_ours(unit), unit.state.coin_gold())
 
 
 ## How many coins are seen lying on the map.
@@ -181,8 +181,9 @@ func _drop_stranded() -> void:
 
 
 ## Has every coin on [param tile] picked up, calling what they came to at
-## [param over] if it was [param ours].
-func _take(tile: Vector3i, over: Vector3, ours: bool) -> void:
+## [param over] if it was [param ours], each worth [param each] to whoever walked on to them
+## ([method Combatant.coin_gold]).
+func _take(tile: Vector3i, over: Vector3, ours: bool, each := Battle.COIN_GOLD) -> void:
 	var pile: Array = _piles[tile]
 	_piles.erase(tile)
 	for coin: Coin in pile:
@@ -190,7 +191,7 @@ func _take(tile: Vector3i, over: Vector3, ours: bool) -> void:
 	if ours:
 		Sounds.play_at(&"coin_pickup", over)
 	if ours and _overlay != null:
-		_overlay.flash_pickup(over, "+%d Gold" % (pile.size() * Battle.COIN_GOLD))
+		_overlay.flash_pickup(over, "+%d Gold" % (pile.size() * each))
 
 
 ## Where the coin [param index] up the pile on [param tile] rests: the first at

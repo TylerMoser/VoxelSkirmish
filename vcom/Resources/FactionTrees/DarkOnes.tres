@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FactionTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/FactionTree.gd" id="1_mm4v2"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_k1ofv"]
+[ext_resource type="Resource" path="res://Resources/Skills/DevotionToBlood.tres" id="3_uprbd"]
+[ext_resource type="Resource" path="res://Resources/Skills/DevotionToChange.tres" id="4_oxgfk"]
+[ext_resource type="Resource" path="res://Resources/Skills/DevotionToSurvival.tres" id="5_jpluc"]
+[ext_resource type="Resource" path="res://Resources/Skills/DevotionToPerfection.tres" id="6_q15xu"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_jgcx8"]
+
+[sub_resource type="Resource" id="Resource_l2err"]
+script = ExtResource("2_k1ofv")
+id = &"devotion_to_blood"
+skill = ExtResource("3_uprbd")
+
+[sub_resource type="Resource" id="Resource_e3by7"]
+script = ExtResource("2_k1ofv")
+id = &"devotion_to_change"
+skill = ExtResource("4_oxgfk")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"devotion_to_blood"])
+
+[sub_resource type="Resource" id="Resource_fotjk"]
+script = ExtResource("2_k1ofv")
+id = &"devotion_to_survival"
+skill = ExtResource("5_jpluc")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"devotion_to_change"])
+
+[sub_resource type="Resource" id="Resource_qtcky"]
+script = ExtResource("2_k1ofv")
+id = &"devotion_to_perfection"
+skill = ExtResource("6_q15xu")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"devotion_to_survival"])
+
+[sub_resource type="Resource" id="Resource_d7yr8"]
+script = ExtResource("7_jgcx8")
+nodes = Array[ExtResource("2_k1ofv")]([SubResource("Resource_l2err"), SubResource("Resource_e3by7"), SubResource("Resource_fotjk"), SubResource("Resource_qtcky")])
+
+[resource]
+script = ExtResource("1_mm4v2")
+display_name = "Dark Ones"
+tree = SubResource("Resource_d7yr8")

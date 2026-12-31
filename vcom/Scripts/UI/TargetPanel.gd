@@ -170,10 +170,17 @@ func bind_heal(target: Unit, amount: int, confirmable := false, kit := "Medkit")
 ## Shows [param target] as the enemy a mark is lined up on: what it would add to every attack on them, in
 ## place of a chance, [param worth] being that ([member Combatant.marks]). Edged in violet.
 func bind_mark(target: Unit, worth: Vector2i) -> void:
-	_show_unit(target, "Until your next turn" + _stance_of(target.state), true, "Mark", MarkBadge.COLOR)
-	_chance_label.text = MarkBadge.words(worth)
+	bind_pointed(
+		target, "Until your next turn" + _stance_of(target.state), "Mark", MarkBadge.words(worth), MarkBadge.COLOR)
+
+
+## Shows [param target] as somebody anything else that always works is lined up on, [param verb]: [param status] is how
+## things stand with them and [param words] what it does, in [param color], as the panel's edge is.
+func bind_pointed(target: Unit, status: String, verb: String, words: String, color: Color) -> void:
+	_show_unit(target, status, true, verb, color)
+	_chance_label.text = words
 	_chance_label.add_theme_font_size_override(&"font_size", MARK_FONT_SIZE)
-	_chance_label.add_theme_color_override(&"font_color", MarkBadge.COLOR)
+	_chance_label.add_theme_color_override(&"font_color", color)
 	reset_size()
 
 

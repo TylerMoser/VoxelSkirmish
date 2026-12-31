@@ -446,14 +446,16 @@ func _show_strike() -> void:
 			controller.highlights.set_layer(PUSH_LAYER, {pushed_to: PUSH_COLOR})
 	if _overlay == null:
 		return
-	var blow := Blow.of_strike(_unit.state, which, target.state, blade.push and pushed_to == null)
+	# From where it would be struck: who is near the unit there may take its Strength away.
+	var blow: Blow = _from(
+		from, _unit, Blow.of_strike.bind(_unit.state, which, target.state, blade.push and pushed_to == null))
 	var others := []
 	if blade.cleave:
 		for other: Combatant in _from(from, _unit, striking.cleaved.bind(_unit.state, target.state)):
 			others.append([
 				grid.cell_center(LineOfSight.eye_cell(grid.tile_at(other.position))),
-				Blow.words(other.damage_range(blow.halved())), false])
-	_overlay.show_strike(
+				Blow.words(other.damage_range(blow.cleaving(_unit.state, target.state, other))), false])
+	_from(from, _unit, _overlay.show_strike.bind(
 		grid.cell_center(LineOfSight.eye_cell(from if from != null else grid.tile_at(_unit.global_position))),
 		grid.cell_center(LineOfSight.eye_cell(grid.tile_at(target.global_position))),
 		_unit,
@@ -463,7 +465,7 @@ func _show_strike() -> void:
 		pushed_to,
 		others,
 		_reach.steps[_spot] if _reach != null else 0,
-	)
+	))
 
 
 ## Marks the tiles [param target] can be struck from, and the way to the one lined up.

@@ -1,13 +1,17 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_character"]
-[ext_resource type="Resource" uid="uid://boolev5y0joc4" path="res://Resources/Species/Human.tres" id="human"]
-[ext_resource type="Resource" uid="uid://dicls3ejtfpe4" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/Freemen.tres" id="1_o8hlq"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillSource.gd" id="2_xoavq"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="3_p5st2"]
+[ext_resource type="Resource" path="res://Resources/UnitTrees/Freemen/Marksman.tres" id="4_ttxhb"]
 
 [resource]
-script = ExtResource("1_character")
+script = ExtResource("3_p5st2")
 display_name = "Marksman"
 color = Color(0.25, 0.7, 0.35, 1)
-species = ExtResource("human")
-sub_species = ExtResource("minor_noble")
-hire_cost = 20
+faction_tree = ExtResource("1_o8hlq")
+unit_tree = ExtResource("4_ttxhb")
+max_health = 15
+aim = 85
+melee_accuracy = 65
+hire_cost = 25

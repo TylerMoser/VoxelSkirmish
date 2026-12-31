@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FactionTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/FactionTree.gd" id="1_5gla8"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_8o10f"]
+[ext_resource type="Resource" path="res://Resources/Skills/UnmatchedGreed.tres" id="3_osf2t"]
+[ext_resource type="Resource" path="res://Resources/Skills/Assist.tres" id="4_dlygv"]
+[ext_resource type="Resource" path="res://Resources/Skills/CarryingVoice.tres" id="5_7xwfg"]
+[ext_resource type="Resource" path="res://Resources/Skills/ConcentratedFire.tres" id="6_1lsap"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_msg1l"]
+
+[sub_resource type="Resource" id="Resource_fuer1"]
+script = ExtResource("2_8o10f")
+id = &"unmatched_greed"
+skill = ExtResource("3_osf2t")
+
+[sub_resource type="Resource" id="Resource_dphp5"]
+script = ExtResource("2_8o10f")
+id = &"assist"
+skill = ExtResource("4_dlygv")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"unmatched_greed"])
+
+[sub_resource type="Resource" id="Resource_e7n7s"]
+script = ExtResource("2_8o10f")
+id = &"carrying_voice"
+skill = ExtResource("5_7xwfg")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"assist"])
+
+[sub_resource type="Resource" id="Resource_w3fm0"]
+script = ExtResource("2_8o10f")
+id = &"concentrated_fire"
+skill = ExtResource("6_1lsap")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"carrying_voice"])
+
+[sub_resource type="Resource" id="Resource_xj5lm"]
+script = ExtResource("7_msg1l")
+nodes = Array[ExtResource("2_8o10f")]([SubResource("Resource_fuer1"), SubResource("Resource_dphp5"), SubResource("Resource_e7n7s"), SubResource("Resource_w3fm0")])
+
+[resource]
+script = ExtResource("1_5gla8")
+display_name = "Freemen"
+tree = SubResource("Resource_xj5lm")

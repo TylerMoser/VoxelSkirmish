@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_66cvb"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_l343q"]
+[ext_resource type="Resource" path="res://Resources/Skills/Spotter.tres" id="3_y3hcs"]
+[ext_resource type="Resource" path="res://Resources/Skills/Pincer.tres" id="4_u0xie"]
+[ext_resource type="Resource" path="res://Resources/Skills/StandingOrders.tres" id="5_7cryl"]
+[ext_resource type="Resource" path="res://Resources/Skills/FiringLine.tres" id="6_jvqwi"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_kaq1m"]
+
+[sub_resource type="Resource" id="Resource_6xrwl"]
+script = ExtResource("2_l343q")
+id = &"spotter"
+skill = ExtResource("3_y3hcs")
+
+[sub_resource type="Resource" id="Resource_v7yl0"]
+script = ExtResource("2_l343q")
+id = &"pincer"
+skill = ExtResource("4_u0xie")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"spotter"])
+
+[sub_resource type="Resource" id="Resource_rbi5h"]
+script = ExtResource("2_l343q")
+id = &"standing_orders"
+skill = ExtResource("5_7cryl")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"pincer"])
+
+[sub_resource type="Resource" id="Resource_bx7ux"]
+script = ExtResource("2_l343q")
+id = &"firing_line"
+skill = ExtResource("6_jvqwi")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"standing_orders"])
+
+[sub_resource type="Resource" id="Resource_n1cau"]
+script = ExtResource("7_kaq1m")
+nodes = Array[ExtResource("2_l343q")]([SubResource("Resource_6xrwl"), SubResource("Resource_v7yl0"), SubResource("Resource_rbi5h"), SubResource("Resource_bx7ux")])
+
+[resource]
+script = ExtResource("1_66cvb")
+display_name = "Marksman"
+tree = SubResource("Resource_n1cau")

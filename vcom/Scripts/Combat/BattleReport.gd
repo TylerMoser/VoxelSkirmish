@@ -97,8 +97,10 @@ var enemies := 0
 var enemies_killed := 0
 ## The side's turns begun.
 var turns := 0
-## Gold from coins, those swept up by a win included.
+## Gold from coins, those swept up by a win included, and what each was worth to whoever took it.
 var coin_gold := 0
+## Gold enemies killed were worth to whoever killed them ([method Combatant.kill_gold]).
+var kill_gold := 0
 var victory_gold := 0
 ## Gold the survivors' skills found.
 var skill_gold := 0
@@ -106,7 +108,7 @@ var skill_gold := 0
 
 ## All the gold the battle brought in.
 func total_gold() -> int:
-	return coin_gold + victory_gold + skill_gold
+	return coin_gold + kill_gold + victory_gold + skill_gold
 
 
 func survivors() -> int:
@@ -118,7 +120,7 @@ func facts() -> Dictionary:
 	return {
 		"fighters": fighters.map(func(fighter: Fighter) -> Dictionary: return fighter.facts()),
 		"enemies": enemies, "enemies_killed": enemies_killed, "turns": turns, "coin_gold": coin_gold,
-		"victory_gold": victory_gold, "skill_gold": skill_gold,
+		"kill_gold": kill_gold, "victory_gold": victory_gold, "skill_gold": skill_gold,
 	}
 
 
@@ -130,6 +132,7 @@ static func told(of: Dictionary) -> BattleReport:
 	report.enemies_killed = of.enemies_killed
 	report.turns = of.turns
 	report.coin_gold = of.coin_gold
+	report.kill_gold = of.kill_gold
 	report.victory_gold = of.victory_gold
 	report.skill_gold = of.skill_gold
 	return report

@@ -32,6 +32,8 @@ extends Control
 
 ## The player clicked the button that makes the attack lined up, or uses the medkit.
 signal confirmed
+## The player clicked the unit called [param id] among those who could shoot as well.
+signal assist_clicked(id: int)
 
 ## Half-width of the reticle, and the length of each of its corner arms.
 const RETICLE_SIZE := 22.0
@@ -182,6 +184,7 @@ func _init() -> void:
 	add_child(_panel)
 	_attack = AttackPanel.new()
 	_attack.confirmed.connect(confirmed.emit)
+	_attack.assist_clicked.connect(assist_clicked.emit)
 	add_child(_attack)
 
 
@@ -282,6 +285,23 @@ func show_mark(from: Vector3, to: Vector3, target: Unit, worth: Vector2i) -> voi
 	_aim(from, to)
 	_line_tint = Color(MarkBadge.COLOR, LINE_COLOR.a)
 	_bracket_tint = MarkBadge.COLOR
+
+
+## The same for anything else done to somebody that always works ([ReachAction]), all of it in [param color]:
+## [param status], [param verb] and [param words] are what the panel says ([method TargetPanel.bind_pointed]).
+func show_pointed(
+	from: Vector3, to: Vector3, target: Unit, status: String, verb: String, words: String, color: Color
+) -> void:
+	_panel.bind_pointed(target, status, verb, words, color)
+	_aim(from, to)
+	_line_tint = Color(color, LINE_COLOR.a)
+	_bracket_tint = color
+
+
+## Shows on the panel of the shot lined up whom [param asker] could ask to shoot as well, and those asked
+## ([method AssistList.show_offers]).
+func show_assists(asker: Unit, offers: Array[Assist], chosen: Array[int]) -> void:
+	_attack.show_assists(asker, offers, chosen)
 
 
 func _aim(from: Vector3, to: Vector3) -> void:

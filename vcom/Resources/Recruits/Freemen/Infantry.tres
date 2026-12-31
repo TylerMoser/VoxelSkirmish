@@ -1,13 +1,16 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="1_character"]
-[ext_resource type="Resource" uid="uid://boolev5y0joc4" path="res://Resources/Species/Human.tres" id="human"]
-[ext_resource type="Resource" uid="uid://dicls3ejtfpe4" path="res://Resources/SubSpecies/MinorNoble.tres" id="minor_noble"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/Freemen.tres" id="1_iue4w"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillSource.gd" id="2_u2u70"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="3_3et0v"]
+[ext_resource type="Resource" path="res://Resources/UnitTrees/Freemen/Infantry.tres" id="4_8btdw"]
 
 [resource]
-script = ExtResource("1_character")
+script = ExtResource("3_3et0v")
 display_name = "Infantry"
 color = Color(0.2, 0.45, 0.9, 1)
-species = ExtResource("human")
-sub_species = ExtResource("minor_noble")
+faction_tree = ExtResource("1_iue4w")
+unit_tree = ExtResource("4_8btdw")
+aim = 65
+melee_accuracy = 65
 hire_cost = 20

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_ftu70"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_3wqnc"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_oxk4d"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_xbtan"]
+
+[sub_resource type="Resource" id="Resource_apxhu"]
+script = ExtResource("3_oxk4d")
+amount = 4
+ability = &"rallying_cry"
+
+[sub_resource type="Resource" id="Resource_75tq1"]
+script = ExtResource("1_ftu70")
+description = "Inspire reaches allies within 8 tiles (up from 4)"
+effects = Array[ExtResource("2_3wqnc")]([SubResource("Resource_apxhu")])
+
+[sub_resource type="Resource" id="Resource_j8wsq"]
+script = ExtResource("3_oxk4d")
+amount = 4
+ability = &"rallying_cry"
+
+[sub_resource type="Resource" id="Resource_p3dff"]
+script = ExtResource("1_ftu70")
+description = "Inspire reaches allies within 12 tiles (up from 8)"
+effects = Array[ExtResource("2_3wqnc")]([SubResource("Resource_j8wsq")])
+
+[sub_resource type="Resource" id="Resource_vr37m"]
+script = ExtResource("3_oxk4d")
+amount = 4
+ability = &"rallying_cry"
+
+[sub_resource type="Resource" id="Resource_arg6j"]
+script = ExtResource("1_ftu70")
+description = "Inspire reaches allies within 16 tiles (up from 12)"
+effects = Array[ExtResource("2_3wqnc")]([SubResource("Resource_vr37m")])
+
+[sub_resource type="Resource" id="Resource_8de23"]
+script = ExtResource("3_oxk4d")
+amount = 1000
+ability = &"rallying_cry"
+
+[sub_resource type="Resource" id="Resource_vasmm"]
+script = ExtResource("1_ftu70")
+description = "Inspire reaches every ally this character can see, however far away (up from 16 tiles)"
+effects = Array[ExtResource("2_3wqnc")]([SubResource("Resource_8de23")])
+
+[resource]
+script = ExtResource("4_xbtan")
+display_name = "Rallying Cry"
+flavor = "They heard it in the next valley. They asked, politely, for quiet."
+levels = Array[ExtResource("1_ftu70")]([SubResource("Resource_75tq1"), SubResource("Resource_p3dff"), SubResource("Resource_arg6j"), SubResource("Resource_vasmm")])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_ewnbj"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_4ydxu"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_sbdnr"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_euyf5"]
+
+[sub_resource type="Resource" id="Resource_gtgnf"]
+script = ExtResource("3_sbdnr")
+ability = &"second_barrel"
+
+[sub_resource type="Resource" id="Resource_twjxe"]
+script = ExtResource("1_ewnbj")
+description = "After missing a target with a Grudge Mark, this character can spend a reaction to shoot at them again"
+effects = Array[ExtResource("2_4ydxu")]([SubResource("Resource_gtgnf")])
+
+[resource]
+script = ExtResource("4_euyf5")
+display_name = "Second Barrel"
+flavor = "The first one was to get their attention."
+levels = Array[ExtResource("1_ewnbj")]([SubResource("Resource_twjxe")])

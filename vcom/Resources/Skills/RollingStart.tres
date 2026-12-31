@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_3y2q8"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_b2imo"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_5l372"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_hxgm1"]
+
+[sub_resource type="Resource" id="Resource_c2k7d"]
+script = ExtResource("3_5l372")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_qloha"]
+script = ExtResource("1_3y2q8")
+description = "+1 Move on the first move of each turn"
+effects = Array[ExtResource("2_b2imo")]([SubResource("Resource_c2k7d")])
+
+[sub_resource type="Resource" id="Resource_pb4xb"]
+script = ExtResource("3_5l372")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_llvou"]
+script = ExtResource("1_3y2q8")
+description = "+2 Move on the first move of each turn (up from +1)"
+effects = Array[ExtResource("2_b2imo")]([SubResource("Resource_pb4xb")])
+
+[resource]
+script = ExtResource("4_hxgm1")
+display_name = "Rolling Start"
+flavor = "Slow to get going. Slower to stop."
+levels = Array[ExtResource("1_3y2q8")]([SubResource("Resource_qloha"), SubResource("Resource_llvou")])

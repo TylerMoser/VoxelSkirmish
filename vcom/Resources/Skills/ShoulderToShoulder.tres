@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_bhryi"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_2ydi3"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_s0wtm"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_nlhdd"]
+
+[sub_resource type="Resource" id="Resource_o86mq"]
+script = ExtResource("3_s0wtm")
+amount = 10
+ability = &"shoulder_to_shoulder"
+
+[sub_resource type="Resource" id="Resource_fo44m"]
+script = ExtResource("1_bhryi")
+description = "+10 Evasion while next to an ally"
+effects = Array[ExtResource("2_2ydi3")]([SubResource("Resource_o86mq")])
+
+[sub_resource type="Resource" id="Resource_i225w"]
+script = ExtResource("3_s0wtm")
+amount = 10
+ability = &"shoulder_to_shoulder"
+
+[sub_resource type="Resource" id="Resource_tlxau"]
+script = ExtResource("1_bhryi")
+description = "+20 Evasion while next to an ally (up from +10)"
+effects = Array[ExtResource("2_2ydi3")]([SubResource("Resource_i225w")])
+
+[resource]
+script = ExtResource("4_nlhdd")
+display_name = "Shoulder to Shoulder"
+flavor = "It is not that they are brave. It is that everyone is watching."
+levels = Array[ExtResource("1_bhryi")]([SubResource("Resource_fo44m"), SubResource("Resource_tlxau")])

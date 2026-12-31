@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_8p755"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_0m3hp"]
+[ext_resource type="Resource" path="res://Resources/Skills/Inspire.tres" id="3_g0h4a"]
+[ext_resource type="Resource" path="res://Resources/Skills/RallyingCry.tres" id="4_isr38"]
+[ext_resource type="Resource" path="res://Resources/Skills/BattleFervor.tres" id="5_3j3c7"]
+[ext_resource type="Resource" path="res://Resources/Skills/SecondWind.tres" id="6_hv28u"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_vnlsi"]
+
+[sub_resource type="Resource" id="Resource_k7fhi"]
+script = ExtResource("2_0m3hp")
+id = &"inspire"
+skill = ExtResource("3_g0h4a")
+
+[sub_resource type="Resource" id="Resource_q6137"]
+script = ExtResource("2_0m3hp")
+id = &"rallying_cry"
+skill = ExtResource("4_isr38")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"inspire"])
+
+[sub_resource type="Resource" id="Resource_1np86"]
+script = ExtResource("2_0m3hp")
+id = &"battle_fervor"
+skill = ExtResource("5_3j3c7")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"rallying_cry"])
+
+[sub_resource type="Resource" id="Resource_bqu2n"]
+script = ExtResource("2_0m3hp")
+id = &"second_wind"
+skill = ExtResource("6_hv28u")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"battle_fervor"])
+
+[sub_resource type="Resource" id="Resource_ixnbo"]
+script = ExtResource("7_vnlsi")
+nodes = Array[ExtResource("2_0m3hp")]([SubResource("Resource_k7fhi"), SubResource("Resource_q6137"), SubResource("Resource_1np86"), SubResource("Resource_bqu2n")])
+
+[resource]
+script = ExtResource("1_8p755")
+display_name = "Freeknight"
+tree = SubResource("Resource_ixnbo")

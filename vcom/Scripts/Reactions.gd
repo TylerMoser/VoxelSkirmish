@@ -128,10 +128,11 @@ var _grid: CombatGrid
 var _camera_rig: CameraRig
 var _prompts: ReactionPrompts
 var _notice: ReactionNotice
-## The other reactions there are, sharing the prompts and the notice: to an attack as it lands, and to what somebody
-## is about to do.
+## The other reactions there are, sharing the prompts and the notice: to an attack as it lands, to what somebody
+## is about to do, and to one's own shot having missed.
 var shields := ShieldReactions.new()
 var first := FirstFire.new()
+var again := ShootAgain.new()
 ## Shows a reaction's shot from close to. Null in a scene without one.
 var _director: CameraDirector
 ## The squad's reactions, and other players' to the squad.
@@ -216,6 +217,7 @@ var _overlay: ShotOverlay
 func _init() -> void:
 	add_child(shields)
 	add_child(first)
+	add_child(again)
 
 
 func _ready() -> void:
@@ -254,6 +256,7 @@ func _ready() -> void:
 	_incoming.aim_seconds = aim_seconds
 	shields.set_up(_squad, _grid, _camera_rig, _director, _prompts, _notice)
 	first.set_up(_squad, _grid, _camera_rig, _director, _prompts, _notice, _overlay, play_shot)
+	again.set_up(_squad, _grid, _camera_rig, _director, _prompts, _notice)
 	_shots.shields = shields
 	_incoming.shields = shields
 
@@ -433,6 +436,10 @@ func _hear() -> void:
 			_match.take_event()
 			await _play_first(event if event.kind != "landed" else _playback.whole(event))
 			_match.played(event.seq)
+		elif ShootAgain.is_for(event) and event.has("along"):
+			_match.take_event()
+			await _play_again(event)
+			_match.played(event.seq)
 		elif event.kind in ["shot", "strike", "landed"] and event.has("along"):
 			_match.take_event()
 			# On its own, it is what is left of an attack made while this player was away.
@@ -485,7 +492,7 @@ func _play_reaction(event: Dictionary) -> void:
 					_playback.ends_of(attacker, shot) if shot != null
 					else _body_points(attacker) + _body_points(target))
 			if shot != null:
-				await play_shot(event, attacker, shot, _asked_odds if ours else null)
+				await play_shot(event, attacker, shot, _odds_shown(event) if ours else null)
 			else:
 				if _director != null:
 					_director.roll(event, true)
@@ -507,6 +514,11 @@ func _play_reaction(event: Dictionary) -> void:
 		_camera_rig.release_frame()
 	_asked_odds = null
 	_go_on_after_attack()
+
+
+## The odds the player had the shot [param event] tells of taken at.
+func _odds_shown(event: Dictionary) -> HitChance.Estimate:
+	return again.odds_shown(event) if event.get("again", false) else _asked_odds
 
 
 ## Has the walk stop [param along] its way, where somebody is about to do something about it, or has: what the player
@@ -554,6 +566,17 @@ func _play_first(event: Dictionary) -> void:
 	elif not is_instance_valid(_mover) or _mover.health <= 0:
 		_set_open(false)
 		_offers.clear()
+
+
+## Whoever has missed the walker may shoot again there and then, or lets it be ([ShootAgain]): the walk is held where it is
+## until it is known what comes of that.
+func _play_again(event: Dictionary) -> void:
+	await _stop_at(event.along)
+	_asked = 0
+	await again.play(event)
+	await _playback.settle(event, _mover if _is_walking() else null)
+	if event.kind == "undone":
+		_go_on_after_attack()
 
 
 ## An attack on whoever is walking is over: the walk is over too, or goes on once the battle has said who may react to it
@@ -754,7 +777,7 @@ func release_view() -> void:
 
 ## Whether a reaction window is open, or anything else is held for somebody to choose what they do about it.
 func is_open() -> bool:
-	return _open or shields.is_open() or first.is_open()
+	return _open or shields.is_open() or first.is_open() or again.is_open()
 
 
 ## Opens or closes the window to match who may react where the mover is, and starts the

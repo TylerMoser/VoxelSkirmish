@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_fvrdg"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_se384"]
+[ext_resource type="Resource" path="res://Resources/Skills/Eager.tres" id="3_smrpa"]
+[ext_resource type="Resource" path="res://Resources/Skills/Restless.tres" id="4_c6cvv"]
+[ext_resource type="Resource" path="res://Resources/Skills/Twitchy.tres" id="5_47cie"]
+[ext_resource type="Resource" path="res://Resources/Skills/Frenzied.tres" id="6_kbkpv"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_m7itk"]
+
+[sub_resource type="Resource" id="Resource_ad03l"]
+script = ExtResource("2_se384")
+id = &"eager"
+skill = ExtResource("3_smrpa")
+
+[sub_resource type="Resource" id="Resource_nsx75"]
+script = ExtResource("2_se384")
+id = &"restless"
+skill = ExtResource("4_c6cvv")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"eager"])
+
+[sub_resource type="Resource" id="Resource_0fxnt"]
+script = ExtResource("2_se384")
+id = &"twitchy"
+skill = ExtResource("5_47cie")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"restless"])
+
+[sub_resource type="Resource" id="Resource_ia72u"]
+script = ExtResource("2_se384")
+id = &"frenzied"
+skill = ExtResource("6_kbkpv")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"twitchy"])
+
+[sub_resource type="Resource" id="Resource_f5ul8"]
+script = ExtResource("7_m7itk")
+nodes = Array[ExtResource("2_se384")]([SubResource("Resource_ad03l"), SubResource("Resource_nsx75"), SubResource("Resource_0fxnt"), SubResource("Resource_ia72u")])
+
+[resource]
+script = ExtResource("1_fvrdg")
+display_name = "Cultist"
+tree = SubResource("Resource_f5ul8")

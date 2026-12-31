@@ -1,14 +1,18 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="2_character"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Cultist.tres" id="3_cultist"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Legionnaire.tres" id="4_legionnaire"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Chosen.tres" id="5_chosen"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Lord.tres" id="6_lord"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/DarkOnes.tres" id="7_mhack"]
 
 [resource]
 script = ExtResource("1_faction")
 display_name = "Dark Ones"
-description = "placeholder"
+description = "Something answered them. It did not say what it was, and by then it seemed rude to ask. What it gave them is real enough, and what it wants in return has never quite come up.
+
+Each of the Dark Ones may take up one Devotion in a battle: to Blood, to Change, to Survival or to Perfection. It costs nothing and lasts until the end, and most of what their best can do depends on which it was. Cultists are cheap, and there are always more. A Lord is neither."
 recruits = Array[ExtResource("2_character")]([ExtResource("3_cultist"), ExtResource("4_legionnaire"), ExtResource("5_chosen"), ExtResource("6_lord")])
+teaches = ExtResource("7_mhack")

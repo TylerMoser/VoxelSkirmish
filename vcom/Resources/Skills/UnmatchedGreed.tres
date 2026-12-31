@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_4p1i7"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_6ieg6"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_64cwp"]
+[ext_resource type="Script" path="res://Scripts/Skills/CombatGold.gd" id="4_ecxip"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="5_pmkcb"]
+
+[sub_resource type="Resource" id="Resource_8fpd6"]
+script = ExtResource("3_64cwp")
+ability = &"unmatched_greed"
+
+[sub_resource type="Resource" id="Resource_t245e"]
+script = ExtResource("1_4p1i7")
+description = "Coins this character walks onto are worth 2 gold"
+effects = Array[ExtResource("2_6ieg6")]([SubResource("Resource_8fpd6")])
+
+[sub_resource type="Resource" id="Resource_vdieu"]
+script = ExtResource("3_64cwp")
+ability = &"unmatched_greed"
+
+[sub_resource type="Resource" id="Resource_y30we"]
+script = ExtResource("1_4p1i7")
+description = "Coins this character walks onto are worth 2 gold, and every enemy they kill is worth 2 gold"
+effects = Array[ExtResource("2_6ieg6")]([SubResource("Resource_vdieu")])
+
+[sub_resource type="Resource" id="Resource_pam12"]
+script = ExtResource("4_ecxip")
+amount = 5
+
+[sub_resource type="Resource" id="Resource_vy4uf"]
+script = ExtResource("1_4p1i7")
+description = "As before, and the party gains 5 gold after every combat this character fights in and survives"
+effects = Array[ExtResource("2_6ieg6")]([SubResource("Resource_pam12")])
+
+[resource]
+script = ExtResource("5_pmkcb")
+display_name = "Unmatched Greed"
+flavor = "Free men, not free swords. There is a difference, and it is itemized."
+levels = Array[ExtResource("1_4p1i7")]([SubResource("Resource_t245e"), SubResource("Resource_y30we"), SubResource("Resource_vy4uf")])

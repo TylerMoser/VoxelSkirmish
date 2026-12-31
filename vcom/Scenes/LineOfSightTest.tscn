@@ -20,6 +20,10 @@
 [ext_resource type="Script" path="res://Scripts/Actions/AimAction.gd" id="9_aim"]
 [ext_resource type="Script" path="res://Scripts/Actions/UnleashAction.gd" id="9_unleash"]
 [ext_resource type="Script" path="res://Scripts/Actions/AllOutAttackAction.gd" id="9_all_out"]
+[ext_resource type="Script" path="res://Scripts/Actions/LendAction.gd" id="9_lend"]
+[ext_resource type="Script" path="res://Scripts/Actions/InspireAction.gd" id="9_inspire"]
+[ext_resource type="Script" path="res://Scripts/Actions/DevotionAction.gd" id="9_devotion"]
+[ext_resource type="Script" path="res://Scripts/Actions/NameDebtAction.gd" id="9_debt"]
 [ext_resource type="Script" path="res://Scripts/UI/AmmoIndicator.gd" id="9_ammo"]
 [ext_resource type="Script" path="res://Scripts/TurnManager.gd" id="11_yna0a"]
 [ext_resource type="Script" path="res://Scripts/Reactions.gd" id="11_reactions"]
@@ -308,6 +312,18 @@ script = ExtResource("9_unleash")
 
 [node name="AllOutAttack" type="Node" parent="ActionController" unique_id=1000064]
 script = ExtResource("9_all_out")
+
+[node name="Lend" type="Node" parent="ActionController" unique_id=1000065]
+script = ExtResource("9_lend")
+
+[node name="Inspire" type="Node" parent="ActionController" unique_id=1000066]
+script = ExtResource("9_inspire")
+
+[node name="Devotion" type="Node" parent="ActionController" unique_id=1000067]
+script = ExtResource("9_devotion")
+
+[node name="NameDebt" type="Node" parent="ActionController" unique_id=1000068]
+script = ExtResource("9_debt")
 
 [node name="TurnManager" type="Node" parent="." unique_id=1000024]
 script = ExtResource("11_yna0a")

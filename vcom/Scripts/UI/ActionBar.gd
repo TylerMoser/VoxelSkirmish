@@ -16,8 +16,8 @@ extends HBoxContainer
 ## gamepad's arrows clear the squad panel's four cards in a window 1280 wide. Past
 ## [constant ROOMY] of them, as with two guns to choose between, they are drawn closer and
 ## smaller ([constant ActionButton.SMALL_SIZE]), to clear them still, and past [constant SNUG] and then
-## [constant TIGHT] and [constant PACKED], which only the thirteen of a unit with two guns, one of everything else and
-## every action that skills can give it are, a little more so.
+## [constant TIGHT], [constant PACKED] and [constant CRAMMED], which only the fourteen of a unit with two guns, one of
+## everything else and every action that skills can give it are, a little more so.
 const GAP := 6
 const SMALL_GAP := 4
 const SMALLEST_GAP := 2
@@ -25,6 +25,7 @@ const ROOMY := 8
 const SNUG := 10
 const TIGHT := 11
 const PACKED := 12
+const CRAMMED := 13
 ## Between the bar and the caption over it.
 const CAPTION_GAP := 8.0
 
@@ -70,6 +71,7 @@ func _ready() -> void:
 		button.mouse_entered.connect(_on_hovered.bind(button, true))
 		button.mouse_exited.connect(_on_hovered.bind(button, false))
 	_caption.confirmed.connect(_controller.confirm)
+	_caption.picked.connect(_controller.choose_option)
 	_controller.cursor.moved.connect(func(_tile: Vector3i) -> void: _show_caption())
 	_right = ButtonGlyph.new(&"dpad_right")
 	_right.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -124,7 +126,8 @@ func _refresh() -> void:
 	var extent := ActionButton.BUTTON_SIZE if shown <= ROOMY else (
 		ActionButton.SMALL_SIZE if shown <= SNUG
 		else ActionButton.SMALLER_SIZE if shown <= TIGHT
-		else ActionButton.SMALLEST_SIZE if shown <= PACKED else ActionButton.LEAST_SIZE)
+		else ActionButton.SMALLEST_SIZE if shown <= PACKED
+		else ActionButton.LEAST_SIZE if shown <= CRAMMED else ActionButton.TINY_SIZE)
 	var number := 0
 	for child in get_children():
 		var button := child as ActionButton

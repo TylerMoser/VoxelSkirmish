@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_48y12"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_32j68"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_0amxg"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_tbkr3"]
+
+[sub_resource type="Resource" id="Resource_nbawq"]
+script = ExtResource("3_0amxg")
+ability = &"long_memory"
+
+[sub_resource type="Resource" id="Resource_qev77"]
+script = ExtResource("1_48y12")
+description = "An enemy who lands a critical hit on this character gets a Grudge Mark, for the rest of the battle"
+effects = Array[ExtResource("2_32j68")]([SubResource("Resource_nbawq")])
+
+[resource]
+script = ExtResource("4_tbkr3")
+display_name = "Long Memory"
+flavor = "It goes in the book. Everything goes in the book."
+levels = Array[ExtResource("1_48y12")]([SubResource("Resource_qev77")])

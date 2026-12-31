@@ -44,6 +44,9 @@ signal stun_changed(stunned: bool)
 signal mark_changed(marked: bool)
 ## The rounds left in its gun's magazine changed: one fired, or a reload.
 signal rounds_changed(rounds: int, magazine: int)
+## Something of it that comes of factions' skills has changed: what it is inspired with, its Devotion, the Grudge Marks held
+## against it, or the enemies near it whose presence tells on it ([method look_about]).
+signal faction_changed
 ## Emitted as the unit leaves the map, while it is still whole enough to be
 ## read from. Whoever was holding on to it should let go.
 signal died
@@ -329,6 +332,10 @@ var marks: Dictionary:
 		state.marks = value.duplicate()
 		mark_changed.emit(not value.is_empty())
 
+## What enemies near it do to it only by being there, as it stands now, in words such as "Fearsome -5"
+## ([method look_about]): none for nearly everyone.
+var auras: Array[String] = []
+
 ## The rounds left in the magazine of [member weapon], the gun in its hands
 ## ([method rounds_in] for another it carries): full as the unit enters the
 ## map, so every battle starts with a full one, one fewer for every shot it
@@ -394,6 +401,8 @@ var _lean := Vector3.ZERO
 ## Where it was a frame ago, and how far it has come since its last footfall.
 var _stood_at := Vector3.INF
 var _strode := STRIDE * 0.5
+## Whether it has been called over it that it has refused to die ([member Combatant.refused]).
+var _refusal_called := false
 ## The last hit, as [method take_hit] was given it: where it came from
 ## (unknown, infinite, until the unit is first hit), whether it was a blast,
 ## where on the body it landed (infinite if no one chose) and the way a blade
@@ -457,19 +466,22 @@ func take_facts(facts: Dictionary) -> void:
 	_dress()
 	if model != null:
 		model.hold(state.drawn, state.drawn_blade, true)
+	_refusal_called = state.refused
 	_say_everything()
 
 
 ## Puts right whatever of the unit is not as the battle says it now stands, once
 ## something has played out: all of it, in [param told]. What was played out has
-## nearly always left it so already.
-func settle(told: Dictionary) -> void:
+## nearly always left it so already. Returns what else has come of it that is worth calling over it, a word or two each.
+func settle(told: Dictionary) -> Array[String]:
+	var news: Array[String] = []
 	state.position = told.position
+	state.attack_over()
 	if told.health != health:
 		health = told.health
 		if health <= 0:
 			die()
-			return
+			return news
 	hunkered = told.hunkered
 	aiming = told.aiming
 	all_out = told.all_out
@@ -496,6 +508,42 @@ func settle(told: Dictionary) -> void:
 	if told.grenades_used != state.grenades_used:
 		state.grenades_used.assign(told.grenades_used)
 		_dress()
+	if told.refused and not _refusal_called:
+		_refusal_called = true
+		news.append("Refuses to Die")
+	if told.fed > state.fed:
+		news.append("+%d Strength" % (told.fed - state.fed))
+	for side: int in told.grudges:
+		var more: int = told.grudges[side] - state.grudge_of(side)
+		if more > 0:
+			news.append("+%s" % GrudgeBadge.words(more))
+	take_faction_facts(told)
+	return news
+
+
+## Takes what [param told] says of it that comes of factions' skills ([method Combatant.take_faction_facts]).
+func take_faction_facts(told: Dictionary) -> void:
+	var before := [state.inspired, state.has_inspired, state.devotion, state.fed, state.grudges]
+	state.take_faction_facts(told)
+	if before != [state.inspired, state.has_inspired, state.devotion, state.fed, state.grudges]:
+		faction_changed.emit()
+
+
+## Looks for enemies near it whose presence tells on it, from where everyone stands now ([member auras]). It
+## is only for show: whatever reckons with them looks for itself as it does.
+func look_about(sight: LineOfSight) -> void:
+	var found: Array[String] = []
+	if health > 0:
+		var fear := sight.fear_on(state)
+		if fear > 0:
+			found.append("Fearsome -%d" % fear)
+		if sight.is_sapped(state):
+			found.append("Sapping Presence")
+		if sight.is_dragged(state):
+			found.append("Dragging Presence")
+	if found != auras:
+		auras = found
+		faction_changed.emit()
 
 
 ## Takes what the battle says it has left to act and react with, in [param told]:
@@ -560,6 +608,7 @@ func _say_everything() -> void:
 	stun_changed.emit(stunned)
 	mark_changed.emit(not marks.is_empty())
 	rounds_changed.emit(rounds, magazine_size())
+	faction_changed.emit()
 
 
 func _process(_delta: float) -> void:
@@ -661,7 +710,7 @@ func _show_or_hide() -> void:
 ## A turn has begun, its own or anyone's: what lasts only for the turn it came about in is over
 ## ([method Combatant.turn_over]).
 func turn_over() -> void:
-	shield_raised = false
+	shield_raised = state.keeps_shield_up()
 	_have_free_moves(0)
 	state.turn_over()
 
@@ -689,6 +738,10 @@ func start_turn() -> void:
 	overwatching = false
 	hunkered = false
 	all_out = false
+	shield_raised = state.keeps_shield_up()
+	state.inspired = Vector3i.ZERO
+	state.has_inspired = false
+	faction_changed.emit()
 	state.moves = 0
 	state.forget_attacks()
 	actions_remaining = actions_per_turn - (Battle.STUN_ACTIONS if stunned else 0)
@@ -836,11 +889,17 @@ func use_medkit(target: Unit, from: Unit, kit: Medkit, gained: int, toss := Call
 ## figure's arm is up ([method CharacterModel.point_out]), when this returns; [method recover] waits out
 ## the rest. At once for a unit with no figure.
 func point_out(target: Unit, told: Dictionary) -> void:
+	await point_at(target)
+	if is_instance_valid(target):
+		target.be_marked(told)
+
+
+## Has the unit's figure fling its arm out at [param target], another unit, returning the moment it is there;
+## [method recover] waits out the rest. At once for a unit with no figure.
+func point_at(target: Unit) -> void:
 	if model != null:
 		var chest: Vector3 = _chest_of(target)
 		await model.point_out(chest)
-	if is_instance_valid(target):
-		target.be_marked(told)
 
 
 ## The unit is seen to be marked, with [param told] ([member marks]). It is heard by its own side, and by
@@ -883,7 +942,8 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 		_sound(_armor_sound("_hit"))
 	if taken > 0:
 		hurt.emit(taken, from, at, blasted, sweep)
-	health -= taken
+	state.lose(taken)
+	health = state.health
 	if health <= 0:
 		die()
 		return
@@ -921,6 +981,8 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 ## the shot is fired, as it has already if whoever lined the shot up had it
 ## lean ([method lean_out]), and unless they did, it draws back once the round
 ## has landed.
+## Nor does anyone have to be there: one asked for ([Assist]) at somebody who has gone down since is fired at where they
+## stood.
 ## A shot whose first round misses is ducked. A hit is seen to land somewhere on the side
 ## of the target's figure facing the gun, chosen as it is fired
 ## ([member Ballistics.Path.wound]): the tracer is drawn there, and the target
@@ -932,11 +994,11 @@ func shoot_at(
 	var target := Unit.of(shot.target)
 	draw_gun(shot.gun)
 	# Nobody had it lean out for this shot, so it is this shot's to lean back.
-	var leaned := shot.leaning and not target.is_leaning()
-	if shot.leaning:
+	var leaned := shot.leaning and target != null and not target.is_leaning()
+	if shot.leaning and target != null:
 		target.lean_out(shot.seen_at, grid.cell_center(LineOfSight.eye_cell(shot.from)), grid)
 	if model != null:
-		await model.take_aim(aim_point(target, grid))
+		await model.take_aim(aim_point(target, grid) if target != null else grid.cell_center(LineOfSight.eye_cell(shot.seen_at)))
 	# Polled rather than awaited on the target: a figure freed mid-wait would
 	# never come back.
 	while shot.leaning and is_instance_valid(target) and not target.has_leaned_out():

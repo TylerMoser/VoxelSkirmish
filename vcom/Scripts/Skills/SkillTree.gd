@@ -1,9 +1,9 @@
-## The skills a [SkillSource] (a species, a sub-species, a class) offers, as
+## The skills a [SkillSource] (a faction, a unit type, a class) offers, as
 ## [SkillTreeNode]s laid out on a grid, each requiring the nodes it names.
 ## The tree has no fixed shape: paths, branches and joins are all just where
 ## its nodes sit and what they require.
 ##
-## Data, like [Item]: shared by everyone with that species or class, and never
+## Data, like [Item]: shared by everyone of that faction, type or class, and never
 ## changed in play. What a character has learned of it is theirs
 ## ([member Character.learned]).
 class_name SkillTree

@@ -14,7 +14,8 @@
 ## most, not the battle either, and a player asked to raise a shield against it is told those.
 ##
 ## Everything else a hit has to add comes on to it here, before anything is taken off, and a
-## critical hit does half as much again as the whole of that, doubled first if it is to be. Halves are rounded down.
+## critical hit does half as much again as the whole of that, or as much, doubled first if it is to be. Halves are rounded
+## down.
 class_name Blow
 extends RefCounted
 
@@ -38,6 +39,11 @@ var blunt := 0
 var doubled := false
 ## Whether it is a critical hit.
 var critical := false
+## Whether a critical hit does twice as much rather than half as much again ([constant Abilities.DOUBLE_ENTRY]).
+var ruthless := false
+## The sides that hold any Grudge Marks against whoever it comes from ([member Combatant.grudges]): the skills of some of
+## those it may land on go by that.
+var resented: Array = []
 ## Whether it does only half of all that: a graze, or an axe going on through somebody.
 var half := false
 
@@ -58,10 +64,40 @@ static func of_round(gun: Weapon, distance := 0.0) -> Blow:
 ## near it add to a shot of this kind ([constant Abilities.CROSSFIRE]).
 static func of_shot(shooter: Combatant, shot: LineOfSight.Shot, is_critical := false, from_others := 0) -> Blow:
 	var blow := of_round(shooter.gun(shot.gun), shot.distance)
-	blow.added = (
-		shooter.firepower(shooter.gun(shot.gun)) + flanking_on(shooter, shot) + plunging_on(shooter, shot) + from_others)
+	blow.added = Combatant.total_of(added_to_shot(shooter, shot)) + from_others
 	blow.critical = is_critical
-	return blow
+	return blow._dealt_by(shooter, shot.target)
+
+
+## Each thing that adds to the damage of every round of [param shot], [param shooter]'s, as a [code][name, points][/code]
+## pair.
+static func added_to_shot(shooter: Combatant, shot: LineOfSight.Shot) -> Array:
+	return Combatant.worth_naming([
+		["Firepower", shooter.firepower(shooter.gun(shot.gun))],
+		["Flanker", flanking_on(shooter, shot)],
+		["Plunging Fire", plunging_on(shooter, shot)],
+		["Inspired", shooter.inspired.y],
+		["Paid in Lead", paid_in_lead_on(shooter, shot.target)],
+	])
+
+
+## What [param shooter]'s skill for that adds to every round that hits somebody its side holds a grudge against.
+static func paid_in_lead_on(shooter: Combatant, target: Combatant) -> int:
+	return shooter.ability_amount(Abilities.PAID_IN_LEAD) if target.grudge_of(shooter.side) > 0 else 0
+
+
+## The same hit, as one of [param dealer]'s on [param target], or on nobody in particular: with what grudges, theirs and
+## those against them, make of it.
+func _dealt_by(dealer: Combatant, target: Combatant = null) -> Blow:
+	resented = dealer.grudges.keys()
+	ruthless = (
+		target != null and target.grudge_of(dealer.side) > 0 and dealer.ability_level(Abilities.DOUBLE_ENTRY) > 0)
+	return self
+
+
+## Whether [param side] holds a grudge against whoever it comes from.
+func is_resented_by(side: int) -> bool:
+	return resented.has(side)
 
 
 ## What [param shooter]'s skills add to every round of [param shot] for its target being
@@ -82,19 +118,52 @@ static func plunging_on(shooter: Combatant, shot: LineOfSight.Shot) -> int:
 ## What [param grenade]'s blast does to each of those in it, thrown by [param thrower], or by nobody in particular.
 static func of_blast(grenade: Grenade, thrower: Combatant = null) -> Blow:
 	var blow := Blow.new(grenade.damage, 0, grenade.spread)
-	blow.added = thrower.firepower(grenade) if thrower != null else 0
-	return blow
+	if thrower == null:
+		return blow
+	blow.added = thrower.firepower(grenade)
+	return blow._dealt_by(thrower)
 
 
 ## A strike of [param striker]'s with the melee weapon at [param which] of its
-## [member Combatant.blades], whoever it is on: the weapon's damage and the striker's strength, twice over if they have
-## thrown everything into it.
-static func of_blade(striker: Combatant, which: int) -> Blow:
+## [member Combatant.blades]: the weapon's damage and the striker's strength, as it is against [param target] if it is on
+## anyone in particular ([method strength_of]), twice over if they have thrown everything into it.
+static func of_blade(striker: Combatant, which: int, target: Combatant = null) -> Blow:
 	var blade := striker.blade(which)
 	var blow := Blow.new(blade.damage, blade.armor_piercing, blade.spread)
-	blow.added = striker.strength
+	blow.added = Combatant.total_of(strength_of(striker, target))
 	blow.doubled = striker.doubling
-	return blow
+	return blow._dealt_by(striker, target)
+
+
+## Each thing that makes up the Strength [param striker] strikes [param target] with, or anyone at all with none given, as
+## a [code][name, points][/code] pair. Near an enemy with the skill for it, it is all taken off again, wherever it comes
+## from ([constant Abilities.SAPPING_PRESENCE]).
+static func strength_of(striker: Combatant, target: Combatant = null) -> Array:
+	var parts := [
+		["Strength", striker.strength],
+		["Devotion to Blood", striker.devoted_amount(Abilities.DEVOTION_TO_BLOOD, Abilities.DEVOTION_TO_BLOOD)],
+		["Inspired", striker.inspired.y],
+		["Fed by Pain", striker.fed],
+	]
+	var sight := LineOfSight.new(striker.on) if striker.on != null else null
+	if target != null:
+		var marks := target.grudge_of(striker.side)
+		parts.append(
+			["Settle the Score", 1 if marks > 0 and striker.ability_level(Abilities.SETTLE_THE_SCORE) > 0 else 0])
+		parts.append(["Mounting Anger", mini(marks, striker.ability_amount(Abilities.MOUNTING_ANGER))])
+		if sight != null:
+			parts.append(["Gang Up", ganging_up(sight, striker, target)])
+	var strength := Combatant.total_of(parts)
+	if strength > 0 and sight != null and sight.is_sapped(striker):
+		parts.append(["Sapping Presence", -strength])
+	return Combatant.worth_naming(parts)
+
+
+## The points of Strength [param striker]'s skill for that gives it in striking [param target], for everyone else on its
+## side who is next to them ([constant Abilities.GANG_UP]).
+static func ganging_up(sight: LineOfSight, striker: Combatant, target: Combatant) -> int:
+	var each := striker.ability_level(Abilities.GANG_UP)
+	return each * sight.allies_next_to(striker, sight.tile_of(target)) if each > 0 else 0
 
 
 ## A strike of [param striker]'s that lands on [param target], with the melee weapon at
@@ -105,8 +174,8 @@ static func of_strike(
 	striker: Combatant, which: int, target: Combatant, slammed := false, is_critical := false
 ) -> Blow:
 	var blade := striker.blade(which)
-	var blow := of_blade(striker, which)
-	blow.added += puncture_on(blade, target)
+	var blow := of_blade(striker, which, target)
+	blow.added += puncture_on(blow, blade, target)
 	if slammed:
 		blow.added += Battle.SLAM_DAMAGE
 	blow.blunt = blunt_on(blade, target)
@@ -116,16 +185,16 @@ static func of_strike(
 
 ## What a strike of [param striker]'s that misses does all the same, with a weapon that
 ## grazes ([member Weapon.graze]): half of what it would without any of its other rules.
-static func of_graze(striker: Combatant, which: int) -> Blow:
-	var blow := of_blade(striker, which)
+static func of_graze(striker: Combatant, which: int, target: Combatant = null) -> Blow:
+	var blow := of_blade(striker, which, target)
 	blow.half = true
 	return blow
 
 
-## What [param blade]'s Puncture is worth against [param target]: all of it if they wear
+## What [param blade]'s Puncture is worth against [param target] in [param blow], a strike with it: all of it if they wear
 ## armor that it goes right through, however little is left of that, and nothing otherwise.
-static func puncture_on(blade: Weapon, target: Combatant) -> int:
-	return blade.puncture if target.armor() != null and blade.armor_piercing >= target.armor_value() else 0
+static func puncture_on(blow: Blow, blade: Weapon, target: Combatant) -> int:
+	return blade.puncture if target.armor() != null and target.piercing_of(blow) >= target.armor_value() else 0
 
 
 ## What [param blade]'s Blunt is worth against [param target], if they raise no shield:
@@ -141,7 +210,7 @@ func worth(shield_up := false) -> int:
 	if doubled:
 		whole *= 2
 	if critical:
-		whole += floori(whole / 2.0)
+		whole += whole if ruthless else floori(whole / 2.0)
 	return floori(whole / 2.0) if half else whole
 
 
@@ -153,6 +222,14 @@ func halved() -> Blow:
 	blow.blunt = 0
 	blow.half = true
 	return blow
+
+
+## What [param striker]'s strike does to [param other], whom an axe goes on through having hit [param target] with this:
+## half of it, as [method halved] has it, but with the Strength it has against them, and what grudges make of it.
+func cleaving(striker: Combatant, target: Combatant, other: Combatant) -> Blow:
+	var blow := halved()
+	blow.added += Combatant.total_of(strength_of(striker, other)) - Combatant.total_of(strength_of(striker, target))
+	return blow._dealt_by(striker, other)
 
 
 ## The same hit as it lands on somebody, its damage rolled with [param rng].
@@ -191,7 +268,7 @@ static func words(between: Vector2i) -> String:
 func facts() -> Dictionary:
 	return {
 		"damage": damage, "spread": spread, "added": added, "piercing": piercing, "blunt": blunt,
-		"doubled": doubled, "critical": critical, "half": half,
+		"doubled": doubled, "critical": critical, "half": half, "ruthless": ruthless, "resented": resented,
 	}
 
 
@@ -202,4 +279,6 @@ static func told(of: Dictionary) -> Blow:
 	blow.doubled = of.doubled
 	blow.critical = of.critical
 	blow.half = of.half
+	blow.ruthless = of.ruthless
+	blow.resented = of.resented
 	return blow

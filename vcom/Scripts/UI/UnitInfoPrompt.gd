@@ -9,6 +9,9 @@
 ## Over the shoulder of whoever is lining up an attack, it is always whoever it is lined up on,
 ## wherever the mouse is.
 ##
+## Whoever has an aura that tells on their enemies ([method Combatant.aura_reach]) has the ground it reaches tinted while they
+## are pointed at.
+##
 ## Nobody is offered while an action plays out, while a reaction is being decided,
 ## which has prompts of its own, or once the battle is over.
 class_name UnitInfoPrompt
@@ -27,6 +30,8 @@ const EDGE := 8.0
 const HEAD := 2.8
 ## The strip along the bottom the squad panel and the action bar are in.
 const HUD_HEIGHT := 140.0
+const AURA_LAYER := &"aura"
+const AURA_FILL := 0.25
 
 @export var controller_path: NodePath = ^"../../ActionController"
 @export var turn_manager_path: NodePath = ^"../../TurnManager"
@@ -45,6 +50,8 @@ var _unit: Unit
 var _name: Label
 var _key: KeyCap
 var _glyph: ButtonGlyph
+## Whose aura is tinted, from which tile and how far, or nothing.
+var _aura: Array = []
 
 
 func _init() -> void:
@@ -101,6 +108,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var card := _hovered_card()
 	_unit = _pointed_at(card)
+	_show_aura()
 	visible = _unit != null
 	if _unit == null:
 		return
@@ -122,6 +130,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	add_sibling(screen)
 	screen.closed.connect(screen.queue_free)
 	screen.open()
+
+
+## Tints the ground the aura of whoever is pointed at reaches, if they have one, working it out again only when it is
+## another's or has moved.
+func _show_aura() -> void:
+	var now := []
+	if _unit != null and _unit.state.aura_reach() > 0 and not _controller.is_close():
+		now = [_unit, _controller.grid.tile_at(_unit.global_position), _unit.state.aura_reach()]
+	if now == _aura:
+		return
+	_aura = now
+	if now.is_empty():
+		_controller.highlights.clear_layer(AURA_LAYER)
+		return
+	var tiles := {}
+	for tile: Vector3i in LineOfSight.new(_controller.grid.board).tiles_within(_unit.state, now[2]):
+		tiles[tile] = Color(FactionBadges.AURA_COLOR, 0.6)
+	_controller.highlights.set_layer(AURA_LAYER, tiles, AURA_FILL)
 
 
 ## Whoever the prompt is for, or null: who the player is pointing at.
@@ -157,7 +183,7 @@ static func _living(unit: Unit) -> Unit:
 
 
 func _place_by_card(card: UnitCard) -> Vector2:
-	var over := card.get_global_rect()
+	var over := card.whole_rect()
 	return _on_screen(Vector2(over.get_center().x - size.x * 0.5, over.position.y - CARD_GAP - size.y))
 
 

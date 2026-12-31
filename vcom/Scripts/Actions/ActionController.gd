@@ -9,8 +9,8 @@
 ## what the floor selector has cut away, or lost inside a house
 ## ([method CombatGrid.show_floor_of]).
 ##
-##   Choose an action - 1 to 9, 0, - and =, as they are numbered along the bar; again to put it
-##                      away.
+##   Choose an action - 1 to 9, 0, -, =, Backspace and \, as they are numbered along the bar; again
+##                      to put it away.
 ##   Execute          - right-click; e.g. hold to preview a move, release to go.
 ##   Go back          - Esc, from any other action to the first, and from that to none.
 ##   Point at a tile  - the mouse, or the arrow keys: the press of one brings out the tile
@@ -50,7 +50,7 @@ const HINTS_GAP := 8.0
 ## are a reaction's as well, but nothing of the bar's can be taken while one is decided.
 const NUMBER_KEYS: Array[StringName] = [
 	&"action_1", &"action_2", &"action_3", &"action_4", &"action_5", &"action_6", &"action_7", &"action_8",
-	&"action_9", &"action_10", &"action_11", &"action_12", &"action_13",
+	&"action_9", &"action_10", &"action_11", &"action_12", &"action_13", &"action_14",
 ]
 
 @export var squad_path: NodePath = ^"../PlayerSquad"
@@ -296,6 +296,13 @@ func _point_with(key: StringName) -> void:
 func confirm() -> void:
 	if active != null and not is_closed():
 		active.confirm()
+
+
+## One of the things the action that is up is a choice of was clicked, the one [param index] along
+## ([method UnitAction.choices]).
+func choose_option(index: int) -> void:
+	if active != null and not is_closed():
+		active.choose(index)
 
 
 ## [param target]'s head in the row of those who can be attacked was clicked: lines them up
@@ -577,7 +584,10 @@ func _show_hints() -> void:
 		rows.append([[&"A"], active.confirm_hint()])
 		rows.append([[&"B"], "Put away" if active == actions[0] else "Back"])
 	rows.append([[&"dpad_horizontal"], "Choose action"])
-	rows.append([[&"LB", &"RB"], "Target" if active != null and active.cycles_targets() else "Squad member"])
+	rows.append([
+		[&"LB", &"RB"], active.cycle_hint() if active != null and active.cycles_targets() else "Squad member"])
+	if active != null:
+		rows.append_array(active.more_hints())
 	if unit_under_cursor() != null:
 		rows.append([[&"Y"], "Additional info"])
 	if not close:

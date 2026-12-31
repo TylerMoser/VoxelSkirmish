@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_1nna5"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_bwuo1"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_esr7a"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_0q7yw"]
+
+[sub_resource type="Resource" id="Resource_2pwg2"]
+script = ExtResource("3_esr7a")
+amount = 2
+ability = &"fearsome"
+
+[sub_resource type="Resource" id="Resource_yriyj"]
+script = ExtResource("1_1nna5")
+description = "While this character has a Devotion, enemies they can see within 4 tiles have -2 Aim, Melee Accuracy and Evasion"
+effects = Array[ExtResource("2_bwuo1")]([SubResource("Resource_2pwg2")])
+
+[sub_resource type="Resource" id="Resource_rm04v"]
+script = ExtResource("3_esr7a")
+amount = 3
+ability = &"fearsome"
+
+[sub_resource type="Resource" id="Resource_obmyn"]
+script = ExtResource("1_1nna5")
+description = "Those enemies have -5 Aim, Melee Accuracy and Evasion (up from -2)"
+effects = Array[ExtResource("2_bwuo1")]([SubResource("Resource_rm04v")])
+
+[sub_resource type="Resource" id="Resource_wtatk"]
+script = ExtResource("3_esr7a")
+amount = 5
+ability = &"fearsome"
+
+[sub_resource type="Resource" id="Resource_o5jw0"]
+script = ExtResource("1_1nna5")
+description = "Those enemies have -10 Aim, Melee Accuracy and Evasion (up from -5)"
+effects = Array[ExtResource("2_bwuo1")]([SubResource("Resource_wtatk")])
+
+[resource]
+script = ExtResource("4_0q7yw")
+display_name = "Fearsome"
+flavor = "Nobody has ever described them the same way twice."
+levels = Array[ExtResource("1_1nna5")]([SubResource("Resource_yriyj"), SubResource("Resource_obmyn"), SubResource("Resource_o5jw0")])

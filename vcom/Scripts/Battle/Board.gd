@@ -209,6 +209,12 @@ static func of_level(level: LevelData, pieces: PieceLibrary, at := Transform3D.I
 	return Board.new(level, pieces, LevelRules.new(level, pieces), its_volume, at)
 
 
+## Has [param unit] fight here.
+func take_on(unit: Combatant) -> void:
+	combatants.append(unit)
+	unit.on = self
+
+
 ## The living unit called [param id], or null.
 func combatant(id: int) -> Combatant:
 	for each in combatants:

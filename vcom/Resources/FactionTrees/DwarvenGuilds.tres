@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FactionTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/FactionTree.gd" id="1_1yu0c"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_2lx8h"]
+[ext_resource type="Resource" path="res://Resources/Skills/Stoneblood.tres" id="3_yw20c"]
+[ext_resource type="Resource" path="res://Resources/Skills/LongMemory.tres" id="4_8a3wg"]
+[ext_resource type="Resource" path="res://Resources/Skills/EverySlight.tres" id="5_u3kqi"]
+[ext_resource type="Resource" path="res://Resources/Skills/NameTheDebt.tres" id="6_ws4fu"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_xvmwu"]
+
+[sub_resource type="Resource" id="Resource_fbykk"]
+script = ExtResource("2_2lx8h")
+id = &"stoneblood"
+skill = ExtResource("3_yw20c")
+
+[sub_resource type="Resource" id="Resource_pbg4r"]
+script = ExtResource("2_2lx8h")
+id = &"long_memory"
+skill = ExtResource("4_8a3wg")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"stoneblood"])
+
+[sub_resource type="Resource" id="Resource_jp54w"]
+script = ExtResource("2_2lx8h")
+id = &"every_slight"
+skill = ExtResource("5_u3kqi")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"long_memory"])
+
+[sub_resource type="Resource" id="Resource_fhqcq"]
+script = ExtResource("2_2lx8h")
+id = &"name_the_debt"
+skill = ExtResource("6_ws4fu")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"every_slight"])
+
+[sub_resource type="Resource" id="Resource_u27w4"]
+script = ExtResource("7_xvmwu")
+nodes = Array[ExtResource("2_2lx8h")]([SubResource("Resource_fbykk"), SubResource("Resource_pbg4r"), SubResource("Resource_jp54w"), SubResource("Resource_fhqcq")])
+
+[resource]
+script = ExtResource("1_1yu0c")
+display_name = "Dwarven Guilds"
+tree = SubResource("Resource_u27w4")

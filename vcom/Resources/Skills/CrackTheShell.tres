@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_mfdg2"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_2evar"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_v385n"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_qrrnl"]
+
+[sub_resource type="Resource" id="Resource_vn2bd"]
+script = ExtResource("3_v385n")
+ability = &"crack_the_shell"
+
+[sub_resource type="Resource" id="Resource_6gh5c"]
+script = ExtResource("1_mfdg2")
+description = "Strikes at enemies with a Grudge Mark take 1 more off their Armor for the battle, whatever the weapon"
+effects = Array[ExtResource("2_2evar")]([SubResource("Resource_vn2bd")])
+
+[resource]
+script = ExtResource("4_qrrnl")
+display_name = "Crack the Shell"
+flavor = "Whoever made that armor cut corners. Here, and here."
+levels = Array[ExtResource("1_mfdg2")]([SubResource("Resource_6gh5c")])

@@ -32,6 +32,12 @@
 ## the tile cursor goes to the target lined up, taking the camera with it, and moving the
 ## cursor on to another target lines that one up; so does the one the arrow keys move.
 ##
+## One with the skill to ask others to shoot at the same target has everybody who could on the panel, with their odds
+## ([Assist], [AssistList]), and picks them there before firing: they shoot after, in that order, whatever came of it.
+##
+##   Ask for help  - R, or X on the gamepad: one choice of them after another, as many as may be asked first and
+##                   nobody last; or click them, for any others and any order.
+##
 ## From above, a target is seen as it is lined up, however it is, and the shooter with it:
 ## the floor changed to the one it is on if it is hidden with what the floor
 ## selector has cut away, or lost inside a house ([method CombatGrid.show_floor_of]).
@@ -75,6 +81,10 @@ var _went := false
 var _was_close := false
 ## What the battle is asked to have the unit do ([method _fire]).
 var _order := "shoot"
+## Everybody who could be asked to shoot at the target lined up as well, nearest first, and those who are, by their ids and
+## in the order they fire.
+var _offers: Array[Assist] = []
+var _asked: Array[int] = []
 ## Whether the targeting camera was switched on as the shot lined up was last shown: the
 ## pause menu can switch it meanwhile.
 var _shown_with := false
@@ -95,6 +105,7 @@ func _ready() -> void:
 		push_error("ShootAction: no ShotOverlay at '%s'." % overlay_path)
 	else:
 		_overlay.confirmed.connect(_on_confirmed)
+		_overlay.assist_clicked.connect(_on_assist_clicked)
 
 
 # Follow the mouse every frame, not only when it moves, as the camera pans and
@@ -201,6 +212,8 @@ func end() -> void:
 	_shots.clear()
 	_index = 0
 	_estimate = null
+	_offers.clear()
+	_asked.clear()
 	_clear_aim()
 
 
@@ -216,6 +229,8 @@ func handle_input(event: InputEvent) -> bool:
 		_cycle(1)
 	elif event.is_action_pressed(&"confirm_action"):
 		_fire()
+	elif event.is_action_pressed(&"ask_assist") and not _offers.is_empty():
+		_ask_others()
 	else:
 		return _click(clicked_unit(event))
 	return true
@@ -234,10 +249,13 @@ func _fire() -> void:
 		return
 	# The aim is dropped before anything moves: the target may be about to leave
 	# the map, and the sight line is drawn from where the unit was.
-	var fired := await controller.carry_out({
+	var order := {
 		"kind": _order, "unit": _unit.id, "gun": which, "target": (shot as LineOfSight.Shot).target.id,
 		"odds": _estimate.odds,
-	}, _clear_aim)
+	}
+	if not _asked.is_empty():
+		order["assists"] = Assist.ordered(_assists_asked())
+	var fired := await controller.carry_out(order, _clear_aim)
 	if fired and _is_to_come_back():
 		await get_tree().create_timer(LOOK_SECONDS, false).timeout
 	completed.emit()
@@ -261,6 +279,101 @@ func _click(clicked: Unit, on_map := true) -> bool:
 		_index = at
 		_show_shot(on_map)
 	return true
+
+
+## Whether [param unit] may ask others to join in with this.
+func _may_ask(unit: Unit) -> bool:
+	return unit.state.can_ask()
+
+
+## Looks for everybody who could shoot at whoever is lined up as well, still asking those asked already who can.
+func _look_for_assists() -> void:
+	var had_some := not _offers.is_empty()
+	_offers.clear()
+	if _may_ask(_unit):
+		var target := (current_shot() as LineOfSight.Shot).target
+		var line_of_sight := LineOfSight.new(controller.grid.board)
+		_offers = Assist.all(line_of_sight, _unit.state, target)
+		var able := _offers.map(func(offer: Assist) -> int: return offer.unit.id)
+		_asked = _asked.filter(able.has)
+		if not _asked.is_empty():
+			_offers = Assist.all(line_of_sight, _unit.state, target, _asked)
+	if _overlay != null:
+		_overlay.show_assists(_unit, _offers, _asked)
+	if had_some == _offers.is_empty():
+		# There is something more, or less, for the gamepad's prompts to say.
+		controller.changed.emit()
+
+
+## Those asked, in the order they are to fire.
+func _assists_asked() -> Array[Assist]:
+	var assists: Array[Assist] = []
+	for id in _asked:
+		for offer in _offers:
+			if offer.unit.id == id:
+				assists.append(offer)
+	return assists
+
+
+## Goes on to the next choice of whom to ask ([method _ways_to_ask]), after the one that is made now.
+func _ask_others() -> void:
+	var ways := _ways_to_ask()
+	var now := _asked.duplicate()
+	now.sort()
+	var at := -1
+	for index in ways.size():
+		var way: Array[int] = ways[index].duplicate()
+		way.sort()
+		if way == now:
+			at = index
+	_asked = ways[posmod(at + 1, ways.size())]
+	Sounds.play(&"select_action")
+	_look_for_assists()
+
+
+## Every choice of whom to ask: as many as may be, the nearest of them first, then fewer, and nobody at last.
+func _ways_to_ask() -> Array[Array]:
+	var able: Array[int] = []
+	for offer in _offers:
+		able.append(offer.unit.id)
+	var ways: Array[Array] = []
+	for count in range(mini(_unit.state.most_assists(), able.size()), -1, -1):
+		ways.append_array(_ways_of(able, count))
+	return ways
+
+
+## Every [param count] of [param able], each in the order they are in there.
+static func _ways_of(able: Array[int], count: int) -> Array[Array]:
+	var ways: Array[Array] = []
+	if count == 0:
+		var nobody: Array[int] = []
+		ways.append(nobody)
+		return ways
+	for at in able.size() - count + 1:
+		for rest in _ways_of(able.slice(at + 1), count - 1):
+			var way: Array[int] = [able[at]]
+			way.append_array(rest)
+			ways.append(way)
+	return ways
+
+
+## One of those who could be asked was clicked: asks them, after any others, or no longer. With as many asked as may be,
+## it is in place of the last.
+func _on_assist_clicked(id: int) -> void:
+	if controller.active != self or controller.busy or _unit == null:
+		return
+	if _asked.has(id):
+		_asked.erase(id)
+	else:
+		if _asked.size() >= _unit.state.most_assists():
+			_asked.pop_back()
+		_asked.append(id)
+	Sounds.play(&"select_action")
+	_look_for_assists()
+
+
+func more_hints() -> Array:
+	return [[[&"X"], "Ask for an assist"]] if not _offers.is_empty() else []
 
 
 func confirm_hint() -> String:
@@ -378,6 +491,7 @@ func _show_shot(clicked := false) -> void:
 		_look_from_above(target, aimed.target_tile, stays)
 	if _overlay != null:
 		_overlay.show_shot(eye, _eye_of(aimed), aimed, _estimate, _unit, _shots_fired(_unit))
+	_look_for_assists()
 
 
 ## Has the view from above show [param target], on [param tile], unless it [param stays]

@@ -1,14 +1,18 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="2_character"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Initiate.tres" id="3_initiate"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guildgunner.tres" id="4_guildgunner"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Breaker.tres" id="5_breaker"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guardian.tres" id="6_guardian"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/DwarvenGuilds.tres" id="7_j5o7q"]
 
 [resource]
 script = ExtResource("1_faction")
 display_name = "Dwarven Guilds"
-description = "placeholder"
+description = "The Guilds have a price for everything and a ledger for the rest. Break a contract, a bridge or a beard, and it is written down. The ledgers are very old, and none has ever been closed.
+
+Dwarves are slow, tough, and worse the longer it goes on. Whoever hurts them earns Grudge Marks, which last the whole battle and which every dwarf on the field remembers: they aim better, hit harder and give less ground against anyone with a name in the book."
 recruits = Array[ExtResource("2_character")]([ExtResource("3_initiate"), ExtResource("4_guildgunner"), ExtResource("5_breaker"), ExtResource("6_guardian")])
+teaches = ExtResource("7_j5o7q")

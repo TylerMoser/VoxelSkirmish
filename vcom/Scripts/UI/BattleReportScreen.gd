@@ -178,6 +178,8 @@ static func _gold_line(report: BattleReport) -> Control:
 	line.add_theme_constant_override(&"separation", 36)
 	line.add_child(_figure("Coins", "+%d" % report.coin_gold))
 	line.add_child(_figure("Victory", "+%d" % report.victory_gold))
+	if report.kill_gold > 0:
+		line.add_child(_figure("Kills", "+%d" % report.kill_gold))
 	if report.skill_gold > 0:
 		line.add_child(_figure("Skills", "+%d" % report.skill_gold))
 	var gap := Control.new()

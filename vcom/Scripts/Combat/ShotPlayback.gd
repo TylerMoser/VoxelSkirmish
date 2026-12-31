@@ -17,6 +17,9 @@
 ## Where it is seen from, close to or from above, is the [CameraDirector]'s to say, told
 ## as each part of it comes.
 ##
+## One that somebody else asked for ([Assist]) may be at somebody who has gone down since, or been knocked off the map: it
+## is fired at where they stood.
+##
 ## The shot itself is [method Unit.shoot_at], whoever takes it. As the shooter
 ## turns to its target, the floor changes if it must for both of them to be seen,
 ## as for every shot ([method CombatGrid.show_shot]).
@@ -61,6 +64,7 @@ func play(
 	shooter: Unit, shot: LineOfSight.Shot, outcome: Ballistics.Outcome, estimate: HitChance.Estimate = null,
 	lined_up := false
 ) -> void:
+	# Null once they are gone.
 	var target := Unit.of(shot.target)
 	_grid.show_shot(shooter, shot)
 	var still_up := _still_up == shooter
@@ -68,16 +72,18 @@ func play(
 	var cover: Vector3 = shooter.state.pinned if still_up and shooter.state.pinned != null else shooter.global_position
 	var eye := _grid.cell_center(LineOfSight.eye_cell(shot.from))
 	# Before the aim, which is taken at where the target leans out to.
-	if shot.leaning and not lined_up:
+	if shot.leaning and not lined_up and target != null:
 		target.lean_out(shot.seen_at, eye, _grid)
 	# Read where to call the result now: a target that dies is gone by then.
-	var mark := _grid.cell_center(LineOfSight.eye_cell(shot.target_tile)) + target.lean()
+	var mark := (
+		_grid.cell_center(LineOfSight.eye_cell(shot.target_tile)) + target.lean() if target != null
+		else _grid.cell_center(LineOfSight.eye_cell(shot.seen_at)))
 	if _director != null:
 		_director.open_shot(shooter, shot, lined_up)
 
 	if not lined_up:
 		shooter.show_gun(shot.gun)
-		shooter.aim_at(shooter.aim_point(target, _grid))
+		shooter.aim_at(shooter.aim_point(target, _grid) if target != null else mark)
 	if not shot.stepped_out:
 		# From behind it after all, with the target somewhere else since the last.
 		await shooter.come_back(step_out_seconds)
@@ -90,9 +96,9 @@ func play(
 		if left > 0.01:
 			await shooter.walk([out], step_out_seconds * minf(left, 1.0), true)
 	if _overlay != null and not lined_up and not still_up:
-		if player_fire and estimate != null:
+		if player_fire and estimate != null and target != null:
 			_overlay.show_shot(eye, mark, shot, estimate)
-		elif not player_fire:
+		elif not player_fire or target == null:
 			_overlay.show_incoming(eye, mark)
 		await _grid.get_tree().create_timer(aim_seconds, false).timeout
 		# The round takes over from the sight line once it is fired.
@@ -100,7 +106,7 @@ func play(
 	if _director != null:
 		await _director.before_trigger()
 
-	if outcome.message.get("marked", false):
+	if outcome.message.get("marked", false) and target != null:
 		target.be_marked(outcome.message.changed[target.state.id].marks)
 		if _overlay != null:
 			_overlay.call_mark(mark)

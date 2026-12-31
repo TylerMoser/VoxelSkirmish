@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_d50t4"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_2hx64"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_xegoy"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_mu53f"]
+
+[sub_resource type="Resource" id="Resource_nryod"]
+script = ExtResource("3_xegoy")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_6655v"]
+script = ExtResource("1_d50t4")
+description = "+1 Move on the first move of each turn"
+effects = Array[ExtResource("2_2hx64")]([SubResource("Resource_nryod")])
+
+[sub_resource type="Resource" id="Resource_6csta"]
+script = ExtResource("3_xegoy")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_eobpp"]
+script = ExtResource("1_d50t4")
+description = "+2 Move on the first move of each turn (up from +1)"
+effects = Array[ExtResource("2_2hx64")]([SubResource("Resource_6csta")])
+
+[sub_resource type="Resource" id="Resource_cg2ku"]
+script = ExtResource("3_xegoy")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_4yysg"]
+script = ExtResource("1_d50t4")
+description = "+3 Move on the first move of each turn (up from +2)"
+effects = Array[ExtResource("2_2hx64")]([SubResource("Resource_cg2ku")])
+
+[resource]
+script = ExtResource("4_mu53f")
+display_name = "Head Start"
+flavor = "By the time anyone has shouted a warning, it is about somebody else."
+levels = Array[ExtResource("1_d50t4")]([SubResource("Resource_6655v"), SubResource("Resource_eobpp"), SubResource("Resource_4yysg")])

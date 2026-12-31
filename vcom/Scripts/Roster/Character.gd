@@ -30,13 +30,13 @@ static var slots := [
 ## property holding the [SkillSource] that gives it. A new kind of tree is a
 ## row here and a property.
 const TREES := [
-	["Species", &"species"],
-	["Sub-Species", &"sub_species"],
+	["Faction", &"faction_tree"],
+	["Unit", &"unit_tree"],
 	["Main Class", &"main_class"],
 	["Multi-Class", &"multi_class"],
 ]
 ## The two of [constant TREES] that hold a [CharacterClass], which the player
-## chooses ([method take_class]); the rest a character is born to.
+## chooses ([method take_class]); the rest come with their unit type.
 const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 
 @export var display_name := ""
@@ -45,13 +45,15 @@ const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 @export var color := Color.WHITE
 @export var portrait: Texture2D
 
-@export_group("Species and Classes")
+@export_group("Skill Trees")
 ## Each gives the character a skill tree, a column of their Skills page headed
 ## by its name. While one is unset, its column keeps its plain title
-## ("Species", "Main Class") and shows no tree.
-@export var species: Species
-## One of [member species]'s kinds: see [member SubSpecies.species].
-@export var sub_species: SubSpecies
+## ("Faction", "Main Class") and shows no tree.
+##
+## The faction's: the same for all four of its unit types.
+@export var faction_tree: FactionTree
+## Their own unit type's.
+@export var unit_tree: UnitTree
 ## Neither class is anyone's until the player chooses it. Once the game is
 ## running they change only through [method take_class].
 @export var main_class: CharacterClass
@@ -90,6 +92,8 @@ const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 ## The unit's [member Unit.defense]: taken off the damage of every hit it takes. What
 ## their [member armor] takes off is apart from it ([member armor_value]).
 @export var defense := 0
+## The unit's [member Unit.actions_per_turn]: what it has to spend each turn.
+@export var actions_per_turn := 3
 ## Earned in play, out of [constant EXPERIENCE_TO_LEVEL], only through
 ## [method gain_experience]: by hitting and killing enemies, using items and
 ## surviving battles (the [code]*_EXPERIENCE[/code] constants of [Battle]). Not
@@ -113,11 +117,11 @@ var health: int:
 	get:
 		return maxi(total(&"max_health") - wounds, 0)
 
-## Their Armor: that of the [member armor] they wear, 0 without any. Only that gives it, so
-## it is no stat of their own, and no skill adds to it.
+## Their Armor: that of the [member armor] they wear, with what their skill for wearing it adds
+## ([constant Abilities.MASTER_FITTING]), 0 without any. Only what they wear gives it, so it is no stat of their own.
 var armor_value: int:
 	get:
-		return armor.armor_value if armor != null else 0
+		return fitted(armor, ability_level(Abilities.MASTER_FITTING))
 
 ## Theirs alone, whatever they are called, given to them as they are hired and
 ## saved with them: how a [Battle], perhaps on another machine, says which of the
@@ -196,6 +200,11 @@ func total(stat: StringName) -> int:
 	if stat == &"move_range" and slowing_armor() != null and armor.move_penalty > 0:
 		value = maxi(value - armor.move_penalty, 1)
 	return value
+
+
+## What [param worn] is worth to somebody with [param fitting] levels of the skill for wearing it; 0 for none.
+static func fitted(worn: Armor, fitting: int) -> int:
+	return worn.armor_value + mini(fitting, 1) if worn != null else 0
 
 
 ## The armor they wear, if it may slow them down: null without any, or with the skill for carrying it as if it

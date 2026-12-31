@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_c4dba"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_6f5uq"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_p60ly"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_t3tli"]
+
+[sub_resource type="Resource" id="Resource_ly7lc"]
+script = ExtResource("3_p60ly")
+ability = &"devotion_to_blood"
+
+[sub_resource type="Resource" id="Resource_era5s"]
+script = ExtResource("1_c4dba")
+description = "Devotion: +1 Strength until the battle ends. Each character can take up one Devotion a battle, for nothing"
+effects = Array[ExtResource("2_6f5uq")]([SubResource("Resource_ly7lc")])
+
+[sub_resource type="Resource" id="Resource_gcwkh"]
+script = ExtResource("3_p60ly")
+ability = &"devotion_to_blood"
+
+[sub_resource type="Resource" id="Resource_vbmu3"]
+script = ExtResource("1_c4dba")
+description = "Devotion to Blood gives +2 Strength (up from +1)"
+effects = Array[ExtResource("2_6f5uq")]([SubResource("Resource_gcwkh")])
+
+[sub_resource type="Resource" id="Resource_mh8xa"]
+script = ExtResource("3_p60ly")
+ability = &"devotion_to_blood"
+
+[sub_resource type="Resource" id="Resource_nnycb"]
+script = ExtResource("1_c4dba")
+description = "Devotion to Blood gives +3 Strength (up from +2)"
+effects = Array[ExtResource("2_6f5uq")]([SubResource("Resource_mh8xa")])
+
+[resource]
+script = ExtResource("4_t3tli")
+display_name = "Devotion to Blood"
+flavor = "It does not ask whose."
+levels = Array[ExtResource("1_c4dba")]([SubResource("Resource_era5s"), SubResource("Resource_vbmu3"), SubResource("Resource_nnycb")])

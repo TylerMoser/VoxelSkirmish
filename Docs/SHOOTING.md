@@ -17,7 +17,8 @@ that is not in this file (Gotchas, Verification, Known gaps, another subsystem's
 
 A shot goes through four hands. `LineOfSight` finds it (`find_shots()`: from where the shooter can
 fire, a step out of its cover included, to where the target can be seen) as a `Shot`;
-`HitChance.for_shot()` works out its odds, once, as it is lined up; the player confirms it; and
+`HitChance.for_shot()` works out its odds, once, as it is lined up (what the two of them are and have learned comes in lists of named
+parts, `accuracy_parts()` and `evasion_parts()`, which a strike's odds are made of too); the player confirms it; and
 `Battle._fire()` settles it, `Ballistics` deciding where the round goes. The battle finds the shot and its
 odds again before it does, and refuses one that does not match (`Docs/MULTIPLAYER.md`). Every shot is then
 shown by `ShotPlayback` (aim, step out, `Unit.shoot_at()`, step back). A strike is a shot at arm's length,
@@ -120,6 +121,8 @@ other. With nobody else to shoot, Shoot's caption says who is out of range (`Lin
 So with two guns of different reach `find_shot(a, b)` can find a shot where `find_shot(b, a)` does not; `sees()`
 knows nothing of guns, and still runs both ways.
 
+**Sure to hit** (some Freemen's shots: `Estimate.guarantee()`) is 100 for the first round, whatever the sum, and a burst's others are taken off that: 100, 75, 50, 50, 50.
+
 **A burst.** `HitChance.Estimate.odds` has the chance of each round, `chance` being the first's: each is the sum,
 held to 0 to 100, less `HitChance.BURST` (0, 25, 50, 50, 50), and never under `BURST_LEAST` (10). The least is a
 burst's alone. A reaction's penalty (`HitChance.reaction_penalty()`: 15, or less near a Support with **Covering Fire**) is in
@@ -191,6 +194,30 @@ controls shut for good. **Anything new that a unit does to another**, if overwat
 Decided without asking the user: only these four kinds (not reloading, marking, aiming, hunkering or overwatch itself); the odds being
 an overwatch shot's; whoever is about to act being seen leaning out of their cover, but not in the middle of a walk; Lightning Reflexes making the first
 of them miss too; the slower pace; and the words.
+
+### Assists
+
+A Freeman may ask others to shoot at the same target after them (**Assist**, `Docs/FACTIONS.md`, which has the rules). `ShootAction` looks for everybody who could
+as a target is lined up (`Assist.all()`, `_look_for_assists()`), the panel lists them with their odds (`AssistList`), and the order names those picked,
+`assists`: `[id, odds]` each, in the order they fire. The battle works the same list out (`Assist.read()`) and refuses an order that has anything else in it.
+
+Each is an overwatch shot that takes no overwatch: `_go_on_assisting()` has it as a `Deed` (so Hair Trigger may stop it), a reaction, by `_fire_reaction()`, once the one before
+is over, a shield, a second shot and all. A target that is down by then is shot at all the same, where it stood: `Shot.target` is then
+nobody on the map, so **anything that plays a shot has to do without a target** (`Playback.shot_of()`, `ShotPlayback`, `CameraDirector.open_shot()`).
+
+### Shooting again
+
+**Second Barrel**, a Guildgunner's (`Docs/FACTIONS.md`): having missed somebody with Grudge Marks, every round of it, they may shoot again there and then, for a reaction and a round
+(the user's: asked, never by itself, and at full odds). Whatever the shot was, one on their own turn, on overwatch, an assist or one fired first, but for one
+of an Unleash.
+
+1. As a shot is over, `Battle._shot_again()` works out whether there may be another, afresh, and at what odds. Never for the computer's, nor for a player who is away.
+2. If so `_ask_again()` tells `again`, and nothing else goes on (`_is_waiting()`) until its player says `again` or `pass`, or `reaction_seconds` and `SHOT_GRACE` are up.
+3. `again` spends the reaction and fires, as a `Deed`; `pass` tells `undone`. Either way what the first shot led to goes on after: the walk it was fired at, the next assist, the deed it was
+   fired before. A miss may be asked about again, with another reaction.
+
+On the map `ShootAgain`, a child of `Reactions`, plays it, for whichever of `TurnManager`, `Reactions` and `FirstFire` has the shot that missed: the shooter keeps the gun up, everything goes at `PACE` (0.35), and
+the prompt, the notice and the 5 seconds are a reaction's. The order that began it all is answered only once the last of it has been seen.
 
 ### Settled as it is fired, landing as it arrives
 
@@ -282,6 +309,8 @@ and leaves it to be put away as it completes.
                        One the player lined up has had its aim and its step already, and goes straight off
     FirstFire.gd       Reactions' child: asks whether to fire at somebody before they do something, plays that shot, and what
                        is called off for it ("Firing first")
+    Assist.gd          who could shoot at a target as well as the unit asking, with which shot and at what odds ("Assists")
+    ShootAgain.gd      Reactions' child: asks whether to shoot again after a miss ("Shooting again")
     Tracer.gd          the round in the air, in the world, as seen from close to (ShotOverlay's streak from above)
 ```
 

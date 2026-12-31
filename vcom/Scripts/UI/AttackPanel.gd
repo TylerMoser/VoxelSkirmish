@@ -6,6 +6,8 @@
 ## it says whether any hit kills, or only some. What else the attack would do is under all that,
 ## in words: what makes of a miss, whom it moves and what it leaves of their armor.
 ##
+## For a shot others could be asked to join in with, they are along the bottom ([AssistList]).
+##
 ## The button ([ConfirmButton]) emits [signal confirmed].
 ##
 ## The [ShotOverlay] owns it, and shows it with the bracket round the target.
@@ -14,6 +16,8 @@ extends PanelContainer
 
 ## The button was clicked: make the attack shown.
 signal confirmed
+## The unit called [param id] was clicked among those who could join in.
+signal assist_clicked(id: int)
 
 const SIDE_WIDTH := 192.0
 const MIDDLE_WIDTH := 236.0
@@ -49,6 +53,7 @@ var _parts: VBoxContainer
 var _outcome: Label
 var _notes: VBoxContainer
 var _button: ConfirmButton
+var _assists: AssistList
 
 
 func _init() -> void:
@@ -75,7 +80,14 @@ func _init() -> void:
 	var columns := HBoxContainer.new()
 	columns.mouse_filter = MOUSE_FILTER_IGNORE
 	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
-	add_child(columns)
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override(&"separation", 8)
+	add_child(rows)
+	rows.add_child(columns)
+	_assists = AssistList.new()
+	_assists.clicked.connect(assist_clicked.emit)
+	rows.add_child(_assists)
 
 	var left := _column(columns, SIDE_WIDTH, -4)
 	_chance = _figure(left)
@@ -119,14 +131,7 @@ func show_shot(shooter: Unit, shot: LineOfSight.Shot, estimate: HitChance.Estima
 	var lost := gun.damage_at(shot.distance) - gun.damage
 	if lost != 0:
 		parts.append(["Distance", lost])
-	if shooter.state.firepower(gun) != 0:
-		parts.append(["Firepower", shooter.state.firepower(gun)])
-	var flanking := Blow.flanking_on(shooter.state, shot)
-	if flanking != 0:
-		parts.append(["Flanker", flanking])
-	var plunging := Blow.plunging_on(shooter.state, shot)
-	if plunging != 0:
-		parts.append(["Plunging Fire", plunging])
+	parts.append_array(Blow.added_to_shot(shooter.state, shot))
 	var notes: Array[String] = []
 	if shooter.state.marks_by_shooting() and shot.target.would_gain_from(shooter.state):
 		notes.append("Marks them as it is fired")
@@ -137,6 +142,12 @@ func show_shot(shooter: Unit, shot: LineOfSight.Shot, estimate: HitChance.Estima
 		"Shoot" if shots == 0 else "Unleash", "Fire" if shots == 0 else "Unleash", Unit.of(shot.target),
 		LineOfSight.cover_name(shot.cover, shot.flanked), estimate, parts, Blow.of_shot(shooter.state, shot), notes,
 		false, maxi(shots, 1))
+
+
+## Shows whom [param asker] could ask to shoot as well as with the shot shown, and those asked, [param chosen].
+func show_assists(asker: Unit, offers: Array[Assist], chosen: Array[int]) -> void:
+	_assists.show_offers(asker.state, offers, chosen)
+	_shrink()
 
 
 ## Says in [param notes] how likely a hit of [param attacker]'s is to stun, with the skill for that, and
@@ -158,9 +169,9 @@ func show_strike(
 	var blade := striker.blades[which]
 	var slammed := blade.push and pushed_to == null
 	var parts := [[blade.display_name, blade.damage]]
-	if striker.strength != 0:
-		parts.append(["Strength", striker.strength])
-	var puncture := Blow.puncture_on(blade, target.state)
+	parts.append_array(Blow.strength_of(striker.state, target.state))
+	var blow := Blow.of_strike(striker.state, which, target.state, slammed)
+	var puncture := Blow.puncture_on(blow, blade, target.state)
 	if puncture != 0:
 		parts.append(["Puncture", puncture])
 	if slammed:
@@ -168,8 +179,8 @@ func show_strike(
 	var notes: Array[String] = []
 	if blade.graze:
 		notes.append("Grazes for %s on a miss" % Blow.words(
-			target.state.damage_range(Blow.of_graze(striker.state, which))))
-	var shredded := mini(blade.shred, target.state.armor_value())
+			target.state.damage_range(Blow.of_graze(striker.state, which, target.state))))
+	var shredded := mini(striker.state.shred_on(target.state, which), target.state.armor_value())
 	if shredded > 0:
 		notes.append("Takes %d off their Armor" % shredded)
 	if pushed_to != null:
@@ -180,8 +191,7 @@ func show_strike(
 	_show(
 		"Strike", "Strike", target,
 		"On the next tile" if steps == 0 else "After a charge of %d tile%s" % [steps, "" if steps == 1 else "s"],
-		estimate, parts,
-		Blow.of_strike(striker.state, which, target.state, slammed), notes, true)
+		estimate, parts, blow, notes, true)
 
 
 ## Shows an attack on [param target], [param verb], its button [param button]:
@@ -255,14 +265,23 @@ func _show(
 	_damage_words.text = "damage" if rounds == 1 else "damage x %d" % rounds
 	# What stops it, each on a line of its own, as far as there is any of it.
 	if state.armor() != null:
-		var through := mini(blow.piercing, state.armor_value())
+		# As much of its Armor Piercing as their skills leave it.
+		var piercing := state.piercing_of(blow)
+		var through := mini(piercing, state.armor_value())
 		_add_row(
-			_parts, "Armor %d" % state.armor_value() + (", AP %d" % blow.piercing if through > 0 else ""),
+			_parts, "Armor %d" % state.armor_value() + (", AP %d" % piercing if through > 0 else ""),
 			_taken_off(state.armor_against(blow)))
-	if state.defense_value() != 0 or not (state.armor() != null or target.shield_raised):
-		_add_row(_parts, "Defense", _taken_off(state.defense_value()))
+		if piercing < blow.piercing and state.armor_value() > piercing:
+			_add_row(_parts, "AP Ignored", "%d of %d" % [blow.piercing - piercing, blow.piercing])
+	var defenses := state.defense_parts(blow)
+	for part: Array in defenses:
+		_add_row(_parts, part[0], _taken_off(part[1]))
+	if defenses.is_empty() and state.armor() == null and not target.shield_raised:
+		_add_row(_parts, "Defense", _taken_off(0))
 	if target.shield_raised:
 		_add_row(_parts, "Raised Shield", _taken_off(state.raised_defense()))
+		if state.held_against(blow) > 0:
+			_add_row(_parts, "Held Against Them", _taken_off(state.held_against(blow)))
 	var harder := Blow.told(blow.facts())
 	harder.critical = true
 	if estimate.critical > 0:
@@ -287,7 +306,12 @@ func _show(
 		else CAPTION_COLOR)
 
 	visible = true
-	# Shrunk to the middle of its bottom edge, to take the size of what it says now.
+	_assists.visible = false
+	_shrink()
+
+
+## Shrinks to the middle of its bottom edge, to take the size of what it says now.
+func _shrink() -> void:
 	offset_left = 0.0
 	offset_right = 0.0
 	offset_top = offset_bottom
@@ -301,6 +325,9 @@ static func _outcome_of(target: Combatant, blow: Blow, each: Vector2i, behind: V
 	var health := target.health
 	if each.y <= 0:
 		return "Their armor stops it" if target.armor_against(blow) > 0 else "Their defense stops it"
+	if each.y * rounds >= health and target.refuses_to_die():
+		var least := maxi(health - each.x * rounds, 1)
+		return "Leaves %s health: they Refuse to Die" % Blow.words(Vector2i(1, least))
 	# The fewer they are left with, the more it does. Nobody is left with none.
 	var left := Vector2i(maxi(health - each.y * rounds, 1), health - each.x * rounds)
 	if rounds > 1:

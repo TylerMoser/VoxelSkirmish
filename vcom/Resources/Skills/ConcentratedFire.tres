@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_s2w34"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_fou5p"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_qml73"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_rqhwj"]
+
+[sub_resource type="Resource" id="Resource_cchqk"]
+script = ExtResource("3_qml73")
+ability = &"concentrated_fire"
+
+[sub_resource type="Resource" id="Resource_mteig"]
+script = ExtResource("1_s2w34")
+description = "Allies who assist this character do +1 damage"
+effects = Array[ExtResource("2_fou5p")]([SubResource("Resource_cchqk")])
+
+[sub_resource type="Resource" id="Resource_cqshf"]
+script = ExtResource("3_qml73")
+ability = &"concentrated_fire"
+
+[sub_resource type="Resource" id="Resource_grso8"]
+script = ExtResource("1_s2w34")
+description = "Allies who assist this character do +2 damage (up from +1)"
+effects = Array[ExtResource("2_fou5p")]([SubResource("Resource_cqshf")])
+
+[sub_resource type="Resource" id="Resource_cu63g"]
+script = ExtResource("3_qml73")
+ability = &"concentrated_fire"
+
+[sub_resource type="Resource" id="Resource_w43uj"]
+script = ExtResource("1_s2w34")
+description = "Allies who assist this character do +3 damage (up from +2)"
+effects = Array[ExtResource("2_fou5p")]([SubResource("Resource_cu63g")])
+
+[sub_resource type="Resource" id="Resource_fdkdt"]
+script = ExtResource("3_qml73")
+ability = &"concentrated_fire"
+
+[sub_resource type="Resource" id="Resource_aku54"]
+script = ExtResource("1_s2w34")
+description = "Allies who assist this character do +4 damage (up from +3)"
+effects = Array[ExtResource("2_fou5p")]([SubResource("Resource_fdkdt")])
+
+[resource]
+script = ExtResource("4_rqhwj")
+display_name = "Concentrated Fire"
+flavor = "One hole is an accident. Two in the same place is a policy."
+levels = Array[ExtResource("1_s2w34")]([SubResource("Resource_mteig"), SubResource("Resource_grso8"), SubResource("Resource_w43uj"), SubResource("Resource_aku54")])

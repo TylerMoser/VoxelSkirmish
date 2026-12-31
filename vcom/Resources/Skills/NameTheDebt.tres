@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_aewjx"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_qiihn"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_bgroc"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_yn20q"]
+
+[sub_resource type="Resource" id="Resource_dfw8f"]
+script = ExtResource("3_bgroc")
+amount = 4
+ability = &"name_the_debt"
+
+[sub_resource type="Resource" id="Resource_vc0w8"]
+script = ExtResource("1_aewjx")
+description = "Action: give an enemy this character can see within 4 tiles a Grudge Mark"
+effects = Array[ExtResource("2_qiihn")]([SubResource("Resource_dfw8f")])
+
+[sub_resource type="Resource" id="Resource_3hksk"]
+script = ExtResource("3_bgroc")
+amount = 4
+ability = &"name_the_debt"
+
+[sub_resource type="Resource" id="Resource_v2bp8"]
+script = ExtResource("1_aewjx")
+description = "Enemies within 8 tiles can be given one (up from 4)"
+effects = Array[ExtResource("2_qiihn")]([SubResource("Resource_3hksk")])
+
+[sub_resource type="Resource" id="Resource_ta8h2"]
+script = ExtResource("3_bgroc")
+amount = 4
+ability = &"name_the_debt"
+
+[sub_resource type="Resource" id="Resource_fn75g"]
+script = ExtResource("1_aewjx")
+description = "Enemies within 12 tiles can be given one (up from 8)"
+effects = Array[ExtResource("2_qiihn")]([SubResource("Resource_ta8h2")])
+
+[sub_resource type="Resource" id="Resource_31lf0"]
+script = ExtResource("3_bgroc")
+amount = 4
+ability = &"name_the_debt"
+
+[sub_resource type="Resource" id="Resource_eurnr"]
+script = ExtResource("1_aewjx")
+description = "Enemies within 16 tiles can be given one (up from 12)"
+effects = Array[ExtResource("2_qiihn")]([SubResource("Resource_31lf0")])
+
+[resource]
+script = ExtResource("4_yn20q")
+display_name = "Name the Debt"
+flavor = "Said aloud, with witnesses, it is legally binding."
+levels = Array[ExtResource("1_aewjx")]([SubResource("Resource_vc0w8"), SubResource("Resource_v2bp8"), SubResource("Resource_fn75g"), SubResource("Resource_eurnr")])

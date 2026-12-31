@@ -31,6 +31,11 @@ so, whatever its damage is rolled at (`Battle._may_raise()`); it is offered when
 anyone who has made an **All Out Attack**, till their next turn starts: a shield gives them nothing, raised or planted, and one they had up comes down
 (the user's: `Docs/SKILLS.md`, "The Heavy"). Each shot of an **Unleash** is an attack of its own, so one not raised for the first is offered again for the next.
 
+**Two of a dwarven Guardian's skills are for shields** (`Docs/FACTIONS.md`). **Held Against Them** has a raised shield give 1 more against anyone
+with Grudge Marks (`Combatant.defense_parts()`). **Never Lowered** has it up all the time: `Combatant.keeps_shield_up()`, seen to wherever a shield would come
+down, so that `shield_raised` is true from the battle's start, no attack is held for it, no reaction is spent, and Blunt never counts. An All Out Attack takes it down
+all the same, till their next turn starts. It needs a shield in a weapon slot.
+
 **The Tower Shield's bearer may Hunker Down anywhere** (`Combatant.can_hunker_anywhere()`). While hunkered with one
 (`is_behind_shield()`), in cover or not, every shot at them has `Shot.cover` `HIGH` and is never flanking
 (`LineOfSight.find_shot()`), so **Cover** and **Hunkered** both come off it, from every side. It ends as hunkering

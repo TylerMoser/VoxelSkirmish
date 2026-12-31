@@ -28,7 +28,7 @@ combat map with floors (`FloorSelector`, `Docs/CUTAWAY.md`) and do nothing anywh
 `menu_next_tab` / `menu_previous_tab` (RB / LB), `menu_next_subtab` / `menu_previous_subtab` (RT / LT),
 `reaction_fire` / `reaction_next` / `reaction_previous` (A, RB, LB), and the on-screen keyboard's
 `keyboard_delete` (X), `keyboard_space` (Y), `keyboard_shift` (L3) and `keyboard_caret_left` /
-`keyboard_caret_right` (LB / RB), and `unit_info` (Y, `F` on the keyboard; the on-screen keyboard's Y is
+`keyboard_caret_right` (LB / RB), `ask_assist` (X, `R` on the keyboard: who is to assist the shot lined up), and `unit_info` (Y, `F` on the keyboard; the on-screen keyboard's Y is
 only while it is up, when it takes every button). Godot's own `ui_*` already
 had the d-pad and the left stick, so the menus' focus moves as with the arrow keys, and the Skills
 page's trees, where they scroll, scroll to follow it (`Docs/SKILLS.md`).
@@ -52,7 +52,8 @@ there. B goes back: from any action to Move, and from Move to none. Switching de
 (`UnitAction.pointer_changed()`), which begins it again from the new pointer, unless it has somebody lined up:
 they stay lined up, or a nudge of the mouse would undo a choice of target.
 
-A reaction window's buttons (A, LB / RB, B) also answer whether to fire at an enemy before they act (`FirstFire`), as they do a shield's.
+A reaction window's buttons (A, LB / RB, B) also answer whether to fire at an enemy before they act (`FirstFire`) and whether to shoot again after a miss (`ShootAgain`), as they do a shield's. While a
+Devotion is being chosen LB / RB go through them, as through targets. **An action with a button of its own to say** gives it in `UnitAction.more_hints()`, as Shoot does X while somebody could assist.
 
 **Over a shoulder, and while an attack is filmed, there is no tile to point at** (`Docs/ACTION_CAMERA.md`): the
 cursor hides, LB / RB go through the targets, A attacks, B goes back, and picking up the other device changes
@@ -83,7 +84,7 @@ A menu's A words come from the focused control: its own `gamepad_hint(focused)` 
 has one (a `SkillButton`: "Hold: Learn" while learnable, else nothing), else the first ancestor's that
 says something (`ItemBrowser`'s action), else the text on a button A presses, and nothing on a
 toggle the focus alone selects. Elsewhere the HUD swaps a key for a glyph: the button that makes an attack
-or confirms an action (`ConfirmButton`) and the tick of a medkit or a mark have an A, the row of targets LB and RB, the action
+or confirms an action (`ConfirmButton`) and the tick of a medkit, a mark, a debt or a hand lent have an A, the row of targets LB and RB, the action
 bar d-pad arrows at its ends in place of its numbers, the Additional Info prompt's `F` becomes a Y, and a reaction window picks out one
 prompt with an A (`Reactions._focus`, or `ShieldReactions._focus` for shields and parries, first in squad order, moved by LB / RB, through both of someone's two) instead of numbering
 them all. Decided without asking the user: the Xbox layout and

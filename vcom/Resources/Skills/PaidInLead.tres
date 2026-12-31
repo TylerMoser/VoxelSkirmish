@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_8b4da"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_wb3l4"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_1m6ce"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_ecib5"]
+
+[sub_resource type="Resource" id="Resource_tphsg"]
+script = ExtResource("3_1m6ce")
+ability = &"paid_in_lead"
+
+[sub_resource type="Resource" id="Resource_wuyn2"]
+script = ExtResource("1_8b4da")
+description = "+1 damage with guns against targets with a Grudge Mark"
+effects = Array[ExtResource("2_wb3l4")]([SubResource("Resource_tphsg")])
+
+[sub_resource type="Resource" id="Resource_h517t"]
+script = ExtResource("3_1m6ce")
+ability = &"paid_in_lead"
+
+[sub_resource type="Resource" id="Resource_edp2u"]
+script = ExtResource("1_8b4da")
+description = "+2 damage with guns against targets with a Grudge Mark (up from +1)"
+effects = Array[ExtResource("2_wb3l4")]([SubResource("Resource_h517t")])
+
+[sub_resource type="Resource" id="Resource_rd7ih"]
+script = ExtResource("3_1m6ce")
+ability = &"paid_in_lead"
+
+[sub_resource type="Resource" id="Resource_felq4"]
+script = ExtResource("1_8b4da")
+description = "+3 damage with guns against targets with a Grudge Mark (up from +2)"
+effects = Array[ExtResource("2_wb3l4")]([SubResource("Resource_rd7ih")])
+
+[resource]
+script = ExtResource("4_ecib5")
+display_name = "Paid in Lead"
+flavor = "The guild accepts other metals, but prefers to give this one."
+levels = Array[ExtResource("1_8b4da")]([SubResource("Resource_wuyn2"), SubResource("Resource_edp2u"), SubResource("Resource_felq4")])

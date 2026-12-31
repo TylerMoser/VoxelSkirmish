@@ -54,6 +54,11 @@ func confirm_hint() -> String:
 	return "Unleash"
 
 
+## Nobody is asked to join in with it.
+func _may_ask(_unit: Unit) -> bool:
+	return false
+
+
 func _cost(_unit: Unit) -> int:
 	return COST
 

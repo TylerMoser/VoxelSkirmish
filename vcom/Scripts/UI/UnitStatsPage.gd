@@ -30,6 +30,8 @@ var _values: Array[Label] = []
 ## The values of the unit's battle, by name.
 var _battle := {}
 var _experience_bar: ProgressBar
+## What factions' skills have going on with it, a line each.
+var _others: VBoxContainer
 
 
 func _init(unit: Unit, client: MatchClient, who: Character) -> void:
@@ -59,21 +61,7 @@ func _init(unit: Unit, client: MatchClient, who: Character) -> void:
 ## Shows how things stand now.
 func refresh() -> void:
 	for i in STATS.size():
-		if STATS[i][1] == &"armor":
-			var state := _unit.state
-			_values[i].text = str(state.armor_value())
-			if state.shredded > 0:
-				_values[i].text = "%d / %d" % [state.armor_value(), state.armor().armor_value]
-			continue
-		_values[i].text = str(_unit.get(STATS[i][1]))
-		if STATS[i][1] == &"move_range":
-			_values[i].text = Armor.move_words(
-				_unit.move_range, _unit.state.slowing_armor(), _unit.state.ability_amount(Abilities.MOBILITY))
-		elif STATS[i][1] == &"evasion":
-			_values[i].text = str(_unit.state.evasion_value())
-		elif STATS[i][1] == &"defense":
-			_values[i].text = str(_unit.state.defense_value()) + (
-				" + %d" % _unit.state.raised_defense() if _unit.shield_raised else "")
+		_values[i].text = _worth(STATS[i][1])
 	_battle["Actions"].text = "%d / %d" % [_unit.actions_remaining, _unit.actions_per_turn] + (
 		"  (stunned: -%d next turn)" % Battle.STUN_ACTIONS if _unit.stunned else "") + (
 		"  (and %s)" % FreeMoveBadge.words(_unit.free_moves) if _unit.free_moves > 0 else "")
@@ -85,6 +73,12 @@ func refresh() -> void:
 	_battle["Magazine"].text = ",  ".join(magazines.map(func(gun: int) -> String:
 		return "%d / %d" % [_unit.rounds_in(gun), _unit.magazine_size(gun)]))
 	_battle["Magazine"].get_parent().get_parent().visible = not magazines.is_empty()
+	for old in _others.get_children():
+		_others.remove_child(old)
+		old.queue_free()
+	for line in FactionBadges.lines_of(_unit):
+		_others.add_child(MenuStyle.paragraph(line, 15, FactionBadges.INSPIRED_COLOR))
+	_others.visible = _others.get_child_count() > 0
 	var known: Dictionary = _client.known[_unit.state.id]
 	var tally: Array = known.tally
 	_battle["Damage Dealt"].text = str(tally[1])
@@ -97,6 +91,33 @@ func refresh() -> void:
 		_experience_bar.value = _who.experience
 
 
+## What the unit's stat called [param stat] comes to where it stands, with all that adds to it or takes from it whoever it
+## is up against.
+func _worth(stat: StringName) -> String:
+	var state := _unit.state
+	var sight := LineOfSight.new(state.on)
+	match stat:
+		&"armor":
+			return (
+				"%d / %d" % [state.armor_value(), state.armor_value() + state.shredded] if state.shredded > 0
+				else str(state.armor_value()))
+		&"defense":
+			return str(state.defense_value()) + (" + %d" % state.raised_defense() if _unit.shield_raised else "")
+		&"evasion":
+			return str(HitChance.evasion_of(state))
+		&"move_range":
+			var next := state.move_tiles(-state.moves)
+			var later := state.move_tiles(1)
+			return str(next) if next == later else "%d, then %d" % [next, later]
+		&"aim":
+			return str(state.aim + Combatant.total_of(HitChance.accuracy_parts(sight, state)))
+		&"melee_accuracy":
+			return str(state.melee_accuracy + Combatant.total_of(HitChance.accuracy_parts(sight, state, true)))
+		&"strength":
+			return str(Combatant.total_of(Blow.strength_of(state)))
+	return str(_unit.get(stat))
+
+
 func _battle_column() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = SIDE_WIDTH
@@ -107,6 +128,9 @@ func _battle_column() -> Control:
 	column.add_child(_heading("This Battle"))
 	for title: String in names:
 		_battle[title] = _row(column, title)
+	_others = VBoxContainer.new()
+	_others.add_theme_constant_override(&"separation", 4)
+	column.add_child(_spaced(_others, 8))
 	if _who == null:
 		return column
 	column.add_child(_spaced(_heading("Experience")))

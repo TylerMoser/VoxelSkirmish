@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_vtj3w"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_bjcyl"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_8qkn1"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_yo426"]
+
+[sub_resource type="Resource" id="Resource_ieu3o"]
+script = ExtResource("3_8qkn1")
+ability = &"master_fitting"
+
+[sub_resource type="Resource" id="Resource_hpkq3"]
+script = ExtResource("1_vtj3w")
+description = "Any armor this character wears has +1 Armor"
+effects = Array[ExtResource("2_bjcyl")]([SubResource("Resource_ieu3o")])
+
+[resource]
+script = ExtResource("4_yo426")
+display_name = "Master Fitting"
+flavor = "It fits. It has always fit. It was adjusted until it did."
+levels = Array[ExtResource("1_vtj3w")]([SubResource("Resource_hpkq3")])

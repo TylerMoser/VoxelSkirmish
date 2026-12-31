@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_57pu6"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_xxlgi"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_y7qt3"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_yaacr"]
+
+[sub_resource type="Resource" id="Resource_kj5ll"]
+script = ExtResource("3_y7qt3")
+ability = &"devotion_to_survival"
+
+[sub_resource type="Resource" id="Resource_1cqrk"]
+script = ExtResource("1_57pu6")
+description = "Devotion: +1 Defense until the battle ends, but no Evasion at all"
+effects = Array[ExtResource("2_xxlgi")]([SubResource("Resource_kj5ll")])
+
+[sub_resource type="Resource" id="Resource_wjivp"]
+script = ExtResource("3_y7qt3")
+ability = &"devotion_to_survival"
+
+[sub_resource type="Resource" id="Resource_6he8p"]
+script = ExtResource("1_57pu6")
+description = "Devotion to Survival gives +2 Defense (up from +1)"
+effects = Array[ExtResource("2_xxlgi")]([SubResource("Resource_wjivp")])
+
+[sub_resource type="Resource" id="Resource_3b5ks"]
+script = ExtResource("3_y7qt3")
+ability = &"devotion_to_survival"
+
+[sub_resource type="Resource" id="Resource_2oyvu"]
+script = ExtResource("1_57pu6")
+description = "Devotion to Survival gives +3 Defense (up from +2)"
+effects = Array[ExtResource("2_xxlgi")]([SubResource("Resource_3b5ks")])
+
+[resource]
+script = ExtResource("4_yaacr")
+display_name = "Devotion to Survival"
+flavor = "Why move, when nothing can hurt you enough to matter?"
+levels = Array[ExtResource("1_57pu6")]([SubResource("Resource_1cqrk"), SubResource("Resource_6he8p"), SubResource("Resource_2oyvu")])

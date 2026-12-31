@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitTree" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/UnitTree.gd" id="1_a7356"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTreeNode.gd" id="2_h5cid"]
+[ext_resource type="Resource" path="res://Resources/Skills/LedgerSights.tres" id="3_if2uf"]
+[ext_resource type="Resource" path="res://Resources/Skills/PaidInLead.tres" id="4_idwuq"]
+[ext_resource type="Resource" path="res://Resources/Skills/DoubleEntry.tres" id="5_0yurk"]
+[ext_resource type="Resource" path="res://Resources/Skills/SecondBarrel.tres" id="6_15b5k"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillTree.gd" id="7_mp468"]
+
+[sub_resource type="Resource" id="Resource_fffbn"]
+script = ExtResource("2_h5cid")
+id = &"ledger_sights"
+skill = ExtResource("3_if2uf")
+
+[sub_resource type="Resource" id="Resource_4n2go"]
+script = ExtResource("2_h5cid")
+id = &"paid_in_lead"
+skill = ExtResource("4_idwuq")
+cell = Vector2i(0, 1)
+requires = Array[StringName]([&"ledger_sights"])
+
+[sub_resource type="Resource" id="Resource_82u38"]
+script = ExtResource("2_h5cid")
+id = &"double_entry"
+skill = ExtResource("5_0yurk")
+cell = Vector2i(0, 2)
+requires = Array[StringName]([&"paid_in_lead"])
+
+[sub_resource type="Resource" id="Resource_uglay"]
+script = ExtResource("2_h5cid")
+id = &"second_barrel"
+skill = ExtResource("6_15b5k")
+cell = Vector2i(0, 3)
+requires = Array[StringName]([&"double_entry"])
+
+[sub_resource type="Resource" id="Resource_b8lvb"]
+script = ExtResource("7_mp468")
+nodes = Array[ExtResource("2_h5cid")]([SubResource("Resource_fffbn"), SubResource("Resource_4n2go"), SubResource("Resource_82u38"), SubResource("Resource_uglay")])
+
+[resource]
+script = ExtResource("1_a7356")
+display_name = "Guildgunner"
+tree = SubResource("Resource_b8lvb")

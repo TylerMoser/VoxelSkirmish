@@ -62,7 +62,8 @@ it may take off somebody, and `Blow.words()` the two as "3–5". Out of range is
 ## Critical hits
 
 **Rolled once a hit has landed**, at the weapon's `crit_chance`, for each round of a burst on its own: 10% of hits,
-not of shots. It does half as much again as the whole hit, before anything is taken off, rounded down. Every gun has
+not of shots. It does half as much again as the whole hit, before anything is taken off, rounded down; or twice the hit, from a Guildgunner with
+**Double Entry** at somebody with Grudge Marks (`Blow.ruthless`), with a gun or a blade. Every gun has
 10% (the user's, "for now"), and what a skill or a mark adds. A melee weapon's also stuns; a gun's does not. Grenades, grazes and falls are never
 critical, and a cleave's share of one is half of the greater damage.
 
@@ -76,7 +77,7 @@ Two stats with one effect, damage off every hit, down to 0 (the user's):
 | | From | Armor Piercing |
 |---|---|---|
 | **Armor** | The armor worn (`Armor.armor_value`), less what axes have shredded | goes through this much of it |
-| **Defense** | Skills (Hardiness, Stalwart), and a raised shield | does nothing to it |
+| **Defense** | Unit types, skills (Stoneblood, Stalwart, Unbowed, Devotion to Survival, ...), and a raised shield | does nothing to it |
 
 `Combatant.armor_value()` is the Armor left, `defense_value()` the Defense, both none after an All Out Attack, and `damage_from(blow, shield_up)` the whole sum. **Whether a target
 "wears armor" is what is in its Armor slot, not how much is left of it**: with all of it shredded, Puncture still
@@ -88,15 +89,18 @@ A **`Blow`** (`Scripts/Battle/Blow.gd`) is one hit about to land. Every hit ther
 grenade's and a graze too, and the panel, the shield prompt and the battle make them by the same methods, so none
 can say other than what happens.
 
-1. The weapon's damage, rolled within its Spread, and the striker's Strength.
+1. The weapon's damage, rolled within its Spread, and for a gun what skills add to it (`Blow.added_to_shot()`); for a strike the striker's Strength,
+   which is their stat and everything `Blow.strength_of()` adds: Inspire, a Devotion, Fed by Pain, Gang Up, Grudge Marks. It is none at all in an enemy Chosen's Sapping Presence.
 2. Puncture, or +2 for a push with nowhere to go.
 3. Blunt, unless a shield is up. It is kept apart (`Blow.blunt`) until then, as a shield is raised after the roll.
 4. **All Out Attack**: twice all that (`Blow.doubled`), for a strike by whoever has made one this turn. A graze and a cleave are half of what it comes to.
-5. A critical hit: half as much again.
+5. A critical hit: half as much again, or with Double Entry twice as much.
 6. For anyone it cleaves through instead: half of that, from a roll of their own.
-7. Less their Armor, but for the AP; less their Defense, the raised shield's with it.
+7. Less their Armor, but for the AP (`Combatant.piercing_of(blow)`: 1 less against Hardened Shell or Grudge-Hardened, and Puncture goes by what is left);
+   less their Defense, the raised shield's and what they have against that enemy with it (`defense_parts(blow)`).
 
-Then, to a target still standing: its Armor is shredded (so never for the hit that did it), it is stunned, and it is
+Then, to a target still standing: its Armor is shredded (so never for the hit that did it; a point more, and by any weapon, with a Breaker's **Crack the Shell** at
+somebody with Grudge Marks), it is stunned, and it is
 pushed. `Battle._swing()` rolls and works all of it out, `_land_swing()` settles it.
 
 **Halves are rounded down**, all of them.
@@ -267,7 +271,7 @@ Spread was checked 87,000 times over (2026-12-29): every weapon at every kind of
 the spec's sums written apart from the code, with the share of each number rolled; a blast's two rolls against each other;
 and a shield offered at each health, with what its message gives away.
 
-What was checked as the rest was made (2026-12-29): every weapon's damage against every armor, with Hardiness and a shield
+What was checked as the rest was made (2026-12-29): every weapon's damage against every armor, with a point of Defense and a shield
 raised or not, hit, critical and grazing, against sums written apart from the code (11,884); a push from every tile of
 TestMap in all eight directions against a second reckoning (10,160); 4,000 strikes a weapon size for the critical
 rate; and battles played by a bot at random, against the computer and between two games, the maps compared with the
@@ -303,7 +307,7 @@ to give both sides the skill: the computer has none.
   has no skills, and `Battle._hold()` passes the computer's by.
 - Somebody slammed against something in the middle of a walk is hurt there, but not seen to jolt.
 - A heavy weapon takes one slot like any other, so it goes with a one-handed gun or a shield (the user's, for now).
-- Armor of 4 with Hardiness stops a Shortsword, a Handaxe and a Rifle almost entirely, as before.
+- Armor of 4 with a point of Defense stops a Shortsword, a Handaxe and a Rifle almost entirely, as before.
 - A pushed unit slides, and falls off a ledge with the fall every fall has. What it hits, stopped, is not marked, nor
   worn.
 - Nothing warns that a push would take somebody into cover, or out of your own side's sight.

@@ -1,4 +1,4 @@
---FACTIONS (abilities -> models -> animations)
+--FACTIONS (models & animations)
 Freemen
   Infantry     Basic soldier
   Raider       Assault/Shock troop

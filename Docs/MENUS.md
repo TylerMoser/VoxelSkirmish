@@ -18,7 +18,7 @@ pause menu, so it has its frame, tabs, sub-tab buttons and gamepad prompts. The 
 | `NamePage` | Asks for the player's name; the first page while `Settings.player_name` is empty |
 | `HomePage` | **Rejoin Match** first, while there is one to go back to (`Campaign.can_rejoin()`), Host Match, Join Match, Roster Management, Settings, Exit Game (which quits at once: nothing is unsaved) |
 | `RosterListPage` | The rosters down the left, the one pointed at summed up on the right. Roster Management, with **+ Create Roster** under the list, and the choice of a roster to host or join with, where one with nobody on it is greyed out and having none says to make one first |
-| `FactionPage` | The factions down the left, the selected one's description and **Create Roster** on the right |
+| `FactionPage` | The factions (`Campaign.FACTIONS`) down the left, the selected one's description and **Create Roster** on the right |
 | `CharactersTab`, `HireTab`, `ShopTab` | Edit Roster: the open roster as three tabs. Along the bottom of Characters, **Rename** and **Dismiss Character** for whoever is selected, **Rename** and **Delete Roster** |
 | `SquadPage` | Who fights, up to `Campaign.SQUAD_SIZE`; passed over when everyone can go |
 | `HostPage` | This computer's address, the `LoadingWheel` and **Start vs Enemy AI** until someone joins; then their name, **Start Battle** and **Turn Them Away**. Over them **Fog of War** (`FogSwitch`), on or off for either kind of battle |
@@ -58,8 +58,9 @@ which in `allowed`, for the keyboard to grey out the rest, and tidies what a rea
 
 A `Roster` is its characters, inventory, gold, `Faction`, name and id. `Campaign.rosters` is all of
 them and `Campaign.roster` the open one; `Campaign.inventory` and `gold` are the open one's. A
-`Faction` (`Resources/Factions/`) has a name, a description and its `recruits`, the unit types it can
-hire (`Resources/Recruits/<Faction>/`), each a `Character` whose `hire_cost` is its price. **Hiring**
+`Faction` (`Resources/Factions/`) has a name, a description, the tree it `teaches` and its `recruits`, the unit types it can
+hire (`Resources/Recruits/<Faction>/`), each a `Character` whose `hire_cost` is its price, 15 to 50. `Docs/FACTIONS.md` has
+every one, with its stats and skills. **Hiring**
 (`Campaign.hire()`) copies the type (`Character.hire()`), remembers it as `unit_type` and gives the
 copy a colour nobody on the roster has while there is one. **The shop** sells one of everything in
 `Resources/ShopStock.tres` and never runs out: `Campaign.buy()` at `Item.price`, `sell()` at
@@ -96,7 +97,10 @@ with another player every loss is, as it happens (`Docs/MULTIPLAYER.md`, "What i
 Over a battle with another player the pause menu and the report do not stop the game
 (`TabbedMenu._stops_game()`), and the System tab says so.
 
-A map opened on its own (from the editor, or a probe) is fought by `StartingRoster.tres`, which has no
+Against the computer a battle is with one of each unit type of a faction drawn at random (`Campaign._field_faction()`,
+`Docs/FACTIONS.md`).
+
+A map opened on its own (from the editor, or a probe) is fought by `StartingRoster.tres`, one of each of the Freemen's types, which has no
 id and so is never saved, and stays open once the battle is over and its report closed.
 
 ### The battle report
@@ -104,7 +108,7 @@ id and so is never saved, and stays open once the battle is over and its report 
 After every battle, won, lost or forfeited, and before the main menu: how it went, the enemies killed
 and the turns it took; a row for each squad member with whether they lived,
 damage taken and health left, damage dealt, kills, and the experience earned, with any skill point it
-came to; and the gold from coins, the victory and the survivors' skills, the total, and what the roster
+came to; and the gold from coins, kills (if a skill paid for any), the victory and the survivors' skills, the total, and what the roster
 has now. Two scripts:
 
 - **`BattleReport`** (`Scripts/Combat/`) is the tally, one for each side, kept by the `Battle` as it
@@ -144,10 +148,10 @@ audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which t
   `focus_selection()` and signals for what is chosen; a `_show_...()` in `MainMenu` that builds it,
   connects it and calls `_show([page])`; and a `_go.bind(...)` wherever leads to it. Import once, for its
   `class_name`.
-- **A unit type:** a `Character` `.tres` in `Resources/Recruits/<Faction>/` with a `hire_cost`, in its
-  faction's `recruits`, in the order it is to be shown. Whatever is equipped in it, every hire comes
+- **A unit type:** a `Character` `.tres` in `Resources/Recruits/<Faction>/` with a `hire_cost`, its stats and both its trees
+  (`Docs/FACTIONS.md`, "Recipes"), in its faction's `recruits`, in the order it is to be shown. Whatever is equipped in it, every hire comes
   with.
-- **A faction:** a `Faction` `.tres`, in `FactionPage.FACTIONS`.
+- **A faction:** a `Faction` `.tres`, in `Campaign.FACTIONS`.
 - **Something to sell:** its `price`, and a stack of it in `Resources/ShopStock.tres`.
 - **A setting:** a property of `Settings` whose setter saves it, a line each in its `_load()` and
   `_save()`, and a row in `SettingsPage` (`_add_switch()` for one with two ways to be).
@@ -183,16 +187,14 @@ audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which t
 ## Known gaps
 
 - Players find each other by address, not by a code, until Epic's services (`Docs/MULTIPLAYER.md`).
-- Every faction's description is a placeholder, and every unit type has the same stats, price and
-  trees: dwarves too are Human Minor Nobles until there are others.
-- A roster that has lost everyone, with under 20 gold and nothing to sell, can never hire again: it can
+- A roster that has lost everyone, with less gold than its faction's cheapest unit type (15 or 20) and nothing to sell, can never hire again: it can
   only be deleted. Neither that nor dismissing someone can be undone.
 - There are ten colours to tell characters apart by; from the eleventh on a roster they repeat.
 - **Save** and **Load** on the pause menu are still greyed out; rosters save themselves.
 
 ## Decided with the user (2026-12-26)
 
-A new roster is empty with 100 gold; hires are faction unit types, as many as wanted, at 20 gold;
+A new roster is empty with 100 gold; hires are faction unit types, as many as wanted, at 20 gold (each type's own price since 2026-12-30);
 the shop is unlimited; losses, experience and gold carry over from a battle against the AI and wounds
 heal; the player picks up to four; names are typed over a default and can be changed; a battle ends
 at the main menu and can be forfeited. Then (2026-12-27): Exit Game at the bottom of the home page; rosters

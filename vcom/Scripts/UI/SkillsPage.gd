@@ -1,8 +1,8 @@
 ## The Roster's Skills page: a column for each of the character's skill trees
-## ([constant Character.TREES]), the trees of their Species, Sub-Species, Main
-## Class and Multi-Class, each headed by its name ("Human"), or by its plain
-## title ("Species") and empty while the character has none. The species'
-## columns are narrow and the classes' three times as wide.
+## ([constant Character.TREES]), the trees of their faction, their unit type, their Main
+## Class and their Multi-Class, each headed by its name ("Freemen"), or by its plain
+## title ("Main Class") and empty while the character has none. The first two
+## are a single path each, and narrow, and the classes' three times as wide.
 ##
 ## The classes are chosen here ([ClassPicker]), in the column of a class the
 ## character has yet to choose, and with Change, beside the heading of one they
@@ -34,7 +34,7 @@ extends CharacterPage
 const TITLE := "Skills"
 ## Each column's share of the page's width, by the [Character] property it
 ## shows (see [constant Character.TREES]); 1 for any not listed.
-const SHARES := {&"species": 1, &"sub_species": 1, &"main_class": 3, &"multi_class": 3}
+const SHARES := {&"faction_tree": 1, &"unit_tree": 1, &"main_class": 3, &"multi_class": 3}
 
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const TITLE_COLOR := Color(0.7, 0.72, 0.78)
@@ -307,7 +307,7 @@ func _add_column(title: String, slot: StringName, source: SkillSource, heights: 
 
 ## What the column of the class in [param slot] says with no tree to show and no
 ## class to choose. Nothing where the player could do nothing about it, nor for a
-## species.
+## faction's or a unit type's.
 func _why_empty(slot: StringName, source: SkillSource) -> String:
 	if not Character.CLASS_SLOTS.has(slot):
 		return ""

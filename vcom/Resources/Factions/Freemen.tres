@@ -1,14 +1,18 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Roster/Faction.gd" id="1_faction"]
-[ext_resource type="Script" uid="uid://cigk7ncdnmhvo" path="res://Scripts/Roster/Character.gd" id="2_character"]
+[ext_resource type="Script" path="res://Scripts/Roster/Character.gd" id="2_character"]
 [ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Infantry.tres" id="3_infantry"]
 [ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Raider.tres" id="4_raider"]
 [ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Marksman.tres" id="5_marksman"]
 [ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Freeknight.tres" id="6_freeknight"]
+[ext_resource type="Resource" path="res://Resources/FactionTrees/Freemen.tres" id="7_yxvsj"]
 
 [resource]
 script = ExtResource("1_faction")
 display_name = "Freemen"
-description = "placeholder"
+description = "Townsfolk, tenants and second sons who decided one morning that nobody owned them, and have been defending the point ever since. No one of them is much to look at. They do not intend to be alone.
+
+Freemen fight together. When one of them shoots, others shoot with them, and a unit standing by itself is only half of one. They also expect to be paid: coins, kills and coming home alive are all worth more to them than to anybody else."
 recruits = Array[ExtResource("2_character")]([ExtResource("3_infantry"), ExtResource("4_raider"), ExtResource("5_marksman"), ExtResource("6_freeknight")])
+teaches = ExtResource("7_yxvsj")

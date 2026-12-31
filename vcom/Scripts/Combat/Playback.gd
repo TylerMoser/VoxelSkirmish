@@ -1,5 +1,6 @@
 ## Plays out on the map what a [Battle] says a unit has done: a shot, a strike, a
-## grenade, a medkit, a reload, taking aim, going all out, going on overwatch or hunkering down. Whoever's unit
+## grenade, a medkit, a reload, taking aim, going all out, going on overwatch or hunkering down, and what
+## factions' skills have units do. Whoever's unit
 ## it is, the player's own, the computer's or another player's, it is played by the
 ## same code from the same message, and only for show: what came of it was settled
 ## before it was told.
@@ -14,7 +15,7 @@
 ## ([method let_back]). Anyone caught in a blast is only shown as it goes off.
 ##
 ## Walks are [Reactions]', which may have to be answered on the way, what comes of overwatch fired before
-## something is done [FirstFire]'s, and turns and the order things are played in are [TurnManager]'s.
+## something is done [FirstFire]'s, asking whether to shoot again [ShootAgain]'s, and turns and the order things are played in are [TurnManager]'s.
 class_name Playback
 extends RefCounted
 
@@ -28,6 +29,10 @@ const SQUARE_UP_SECONDS := 0.35
 const AIM_SECONDS := 0.5
 ## Seconds one that goes all out is, with its weapon up.
 const ALL_OUT_SECONDS := 0.7
+## Seconds one that inspires the rest cheers before they take heart and after, and one that takes up a Devotion bows its
+## head.
+const RALLY_SECONDS := [0.35, 0.55]
+const DEVOTION_SECONDS := 0.8
 
 ## The player's own shots, lined up on the action bar.
 var _lined_up: ShotPlayback
@@ -119,6 +124,14 @@ func play(event: Dictionary, unit: Unit, ours: bool) -> void:
 			await _aim(unit)
 		"all_out":
 			await _go_all_out(unit)
+		"lend":
+			await _lend(event, unit, ours)
+		"inspire":
+			await _inspire(event, unit)
+		"devote":
+			await _devote(event, unit)
+		"debt":
+			await _name_debt(event, unit, ours)
 	# Still so for the shots that follow it out of the same magazine.
 	if not (event.has("unleashed") and event.get("goes_on", false)):
 		_disturbed = null
@@ -176,10 +189,19 @@ func ends_of(shooter: Unit, shot: LineOfSight.Shot) -> Array[Vector3]:
 	return points
 
 
-## The shot [param event] tells of, or null if whoever it was at is not there.
+## The shot [param event] tells of, or null if whoever it was at is not there. But one that somebody else asked for
+## ([Assist]) is fired at where they stood all the same: it is at somebody nobody sees, who only says where that is.
 func shot_of(event: Dictionary) -> LineOfSight.Shot:
 	var target := _grid.board.combatant(event.shot.target)
-	return LineOfSight.Shot.told(event.shot, target) if Unit.of(target) != null else null
+	if Unit.of(target) != null:
+		return LineOfSight.Shot.told(event.shot, target)
+	if not event.has("assists"):
+		return null
+	var gone := Combatant.new()
+	gone.id = event.shot.target
+	gone.health = 0
+	gone.position = _grid.tile_position(event.shot.target_tile)
+	return LineOfSight.Shot.told(event.shot, gone)
 
 
 ## Puts everyone as [param event] says they now stand, once it has been played out,
@@ -193,13 +215,41 @@ func settle(event: Dictionary, walking: Unit = null) -> void:
 		var unit := _grid.unit(id)
 		if unit != null:
 			var free := unit.free_moves
-			unit.settle(changed[id])
-			if unit.free_moves > free and _overlay != null and _grid.shows(unit):
-				_overlay.flash_pickup(_eye_over(unit), "Free Move")
+			# Read now: one that this is the end of is gone by then.
+			var over := _eye_over(unit)
+			var news := unit.settle(changed[id])
+			if unit.free_moves > free:
+				news.append("Free Move")
+			for words in news if _overlay != null and _grid.shows(unit) else ([] as Array[String]):
+				_overlay.flash_pickup(over, words, GrudgeBadge.COLOR if words.contains("Grudge") else ShotOverlay.GOLD_COLOR)
+	_call_loot(event)
 	for id: int in changed:
 		var unit := _grid.unit(id)
 		if unit != null and unit != walking:
 			unit.stand_in_place()
+	look_about()
+
+
+## Calls the gold the player's own have earned with kills, over each of them ([code]looted[/code]).
+func _call_loot(event: Dictionary) -> void:
+	var looted: Dictionary = event.get("looted", {})
+	for id: int in looted:
+		var unit := _grid.unit(id)
+		if unit == null or not unit.is_in_group(BattleMap.PLAYERS):
+			continue
+		Sounds.play_at(&"coin_pickup", _eye_over(unit))
+		if _overlay != null:
+			_overlay.flash_pickup(_eye_over(unit), "+%d Gold" % looted[id])
+
+
+## Has everyone on the map look whether they are near an enemy whose presence tells on them ([method Unit.look_about]), as
+## anybody's being somewhere else may have changed that.
+func look_about() -> void:
+	var sight := LineOfSight.new(_grid.board)
+	for each in _grid.board.combatants:
+		var unit := Unit.of(each)
+		if unit != null:
+			unit.look_about(sight)
 
 
 ## Whether anyone but [param walking] is on the move, as a unit whose floor a blast
@@ -430,6 +480,93 @@ func _go_all_out(unit: Unit) -> void:
 	if _overlay != null and _grid.shows(unit):
 		_overlay.flash_pickup(_eye_over(unit), "All Out!", AllOutBadge.COLOR)
 	await _wait(ALL_OUT_SECONDS)
+	unit.stand_easy()
+
+
+## Shows [param unit] handing one of its actions to somebody else on its side: it waves them on.
+func _lend(event: Dictionary, unit: Unit, ours: bool) -> void:
+	var target := _grid.unit(event.target)
+	if target == null:
+		return
+	await _beckon(unit, target, ours)
+	if is_instance_valid(target):
+		target._sound(&"mark")
+		target.actions_remaining += 1
+		if _overlay != null and _grid.shows(target):
+			_overlay.flash_results([[_eye_over(target), "+1 Action", true, LendAction.COLOR]], ours)
+	await _ease_off(unit, ours)
+
+
+## Shows [param unit] naming what an enemy owes: it points them out, and there is one Grudge Mark more on them.
+func _name_debt(event: Dictionary, unit: Unit, ours: bool) -> void:
+	var target := _grid.unit(event.target)
+	if target == null:
+		return
+	await _beckon(unit, target, ours)
+	if is_instance_valid(target):
+		target._sound(&"mark")
+		var told: Dictionary = event.changed[target.id]
+		var more: int = told.grudges[unit.state.side] - target.state.grudge_of(unit.state.side)
+		target.take_faction_facts(told)
+		if _overlay != null and _grid.shows(target):
+			_overlay.flash_results(
+				[[_eye_over(target), "+%s" % GrudgeBadge.words(more), true, GrudgeBadge.COLOR]], ours)
+	await _ease_off(unit, ours)
+
+
+## Has [param unit] turn to [param target], unless it has already, being [param ours], and point at them: as much of it as
+## is not in the fog of war. Returns with its arm out.
+func _beckon(unit: Unit, target: Unit, ours: bool) -> void:
+	var seen: Array[Vector3] = []
+	for each: Unit in [unit, target]:
+		if _grid.shows(each):
+			seen.append(each.global_position)
+	_grid.show_floor_of(seen)
+	if not ours:
+		unit.attend(target)
+		await _wait(SQUARE_UP_SECONDS)
+	await unit.point_at(target)
+
+
+func _ease_off(unit: Unit, ours: bool) -> void:
+	await unit.recover()
+	if not ours:
+		unit.stand_easy()
+
+
+## Shows [param unit] inspiring everyone it reached: it cheers, they take heart, and those who are hurt mend a little.
+func _inspire(event: Dictionary, unit: Unit) -> void:
+	unit.celebrate()
+	unit._sound(&"all_out")
+	await _wait(RALLY_SECONDS[0])
+	var called := []
+	for entry: Array in event.reached:
+		var ally := _grid.unit(entry[0])
+		if ally == null:
+			continue
+		ally.take_faction_facts(event.changed[entry[0]])
+		var words := "Inspired"
+		if entry[1] > 0:
+			ally._sound(&"medkit_heal")
+			ally.health += entry[1]
+			words += "\n+%d HP" % entry[1]
+		if _grid.shows(ally):
+			called.append([_eye_over(ally), words, true, FactionBadges.INSPIRED_COLOR])
+	if _overlay != null and not called.is_empty():
+		_overlay.flash_results(called, false)
+	await _wait(RALLY_SECONDS[1])
+	unit.stand_easy()
+
+
+## Shows [param unit] taking up a Devotion: it bows its head over it.
+func _devote(event: Dictionary, unit: Unit) -> void:
+	unit.attend(unit)
+	await _wait(DEVOTION_SECONDS * 0.5)
+	unit._sound(&"all_out")
+	unit.take_faction_facts(event.changed[unit.id])
+	if _overlay != null and _grid.shows(unit):
+		_overlay.flash_pickup(_eye_over(unit), FactionBadges.devotion_words(event.to), FactionBadges.DEVOTION_COLOR)
+	await _wait(DEVOTION_SECONDS * 0.5)
 	unit.stand_easy()
 
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_k5c7n"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_htvb5"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_f027x"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_hs8j5"]
+
+[sub_resource type="Resource" id="Resource_c5tdg"]
+script = ExtResource("3_f027x")
+ability = &"mobility"
+
+[sub_resource type="Resource" id="Resource_1oqjb"]
+script = ExtResource("1_k5c7n")
+description = "+1 Move on the first move of each turn"
+effects = Array[ExtResource("2_htvb5")]([SubResource("Resource_c5tdg")])
+
+[resource]
+script = ExtResource("4_hs8j5")
+display_name = "Eager Apprentice"
+flavor = "Runs to fetch things nobody has asked for yet."
+levels = Array[ExtResource("1_k5c7n")]([SubResource("Resource_1oqjb")])

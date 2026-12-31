@@ -5,13 +5,6 @@ extends HBoxContainer
 
 signal chosen(faction: Faction)
 
-## In the order listed.
-const FACTIONS: Array[Faction] = [
-	preload("res://Resources/Factions/Freemen.tres"),
-	preload("res://Resources/Factions/DwarvenGuilds.tres"),
-	preload("res://Resources/Factions/DarkOnes.tres"),
-]
-
 var _selected: Faction
 var _group := ButtonGroup.new()
 var _title: Label
@@ -48,7 +41,7 @@ func _init() -> void:
 	confirm.pressed.connect(func() -> void: chosen.emit(_selected))
 	right.add_child(confirm)
 
-	for faction in FACTIONS:
+	for faction: Faction in Campaign.FACTIONS:
 		var button := MenuStyle.list_button(faction.display_name, _group)
 		button.toggled.connect(func(on: bool) -> void:
 			if on:

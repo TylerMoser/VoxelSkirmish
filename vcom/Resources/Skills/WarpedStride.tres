@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_kbgpn"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_odyg6"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_bsyq5"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_voh5n"]
+
+[sub_resource type="Resource" id="Resource_jg8nd"]
+script = ExtResource("3_bsyq5")
+ability = &"warped_stride"
+
+[sub_resource type="Resource" id="Resource_gad1o"]
+script = ExtResource("1_kbgpn")
+description = "+1 Move on every move while devoted to Change"
+effects = Array[ExtResource("2_odyg6")]([SubResource("Resource_jg8nd")])
+
+[resource]
+script = ExtResource("4_voh5n")
+display_name = "Warped Stride"
+flavor = "The knees go the other way now. It turns out that is faster."
+levels = Array[ExtResource("1_kbgpn")]([SubResource("Resource_gad1o")])

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_5qpw4"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_013a8"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_iw5k2"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_a4c7l"]
+
+[sub_resource type="Resource" id="Resource_1fw0t"]
+script = ExtResource("3_iw5k2")
+amount = 4
+ability = &"lend_a_hand"
+
+[sub_resource type="Resource" id="Resource_12j8n"]
+script = ExtResource("1_5qpw4")
+description = "Action: give one of this character's actions to an ally they can see within 4 tiles, who has spent one"
+effects = Array[ExtResource("2_013a8")]([SubResource("Resource_1fw0t")])
+
+[sub_resource type="Resource" id="Resource_pbq6m"]
+script = ExtResource("3_iw5k2")
+amount = 4
+ability = &"lend_a_hand"
+
+[sub_resource type="Resource" id="Resource_p6poy"]
+script = ExtResource("1_5qpw4")
+description = "Allies within 8 tiles can be lent a hand (up from 4)"
+effects = Array[ExtResource("2_013a8")]([SubResource("Resource_pbq6m")])
+
+[sub_resource type="Resource" id="Resource_gpb7s"]
+script = ExtResource("3_iw5k2")
+amount = 4
+ability = &"lend_a_hand"
+
+[sub_resource type="Resource" id="Resource_48b1h"]
+script = ExtResource("1_5qpw4")
+description = "Allies within 12 tiles can be lent a hand (up from 8)"
+effects = Array[ExtResource("2_013a8")]([SubResource("Resource_gpb7s")])
+
+[sub_resource type="Resource" id="Resource_3tycs"]
+script = ExtResource("3_iw5k2")
+amount = 4
+ability = &"lend_a_hand"
+
+[sub_resource type="Resource" id="Resource_qjf76"]
+script = ExtResource("1_5qpw4")
+description = "Allies within 16 tiles can be lent a hand (up from 12)"
+effects = Array[ExtResource("2_013a8")]([SubResource("Resource_3tycs")])
+
+[resource]
+script = ExtResource("4_a4c7l")
+display_name = "Lend a Hand"
+flavor = "What is yours is ours, including your turn."
+levels = Array[ExtResource("1_5qpw4")]([SubResource("Resource_12j8n"), SubResource("Resource_p6poy"), SubResource("Resource_48b1h"), SubResource("Resource_qjf76")])

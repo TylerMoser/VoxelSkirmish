@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_qmri3"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_nf2ss"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_6612t"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_j2nx4"]
+
+[sub_resource type="Resource" id="Resource_yjq4c"]
+script = ExtResource("3_6612t")
+ability = &"pincer"
+
+[sub_resource type="Resource" id="Resource_5ojmf"]
+script = ExtResource("1_qmri3")
+description = "+40 Aim against a flanked target that an ally flanks as well"
+effects = Array[ExtResource("2_nf2ss")]([SubResource("Resource_yjq4c")])
+
+[sub_resource type="Resource" id="Resource_sok32"]
+script = ExtResource("3_6612t")
+ability = &"pincer"
+
+[sub_resource type="Resource" id="Resource_cu38g"]
+script = ExtResource("1_qmri3")
+description = "Shots at a flanked target that an ally flanks as well cannot miss"
+effects = Array[ExtResource("2_nf2ss")]([SubResource("Resource_sok32")])
+
+[resource]
+script = ExtResource("4_j2nx4")
+display_name = "Pincer"
+flavor = "Good cover only faces one way."
+levels = Array[ExtResource("1_qmri3")]([SubResource("Resource_5ojmf"), SubResource("Resource_cu38g")])

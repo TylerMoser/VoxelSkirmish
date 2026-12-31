@@ -107,6 +107,8 @@ var _acting := 0
 ## walk goes on until the battle says it is over, or the strike at the end of it has been struck, and
 ## a strike that is parried until whoever did has struck back.
 var _answering := 0
+## Whether the camera is framing the shots that followed from one ([method _play_following]).
+var _framed_for_more := false
 ## Whether anything of the walk being played was seen.
 var _walk_seen := false
 ## Whether the player has been shown what the battle came to.
@@ -151,6 +153,7 @@ func _ready() -> void:
 	_playback.use_shields(_reactions.shields)
 	_reactions.shields.listen(_match)
 	_reactions.first.listen(_match, _playback)
+	_reactions.again.listen(_match, _playback)
 	_match.order_refused.connect(_controller.on_refused)
 	_match.abandoned.connect(_on_abandoned)
 	# Until a turn is played, nobody can act.
@@ -246,7 +249,7 @@ func _play_next() -> void:
 			if unit != null:
 				unit.take_actions(changed[id], regained.get(id, Vector2i.ZERO))
 	_controller.on_begun(answers)
-	if not FirstFire.is_for(event):
+	if not FirstFire.is_for(event) and not ShootAgain.is_for(event):
 		_reactions.first.release_view(side == Side.PLAYER)
 	match event.kind:
 		"turn":
@@ -264,12 +267,17 @@ func _play_next() -> void:
 		_:
 			if FirstFire.is_for(event):
 				await _play_first(event)
+			elif ShootAgain.is_for(event):
+				await _play_again(event)
 			else:
 				await _play_deed(event)
 	_match.played(event.seq)
 	if _controller.awaits(answers):
 		_answering = answers
 	if not event.get("goes_on", event.kind == "walk"):
+		if _framed_for_more:
+			_framed_for_more = false
+			_camera_rig.release_frame(side == Side.PLAYER)
 		_controller.interrupted = false
 		_controller.on_played(_answering)
 		_answering = 0
@@ -304,6 +312,35 @@ func _play_first(event: Dictionary) -> void:
 		_playback.let_back()
 
 
+## Somebody has missed, and may shoot again there and then, or lets it be ([ShootAgain]).
+func _play_again(event: Dictionary) -> void:
+	await _reactions.again.play(event)
+	await _playback.settle(event)
+	if event.kind == "undone" and not event.goes_on and side != Side.PLAYER:
+		await _pause()
+
+
+## A shot that follows from another: by somebody it was asked of ([Assist]), or by whoever missed with that one
+## ([ShootAgain]). It is a reaction in all but there being no walk, whoever's it is, and seen as one: both ends of it are
+## framed, and that is let go only once there is no more to follow.
+func _play_following(event: Dictionary, unit: Unit) -> void:
+	var shot := _playback.shot_of(event)
+	if shot != null:
+		if _director != null:
+			# From over the shoulder of whoever asked.
+			_director.let_go()
+		if event.changed.has(unit.id):
+			unit.start_reacting(event.changed[unit.id], event.get("regained", {}).get(unit.id, Vector2i.ZERO))
+		_framed_for_more = await _camera_rig.bring_all_into_view(_playback.ends_of(unit, shot)) or _framed_for_more
+		var ours := unit in _squad.members
+		await _reactions.play_shot(event, unit, shot, HitChance.Estimate.told(event.odds) if ours else null)
+	await _playback.settle(event)
+	if not event.get("goes_on", false):
+		if side != Side.PLAYER:
+			await _pause()
+		await _playback.let_back(enemy_action_pause if side == Side.PLAYER else 0.0)
+
+
 ## Something a unit has done: the player's own played as they lined it up, anyone
 ## else's as something to watch.
 func _play_deed(event: Dictionary) -> void:
@@ -313,6 +350,9 @@ func _play_deed(event: Dictionary) -> void:
 		return
 	# Before the camera goes to them.
 	_playback.bring_out(event)
+	if event.kind == "shot" and (event.has("assists") or event.has("again")):
+		await _play_following(event, unit)
+		return
 	if event.get("reaction", false):
 		# Struck back at somebody they have just parried, all in view already.
 		await _play_filmed(event, unit, false)
@@ -345,8 +385,8 @@ func _play_deed(event: Dictionary) -> void:
 		if comes_into_view:
 			event = _reactions.skip(event, seen.x - 1)
 	elif not _grid.shows(unit):
-		watched = _grid.unit(event.target) if event.kind in ["heal", "mark"] else null
-		if watched == null or not _grid.shows(watched):
+		watched = _seen_of(event)
+		if watched == null:
 			await _playback.settle(event)
 			return
 
@@ -396,6 +436,20 @@ func _play_deed(event: Dictionary) -> void:
 	if not event.get("goes_on", false):
 		await _pause()
 		_playback.let_back()
+
+
+## Whoever the player is shown that [param event], done by somebody in the fog of war, is done to; or null.
+func _seen_of(event: Dictionary) -> Unit:
+	var done_to: Array = []
+	if event.kind in ["heal", "mark", "lend", "debt"]:
+		done_to.append(event.target)
+	elif event.kind == "inspire":
+		done_to = event.reached.map(func(entry: Array) -> int: return entry[0])
+	for id: int in done_to:
+		var unit := _grid.unit(id)
+		if unit != null and _grid.shows(unit):
+			return unit
+	return null
 
 
 ## Plays [param event] out, seen from close to as far as the [CameraDirector] has it, and
@@ -480,6 +534,7 @@ func _start_player_turn(focus_camera: bool, words: String) -> void:
 ## Carries on with the turn being taken, by whoever's it is, back in a battle the
 ## line to had dropped.
 func _take_up_turn() -> void:
+	_playback.look_about()
 	Sounds.play(&"turn_yours" if _match.start.turn == _match.side else &"turn_enemy")
 	if _match.start.turn == _match.side:
 		_start_player_turn(true, "Player Turn")

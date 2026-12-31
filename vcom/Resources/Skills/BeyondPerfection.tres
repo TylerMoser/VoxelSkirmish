@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_3qkf7"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_6utx1"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_x6n2r"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_uccve"]
+
+[sub_resource type="Resource" id="Resource_wuoyx"]
+script = ExtResource("3_x6n2r")
+ability = &"beyond_perfection"
+
+[sub_resource type="Resource" id="Resource_xcdx2"]
+script = ExtResource("1_3qkf7")
+description = "+5 more Aim and Melee Accuracy while devoted to Perfection"
+effects = Array[ExtResource("2_6utx1")]([SubResource("Resource_wuoyx")])
+
+[resource]
+script = ExtResource("4_uccve")
+display_name = "Beyond Perfection"
+flavor = "Perfect was a stage they went through."
+levels = Array[ExtResource("1_3qkf7")]([SubResource("Resource_xcdx2")])

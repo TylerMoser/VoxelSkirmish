@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_83cnq"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_o6fp7"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityGrant.gd" id="3_upgc6"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_iuea3"]
+
+[sub_resource type="Resource" id="Resource_ifrw3"]
+script = ExtResource("3_upgc6")
+ability = &"gang_up"
+
+[sub_resource type="Resource" id="Resource_5ibtp"]
+script = ExtResource("1_83cnq")
+description = "+15 Melee Accuracy and +1 Strength in strikes for each ally next to the enemy struck"
+effects = Array[ExtResource("2_o6fp7")]([SubResource("Resource_ifrw3")])
+
+[sub_resource type="Resource" id="Resource_v5snu"]
+script = ExtResource("3_upgc6")
+ability = &"gang_up"
+
+[sub_resource type="Resource" id="Resource_tdmb3"]
+script = ExtResource("1_83cnq")
+description = "+30 Melee Accuracy and +2 Strength for each of them (up from +15 and +1)"
+effects = Array[ExtResource("2_o6fp7")]([SubResource("Resource_v5snu")])
+
+[sub_resource type="Resource" id="Resource_uhxpd"]
+script = ExtResource("3_upgc6")
+ability = &"gang_up"
+
+[sub_resource type="Resource" id="Resource_4age5"]
+script = ExtResource("1_83cnq")
+description = "+45 Melee Accuracy and +3 Strength for each of them (up from +30 and +2)"
+effects = Array[ExtResource("2_o6fp7")]([SubResource("Resource_uhxpd")])
+
+[sub_resource type="Resource" id="Resource_ifppf"]
+script = ExtResource("3_upgc6")
+ability = &"gang_up"
+
+[sub_resource type="Resource" id="Resource_dlaiv"]
+script = ExtResource("1_83cnq")
+description = "+60 Melee Accuracy and +4 Strength for each of them (up from +45 and +3)"
+effects = Array[ExtResource("2_o6fp7")]([SubResource("Resource_ifppf")])
+
+[resource]
+script = ExtResource("4_iuea3")
+display_name = "Gang Up"
+flavor = "A fair fight is what happens when somebody made a mistake."
+levels = Array[ExtResource("1_83cnq")]([SubResource("Resource_5ibtp"), SubResource("Resource_tdmb3"), SubResource("Resource_4age5"), SubResource("Resource_dlaiv")])

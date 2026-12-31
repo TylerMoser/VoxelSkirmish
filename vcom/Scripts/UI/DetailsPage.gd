@@ -12,6 +12,7 @@ const STATS := [
 	["HP", &"max_health"],
 	["Armor", &"armor_value"],
 	["Defense", &"defense"],
+	["Actions/Turn", &"actions_per_turn"],
 	["Move", &"move_range"],
 	["Aim", &"aim"],
 	["Melee Accuracy", &"melee_accuracy"],

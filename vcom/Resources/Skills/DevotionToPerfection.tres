@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillLevel.gd" id="1_gujok"]
+[ext_resource type="Script" path="res://Scripts/Skills/SkillEffect.gd" id="2_hclof"]
+[ext_resource type="Script" path="res://Scripts/Skills/AbilityBonus.gd" id="3_il4yo"]
+[ext_resource type="Script" path="res://Scripts/Skills/Skill.gd" id="4_3838k"]
+
+[sub_resource type="Resource" id="Resource_bsfuh"]
+script = ExtResource("3_il4yo")
+amount = 2
+ability = &"devotion_to_perfection"
+
+[sub_resource type="Resource" id="Resource_0mijl"]
+script = ExtResource("1_gujok")
+description = "Devotion: +2 Aim and Melee Accuracy until the battle ends"
+effects = Array[ExtResource("2_hclof")]([SubResource("Resource_bsfuh")])
+
+[sub_resource type="Resource" id="Resource_p0whv"]
+script = ExtResource("3_il4yo")
+amount = 3
+ability = &"devotion_to_perfection"
+
+[sub_resource type="Resource" id="Resource_7nr5k"]
+script = ExtResource("1_gujok")
+description = "Devotion to Perfection gives +5 Aim and Melee Accuracy (up from +2)"
+effects = Array[ExtResource("2_hclof")]([SubResource("Resource_p0whv")])
+
+[sub_resource type="Resource" id="Resource_uothb"]
+script = ExtResource("3_il4yo")
+amount = 5
+ability = &"devotion_to_perfection"
+
+[sub_resource type="Resource" id="Resource_kmob7"]
+script = ExtResource("1_gujok")
+description = "Devotion to Perfection gives +10 Aim and Melee Accuracy (up from +5)"
+effects = Array[ExtResource("2_hclof")]([SubResource("Resource_uothb")])
+
+[resource]
+script = ExtResource("4_3838k")
+display_name = "Devotion to Perfection"
+flavor = "Every stroke is practice for the last one."
+levels = Array[ExtResource("1_gujok")]([SubResource("Resource_0mijl"), SubResource("Resource_7nr5k"), SubResource("Resource_kmob7")])

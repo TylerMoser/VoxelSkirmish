@@ -15,3 +15,5 @@ extends Resource
 ## [member Character.hire_cost] what each one costs. Saves name these by path
 ## too.
 @export var recruits: Array[Character] = []
+## What it teaches them all: the same [member Character.faction_tree] each of them has.
+@export var teaches: FactionTree
