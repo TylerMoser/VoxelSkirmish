@@ -10,7 +10,7 @@ import os
 import struct
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE = os.path.join(HERE, '..', '..', 'vcom', 'Characters', 'Character_Bigger.vox')
+TEMPLATE = os.path.join(HERE, '..', '..', '..', 'vcom', 'Characters', 'Character_Bigger.vox')
 
 BLOOD = 255  # the game keeps palette place 255 for blood: never paint with it
 

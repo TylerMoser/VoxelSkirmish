@@ -16,5 +16,4 @@ max_health = 20
 aim = 75
 melee_accuracy = 75
 strength = 1
-defense = 1
-hire_cost = 30
+hire_cost = 20

@@ -61,16 +61,21 @@ static func of_round(gun: Weapon, distance := 0.0) -> Blow:
 
 ## A round of [param shot], [param shooter]'s, that lands: the gun's own damage that far off,
 ## what the shooter's skills add, with this gun and against this target, and [param from_others], what those of somebody
-## near it add to a shot of this kind ([constant Abilities.CROSSFIRE]).
-static func of_shot(shooter: Combatant, shot: LineOfSight.Shot, is_critical := false, from_others := 0) -> Blow:
+## near it add to a shot of this kind ([constant Abilities.CROSSFIRE]). Skills add to the first round of a burst alone
+## (the user's, 2027-01-01), or they would count five times over for a machine gun: one that [param is_later] does no more
+## than the gun itself.
+static func of_shot(
+	shooter: Combatant, shot: LineOfSight.Shot, is_critical := false, from_others := 0, is_later := false
+) -> Blow:
 	var blow := of_round(shooter.gun(shot.gun), shot.distance)
-	blow.added = Combatant.total_of(added_to_shot(shooter, shot)) + from_others
+	if not is_later:
+		blow.added = Combatant.total_of(added_to_shot(shooter, shot)) + from_others
 	blow.critical = is_critical
 	return blow._dealt_by(shooter, shot.target)
 
 
-## Each thing that adds to the damage of every round of [param shot], [param shooter]'s, as a [code][name, points][/code]
-## pair.
+## Each thing that adds to the damage of [param shot], [param shooter]'s, or of the first round of it for a gun that fires
+## several ([method of_shot]), as a [code][name, points][/code] pair.
 static func added_to_shot(shooter: Combatant, shot: LineOfSight.Shot) -> Array:
 	return Combatant.worth_naming([
 		["Firepower", shooter.firepower(shooter.gun(shot.gun))],
@@ -81,7 +86,7 @@ static func added_to_shot(shooter: Combatant, shot: LineOfSight.Shot) -> Array:
 	])
 
 
-## What [param shooter]'s skill for that adds to every round that hits somebody its side holds a grudge against.
+## What [param shooter]'s skill for that adds to a shot at somebody its side holds a grudge against.
 static func paid_in_lead_on(shooter: Combatant, target: Combatant) -> int:
 	return shooter.ability_amount(Abilities.PAID_IN_LEAD) if target.grudge_of(shooter.side) > 0 else 0
 
@@ -100,13 +105,13 @@ func is_resented_by(side: int) -> bool:
 	return resented.has(side)
 
 
-## What [param shooter]'s skills add to every round of [param shot] for its target being
+## What [param shooter]'s skills add to [param shot] for its target being
 ## flanked: having cover, and none of it in the way. One in the open is not.
 static func flanking_on(shooter: Combatant, shot: LineOfSight.Shot) -> int:
 	return shooter.ability_amount(Abilities.FLANKER) if shot.flanked else 0
 
 
-## What [param shooter]'s skills add to every round of [param shot] for being fired from higher up than its target
+## What [param shooter]'s skills add to [param shot] for being fired from higher up than its target
 ## stands: half a point for each of them ([constant Abilities.PLUNGING_FIRE]) a level, the whole of it rounded down.
 ## With a sniper rifle alone, as [constant Abilities.HIGH_GROUND] is.
 static func plunging_on(shooter: Combatant, shot: LineOfSight.Shot) -> int:
@@ -244,6 +249,14 @@ func least() -> Blow:
 
 func most() -> Blow:
 	return _with(spread)
+
+
+## The same hit with every roll there is, each of them as likely.
+func every_roll() -> Array[Blow]:
+	var every: Array[Blow] = []
+	for each in range(-spread, spread + 1):
+		every.append(_with(each))
+	return every
 
 
 func _with(this_roll: int) -> Blow:

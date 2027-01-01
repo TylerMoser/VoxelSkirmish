@@ -10,7 +10,7 @@ model = ExtResource("2_model")
 display_name = "Greatsword"
 description = "A sword taller than whoever swings it. No armor yet made keeps it out, and even a near miss with it draws blood.
 
-Two-handed. 4–6 damage, +20% to hit, Armor Piercing 4. The first strike of a turn takes 2 actions, and each one after it 3 actions.
+Two-handed. 7–9 damage, +25% to hit, Armor Piercing 4. The first strike of a turn takes 1 action, and each one after it 3 actions.
 
 Graze: a strike that misses still does half damage.
 Puncture 3: +3 damage to a target in armor, if their Armor is 4 or less.
@@ -20,12 +20,11 @@ tags = Array[StringName]([&"melee"])
 sound = &"sword_heavy"
 hold = &"greatsword"
 action_icon = ExtResource("9_action_icon")
-strike_bonus = 20
+strike_bonus = 25
 armor_piercing = 4
-damage = 5
+damage = 8
 crit_chance = 20
-strike = 2
-additional_attack_actions = 1
+additional_attack_actions = 2
 two_handed = true
 graze = true
 puncture = 3

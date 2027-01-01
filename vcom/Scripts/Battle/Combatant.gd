@@ -80,6 +80,9 @@ var color := Color.WHITE
 ## The scene of the figure it is seen as ([member Character.figure]). Nothing in the rules
 ## reads it.
 var figure := ""
+## The colours that figure wears in place of its model's own ([Livery]), its roster's and
+## its character's together. Nor does anything read these.
+var livery: Dictionary[int, Color] = {}
 
 var max_health := 10
 var defense := 0
@@ -217,6 +220,8 @@ var grenades_used: Array[int] = []
 ## order. How many more times one can be depends on whom for ([method medkit_uses]), so it is what
 ## is spent that is kept, not what is left.
 var medkits_used: Array[int] = []
+## Whether it has emptied a magazine at somebody this battle, with any gun it carries ([method can_unleash]).
+var unleashed := false
 
 ## The [Board] it fights on, for what goes by who is near it ([method is_dragged]); null before it is on one. Weakly held: the
 ## board holds everyone on it, and neither would ever be freed.
@@ -288,24 +293,36 @@ func take_character(whose: Character) -> void:
 	display_name = whose.display_name
 	color = whose.color
 	figure = whose.figure
+	livery = whose.livery.duplicate()
 	for stat in TYPE_STATS:
 		set(stat, whose.total(stat))
+	_carry_all_of(whose)
+
+
+## Becomes one of [param type], a unit type for hire, by name, looks and stats, and is ready to fight as that:
+## one of the computer's, who is nobody's character and has no skills. It carries [param brings], and is the slower for any armor
+## in it that is heavy, or with none goes on carrying what it does.
+func take_type(type: Character, brings: Loadout = null) -> void:
+	display_name = type.display_name
+	figure = type.figure
+	var dressed := type
+	if brings != null:
+		dressed = type.duplicate() as Character
+		brings.put_on(dressed)
+		_carry_all_of(dressed)
+	for stat in TYPE_STATS:
+		set(stat, dressed.total(stat))
+	ready_up()
+
+
+## Carries everything in [param whose] slots.
+func _carry_all_of(whose: Character) -> void:
 	equipment = []
 	for slot in Character.slots:
 		var item := whose.get(slot[1]) as Item
 		if item != null:
 			equipment.append(item)
 	take_in_hand()
-
-
-## Becomes one of [param type], a unit type for hire, by name, looks and stats, keeping its weapon, and is ready to fight as that:
-## one of the computer's, who is nobody's character and has no skills.
-func take_type(type: Character) -> void:
-	display_name = type.display_name
-	figure = type.figure
-	for stat in TYPE_STATS:
-		set(stat, type.total(stat))
-	ready_up()
 
 
 ## Sorts out the guns and melee weapons it carries, and takes the first of each in hand.
@@ -709,9 +726,9 @@ func go_all_out() -> void:
 
 
 ## Whether it may empty the magazine of a gun at somebody ([constant Abilities.UNLEASH]), actions aside: with no
-## magazine there is nothing to empty.
+## magazine there is nothing to empty, and it is only ever done once a battle ([member unleashed]).
 func can_unleash(which := IN_HAND) -> bool:
-	return ability_level(Abilities.UNLEASH) > 0 and has_magazine(which) and can_fire(which)
+	return ability_level(Abilities.UNLEASH) > 0 and not unleashed and has_magazine(which) and can_fire(which)
 
 
 ## Whether it may take aim, whether or not it has already.
@@ -883,7 +900,7 @@ func aura_reach() -> int:
 
 
 ## Whether it may ask others to shoot at whoever it shoots at ([Assist]); how far off they may be; how many of them for
-## one shot; what it adds to the damage of every round of theirs; and whether they spend no reaction on it.
+## one shot; what it adds to the damage of theirs; and whether they spend no reaction on it.
 func can_ask() -> bool:
 	return ability_level(Abilities.ASSIST) > 0
 
@@ -1200,18 +1217,17 @@ func can_reload(which := IN_HAND) -> bool:
 
 
 ## Actions its next shot takes: [member Weapon.shoot], and after its first of the turn with
-## that gun [member Weapon.additional_attack_actions] more. The first of the turn with any gun may take fewer,
-## or none, with the skill for it ([constant Abilities.QUICKDRAW]).
+## that gun [member Weapon.additional_attack_actions] more. The first of the turn with any gun takes one fewer with the
+## skill for it ([constant Abilities.QUICKDRAW]), which is none for one that takes 1.
 func shoot_cost(which := IN_HAND) -> int:
 	var asked := gun(which)
 	if asked == null:
 		return 1
 	var again: bool = fired.get(drawn if which == IN_HAND else which, 0) > 0
 	var cost := asked.shoot + (asked.additional_attack_actions if again else 0)
-	var quick := ability_level(Abilities.QUICKDRAW)
-	if quick == 0 or fired.values().any(func(shots: int) -> bool: return shots > 0):
+	if ability_level(Abilities.QUICKDRAW) == 0 or fired.values().any(func(shots: int) -> bool: return shots > 0):
 		return cost
-	return 0 if quick > 1 else maxi(cost - 1, 0)
+	return maxi(cost - 1, 0)
 
 
 ## The fewest actions it must have left to go on overwatch: [member Weapon.shoot], however
@@ -1339,7 +1355,7 @@ func facts(own: bool) -> Dictionary:
 		sheet = RosterStore.write_character(who)
 		sheet["uid"] = ""
 	return {
-		"id": id, "side": side, "node": node, "name": display_name, "color": color, "figure": figure,
+		"id": id, "side": side, "node": node, "name": display_name, "color": color, "figure": figure, "livery": livery,
 		"character": character if own else "", "sheet": sheet,
 		"position": position, "health": health, "max_health": max_health, "dying": dying, "weakened": weakened,
 		"defense": defense,
@@ -1353,13 +1369,14 @@ func facts(own: bool) -> Dictionary:
 		"inspired": inspired, "has_inspired": has_inspired, "devotion": devotion, "fed": fed, "refused": refused,
 		"grudges": grudges.duplicate(),
 		"loads": loads.duplicate(), "gun": drawn, "blade": drawn_blade,
-		"medkits_used": medkits_used.duplicate(), "grenades_used": grenades_used.duplicate(),
+		"medkits_used": medkits_used.duplicate(), "grenades_used": grenades_used.duplicate(), "unleashed": unleashed,
 		"equipment": equipment.map(Combatant.path_of),
 	}
 
 
 ## Becomes what [param told], another's [method facts], says it is. A unit its map
-## places keeps the gear the map gave it.
+## places keeps the gear the map gave it if any of that is the map's own, which has no path to be told by
+## ([method path_of]).
 func take_facts(told: Dictionary) -> void:
 	id = told.id
 	side = told.side
@@ -1368,6 +1385,7 @@ func take_facts(told: Dictionary) -> void:
 	display_name = told.name
 	color = told.color
 	figure = told.figure
+	livery.assign(told.livery)
 	max_health = told.max_health
 	defense = told.defense
 	evasion = told.evasion
@@ -1379,7 +1397,7 @@ func take_facts(told: Dictionary) -> void:
 	height_bonus = told.height_bonus
 	actions_per_turn = told.actions_per_turn
 	position = told.position
-	if node.is_empty():
+	if node.is_empty() or not told.equipment.has(""):
 		equipment = []
 		for path: String in told.equipment:
 			var item := Combatant.item_at(path)
@@ -1413,6 +1431,7 @@ func take_facts(told: Dictionary) -> void:
 	drawn_blade = told.blade
 	medkits_used.assign(told.medkits_used)
 	grenades_used.assign(told.grenades_used)
+	unleashed = told.unleashed
 
 
 ## The part of [param told] that comes of factions' skills, which is all of it told anew whenever any of it changes.

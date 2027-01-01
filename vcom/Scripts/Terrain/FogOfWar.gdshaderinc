@@ -21,6 +21,14 @@ global uniform sampler3D fog_cells : filter_linear, repeat_disable;
 global uniform vec3 fog_corner;
 global uniform vec3 fog_size;
 
+// The layer a camera sees that has no fog at all in what it draws, though a battle is
+// fought in it: one that looks at a figure in a menu, or for a portrait, in a world of its own, not
+// at the map (FogOfWar.FREE_LAYER). None but those has it: a Camera3D begins with the
+// first twenty.
+const uint FOG_FREE_LAYER = 1u << 20u;
+// Whether what is being drawn can be in the fog, in any vertex() or fragment().
+#define CAN_BE_IN_FOG (fog_of_war > 0.0 && (CAMERA_VISIBLE_LAYERS & FOG_FREE_LAYER) == 0u)
+
 // What is left of the light on ground seen before, and of its colour.
 const vec3 FOG_REMEMBERED = vec3(0.25, 0.29, 0.38);
 const float FOG_REMEMBERED_COLOR = 0.45;

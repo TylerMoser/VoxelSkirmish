@@ -17,7 +17,7 @@ import make_dwarf_c as dwarf  # noqa: E402
 import palette  # noqa: E402
 import render  # noqa: E402
 
-RIG = os.path.join(CHARACTERS, '..', 'vcom', 'Scripts', 'Characters', 'VoxelRig.gd')
+RIG = os.path.join(CHARACTERS, '..', '..', 'vcom', 'Scripts', 'Characters', 'VoxelRig.gd')
 SHIFT = (dwarf.HALF_X, dwarf.FRONT, 0)  # from the drawing's coordinates to the file's
 
 

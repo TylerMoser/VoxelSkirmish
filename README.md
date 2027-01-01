@@ -101,9 +101,11 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Answer a question | `←` / `→` between its buttons, and `Enter` / `Space`, or click one. `Esc` cancels |
 | Type a name or a host's address | Click its box, or move the keyboard to it. `Enter` accepts a name, or joins the match at an address; `Esc` leaves it |
 | Write lore | On a roster's Lore tab, or a character's Lore page: click the box, or press `↓` from the tabs, and write, as in any text box (`Ctrl+C` / `Ctrl+V`, `Ctrl+Z` and the rest). It is saved as you write. `Esc`, or `↑` from its very beginning, goes back to the tabs, and `Tab` moves on. During a battle a character's can only be read, on the pause menu's Roster tab: `↑` / `↓`, `PageUp` / `PageDown`, `Home` / `End` or the mouse wheel scroll it |
+| Recolor a roster or a character | **Recolor Roster** along the bottom of the Characters tab, or **Recolor** on a character's Details page. Click a color, or a group's name for all its shades at once; drag the sliders, or type a code such as `#2C563A`. With the keyboard, the arrow keys go about the colors and `Enter` goes on to the sliders, which `←` / `→` move; `Esc` goes back to the colors, and again to the roster. Drag the model to turn it (`←` / `→` while it has the keyboard); `<` and `>` under it show the faction's other models |
+| Turn the model on a Details or Recolor page | Drag it, or, once the keyboard has moved on to it, `←` / `→` |
 | Start a match another player has joined, or turn them away | **Start Battle** and **Turn Them Away** on the host's page, or, on a server nobody plays on, the page of whoever joined first. **Back** calls the match off |
 | Rename or dismiss a character, rename or delete a roster | The buttons along the bottom of the roster's Characters tab. Dismissing and deleting ask first, and cannot be undone |
-| Choose who fights | Before a match, with more than four on the roster or anybody on it hurt: double-click a character, or press `Enter` / `Space` on one, to tick or untick them |
+| Choose who fights | Before a match, with more than six on the roster or anybody on it hurt: double-click a character, or press `Enter` / `Space` on one, to tick or untick them |
 | Hire, buy or sell | On a roster's Hire and Shop tabs, select who or what, then hold the button at the bottom for 2 seconds, with the mouse or `Enter` / `Space`. A double-click, or `Enter` / `Space`, on an item or a character moves the keyboard to that button |
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
 | Choose a class | On the Roster's Skills page, under Main Class or Multi-Class, click one, or move the keyboard to it and press `Enter` / `Space`. **Change**, beside the name of a class no skill of which has been learned yet, brings the classes back to choose another, and **Cancel** keeps it. Not during a battle |
@@ -145,7 +147,7 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Stabilize | Only on the action bar while an ally who is [down](#going-down-and-dying) lies next to the squad member. `Tab` / `Shift+Tab` cycle them, or click one (left or right button) to line them up. Get them up with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside them |
 | Use Medkit | `Tab` / `Shift+Tab` cycle the wounded and downed allies next to the squad member (or in reach, with a Support's **Long Toss**), then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
 | See Additional Info on anyone | Point at a squad member, on the map or on their card, or at an enemy, and press `F`: their stats, equipment and skills. `F`, `Esc` or **Close** closes it (see [Additional Info](#additional-info)) |
-| React | During a reaction window, `1`–`4`, or a click on their odds, fires the squad member with that number beside them (their place on the squad panel), or has them strike, and `0`, or a click on **Continue**, lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen. When a hit is about to land on someone with a [shield](#shields), or who can [parry](#the-scout), the same keys raise it, or parry, and `0` takes the hit. When an enemy is about to act in sight of a [Sharpshooter](#the-sharpshooter) with **Hair Trigger** on overwatch, they fire first, and `0`, or a click on **Hold fire**, lets the enemy go ahead. Someone who could do either of two things has a second number, `5`–`8`, for the second. A [Guildgunner](#the-dwarven-guilds) with **Second Barrel** is asked the same way whether to shoot again after a miss |
+| React | During a reaction window, `1`–`6`, or a click on their odds, fires the squad member with that number beside them (their place on the squad panel), or has them strike, and `0`, or a click on **Continue**, lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen. When a hit is about to land on someone with a [shield](#shields), or who can [parry](#the-scout), the same keys raise it, or parry, and `0` takes the hit. When an enemy is about to act in sight of a [Sharpshooter](#the-sharpshooter) with **Hair Trigger** on overwatch, they fire first, and `0`, or a click on **Hold fire**, lets the enemy go ahead. Someone who could do either of two things has a second key for the second: `7`, `8`, `9`, `-`, `=` or `Backspace`, as shown beside them. A [Guildgunner](#the-dwarven-guilds) with **Second Barrel** is asked the same way whether to shoot again after a miss |
 | End the turn early | Hold `Shift` for a second, or hold **End Turn** in the top-right corner. Letting go calls it off, and with `Shift` so does pressing any other key |
 | Show or hide the tile grid | `G`, or **Tile Grid** on the pause menu's System tab: faint lines along the edges of the ground's tiles. Off until turned on |
 | See inside a building | On a map with floors, a stack of sheets halfway down the left edge: click a sheet, or press `PageUp` / `PageDown` to go up or down a floor. The top sheet shows everything; a floor under it hides every wall, gable and roof at that height and above, and whatever stands on them, units included. Only the view changes: the hidden units still see, shoot and can be shot |
@@ -181,6 +183,8 @@ closes it again.
 | Learn a skill, hire, buy or sell | Hold `A` on it, or on its button, for 2 seconds |
 | Type a name or a host's address | `A` on its box opens a keyboard on the screen, which opens by itself when a name is asked for. D-pad or left stick moves over the keys and `A` types; `X` deletes, `Y` is a space, `L3` is Shift, `LB` / `RB` move the caret. `Menu` is Done, and accepts what was typed; `B` closes the keyboard |
 | Write lore | `A` on its box opens the same keyboard, with a key for a new line, `RT`. The right stick moves the caret too, up and down as well, and with Shift the row of digits has `! ? " : ; ( ) & / *`. `Menu` or `B` closes it, what was written kept. Without the keyboard, up / down scroll the text |
+| Recolor a roster or a character | `A` on a color, or on a group's name, goes on to its sliders; left / right move one, and `B` goes back to the colors. The right stick turns the model, and `LT` / `RT` show the faction's others |
+| Turn the model on a character's Details page | The right stick |
 | Go back a page, or cancel | `B` |
 | Close the pause menu | `B` or `Menu` |
 | Leave the battle report | `A`, `B` or `Menu` |
@@ -240,7 +244,7 @@ The first launch asks for your name. After that the game opens on the main menu:
 
 - **Rejoin Match**: only there after a crash in the middle of a match you had joined: goes back to it, with
   all the ground your squad had explored.
-- **Host Match**: choose a roster, and who goes if it has more than four, or anybody on it is hurt. The page shows this computer's
+- **Host Match**: choose a roster, and who goes if it has more than six, or anybody on it is hurt. The page shows this computer's
   address for another player to join at, and once they have, their name and **Start Battle**. Until
   then **Start vs Enemy AI** begins a battle against the computer. **Fog of War**, on the same page, turns
   the [fog](#fog-of-war) off or on for either; it starts out on.
@@ -252,14 +256,30 @@ The first launch asks for your name. After that the game opens on the main menu:
   is, which the pause menu's Sound tab changes too. In full screen the
   resolution is how finely battles are drawn, scaled up to fill the screen.
 
-A roster opens on four tabs. **Characters** shows everyone on it, their details, equipment and
-skills. There you can rename or dismiss a character, and rename or delete the roster; someone
+A roster opens on four tabs. **Characters** shows everyone on it, with their portraits, and their model (holding what they have equipped), details, equipment and
+skills. There you can rename or dismiss a character, and rename, [recolor](#recoloring) or delete the roster; someone
 dismissed leaves their gear behind, but what they cost is not paid back. **Hire** takes on any of the faction's four [unit types](#factions),
 each at its own price, as often as you like. **Shop** sells every item without
 running out, and buys yours for half its price. A new hire carries nothing, so buy them a gun and
 equip it. **Lore** is for the roster's story: a box to write as much of it as you like. Each character has
 one of their own, the last of their pages on the Characters tab. A character's lore goes with them when they die or are
 dismissed, and nobody you play against is sent any of it. Everything is saved as you do it.
+
+#### Recoloring
+
+**Recolor Roster** lists every color your faction's models are drawn in, once each: the cloth's three shades, the
+steel's five and so on. Change one and everybody who wears it has it, those you have yet to hire too. Choose a group by its name
+and all its shades change together, as light and dark beside each other as they were. The model beside them wears
+it as you choose, and you can look at each of the faction's four.
+
+**Recolor**, on a character's Details page, does the same for them alone, with the colors on their own model. They start from the
+roster's, and go on following it in every color you have not changed there.
+
+A corner turned down marks a color you have changed. **Reset This Color** puts one back and **Reset All** the lot; for a
+character, **Use Roster Color** and **Use All Roster Colors** go back to the roster's. Any color goes, though
+blood shows poorly on red. Their portraits, in the menus and in battle, change with them; the color behind each, which tells two of a kind apart,
+and whatever they carry stay as they are. Whoever you play against sees your units
+in your colors.
 
 ### Playing another player
 
@@ -300,9 +320,13 @@ godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
 
 ### Battles
 
-The battle is `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by forest. Against the
-computer your squad is at one end and four enemies about the rest, one of each unit type of a faction drawn at random; against another player the two squads
-start at either end. It ends when nobody on one side is left standing, **Victory**
+You take up to six characters into a battle. Every battle is fought on a map put together for it: a **plot**, 44 tiles by 60 and walled in by
+forest, with eight **parcels** set in it, all drawn at random, and some turned round or mirrored. The plots are a tidy village, its corridors lined with
+street lamps and low walls, and an abandoned one, its corridors overgrown and littered with crates. The parcels are a large house, two small
+houses with a garden, and a hill with crates and trees on it.
+
+Your squad starts at one end, and the other at the far end: another player's, or as many of the computer's units as you brought, and
+never fewer than four, of a faction drawn at random. It ends when nobody on one side is left standing, **Victory**
 or **Defeat**, and then a battle report before the main menu: what each character took, dealt, downed
 and earned, who died and who is dying, and the gold it brought in. Forfeiting it, or closing the game, counts as a loss.
 
@@ -310,9 +334,9 @@ What happens to a character in battle stays with them. Losing all their health p
 left dying too long is dead: a death takes
 them off the roster and puts their gear back in the inventory (what they are seen to drop on the
 battlefield is only for show). After every battle, won, lost or forfeited, everyone on the roster gets back half their HP (rounded up), whether they fought in it or not:
-the rest of their wounds go with them into the next. Grenades and Medkits are never lost by being used. A victory earns the roster 10 gold, plus a gold for every coin still lying on
+the rest of their wounds go with them into the next. Grenades and Medkits are never lost by being used. A victory earns the roster 25 gold, plus a gold for every coin still lying on
 the field (see [Coins](#coins)), plus whatever gold the skills of those still standing find, called over each one's
-head as "+5 Gold". Forfeiting earns none of these. [Freemen](#the-freemen) can earn gold for enemies they down too, there and then.
+head as "+5 Gold". A defeat or a draw still earns 10. Forfeiting earns none of these. [Freemen](#the-freemen) can earn gold for enemies they down too, there and then.
 
 Characters earn experience, and every 100 becomes a skill point (the rest carries over), shown on the
 Skills tab as "Skills (1)". These are all the ways to earn it:
@@ -368,7 +392,7 @@ to them before it is too late. The same goes for both sides, and for the compute
   them at home for one, if you can: whoever stays there heals as well.
 - **Downing an enemy counts as killing them** for everything that asks: experience, gold and skills.
 
-The computer's units go down by the same rules, but do not help each other up yet.
+The computer's units go down by the same rules, and help each other up.
 
 ### Factions
 
@@ -378,20 +402,20 @@ These are what a new hire starts with:
 | | HP | Defense | Move | Aim | Melee Accuracy | Strength | Evasion | Actions | Gold |
 |---|---|---|---|---|---|---|---|---|---|
 | **[Freemen](#the-freemen)** | | | | | | | | | |
-| Infantry | 10 | 0 | 4 | 65 | 65 | 0 | 0 | 3 | 20 |
-| Raider | 15 | 0 | 4 | 75 | 75 | 0 | 10 | 3 | 25 |
-| Marksman | 15 | 0 | 4 | 85 | 65 | 0 | 0 | 3 | 25 |
-| Freeknight | 20 | 0 | 4 | 90 | 90 | 0 | 10 | 3 | 40 |
+| Infantry | 14 | 0 | 4 | 65 | 65 | 0 | 0 | 3 | 15 |
+| Raider | 15 | 0 | 4 | 75 | 75 | 0 | 10 | 3 | 20 |
+| Marksman | 15 | 0 | 4 | 85 | 65 | 0 | 0 | 3 | 20 |
+| Freeknight | 20 | 0 | 4 | 90 | 90 | 0 | 10 | 3 | 30 |
 | **[Dwarven Guilds](#the-dwarven-guilds)** | | | | | | | | | |
-| Initiate | 12 | 0 | 3 | 65 | 65 | 0 | 0 | 3 | 20 |
-| Guildgunner | 18 | 0 | 3 | 80 | 70 | 1 | 0 | 3 | 30 |
-| Breaker | 18 | 0 | 3 | 70 | 85 | 2 | 0 | 3 | 30 |
-| Guardian | 24 | 2 | 3 | 65 | 65 | 1 | 0 | 3 | 40 |
+| Initiate | 17 | 0 | 3 | 65 | 65 | 0 | 0 | 3 | 15 |
+| Guildgunner | 18 | 0 | 3 | 80 | 70 | 1 | 0 | 3 | 20 |
+| Breaker | 18 | 0 | 3 | 70 | 85 | 2 | 0 | 3 | 20 |
+| Guardian | 24 | 2 | 3 | 65 | 65 | 1 | 0 | 3 | 30 |
 | **[Dark Ones](#the-dark-ones)** | | | | | | | | | |
-| Cultist | 6 | 0 | 4 | 50 | 50 | 0 | 0 | 2 | 15 |
-| Legionnaire | 15 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 25 |
-| Chosen | 20 | 1 | 4 | 75 | 75 | 1 | 0 | 3 | 30 |
-| Lord | 25 | 2 | 4 | 95 | 95 | 2 | 10 | 3 | 50 |
+| Cultist | 6 | 0 | 4 | 50 | 50 | 0 | 0 | 2 | 10 |
+| Legionnaire | 15 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 20 |
+| Chosen | 20 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 20 |
+| Lord | 22 | 1 | 4 | 85 | 90 | 2 | 0 | 3 | 35 |
 
 In all of their skills:
 
@@ -515,7 +539,7 @@ One skill to start with, **Mobility**, and three paths of three from there, each
 | Left | **Elusive** | 2 | +2 Evasion for each enemy the character can see; then +5 |
 | | **Lightning Reflexes** | 1 | The first overwatch shot at the character each turn misses. Whoever would fire it is shown 0%, and why |
 | | **Hit and Run** | 1 | Every enemy downed on the character's own turn gives a free move |
-| Middle | **Flanker** | 4 | +1 damage with guns against flanked targets; then +2; then +5; then +10 |
+| Middle | **Flanker** | 4 | +1 damage with guns against flanked targets; then +2; then +3; then +4 |
 | | **Target Rich** | 2 | +2 Aim for each enemy the character can see; then +5 |
 | | **Opportunist** | 2 | +2% chance of a critical hit with guns for each enemy the character can see; then +5% |
 | Right | **Bladestorm** | 1 | A reaction: strike an enemy moving next to the character |
@@ -537,8 +561,7 @@ One skill to start with, **Mobility**, and three paths of three from there, each
   tiles to strike from are marked: point at one to choose it. Reactions are made against the move as
   against any other, and if it is cut short out of reach, it has cost one move and no more.
 
-Bladestorm's strike and the strike back do not take the −15 of an overwatch shot. The computer's units never strike or go on overwatch yet,
-so **Parry** and **Lightning Reflexes** only matter against another player.
+Bladestorm's strike and the strike back do not take the −15 of an overwatch shot.
 
 ### The Support
 
@@ -585,7 +608,7 @@ One skill to start with, **Aim**, and three paths of three from there: high grou
 | | **Keen Eye** | 4 | Shots ignore 5 of the Aim that cover and hunkering down take off; then 10; then 20; then 30 |
 | Middle | **Hair Trigger** | 4 | Overwatch can also fire at an enemy about to shoot; then to throw a grenade; then to use a Medkit or stabilize somebody; then to strike |
 | | **Clean Kill** | 2 | Every enemy downed on the character's own turn gives back an action; then downing one with a reaction gives that reaction back too |
-| | **Quickdraw** | 2 | The first shot each turn costs 1 action less; then none |
+| | **Quickdraw** | 1 | The first shot each turn costs 1 action less |
 | Right | **Low Profile** | 1 | Half cover counts as full cover for the character |
 | | **Go to Ground** | 1 | The character hunkers down for free at the end of your turn, if they are in cover and did not attack in it |
 | | **Dug In** | 1 | The same, even after attacking |
@@ -602,11 +625,9 @@ One skill to start with, **Aim**, and three paths of three from there: high grou
   enemies' reactions as well, on anyone's turn, so two Sharpshooters can answer each other until one side is out of reactions.
 - **Clean Kill** works by gun, blade or grenade, and every time an enemy is downed, one who was helped up again too. A character still on overwatch after a reaction
   given back can go on firing for as long as each shot downs somebody and there are rounds left.
-- **Quickdraw** counts the first shot with any gun. One that costs nothing can be taken with no actions left, and your turn does not end by itself
+- **Quickdraw** counts the first shot with any gun: a Rifle's then costs nothing, a Sniper Rifle's 1 action and a Heavy Machine Gun's 2. One that costs nothing can be taken with no actions left, and your turn does not end by itself
   while somebody has one to take. Going on overwatch gives it up.
 - **Go to Ground** and **Dug In** count a shot, a strike or a thrown grenade as attacking.
-
-Against the computer Hair Trigger only ever meets shots, since its units do not throw, heal or strike yet.
 
 ### The Heavy
 
@@ -617,17 +638,17 @@ One skill to start with, **Strong Arm**, and three paths of three from there: st
 | Start | **Strong Arm** | 4 | Grenades can be thrown 1 tile further; then 2; then 3; then 5 |
 | Left | **Vigor** | 4 | +1 HP; then +2; then +3; then +5, in all |
 | | **Unburdened** | 1 | Armor takes nothing off the character's Move |
-| | **Stalwart** | 4 | +1 Defense; then +2; then +3; then +4 |
+| | **Stalwart** | 2 | +1 Defense; then +2 |
 | Middle | **Bandolier** | 2 | Each grenade equipped can be thrown twice a battle; then 3 times |
-| | **Firepower** | 4 | +1 damage with grenades; then with every round of a machine gun too; then with every other two-handed gun too; then +2 with all of them |
-| | **Unleash** | 1 | A new action, **Unleash**: fire at one enemy until the magazine is empty |
+| | **Firepower** | 4 | +1 damage with grenades; then with the first round of a machine gun's burst too; then with every other two-handed gun too; then +2 with all of them |
+| | **Unleash** | 1 | A new action, **Unleash**: once a battle, fire at one enemy until the magazine is empty |
 | Right | **Brute Strength** | 4 | +1 Strength; then +2; then +3; then +4 |
 | | **All Out Attack** | 1 | A new action, **All Out Attack**: double damage with melee weapons this turn, and no protection at all until the next |
 | | **Giant's Grip** | 2 | The character can carry two two-handed melee weapons; then any two two-handed weapons, guns included |
 
-- **Firepower** never adds up: a machine gun is two-handed as well, and still gets +1, or +2 at the last. It counts for every round that hits. The
+- **Firepower** never adds up: a machine gun is two-handed as well, and still gets +1, or +2 at the last. The
   Pistol, the one gun for one hand, gets nothing.
-- **Unleash** costs 3 actions whatever the gun, and needs at least a round in it. All its shots are at the odds you are shown: five from a full Rifle, seven from a Pistol,
+- **Unleash** can be taken once a battle, with one gun or the other. It costs 3 actions whatever the gun, and needs at least a round in it. All its shots are at the odds you are shown: five from a full Rifle, seven from a Pistol,
   three bursts of five from a Heavy Machine Gun. **Each shot is an attack of its own**: each may be critical, stun, be met with a [shield](#shields), or be
   [fired first at](#reactions-and-overwatch) by an enemy Sharpshooter. If the target goes down, the rest of the magazine goes past where they stood all the same. Only when the target
   is still up and can no longer be seen does the character stop, and keep the rounds left.
@@ -779,24 +800,25 @@ who has not hunkered down.
 | | Damage | Terrain damage | Actions to shoot | Additional Attack Actions | Magazine | Actions to reload | Every 4 tiles | Hands | Price |
 |---|---|---|---|---|---|---|---|---|---|
 | **Rifle** | 3–5 | 5 | 1 | 1 | 5 | 1 | −5% to hit | 2 | 2 |
-| **Pistol** | 1–3 | 2 | 1 | 0 | 7 | 1 | −5% to hit | 1 | 5 |
-| **Shotgun** | 7–9 | 10 | 1 | 1 | 5 | 1 | −10% to hit, −2 damage | 2 | 5 |
-| **Sniper Rifle** | 8–10 | 10 | 2 | 0 | 5 | 1 | −2% to hit | 2 | 20 |
-| **Light Machine Gun** | 3–5, five times | 5 | 2 | 0 | 4 bursts | 2 | −5% to hit, −1 damage | 2 | 25 |
-| **Heavy Machine Gun** | 3–5, five times | 10 | 3 | 0 | 3 bursts | 3 | −5% to hit | 2 | 50 |
+| **Pistol** | 1–3 | 2 | 1 | 0 | 7 | 1 | −5% to hit | 1 | 2 |
+| **Shotgun** | 7–9 | 10 | 1 | 1 | 5 | 1 | −10% to hit, −2 damage | 2 | 12 |
+| **Sniper Rifle** | 7–9 | 10 | 2 | 1 | 5 | 1 | −2% to hit | 2 | 15 |
+| **Light Machine Gun** | 3–5, five times | 5 | 2 | 0 | 4 bursts | 2 | −5% to hit, −1 damage | 2 | 15 |
+| **Heavy Machine Gun** | 4–6, five times | 10 | 3 | 0 | 3 bursts | 3 | −5% to hit | 2 | 20 |
 
 **Damage is a range**: every round that hits does any number in it, each as likely.
 
 **Additional Attack Actions** are what every attack after the first in a turn costs on top of the first's. The
 Rifle's and the Shotgun's first shot takes 1 action and any other 2, so nobody shoots either more than twice a
-turn; every other gun costs the same each time. The larger [melee weapons](#melee-weapons) have them too. Each weapon a squad member carries is
+turn, and the Sniper Rifle's first takes 2 and any other 3; every other gun costs the same each time. The [melee weapons](#melee-weapons) all have them too. Each weapon a squad member carries is
 counted for itself, two of the same kind too, so a shot with one makes none with the other cost more. Going on
 overwatch still takes only the actions of a first shot, and a reaction costs none and counts for nothing.
 
 **Machine guns fire five rounds a shot**, each rolled on its own. The first has the full chance to hit, the
 second 25 percentage points less and the last three 50 less, but none ever has less than **10%**, whatever is
 against it. All five are fired even if the target falls to the first of them, a burst takes one shot off the
-magazine, and armor and defense come off every round that hits. While you aim, the odds of the later rounds are listed
+magazine, and armor and defense come off every round that hits. **Damage that skills add counts for the first round
+alone**, whether it hits or not: the rest do what the gun does. While you aim, the odds of the later rounds are listed
 under the first's; a reaction shows all five.
 
 **The Shotgun and the Light Machine Gun lose damage with distance**, a step for every full 4 tiles as the
@@ -818,15 +840,15 @@ there being nothing to choose. With a single gun the buttons are the plain ones.
 
 | | To hit | Armor Piercing | Damage | Actions, first / later | Critical | Rules | Hands | Price |
 |---|---|---|---|---|---|---|---|---|
-| **Shortsword** | +10% | 2 | 2–4 | 1 / 1 | 5% | Graze, Puncture 1 | 1 | 4 |
+| **Shortsword** | | 2 | 2–4 | 1 / 2 | 5% | Graze, Puncture 1 | 1 | 4 |
 | **Longsword** | +10% | 3 | 3–5 | 1 / 2 | 10% | Graze, Puncture 2 | 1 | 12 |
-| **Greatsword** | +20% | 4 | 4–6 | 2 / 3 | 20% | Graze, Puncture 3 | 2 | 30 |
-| **Handaxe** | | 1 | 3–5 | 1 / 1 | 5% | Cleave, Shred 1 | 1 | 4 |
-| **Battle Axe** | | 2 | 5–7 | 1 / 2 | 10% | Cleave, Shred 2 | 1 | 12 |
-| **Great Axe** | | 3 | 7–9 | 2 / 3 | 20% | Cleave, Shred 3 | 2 | 30 |
-| **Light Hammer** | −10% | 0 | 4–6 | 1 / 1 | 5% | Push, Blunt 2 | 1 | 4 |
-| **Warhammer** | −10% | 0 | 7–9 | 1 / 2 | 10% | Push, Blunt 4 | 1 | 12 |
-| **Great Hammer** | −20% | 0 | 9–11 | 2 / 3 | 20% | Push, Blunt 6 | 2 | 30 |
+| **Greatsword** | +25% | 4 | 7–9 | 1 / 3 | 20% | Graze, Puncture 3 | 2 | 30 |
+| **Handaxe** | −10% | 1 | 3–5 | 1 / 2 | 5% | Cleave, Shred 1 | 1 | 4 |
+| **Battle Axe** | −5% | 2 | 5–7 | 1 / 2 | 10% | Cleave, Shred 2 | 1 | 12 |
+| **Great Axe** | | 3 | 11–13 | 1 / 3 | 20% | Cleave, Shred 3 | 2 | 30 |
+| **Light Hammer** | −15% | 0 | 4–6 | 1 / 2 | 5% | Push, Blunt 2 | 1 | 4 |
+| **Warhammer** | −15% | 0 | 7–9 | 1 / 2 | 10% | Push, Blunt 4 | 1 | 12 |
+| **Great Hammer** | −5% | 0 | 11–13 | 1 / 3 | 20% | Push, Blunt 6 | 2 | 30 |
 
 **Actions** are what the first strike of a turn costs, and what each one after it does. Shots and strikes are counted
 apart, so a shot never makes a strike cost more. Every one of them takes a single weapon slot, but only a Heavy with Giant's Grip carries two that are
@@ -844,7 +866,7 @@ apart, so a shot never makes a strike cost more. Every one of them takes a singl
   While you aim, each of them has the damage they would take marked over them.
 - **Shred**: a hit takes that much off the target's Armor for the rest of the battle, from the next hit on.
 
-**Hammers** miss more, crush whoever wears no armor, and move people:
+**Hammers** miss more, the Great Hammer least, crush whoever wears no armor, and move people:
 
 - **Push**: a hit knocks the target back a tile, straight away from you, or does **2** more damage if a wall, a crate,
   a ledge up, somebody else or the edge of the map is in the way. They can be knocked off a ledge, or out of cover; it
@@ -877,10 +899,10 @@ they are in full cover from every side, hunkered, and cannot be flanked, until t
 | | Armor | Weight | Tiles for 1, 2 and 3 actions | Price |
 |---|---|---|---|---|
 | **None** | 0 | | 4, 8, 12 | |
-| **Light Armor** | +1 | None | 4, 8, 12 | 3 |
-| **Chainmail** | +2 | None | 4, 8, 12 | 10 |
-| **Half-Plate** | +3 | −1 tile to every move after the first each turn | 4, 7, 10 | 50 |
-| **Full-Plate** | +4 | −1 tile to every move | 3, 6, 9 | 100 |
+| **Light Armor** | +1 | None | 4, 8, 12 | 10 |
+| **Chainmail** | +2 | None | 4, 8, 12 | 25 |
+| **Half-Plate** | +3 | −1 tile to every move after the first each turn | 4, 7, 10 | 75 |
+| **Full-Plate** | +4 | −1 tile to every move | 3, 6, 9 | 150 |
 
 **Armor comes off the damage of every hit**, shots, strikes and grenades alike, down to nothing. Every round of a
 machine gun is a hit of its own. Armor never changes the chance to hit.
@@ -941,25 +963,17 @@ the floor you can see, and the gamepad's tile cursor keeps to tiles that are sho
 
 ### Enemies
 
-The computer fields one of each unit type of a [faction](#factions) drawn at random, with that type's stats, a Rifle and no skills.
+The computer fields one of each unit type of a [faction](#factions) drawn at random, with that type's stats and no skills. Each
+brings one of a few sets of gear for its type, worth about what the type costs to hire: point at one for **Additional Info** to see it.
 
-Enemies play by the squad's rules: an action per 4 tiles walked, and what their gun
-takes to shoot and to reload, and they walk into overwatch the same way. They only shoot at whoever one of them
-sees, though for now they know where your whole squad is, and come for it. What each one does with its actions
-is its AI's call. Every enemy so far uses the **assault** AI, which takes, for each action, the first
-of these it can do:
+Enemies play by the squad's rules, with the same actions at the same costs. They take cover, shoot, strike, throw grenades, reload, hunker down,
+go on overwatch, use medkits and help each other up, and they raise shields. How each goes about it is its AI's call: a Marksman keeps its distance, a Breaker comes for you, a Cultist hardly minds being hurt.
 
-1. **Its magazine empty:** reloads.
-2. **Next to a squad member it can shoot:** shoots them. Once it gets there, it goes on for as long as
-   it has the actions for another shot.
-3. **More actions than its next shot takes:** moves as close as it can get to the nearest squad member, up to 4
-   tiles. Nearest counts steps walked, not distance as the crow flies.
-4. **No more than that:** shoots whoever it has the best odds on, or moves closer if it has no shot with
-   any chance of hitting.
-
-"Next to" means one tile away in any of the eight directions, at most a level up or down. An enemy
-that cannot get any closer shoots rather than waste the action, and with nothing to shoot either it
-tops up a part-spent magazine. Its reload plays as the squad's does.
+- **They only know what they see.** In the [fog of war](#fog-of-war) they go by where your squad was last seen, and search from there. Break contact, come round where nobody
+  is looking, or lie in wait for them.
+- **They come looking for you** from the first turn, from cover to cover and keeping together.
+- **Walking in sight of one on overwatch gets you shot at**, as it does them. Downing it, or going round, is worth a thought.
+- **They mind being hurt**, but less the longer nobody has been: no battle ends with both sides waiting.
 
 ### The grid
 
@@ -1079,7 +1093,7 @@ first round, and the later ones lose their usual share: 75%, then 50%. Only Ligh
 
 The sum itself is beside the odds while you aim, one line per term that mattered.
 
-Every shot that lands deals its weapon's damage (a rifle does 3 to 5 against an Infantry's 10 health), less the
+Every shot that lands deals its weapon's damage (a rifle does 3 to 5 against an Infantry's 14 health), less the
 target's **Armor** and **Defense**, down to nothing: a rifle does 2 to 4 to a target in Light Armor, and 1 at most to one
 in Full-Plate.
 
@@ -1253,7 +1267,7 @@ it lies; a blast, the ground going from under it, or a soldier walking into it s
 
 ### Coins
 
-**Three crates in four leave a coin** where they broke, spinning in the air at the height of the
+**One crate in four leaves a coin** where they broke, spinning in the air at the height of the
 crate's top, or where a falling crate landed. Coins on the same tile stack up, and a coin whose
 ground is shot away drops to the ground below.
 
@@ -1304,8 +1318,8 @@ are the same at any hour.
 - **At dusk** the sun hangs low and orange in a sky going dark, and the shadows run long.
 - **At night** the moon gives a faint blue light, with just enough light everywhere to fight by.
 - **Lamps light up at dusk and at night.** A street lamp's bulb glows and lights the ground, the
-  walls and the soldiers round it, throwing shadows; by day it is dark. TestMap has two, in front of
-  its house.
+  walls and the soldiers round it, throwing shadows; by day it is dark. They line the
+  village's corridors, and a few still stand in the abandoned one.
 - **Broken lamps go dark.** A lamp dims as blood spatters its bulb, and goes out the moment it is
   broken or knocked down. A lamp stands on a corner, so it is only decoration to the fight: rounds
   pass by it and it gives no cover, but a grenade breaks it.
@@ -1425,10 +1439,10 @@ dedicated server on its own, so there is one set of rules, not one for each.
 from, and every game wears the same voxels by the same steps, so two screens show the same holes to the
 last voxel for a few bytes a shot. How the debris flies is each screen's own.
 
-**Enemy AI only decides.** An AI looks at the fight and names one action at a time — walk here,
-shoot that — and the battle carries it out and charges for it. Walking, shooting, reactions
-and the camera are the same code for every kind of enemy, so a new enemy type is a new decision
-routine and nothing else.
+**Enemy AI only decides.** An AI weighs up what its side knows of the fight and names one thing to do at a
+time, and the battle carries that out as it would a player's order. It is made of small pieces, one for each thing an enemy can do and each
+thing it thinks of, weighed by numbers in a file, so a new kind of enemy is new numbers and a new
+trick is one script (`Docs/ENEMY_AI.md`).
 
 ## Layout
 
@@ -1458,7 +1472,7 @@ vcom/                     the Godot project
     Combat/               the grid, sight and cover, the fog of war, hit chance, where rounds and grenades
                           go, coins, the tile grid's switch, the gamepad's tile cursor, the time of day and
                           the lamps' lights
-    AI/                   enemy AI: the base, the assault AI, and the queries they share
+    AI/                   enemy AI: what a side knows, how a turn is planned, and the pieces it is planned with
     Level/                combat maps as levels of voxel pieces: the pieces, the voxels they add up
                           to, how those are drawn, what the rules see, and what an editor click does
     Terrain/              destructible terrain: what breaks, how, and what it brings down; the
@@ -1481,16 +1495,18 @@ vcom/                     the Godot project
     Destruction/          what breaks and how: one resource per breakable kind of block
   Blocks/                 the level's pieces: their .vox models, and Pieces.tres, every kind and brush
   Audio/                  the sound files, all public domain; Docs/SOUND.md says where each is from
-  Levels/                 each combat map's pieces, as the level editor leaves them
+  Levels/                 the pieces of each plot, parcel and map, as the level editor leaves them
   addons/level_editor/    the level editor, a plugin for Godot's own editor
   Scenes/
     MainMenu.tscn         what the game opens on
-    TestMap.tscn          the battle: a field and a house in a ring of forest
+    Battle.tscn           every battle: all but its ground, which is laid out as it opens
+    Plots/, Parcels/      what that ground is put together from
+    TestMap.tscn          a map painted whole, a field and a house, for tests
     DedicatedServer.tscn  a server with nobody playing on it
     LineOfSightTest.tscn  harness for the sight and shot rules
     Character_Bigger.tscn the plain figure, baked from Characters/Character_Bigger.vox
     Dwarf*.tscn, Freeman*.tscn, Freeknight.tscn, Dark*.tscn
-                          each unit type's own, made in characters/
+                          each unit type's own, made in MagicaVoxel/Characters/
     Destruct_*.tscn       the pieces a breakable block breaks into
 MagicaVoxel/              source .vox art
   Blocks/, Plants/, Items/
@@ -1507,7 +1523,7 @@ Icons/                    placeholder icons, black and white, for the UI to draw
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the two
                           cameras, destruction, going down and dying, the factions, the fog of war, the gamepad, glass and windows, grenades, the HUD,
                           hunkering down, levels, the level editor, lights and the time of day, medkits, melee weapons, menus,
-                          multiplayer, the roster, seeing inside buildings, shooting, skills, sound and voxel
+                          multiplayer, plots and parcels, the roster, seeing inside buildings, shooting, skills, sound and voxel
                           models
 Docs/ANIMATIONS.md        the figure's rig and animations, in full
 ```

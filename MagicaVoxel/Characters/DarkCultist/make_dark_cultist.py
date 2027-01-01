@@ -32,7 +32,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'DARK_CULTIST', """
 [code]Characters/DarkCultist.vox[/code]: the Dark Ones' Cultist, in a torn robe with a rope round it
-([code]characters/DarkCultist/[/code] draws him).""", [
+([code]MagicaVoxel/Characters/DarkCultist/[/code] draws him).""", [
         ('The rope round him, and its ends.', ['Hips'])])
 
 

@@ -7,7 +7,7 @@ is `Docs/LEVEL_EDITOR.md`'s. It was written as levels replaced the GridMaps (202
 `CLAUDE.md` keeps a summary ("A combat map is a level of voxel pieces") and the rules that must not
 drift. Much here was measured or checked on BoundaryMap, the battlefield of VCOM, which this game was
 forked from, and some on its smaller CombatMap; both maps have since been removed (git keeps them, at
-1340af70). TestMap, the game's one battle, was made from BoundaryMap: the same field, 18 of its pieces
+1340af70). TestMap, the game's one battle until plots and parcels (`Docs/PLOTS.md`, 2027-01-01) and kept for tests since, was made from BoundaryMap: the same field, 18 of its pieces
 gone, with a house and two street lamps added, in the same forest. So BoundaryMap's figures stand for
 TestMap's within a few per cent; TestMap's own are given where they are known. A section named here that is not in this file (Gotchas, Verification, Known gaps, another
 subsystem's notes) is `CLAUDE.md`'s.
@@ -37,7 +37,7 @@ The user's decisions for this step (2026-10-19), which the rest of this file fol
 4. A piece, centre or edge, is whole to the rules until it breaks; an edge piece is a 16³ box
    offset half a cell, with more empty space.
 5. Maps will be built from plots and parcels each time they load, later: not now. Whole maps for
-   now.
+   now. (Built on 2027-01-01: `Docs/PLOTS.md`.)
 6. GDScript only: no C++, no GDExtension.
 7. Destruction in this step, smooth across chunks, with no visible artefact of the tile grid.
 8. Recolouring (blood) in this step, by texture writes rather than more textures or overlay meshes.
@@ -312,7 +312,7 @@ they still receive the battlefield's.
 - **It has no ground blocks.** `Scenery/Ground` is one plane in the grass block's top colour, 2 cm
   below the top of the ground blocks and covering the ring's whole outer rectangle; it fills the
   corners the battlefield leaves out too. Resize it with the ring, or the sky shows between the
-  trees. It is drawn in its material's colour under the fog of war (`VoxelModel.plain_material()`). Its
+  trees. The plots share one ring and one plane (`Levels/PlotScenery.tres`, in `Battle.tscn`). It is drawn in its material's colour under the fog of war (`VoxelModel.plain_material()`). Its
   `SceneryGround` script cuts every column of the battlefield's bottom layer (the level's
   rules' `solid_cells()` at `bottom`) out of it as it readies, or a crater in the floor would show the
   plane running through it 2 cm down.
@@ -837,8 +837,7 @@ or the shader:
 
 Glass's and windows' are `Docs/GLASS.md`'s.
 
-- Maps are still whole, painted levels: plots and parcels (the user's next step) are not built, and
-  nothing yet places a level's pieces at load from parts.
+- The gaps of putting a level together from parts are `Docs/PLOTS.md`'s.
 - No auto-tiling: a fence's or a wall's ends, corners and joints are placed piece by piece; a post
   can stand on the corner where two lengths meet, but nothing places it.
 - No post is made for corners yet, by the user's choice (2026-10-27: the slot alone, they model the
@@ -868,7 +867,7 @@ Glass's and windows' are `Docs/GLASS.md`'s.
   it never breaks whole: not being in the rules, it has nothing to break out of
   (`TerrainDestruction._break()` takes only standing pieces).
 - `find_reachable()` still fills a dictionary of every tile it reaches, in GDScript: about 2.2 ms over
-  BoundaryMap's whole map, which `AssaultAI` asks for at every decision. A search over tile indices in
+  BoundaryMap's whole map, which the AI asks for once for each enemy it knows of at every decision. A search over tile indices in
   packed arrays measured 0.5-0.8 ms.
 - A crate breaking costs about 9 ms against the GridMap's 2.2 (its voxels taken out of the volume, what it
   lays bare, and its chunks drawn again), and a crater about the same as before, with 8 ms of laying

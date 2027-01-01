@@ -74,6 +74,10 @@ func focus_selection() -> bool:
 	return _browser.focus_selection()
 
 
+func more_hints() -> Array:
+	return _browser.more_hints()
+
+
 func _toggle(character: Character) -> void:
 	if _chosen.has(character):
 		_chosen.erase(character)

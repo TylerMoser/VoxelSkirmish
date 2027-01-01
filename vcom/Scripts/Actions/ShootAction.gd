@@ -148,13 +148,16 @@ func describe(unit: Unit) -> String:
 		_cost_text(unit, gun)]
 
 
-## What each round of [param gun], one of [param unit]'s, does, in words.
+## What each round of [param gun], one of [param unit]'s, does, in words: the first more than the others, with a skill that
+## adds to it ([method Blow.of_shot]).
 static func _damage_text(unit: Unit, gun: Weapon) -> String:
 	var blow := Blow.of_round(gun)
 	blow.added = unit.state.firepower(gun)
 	var damage := "%s damage" % Blow.words(blow.span())
 	if gun.rounds > 1:
-		damage += " each"
+		damage += (
+			" each" if blow.added == 0
+			else " with the first and %s with each after it" % Blow.words(Blow.of_round(gun).span()))
 	if gun.damage_drop > 0:
 		damage += ", %d less for every %d tiles" % [gun.damage_drop, Weapon.DISTANCE_STEP]
 	return damage

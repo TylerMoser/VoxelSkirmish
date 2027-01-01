@@ -15,6 +15,8 @@ const NONE_TO_MANAGE := "You have no rosters yet. Create one to get started."
 const NONE_TO_CHOOSE := "You have no rosters yet. Create one in Roster Management first."
 const NOBODY_TO_TAKE := "There is nobody on this roster. Hire someone in Roster Management before taking it into a match."
 
+const PORTRAIT_SIZE := 36.0
+
 var _managing := false
 ## What takes the keyboard as the page opens.
 var _first: Button
@@ -99,11 +101,9 @@ func _show_roster(roster: Roster) -> void:
 	for character in roster.characters:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 12)
-		var swatch := ColorRect.new()
-		swatch.color = character.color
-		swatch.custom_minimum_size = Vector2(18, 18)
-		swatch.size_flags_vertical = SIZE_SHRINK_CENTER
-		row.add_child(swatch)
+		var portrait := Portrait.new(PORTRAIT_SIZE)
+		portrait.show_character(character, roster)
+		row.add_child(portrait)
 		row.add_child(MenuStyle.label(character.display_name))
 		if character.unit_type != null:
 			row.add_child(MenuStyle.label(character.unit_type.display_name, 15, MenuStyle.MUTED_COLOR))

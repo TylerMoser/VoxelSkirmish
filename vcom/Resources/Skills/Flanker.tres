@@ -25,22 +25,20 @@ effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_bhc1l")])
 
 [sub_resource type="Resource" id="Resource_mrg2t"]
 script = ExtResource("3_ot8cs")
-amount = 3
 ability = &"flanker"
 
 [sub_resource type="Resource" id="Resource_6okxe"]
 script = ExtResource("1_k28gd")
-description = "+5 damage with guns against flanked targets (up from +2)"
+description = "+3 damage with guns against flanked targets (up from +2)"
 effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_mrg2t")])
 
 [sub_resource type="Resource" id="Resource_10ae5"]
 script = ExtResource("3_ot8cs")
-amount = 5
 ability = &"flanker"
 
 [sub_resource type="Resource" id="Resource_0pvkk"]
 script = ExtResource("1_k28gd")
-description = "+10 damage with guns against flanked targets (up from +5)"
+description = "+4 damage with guns against flanked targets (up from +3)"
 effects = Array[ExtResource("2_xuoc4")]([SubResource("Resource_10ae5")])
 
 [resource]

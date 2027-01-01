@@ -29,7 +29,7 @@ def layout():
     return dwarves.layout('DWARF_GUILDGUNNER', """
 [code]Characters/DwarfGuildgunner.vox[/code]: the Dwarven Guilds' Guildgunner, in a coat and
 cape with a round beard, goggles on his cap and a young ram's horns
-([code]characters/DwarfGuildgunner/[/code] draws him).""", m, rig, [
+([code]MagicaVoxel/Characters/DwarfGuildgunner/[/code] draws him).""", m, rig, [
         ('The goggles.', ['Crest']),
         ("The cape's collar, and the cartridge belt over his chest.", ['Chest', 'Spine']),
         ('The horns, beside the head and over it.', ['LeftOrnament', 'RightOrnament'])])

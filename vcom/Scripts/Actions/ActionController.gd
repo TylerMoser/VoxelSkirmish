@@ -46,8 +46,8 @@ const SELECTED_COLOR := Color(1.0, 1.0, 1.0)
 ## between them and the ammo indicator under them.
 const HINTS_MARGIN := 16.0
 const HINTS_GAP := 8.0
-## The number keys, for the actions as they are numbered along the bar. The first four
-## are a reaction's as well, but nothing of the bar's can be taken while one is decided.
+## The number keys, for the actions as they are numbered along the bar. Most of them
+## are a reaction's as well ([ReactionPrompts]), but nothing of the bar's can be taken while one is decided.
 const NUMBER_KEYS: Array[StringName] = [
 	&"action_1", &"action_2", &"action_3", &"action_4", &"action_5", &"action_6", &"action_7", &"action_8",
 	&"action_9", &"action_10", &"action_11", &"action_12", &"action_13", &"action_14",

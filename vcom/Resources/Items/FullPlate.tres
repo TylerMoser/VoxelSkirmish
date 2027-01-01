@@ -9,4 +9,4 @@ move_penalty = 1
 sound = &"armor_heavy"
 display_name = "Full-Plate"
 description = "Steel from head to foot. 4 Armor: every hit the wearer takes does 4 less damage, but for what a weapon's Armor Piercing goes through. It is heavy: every action spent moving covers 1 tile less."
-price = 100
+price = 150

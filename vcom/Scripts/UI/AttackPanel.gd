@@ -141,7 +141,7 @@ func show_shot(shooter: Unit, shot: LineOfSight.Shot, estimate: HitChance.Estima
 	_show(
 		"Shoot" if shots == 0 else "Unleash", "Fire" if shots == 0 else "Unleash", Unit.of(shot.target),
 		LineOfSight.cover_name(shot.cover, shot.flanked), estimate, parts, Blow.of_shot(shooter.state, shot), notes,
-		false, maxi(shots, 1))
+		false, maxi(shots, 1), Blow.of_shot(shooter.state, shot, false, 0, true))
 
 
 ## Shows whom [param asker] could ask to shoot as well as with the shot shown, and those asked, [param chosen].
@@ -203,10 +203,11 @@ func show_strike(
 ## each. For a gun that fires several rounds a shot the large figures are the
 ## first round's chance and what each that hits does, with the later rounds' chances under
 ## the sum, and what it says of the kill is how many hits it takes. So for [param shots] more than one, each made at
-## the same odds.
+## the same odds. What the later rounds do, [param later] each, is on a row of its own where skills have the first do more
+## ([method Blow.of_shot]).
 func _show(
 	verb: String, button: String, target: Unit, status: String, estimate: HitChance.Estimate, parts: Array,
-	blow: Blow, notes: Array[String], stuns := false, shots := 1
+	blow: Blow, notes: Array[String], stuns := false, shots := 1, later: Blow = null
 ) -> void:
 	_verb.text = verb
 	_button.words = button
@@ -257,12 +258,15 @@ func _show(
 		_add_row(_parts, "Blunt", _signed(blow.blunt))
 	if blow.doubled:
 		_add_row(_parts, "All Out Attack", "x2")
-	rounds *= shots
 	var state := target.state
 	var each := state.damage_range(blow)
-	dealt = each * rounds
+	var after := state.damage_range(later) if rounds > 1 and later != null else each
+	dealt = (each + after * (rounds - 1)) * shots
 	_damage.text = Blow.words(each)
-	_damage_words.text = "damage" if rounds == 1 else "damage x %d" % rounds
+	if after != each:
+		_damage_words.text = "first round" if shots == 1 else "first round, each"
+	else:
+		_damage_words.text = "damage" if rounds * shots == 1 else "damage x %d" % (rounds * shots)
 	# What stops it, each on a line of its own, as far as there is any of it.
 	if state.armor() != null:
 		# As much of its Armor Piercing as their skills leave it.
@@ -286,6 +290,8 @@ func _show(
 	harder.critical = true
 	if estimate.critical > 0:
 		_add_row(_parts, "Critical (%d%%)" % estimate.critical, Blow.words(state.damage_range(harder)))
+	if after != each:
+		_add_row(_parts, "Rounds 2 to %d" % rounds, Blow.words(after))
 	# They may yet raise one as it lands.
 	var behind := state.damage_range_behind_shield(blow) if state.can_raise_shield() else each
 	if behind != each:
@@ -297,7 +303,7 @@ func _show(
 		var line := MenuStyle.label(note, TERM_SIZE, NOTE_COLOR)
 		line.mouse_filter = MOUSE_FILTER_IGNORE
 		_notes.add_child(line)
-	_outcome.text = _outcome_of(state, blow, each, behind, rounds)
+	_outcome.text = _outcome_of(state, blow, each, behind, after, shots, shots * (rounds - 1))
 	_outcome.add_theme_color_override(
 		&"font_color",
 		TargetPanel.POOR_COLOR if dealt.y <= 0
@@ -317,32 +323,47 @@ func _shrink() -> void:
 	offset_top = offset_bottom
 
 
-## What comes of [param target] if all [param rounds] of the attack hit and none is a critical
-## hit: [param blow] each, which takes [param each] off them, the least and the most, or
-## [param behind] if they raise their shield. Whether it downs them whatever is rolled, may do,
+## What comes of [param target] if all of the attack hits and none of it is a critical
+## hit: [param blow] for each of the [param shots] in it, which takes [param each] off them, the least and the most, or
+## [param behind] if they raise their shield, and [param after] for each of the [param others], the later rounds of bursts.
+## Whether it downs them whatever is rolled, may do,
 ## or how much health it leaves. Of one as near to dying as anybody gets ([constant Character.DYING_LIMIT]) it says that it kills.
-static func _outcome_of(target: Combatant, blow: Blow, each: Vector2i, behind: Vector2i, rounds: int) -> String:
+static func _outcome_of(
+	target: Combatant, blow: Blow, each: Vector2i, behind: Vector2i, after: Vector2i, shots: int, others: int
+) -> String:
 	var health := target.health
+	var rounds := shots + others
+	var whole := each * shots + after * others
 	var fells := "Kill" if target.dying >= Character.DYING_LIMIT else "Down"
 	if each.y <= 0:
 		return "Their armor stops it" if target.armor_against(blow) > 0 else "Their defense stops it"
-	if each.y * rounds >= health and target.refuses_to_die():
-		var least := maxi(health - each.x * rounds, 1)
+	if whole.y >= health and target.refuses_to_die():
+		var least := maxi(health - whole.x, 1)
 		return "Leaves %s health: they Refuse to Die" % Blow.words(Vector2i(1, least))
 	# The fewer they are left with, the more it does. Nobody is left with none.
-	var left := Vector2i(maxi(health - each.y * rounds, 1), health - each.x * rounds)
+	var left := Vector2i(maxi(health - whole.y, 1), health - whole.x)
 	if rounds > 1:
-		if each.y * rounds < health:
+		if whole.y < health:
 			return "Leaves %s health if all hit" % Blow.words(left)
-		var quickest := ceili(float(health) / each.y)
-		if each.x * rounds < health:
+		# The fewest are those that do the most, and the most those that do the least.
+		var quickest := _hits_for(health, each.y, shots, after.y)
+		if whole.x < health:
 			return "May %s with %d of %d hits" % [fells.to_lower(), quickest, rounds]
-		return "%ss with %s of %d hits" % [fells, Blow.words(Vector2i(quickest, ceili(float(health) / each.x))), rounds]
+		return "%ss with %s of %d hits" % [
+			fells, Blow.words(Vector2i(quickest, _hits_for(health, after.x, others, each.x))), rounds]
 	if each.x >= health:
 		return "%ss, but for their shield" % fells if behind.x < health else "%ss if it hits" % fells
 	if each.y >= health:
 		return "May %s, or leave %s health" % [fells.to_lower(), Blow.words(left)]
 	return "Leaves %s health" % Blow.words(left)
+
+
+## How many hits take [param health] or more, where the first [param count] of them take [param each] and the rest
+## [param then]. They have to be enough to, all together.
+static func _hits_for(health: int, each: int, count: int, then: int) -> int:
+	if each * count >= health:
+		return ceili(float(health) / each)
+	return count + ceili(float(health - each * count) / then)
 
 
 func _column(parent: Container, width: float, separation: int) -> VBoxContainer:

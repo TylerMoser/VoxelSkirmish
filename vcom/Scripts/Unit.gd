@@ -15,7 +15,7 @@
 ## gives them, and carry only their [member weapon]. Another player's units are
 ## told of as whole as the player's own, and their [member character] is a copy,
 ## only to be looked at ([UnitInfoScreen]).
-## UI reads [member color] until real portraits exist.
+## Their [Portrait] in the UI has [member color] behind them.
 ##
 ## It is seen as its [member model], a rigged figure that plays out what it
 ## does: it turns and runs as the unit walks, raises its gun to shoot, swings
@@ -459,6 +459,8 @@ func _ready() -> void:
 		if character != null:
 			state.take_character(character)
 			_paint(character.color)
+			if model != null:
+				model.livery = state.livery
 		else:
 			state.carry_only_weapon()
 		state.ready_up()
@@ -478,6 +480,8 @@ func take_facts(facts: Dictionary) -> void:
 	# One its map places has its colour from its scene.
 	if state.node.is_empty():
 		_paint(state.color)
+	if model != null:
+		model.livery = state.livery
 	if is_inside_tree():
 		global_position = facts.position
 	_show_stance()
@@ -542,6 +546,7 @@ func settle(told: Dictionary) -> Array[String]:
 	if told.blade != state.drawn_blade:
 		draw_blade(told.blade)
 	state.medkits_used.assign(told.medkits_used)
+	state.unleashed = told.unleashed
 	if told.grenades_used != state.grenades_used:
 		state.grenades_used.assign(told.grenades_used)
 		_dress()
@@ -1734,6 +1739,7 @@ func wear(path: String) -> void:
 		return
 	fresh.transform = old.transform
 	fresh.tint = old.tint
+	fresh.livery = old.livery
 	var place := old.get_index()
 	remove_child(old)
 	old.queue_free()
@@ -1760,30 +1766,10 @@ func _paint(tint: Color) -> void:
 		model.paint(tint)
 
 
-## Shows on the unit's figure what it carries: its guns and melee weapons, one of them in
-## hand and the rest on its back, and on the belt every grenade it has a throw of left, the next to be thrown first, and
-## every medkit, used or not.
+## Shows on the unit's figure what it carries now ([method CharacterModel.carry]).
 func _dress() -> void:
-	if model == null:
-		return
-	var grenades: Array[Item] = []
-	var carried := state.grenades()
-	for which in carried.size():
-		if state.throws_left_of(which) > 0:
-			grenades.append(carried[which])
-	var kits: Array[Item] = []
-	kits.assign(state.medkits())
-	var held_guns: Array[Item] = []
-	held_guns.assign(guns)
-	var held_blades: Array[Item] = []
-	held_blades.assign(blades)
-	var shields: Array[Item] = []
-	if state.shield() != null:
-		shields.append(state.shield())
-		for item in equipment:
-			if item is Shield and item != shields[0]:
-				shields.append(item)
-	model.equip(held_guns, held_blades, grenades, kits, shields)
+	if model != null:
+		model.carry(state)
 
 
 ## Gives the unit an upright cylinder round its figure for mouse clicks to

@@ -126,7 +126,9 @@ func numbers_of(item: Item) -> String:
 		if weapon.armor_piercing > 0:
 			parts.append("AP %d" % weapon.armor_piercing)
 		if weapon.rounds > 1:
-			parts = ["%d rounds of %s damage" % [weapon.rounds, damage]]
+			var plain := Blow.words(Blow.new(weapon.damage, 0, weapon.spread).span())
+			parts = ["%d rounds of %s damage" % [weapon.rounds, plain] + (
+				", +%d for the first" % blow.added if blow.added > 0 else "")]
 		if weapon.has_tag(Item.GUN):
 			parts.append("%s to shoot%s" % [UnitAction.actions_text(weapon.shoot), again])
 			var lost := "-%d%% to hit" % weapon.aim_drop

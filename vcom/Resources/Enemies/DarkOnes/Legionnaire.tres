@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Steady.tres" id="1_gqhpm"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_ppdsw"]
+[ext_resource type="Resource" path="res://Resources/Items/FragGrenade.tres" id="4_6na80"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="5_y3i7k"]
+[ext_resource type="Resource" path="res://Resources/Items/BattleAxe.tres" id="6_h67wn"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="7_b2irv"]
+[ext_resource type="Resource" path="res://Resources/Items/SteelShield.tres" id="8_s5d4f"]
+[ext_resource type="Resource" path="res://Resources/Items/LightArmor.tres" id="9_hw1gx"]
+[ext_resource type="Resource" path="res://Resources/Items/Longsword.tres" id="10_4mcwk"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="11_8ruxh"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Legionnaire.tres" id="12_6r76v"]
+
+[sub_resource type="Resource" id="Resource_gqhpm"]
+script = ExtResource("2_ppdsw")
+display_name = "Line"
+weapon_1 = ExtResource("5_y3i7k")
+weapon_2 = ExtResource("6_h67wn")
+item_1 = ExtResource("4_6na80")
+
+[sub_resource type="Resource" id="Resource_ppdsw"]
+script = ExtResource("2_ppdsw")
+display_name = "Shotgun and Shield"
+weapon_1 = ExtResource("7_b2irv")
+weapon_2 = ExtResource("8_s5d4f")
+
+[sub_resource type="Resource" id="Resource_aenn2"]
+script = ExtResource("2_ppdsw")
+display_name = "Sword and Shield"
+armor = ExtResource("9_hw1gx")
+weapon_1 = ExtResource("10_4mcwk")
+weapon_2 = ExtResource("8_s5d4f")
+
+[resource]
+script = ExtResource("11_8ruxh")
+type = ExtResource("12_6r76v")
+ai = ExtResource("1_gqhpm")
+loadouts = Array[ExtResource("2_ppdsw")]([SubResource("Resource_gqhpm"), SubResource("Resource_ppdsw"), SubResource("Resource_aenn2")])

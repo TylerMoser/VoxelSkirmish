@@ -4,7 +4,7 @@
 ## The [Battle] says who is about to do what ([code]about[/code]) and who may shoot at them for it. They are seen to
 ## get ready, everything goes slowly, and each of the player's who may gets a prompt with the odds of it:
 ##
-##   Fire      - 1 to 4: the squad member in that place on the squad panel. Or click their odds.
+##   Fire      - 1 to 6: the squad member in that place on the squad panel. Or click their odds.
 ##   Hold fire - 0, or click it: they go ahead, and nobody fires.
 ##
 ## With the gamepad: A for the one picked out, LB / RB to pick, B to hold. It is laid out and counted down as a

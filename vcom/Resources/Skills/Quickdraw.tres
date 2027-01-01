@@ -11,20 +11,11 @@ ability = &"quickdraw"
 
 [sub_resource type="Resource" id="Resource_lvy2x"]
 script = ExtResource("1_ah3hd")
-description = "This character's first shot each turn costs 1 action less"
+description = "This character's first shot each turn costs 1 action less, so nothing with a gun that takes 1"
 effects = Array[ExtResource("2_f6j6r")]([SubResource("Resource_0ytyv")])
-
-[sub_resource type="Resource" id="Resource_ac0n7"]
-script = ExtResource("3_n5f8e")
-ability = &"quickdraw"
-
-[sub_resource type="Resource" id="Resource_kh0mw"]
-script = ExtResource("1_ah3hd")
-description = "This character's first shot each turn costs no actions, and can be taken with none left"
-effects = Array[ExtResource("2_f6j6r")]([SubResource("Resource_ac0n7")])
 
 [resource]
 script = ExtResource("4_265e7")
 display_name = "Quickdraw"
 flavor = "The first one is on the house."
-levels = Array[ExtResource("1_ah3hd")]([SubResource("Resource_lvy2x"), SubResource("Resource_kh0mw")])
+levels = Array[ExtResource("1_ah3hd")]([SubResource("Resource_lvy2x")])

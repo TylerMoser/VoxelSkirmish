@@ -128,7 +128,7 @@ scene's `Mesh` keeps the transform it was placed with.
 |---|---|---|---|---|
 | The level | `LevelRenderer`: sections of 2³ chunks, not `VoxelModel`s | one `Texture2DArray`, a layer a chunk; the level's palette of every kind's colours | `VoxelVolume.recolor()` | a voxel's colour goes wherever the voxel goes |
 | The scenery | `SceneryRenderer`: a `MultiMesh` a kind, level of detail and region | a layer a kind, a texture for each level of detail | nothing | - |
-| A figure | its baked skinned `Body`, coloured by `FigureVoxels.body` | the rig's places; painted its unit's `tint` | blood (`FigureVoxels.bleed()`) | its lumps take each voxel's colour (`crumble()`) |
+| A figure | its baked skinned `Body`, coloured by `FigureVoxels.body` | the rig's places; painted its unit's `tint`, or with `own_colors` its model's with its player's `livery` over them (`VoxelModel.dress()`) | blood (`FigureVoxels.bleed()`) | its lumps take each voxel's colour (`crumble()`) |
 | A prop in its socket | its `Mesh`, taken over as it is made (`CharacterModel._make_prop()`) | its `.vox`'s | blood landing on it | dropped with its figure, its model goes with its mesh |
 | Dropped gear | the same mesh and model, in a `RigidBody3D` of its own | its `.vox`'s, blood and all | blood, and wear once a round or blast reaches it | `VoxelBody` takes the model it finds (`VoxelModel.of()`) |
 | A crate's board | the importer's mesh until it is taken on, then taken over (`VoxelTerrain.take_on_body()`) | its model of the crate's `.vox` | blood; the crate's own (`VoxelTerrain.carry_blood()`) | a part cut off keeps its voxels' colours (`split()`) |
@@ -283,8 +283,6 @@ its `material_override` set to a flat `StandardMaterial3D` (a figure) or its `me
 - The figure's baked mesh shows a flat material of its model's commonest colour in the editor, not
   its colours, since the bake runs headless (its glass, if any, a pale see-through one); the base
   figure is one grey, so it shows as it is.
-- A figure is painted all one colour, its unit's: a model drawn in colours of its own with only some
-  of them its unit's (a uniform's trim) would want a palette with some places painted and some not.
 - A lump keeps the colour its voxel had as it broke off, and is no `VoxelModel`: a voxel recoloured
   after it broke off is coloured on its own instance only.
 - The baked figure's texture places and its mesh must come from the same bake of the same `.vox`; a

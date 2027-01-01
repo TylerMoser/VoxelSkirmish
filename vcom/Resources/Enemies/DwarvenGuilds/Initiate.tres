@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Steady.tres" id="1_qbgtj"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_tecq4"]
+[ext_resource type="Resource" path="res://Resources/Items/FragGrenade.tres" id="4_mth07"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="5_o3krb"]
+[ext_resource type="Resource" path="res://Resources/Items/LightHammer.tres" id="6_qs8j0"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="7_4euup"]
+[ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="8_wmr6f"]
+[ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="10_wsnt0"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="11_8yn40"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Initiate.tres" id="12_54p7m"]
+
+[sub_resource type="Resource" id="Resource_qbgtj"]
+script = ExtResource("2_tecq4")
+display_name = "Apprentice"
+weapon_1 = ExtResource("5_o3krb")
+weapon_2 = ExtResource("6_qs8j0")
+item_1 = ExtResource("4_mth07")
+
+[sub_resource type="Resource" id="Resource_tecq4"]
+script = ExtResource("2_tecq4")
+display_name = "Tunnel Fighter"
+weapon_1 = ExtResource("7_4euup")
+weapon_2 = ExtResource("8_wmr6f")
+
+[sub_resource type="Resource" id="Resource_3rfue"]
+script = ExtResource("2_tecq4")
+display_name = "Field Surgeon"
+weapon_1 = ExtResource("5_o3krb")
+weapon_2 = ExtResource("6_qs8j0")
+item_1 = ExtResource("10_wsnt0")
+item_2 = ExtResource("10_wsnt0")
+
+[resource]
+script = ExtResource("11_8yn40")
+type = ExtResource("12_54p7m")
+ai = ExtResource("1_qbgtj")
+loadouts = Array[ExtResource("2_tecq4")]([SubResource("Resource_qbgtj"), SubResource("Resource_tecq4"), SubResource("Resource_3rfue")])

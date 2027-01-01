@@ -94,7 +94,7 @@ its slants and flares come from the rig, not from the drawing.
 Edit its script, then, from the git root:
 
 ```bash
-python characters/_tools/build.py DwarfGuardian
+python MagicaVoxel/Characters/_tools/build.py DwarfGuardian
 ```
 
 About 25 seconds; it takes several names at once, four in 40. It draws the `.vox`, copies it to `vcom/Characters/`, imports and bakes it, checks that every voxel is

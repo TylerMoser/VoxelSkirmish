@@ -33,6 +33,9 @@ const GLOBAL_THICKNESS := &"fog_of_war"
 const GLOBAL_CELLS := &"fog_cells"
 const GLOBAL_CORNER := &"fog_corner"
 const GLOBAL_SIZE := &"fog_size"
+## Seen by a camera, in [member Camera3D.cull_mask], has it see no fog: one that looks at a figure in
+## a menu, in a world of its own ([method FigurePreview.make_camera]).
+const FREE_LAYER := 1 << 20
 ## The most of a frame's time given to working out what the squad sees of the ground,
 ## so it keeps up with a walk however long a frame is, and how many tiles are looked at
 ## between glances at the clock.

@@ -10,8 +10,8 @@
 ## gets a prompt with the odds of it. The player picks their moment, or lets it
 ## pass:
 ##
-##   Fire     - 1 to 4: the squad member in that place on the squad panel. Or click their
-##              odds. 5 to 8 for the strike of one who may do either.
+##   Fire     - 1 to 6: the squad member in that place on the squad panel. Or click their
+##              odds. 7, 8, 9, -, = and Backspace for the strike of one who may do either.
 ##   Continue - 0, or click it: the walk carries on at normal speed, no one fires.
 ##
 ## With the gamepad one of the prompts is picked out, the first in squad panel

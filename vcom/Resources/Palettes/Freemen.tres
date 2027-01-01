@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FactionPalette" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Roster/FactionPalette.gd" id="1_palette"]
+
+[resource]
+script = ExtResource("1_palette")
+groups = PackedStringArray("Cloth", "Linen", "Leather", "Boots", "Black", "Steel", "Facings", "Gold", "Wool", "Green", "Black hair", "Brown hair", "Skin", "Eyes", "Grey hair")
+shades = Array[PackedStringArray]([PackedStringArray("dark", "main", "light"), PackedStringArray("dark", "main", "light"), PackedStringArray("dark", "main", "light"), PackedStringArray("sole", "dark", "main"), PackedStringArray("main", "light"), PackedStringArray("shadow", "dark", "main", "light", "bright"), PackedStringArray("dark", "main", "light"), PackedStringArray("dark", "main", "light"), PackedStringArray("dark", "main", "light", "pale", "check"), PackedStringArray("main"), PackedStringArray("dark", "main"), PackedStringArray("dark", "main"), PackedStringArray("mouth", "dark", "main"), PackedStringArray("main"), PackedStringArray("dark", "main")])

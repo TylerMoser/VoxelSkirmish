@@ -1,9 +1,14 @@
 ## The Roster's Details page: the unit type the selected character was hired
-## as, their classes, and their stats, as one list of name and value, a rule between each; beside it, if they are dying, how near to it
-## they are and what that means; and in the bottom-right corner a bar
-## of their experience, the count in its tooltip.
+## as, their classes, and their stats, as one list of name and value, a rule between each; beside it the
+## whole of their figure, in the colours it wears in battle and with all they have equipped, to be turned ([FigurePreview]); beside that, if they are dying,
+## how near to it they are and what that means; and in the bottom-right corner a bar
+## of their experience, the count in its tooltip. Where they can be recoloured, a button for it is in the corner over
+## that ([member offers_recolor]).
 class_name DetailsPage
 extends CharacterPage
+
+## The character shown is to have colours of their own ([RecolorPage]).
+signal recolor_requested
 
 ## Each row: the name shown, and the [Character] stat it shows, as the
 ## character has it now ([method Character.total]: their skills' added, and
@@ -29,8 +34,12 @@ const EXPERIENCE_BAR_SIZE := Vector2(260, 10)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const NAME_COLOR := Color(0.7, 0.72, 0.78)
 const VALUE_COLOR := Color(0.95, 0.95, 0.97)
-const DYING_WIDTH := 330.0
-const DYING_LEFT := 32.0
+## The figure's, beside the list, and as high as the page; and between each of the page's columns.
+const FIGURE_WIDTH := 480.0
+const COLUMN_GAP := 32.0
+## What is left in the smallest window; and how far down it starts under the button to recolour them.
+const DYING_WIDTH := 300.0
+const UNDER_RECOLOR := 52.0
 const DYING_NOTE := (
 	"Going down again, and each turn spent down, brings them a step nearer. Past %d they are dead for good."
 	+ "\n\nUntil they have all their HP back, they go into battle with -%d Aim, Melee Accuracy and Evasion.")
@@ -44,10 +53,14 @@ var _type: Label
 ## The same for what they have trained as, hidden until they have a class.
 var _class_row: PanelContainer
 var _class: Label
-## How near they are to dying and what it comes to, beside the list, where there is room for it however long the list is.
+var _figure: FigurePreview
+## How near they are to dying and what it comes to, beside the figure, where there is room for it however long the list is.
 var _dying_column: VBoxContainer
 var _dying: Label
 var _experience: VBoxContainer
+## Whether there is somewhere to recolour them from here: on the main menu's Characters tab.
+var offers_recolor := false
+var _recolor: Button
 var _experience_bar: ProgressBar
 
 
@@ -65,8 +78,13 @@ func _init() -> void:
 	list.add_child(_class_row)
 	for stat in STATS:
 		list.add_child(_row(stat[0]))
+	_figure = FigurePreview.new()
+	_figure.anchor_bottom = 1.0
+	_figure.offset_left = LIST_WIDTH + COLUMN_GAP
+	_figure.offset_right = _figure.offset_left + FIGURE_WIDTH
+	add_child(_figure)
 	_dying_column = VBoxContainer.new()
-	_dying_column.position.x = LIST_WIDTH + DYING_LEFT
+	_dying_column.position.x = _figure.offset_right + COLUMN_GAP
 	_dying_column.custom_minimum_size.x = DYING_WIDTH
 	_dying_column.add_theme_constant_override(&"separation", 10)
 	add_child(_dying_column)
@@ -77,6 +95,13 @@ func _init() -> void:
 		MenuStyle.paragraph(DYING_NOTE % [Character.DYING_LIMIT, Combatant.WEAKENED], 15, MenuStyle.CAPTION_COLOR))
 	_experience = _experience_tracker()
 	add_child(_experience)
+	_recolor = MenuStyle.button("Recolor", Vector2(130, 40), 17)
+	_recolor.set_anchors_preset(PRESET_TOP_RIGHT)
+	_recolor.grow_horizontal = GROW_DIRECTION_BEGIN
+	_recolor.pressed.connect(recolor_requested.emit)
+	add_child(_recolor)
+	# The sub-tabs lie nearer, over both. There is no right from the figure, which turns it.
+	_recolor.ready.connect(func() -> void: _recolor.focus_neighbor_left = _recolor.get_path_to(_figure))
 	# Refreshed as it comes into view too: the Equipment page may have changed
 	# the armor, and so what it gives, since the character was last shown, and
 	# the Skills page what they have learned.
@@ -85,7 +110,25 @@ func _init() -> void:
 			_refresh())
 
 
+## To its one button, when it has it, or the figure.
+func focus_selection() -> bool:
+	var to: Control = _recolor if _recolor.visible else _figure
+	if to.visible:
+		to.grab_focus()
+	return to.visible
+
+
+func more_hints() -> Array:
+	return [[[&"RS"], "Turn"]] if _figure.visible else []
+
+
 func _refresh() -> void:
+	_figure.visible = character != null
+	# Not while another page or tab is open: a figure nobody looks at need not be loaded.
+	if character != null and is_visible_in_tree():
+		_figure.show_character(character, Campaign.roster.livery_of(character))
+	_recolor.visible = offers_recolor and not read_only and character != null and not character.figure.is_empty()
+	_dying_column.position.y = UNDER_RECOLOR if _recolor.visible else 0.0
 	var type := character.unit_type if character != null else null
 	_type_row.visible = type != null
 	_type.text = type.display_name if type != null else ""

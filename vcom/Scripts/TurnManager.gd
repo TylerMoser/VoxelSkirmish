@@ -62,6 +62,8 @@ const BANNERS := {
 
 ## Seconds those who die where they lie are looked at, going to pieces, and the color of how near to that the rest are.
 const DEATH_SECONDS := 1.1
+## How many tiles ahead of the squad the camera starts over ([method _look_from_our_end]).
+const LOOK_AHEAD := 5.0
 const DYING_COLOR := Color(1.0, 0.42, 0.36)
 
 @export var enemy_group := &"enemies"
@@ -162,8 +164,10 @@ func _ready() -> void:
 	_match.abandoned.connect(_on_abandoned)
 	# Until a turn is played, nobody can act.
 	_controller.enabled = false
-	if _match.is_online:
+	var ground := get_parent() as Battlefield
+	if _match.is_online or (ground != null and ground.layout != null):
 		_look_from_our_end()
+	if _match.is_online:
 		var hud := get_node_or_null(hud_path)
 		if hud != null:
 			hud.add_child(MatchStatus.new(_match, _reactions))
@@ -620,14 +624,16 @@ func _bring_into_view(unit: Unit) -> void:
 		await get_tree().process_frame
 
 
-## Has the camera start over the squad, looking across the map from behind them,
+## Has the camera start just ahead of the squad, looking across the map from behind them,
 ## whichever end they start at: the map's own camera is behind one side's starts.
 func _look_from_our_end() -> void:
 	var middle := Vector3.ZERO
 	for member in _squad.members:
 		middle += member.global_position / _squad.members.size()
-	var bounds := _grid.map_bounds()
-	_camera_rig.start_at(middle, middle.z < bounds.get_center().z)
+	var far_end := middle.z < _grid.map_bounds().get_center().z
+	# The forest behind them is nothing to look at.
+	middle.z += LOOK_AHEAD if far_end else -LOOK_AHEAD
+	_camera_rig.start_at(middle, far_end)
 
 
 # --- The end ---------------------------------------------------------------

@@ -25,6 +25,16 @@ var fighting := false
 ## What the player has written about them, as many paragraphs as they like. Changed
 ## only through [method Campaign.write_lore].
 var lore := ""
+## The colours the player has given everybody on it in place of their models' own, by
+## their places in the [member faction]'s palette ([Livery]). Changed only through
+## [method Campaign.recolor].
+var livery: Dictionary[int, Color] = {}
+
+
+## The colours [param character]'s figure wears in place of its model's own: the
+## roster's, and over them those that are theirs alone ([member Character.livery]).
+func livery_of(character: Character) -> Dictionary[int, Color]:
+	return livery.merged(character.livery, true)
 
 
 ## Whoever on the roster has [param uid] ([member Character.uid]), or null.

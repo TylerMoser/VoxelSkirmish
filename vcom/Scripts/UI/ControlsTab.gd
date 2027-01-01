@@ -59,9 +59,9 @@ const KEYBOARD := [
 			[["Any Key"], "Skip the camera's close view of an attack"],
 		]],
 		["Reactions, as an enemy moves, acts or hits", [
-			[[&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4"],
+			[["1 - 6"],
 				"Have that squad member fire, strike, parry or raise their shield. Or click it"],
-			[[&"action_5", &"action_6", &"action_7", &"action_8"], "The same, for the second thing they could do"],
+			[["7 - 9", "-", "=", "Backspace"], "The same, for the second thing they could do"],
 			[[&"reaction_continue"], "Let the enemy carry on, take the hit, or not shoot again after a miss"],
 			[["Left Click"], "On someone's prompt, or on the one below: the same"],
 		]],
@@ -70,6 +70,7 @@ const KEYBOARD := [
 			[[&"ui_accept"], "Press the button selected"],
 			[["Arrow Keys"], "On a volume in the Sound tab: turn it down or up"],
 			[["Arrow Keys"], "On a character's lore: scroll it"],
+			[["Drag"], "On a character's model: turn it. Or the arrow keys, once it is selected"],
 		]],
 	],
 ]
@@ -111,6 +112,7 @@ const CONTROLLER := [
 			[[&"A"], "Press the button selected"],
 			[[&"dpad_horizontal"], "On a volume in the Sound tab: turn it down or up"],
 			[[&"dpad_vertical"], "On a character's lore: scroll it"],
+			[[&"RS"], "With a character's model showing: turn it"],
 			[[&"B"], "Go back, or close the menu"],
 		]],
 	],

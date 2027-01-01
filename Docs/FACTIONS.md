@@ -21,25 +21,26 @@ own, which both point at. Saves name every one of these by its path, and a node 
 
 | | HP | Def. | Move | Aim | Melee | Str. | Eva. | Actions | Gold |
 |---|---|---|---|---|---|---|---|---|---|
-| **Freemen** Infantry | 10 | 0 | 4 | 65 | 65 | 0 | 0 | 3 | 20 |
-| Raider | 15 | 0 | 4 | 75 | 75 | 0 | 10 | 3 | 25 |
-| Marksman | 15 | 0 | 4 | 85 | 65 | 0 | 0 | 3 | 25 |
-| Freeknight | 20 | 0 | 4 | 90 | 90 | 0 | 10 | 3 | 40 |
-| **Dwarven Guilds** Initiate | 12 | 0 | 3 | 65 | 65 | 0 | 0 | 3 | 20 |
-| Guildgunner | 18 | 0 | 3 | 80 | 70 | 1 | 0 | 3 | 30 |
-| Breaker | 18 | 0 | 3 | 70 | 85 | 2 | 0 | 3 | 30 |
-| Guardian | 24 | 2 | 3 | 65 | 65 | 1 | 0 | 3 | 40 |
-| **Dark Ones** Cultist | 6 | 0 | 4 | 50 | 50 | 0 | 0 | 2 | 15 |
-| Legionnaire | 15 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 25 |
-| Chosen | 20 | 1 | 4 | 75 | 75 | 1 | 0 | 3 | 30 |
-| Lord | 25 | 2 | 4 | 95 | 95 | 2 | 10 | 3 | 50 |
+| **Freemen** Infantry | 14 | 0 | 4 | 65 | 65 | 0 | 0 | 3 | 15 |
+| Raider | 15 | 0 | 4 | 75 | 75 | 0 | 10 | 3 | 20 |
+| Marksman | 15 | 0 | 4 | 85 | 65 | 0 | 0 | 3 | 20 |
+| Freeknight | 20 | 0 | 4 | 90 | 90 | 0 | 10 | 3 | 30 |
+| **Dwarven Guilds** Initiate | 17 | 0 | 3 | 65 | 65 | 0 | 0 | 3 | 15 |
+| Guildgunner | 18 | 0 | 3 | 80 | 70 | 1 | 0 | 3 | 20 |
+| Breaker | 18 | 0 | 3 | 70 | 85 | 2 | 0 | 3 | 20 |
+| Guardian | 24 | 2 | 3 | 65 | 65 | 1 | 0 | 3 | 30 |
+| **Dark Ones** Cultist | 6 | 0 | 4 | 50 | 50 | 0 | 0 | 2 | 10 |
+| Legionnaire | 15 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 20 |
+| Chosen | 20 | 0 | 4 | 75 | 75 | 1 | 0 | 3 | 20 |
+| Lord | 22 | 1 | 4 | 85 | 90 | 2 | 0 | 3 | 35 |
 
 **Actions per turn is a stat of the character's** (`Character.actions_per_turn`, on the Details page), as any other is: a skill may
 add to it, `Combatant.start_turn()` gives that many, and nothing gives more than that.
 
-**The computer fields a faction** (`Campaign._field_faction()`): one at random, the player's own too, and one of each of its four
-types on the places the map has for enemies, shuffled. They have the type's name and stats, the Rifle and the AI the map gave them,
-and no skills (`Combatant.take_type()`). `Campaign.enemy_faction` pins which, for a probe. A map with no `SquadStart`s keeps its own.
+**The computer fields a faction** (`Campaign._field_faction()`): one at random, the player's own too, as many units as the
+player brings and never fewer than four (`_enemies_for()`), on the far side's starts: one of each of its four types, then again from the first, shuffled.
+TestMap, which has enemies of its own, has them on those places. They have the type's name and stats, one of the loadouts and the AI its `EnemyType` has for it
+(`Faction.enemies`, `Docs/ENEMY_AI.md`), and no skills (`Combatant.take_type()`). `Campaign.enemy_faction` pins which, for a probe. A map with no `SquadStart`s keeps its own.
 
 ## Words the rules use
 
@@ -232,7 +233,7 @@ if a second shot was theirs to choose.
 - **One that bends a rule** needs a name in `Abilities`, an `AbilityGrant` or `AbilityBonus` in its levels, and the asking of it where the rule is. Something in the
   odds goes in `HitChance.accuracy_parts()` or `evasion_parts()`, in a gun's damage in `Blow.added_to_shot()`, in Strength in `Blow.strength_of()`, in Defense in
   `Combatant.defense_parts()`: each is a list of named parts, which the panel shows and the rules add up, so the two cannot differ.
-- **A unit type:** its `UnitTree`, its `Character` with both trees and its stats, and its place in the faction's `recruits`. The computer fields four at a time, whichever they are.
+- **A unit type:** its `UnitTree`, its `Character` with both trees and its stats, and its place in the faction's `recruits`. The computer fields each in turn, whichever they are.
 - **A faction:** its `FactionTree`, its unit types, its `Faction`, and a place in `Campaign.FACTIONS`.
 - Then `MatchServer.VERSION`, the tables here, and `README.md` ("Factions").
 
@@ -267,10 +268,12 @@ Beyond the lines marked `[mine]` in `Skills.txt`:
 
 ## Known gaps
 
-- **Nobody has a portrait yet** (the user's, to come), and the new actions borrow sounds, and but for Devotion clips. Every unit type has a voxel model of its own (`characters/README.md`).
+- The new actions borrow sounds, and but for Devotion clips. Every unit type has a voxel model of its own (`MagicaVoxel/Characters/README.md`).
 - **The computer's units have no skills**, so against it nobody is inspired, devoted or in an aura but the player's own side, and its attacks are what Grudge Marks come from.
 - **A Cultist cannot fire a Heavy Machine Gun** until Frenzied: it takes 3 actions and they have 2.
-- A new roster's 100 gold buys fewer than one of each type (110 to 120), while the computer always has all four. A Lord has 25 HP and 2 Defense: about 13 hits of a Rifle.
+- One of each type costs 85 gold in every faction (2027-01-01), so a new roster's 100 buys all four, a Rifle each (8) and a Medkit (5), with 2 left: no armor, and nothing better to shoot with.
+- **The Freemen may now be the strongest.** One of each type with Rifles and no skills, the computer's AI playing both sides, 18 battles a pair (so give or take 20 points): Freemen beat the Dark Ones 72% of the time and the Dwarves 75%,
+  and Dwarves the Dark Ones 61%. With the loadouts the computer brings it was 83%, 89% and 56%. By the stats before 2027-01-01 the Dark Ones won nearly every battle. A faction's skills were not tested.
 - **An aura past 20 tiles may come from a Lord nobody on the side can see.** The odds, the badge and Additional Info still say "Fearsome", as nothing is rolled at odds that are
   not explained, and so give away that there is one with a clear line.
 - With `Gang Up` at its last level two allies are worth +120 and +8, and a Marksman's allies fire on every shot of the turn: both as asked for, to be watched in balancing.

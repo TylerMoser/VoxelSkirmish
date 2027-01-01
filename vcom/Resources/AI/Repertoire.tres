@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="Repertoire" format=3]
+
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/AIBehavior.gd" id="1_5x0b6"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/ThrowBehavior.gd" id="2_ufpig"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/TreatBehavior.gd" id="3_lgidx"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/StrikeBehavior.gd" id="4_w4ao2"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/ShootBehavior.gd" id="5_i152v"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/ReloadBehavior.gd" id="6_l0vdj"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/HunkerBehavior.gd" id="7_410j5"]
+[ext_resource type="Script" path="res://Scripts/AI/Behaviors/OverwatchBehavior.gd" id="8_i5s3k"]
+[ext_resource type="Script" path="res://Scripts/AI/Considerations/AIConsideration.gd" id="9_tugw4"]
+[ext_resource type="Script" path="res://Scripts/AI/Considerations/DangerConsideration.gd" id="10_rt8sk"]
+[ext_resource type="Script" path="res://Scripts/AI/Considerations/CoverConsideration.gd" id="11_n71ut"]
+[ext_resource type="Script" path="res://Scripts/AI/Considerations/RangeConsideration.gd" id="12_h7621"]
+[ext_resource type="Script" path="res://Scripts/AI/Considerations/CompanyConsideration.gd" id="13_gtfpm"]
+[ext_resource type="Script" path="res://Scripts/AI/Repertoire.gd" id="14_aefbo"]
+
+[sub_resource type="Resource" id="Resource_niucu"]
+script = ExtResource("2_ufpig")
+order = 10
+
+[sub_resource type="Resource" id="Resource_xo5f2"]
+script = ExtResource("3_lgidx")
+order = 20
+
+[sub_resource type="Resource" id="Resource_wy5ef"]
+script = ExtResource("4_w4ao2")
+order = 30
+
+[sub_resource type="Resource" id="Resource_2o1df"]
+script = ExtResource("5_i152v")
+order = 40
+
+[sub_resource type="Resource" id="Resource_4j0cb"]
+script = ExtResource("6_l0vdj")
+order = 50
+
+[sub_resource type="Resource" id="Resource_28lis"]
+script = ExtResource("7_410j5")
+order = 60
+is_for_staying = true
+
+[sub_resource type="Resource" id="Resource_lfqvl"]
+script = ExtResource("8_i5s3k")
+order = 70
+is_for_staying = true
+
+[sub_resource type="Resource" id="Resource_20mg4"]
+script = ExtResource("10_rt8sk")
+
+[sub_resource type="Resource" id="Resource_11cvb"]
+script = ExtResource("11_n71ut")
+is_quick = true
+
+[sub_resource type="Resource" id="Resource_rllqg"]
+script = ExtResource("12_h7621")
+is_quick = true
+
+[sub_resource type="Resource" id="Resource_j8027"]
+script = ExtResource("13_gtfpm")
+is_quick = true
+
+[resource]
+script = ExtResource("14_aefbo")
+behaviors = Array[ExtResource("1_5x0b6")]([SubResource("Resource_niucu"), SubResource("Resource_xo5f2"), SubResource("Resource_wy5ef"), SubResource("Resource_2o1df"), SubResource("Resource_4j0cb"), SubResource("Resource_28lis"), SubResource("Resource_lfqvl")])
+considerations = Array[ExtResource("9_tugw4")]([SubResource("Resource_20mg4"), SubResource("Resource_11cvb"), SubResource("Resource_rllqg"), SubResource("Resource_j8027")])

@@ -24,7 +24,7 @@ void fragment() {
 	}
 	c *= 1.0 - clarity;
 	float shine = 1.0;
-	if (fog_of_war > 0.0) {
+	if (CAN_BE_IN_FOG) {
 		vec2 fog = fog_at(fog_point);
 		c = under_fog(c, fog);
 		shine = shine_under_fog(fog);

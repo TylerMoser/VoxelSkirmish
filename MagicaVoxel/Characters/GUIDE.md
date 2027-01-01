@@ -95,7 +95,7 @@ For people rather than dwarves there is the Freemen's body, below. A new body ne
 1. **Choose a reference**, a painted miniature or a drawing. Note its one big feature, its materials and what slants or swings.
 2. **Measure it** against the body table and round to whole voxels. Where the two disagree, keep the skeleton and change the
    costume.
-3. **Write a generator**, `characters/<Name>/make_<name>.py`. For a dwarf, start from `DwarfGuardian/make_dwarf_guardian.py`
+3. **Write a generator**, `MagicaVoxel/Characters/<Name>/make_<name>.py`. For a dwarf, start from `DwarfGuardian/make_dwarf_guardian.py`
    ("Another dwarf", below). For anyone else, copy `DwarfC/make_dwarf_c.py` and redraw it.
 4. **Name the bone of every voxel as you draw it**: `m.put(bone, x0, x1, y0, y1, z0, z1, color)`. The `--bones` file made
    from this is what later proves the rig right.
@@ -103,8 +103,10 @@ For people rather than dwarves there is the Freemen's body, below. A new body ne
    all four sides.
 6. **Write its layout** in `VoxelRig.gd`: joints, regions, its own bones and how each moves (`RIG.md`). A dwarf's
    is made `"from"` `DWARF` and says only what differs.
-7. **Put it in the game**: `python characters/_tools/build.py <Name>`, from the git root (`README.md`). It draws, imports, bakes
-   and checks the model and writes `Poses.png`. From here on this is the only command a change needs.
+7. **Put it in the game**: `python MagicaVoxel/Characters/_tools/build.py <Name>`, from the git root (`README.md`). It draws, imports, bakes
+   and checks the model and writes `Poses.png`. From here on this is the only command a change needs. Its portraits in the menus and in battle are
+   taken of it as the game runs, so there is nothing more to draw; they are framed by every bone under `Head`, so whatever is worn on the head
+   has to hang from it.
 8. **Check it**, as below, and go round again.
 
 **A generator writes over its `.vox`.** To touch a model up by hand in MagicaVoxel, save it under another name, or stop using its
@@ -122,7 +124,7 @@ The body, legs, arms and rig are shared, so a new dwarf is his beard, his helmet
    `VoxelRig.gd`. It needs the joint and the turn of his horns, which for a helmet of `Helmets/` are here:
 
    ```bash
-   python characters/Helmets/make_helmets.py --layout goat    # or ram bull antlers wings crest crown lamp
+   python MagicaVoxel/Characters/Helmets/make_helmets.py --layout goat    # or ram bull antlers wings crest crown lamp
    ```
 
    ```gdscript
@@ -141,7 +143,7 @@ wings meet a raised hand; antlers, crest, crown and lamp push him furthest back 
 ## Checking a model
 
 `build.py` has already checked that every voxel is on the bone it was drawn for, and `Poses.png` shows the poses that go wrong
-most easily. For a new shape, from `vcom/`, once it is baked: `$T` is the full path of `characters/_tools`, and `$G` is Godot, as in `CLAUDE.md`.
+most easily. For a new shape, from `vcom/`, once it is baked: `$T` is the full path of `MagicaVoxel/Characters/_tools`, and `$G` is Godot, as in `CLAUDE.md`.
 
 ```bash
 # How far it goes into the floor, and into cover, in every animation. Always with the grey figure to compare.

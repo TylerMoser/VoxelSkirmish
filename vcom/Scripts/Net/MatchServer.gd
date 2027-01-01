@@ -27,11 +27,10 @@ extends RefCounted
 enum Stage { LOBBY, LOADING, BATTLE, OVER }
 
 ## Raised whenever what is said, or a rule both ends have to agree on, changes.
-const VERSION := 24
+const VERSION := 33
 const SEATS := 2
-const MOST_IN_SQUAD := 4
-const MAP := "res://Scenes/TestMap.tscn"
-const LEVEL := "res://Levels/TestMap.tres"
+## The most characters a player brings: every plot has a start for each ([SquadStart]).
+const MOST_IN_SQUAD := 6
 ## Seconds a player has to say who they are.
 const HELLO_SECONDS := 10.0
 ## Seconds between telling everyone the map is loading and loading it, which holds
@@ -83,8 +82,7 @@ static var _build := 0
 ## same rules and the same map. Worked out once: anyone at all may ask to join.
 static func build() -> int:
 	if _build == 0:
-		var level := load(LEVEL) as LevelData
-		_build = hash([VERSION, level.kinds, level.pieces])
+		_build = hash([VERSION, MapSet.current().fingerprint()])
 	return _build
 
 
@@ -319,16 +317,17 @@ func _let_go(link: Link, why: String) -> void:
 ## Lays the map out and starts the battle: who starts at which end, and who goes
 ## first, drawn by lot.
 func _begin() -> void:
-	var map := BattleMap.from_scene(MAP)
-	if map == null or map.starts.size() < SEATS:
-		push_error("MatchServer: '%s' has nowhere for %d players to start." % [MAP, SEATS])
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var map := BattleMap.from_layout(BattleLayout.roll(rng))
+	if map.level.count() == 0 or map.starts.size() < SEATS:
+		push_error("MatchServer: the plot drawn has nowhere for %d players to start." % SEATS)
 		close("The host could not load the map.")
 		stage = Stage.LOBBY
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
 	var fought := Battle.new(map.make_board(), rng.randi())
-	fought.map_path = MAP
+	fought.map_path = map.path
+	fought.layout = map.layout
 	fought.board.fog = fog
 	fought.hurried = true
 	fought.turn_seconds = turn_seconds

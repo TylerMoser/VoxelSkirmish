@@ -45,10 +45,9 @@ const TREES := [
 const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 
 @export var display_name := ""
-## Placeholder identity colour: the unit's body in combat, and the portrait
-## while the character has none.
+## What they are told apart by from others who look the same: it is behind them in their
+## [Portrait]. It is also what the plain figure is painted, for whoever has none of their own.
 @export var color := Color.WHITE
-@export var portrait: Texture2D
 ## The scene of the figure their unit wears in battle, a [CharacterModel] that
 ## [code]BakeCharacter.gd[/code] makes; empty for the plain one every unit wears that has
 ## none of its own. Set on the unit types. A path, not the scene itself, so that nothing
@@ -144,6 +143,12 @@ var uid := ""
 ## What the player has written about them, as many paragraphs as they like. Changed
 ## only through [method Campaign.write_lore]. Empty on the unit types themselves.
 var lore := ""
+
+## The colours the player has given them alone, over their roster's ([member
+## Roster.livery]), by their places in their faction's palette ([Livery]): what their
+## figure wears is [method Roster.livery_of]. Changed only through
+## [method Campaign.recolor]. Empty on the unit types themselves.
+var livery: Dictionary[int, Color] = {}
 
 @export_group("Hiring")
 ## On a unit type for hire, the gold one costs. Nothing once they are on a

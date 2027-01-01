@@ -40,7 +40,7 @@ here that is not in this file is `CLAUDE.md`'s.
 - **Downing is a kill** to every rule: `Battle._bring_down()` and `_reward_kill()`. Experience and gold for it are paid once a battle for each unit (`_paid_for`): the
   next time they are worth the 1 of any hit. Clean Kill and Hit and Run work every time. The 50 for surviving and `CombatGold` go to those up at the end.
 - **Hair Trigger** may fire before a Stabilize wherever it may before a medkit: its `Deed` is `stabilize`, on the same level of the skill.
-- **The computer's units go down by the same rules**, but its AI helps nobody up (the user's, for now) and goes past bodies.
+- **The computer's units go down by the same rules**, and help each other up (`TreatBehavior`, `Docs/ENEMY_AI.md`).
 
 ### The numbers
 
@@ -68,7 +68,7 @@ The page to choose who fights opens for a roster of any size with anybody hurt o
 ## How it looks
 
 **Going down** (`Unit.go_down()` -> `CharacterModel.go_down(from, at)`): a clip of its own, thrown back by a hit from the front, forward by one from behind, or straight over for somebody
-kneeling (`fall_back_`, `fall_forward_`, `fall_low_`, each with `gun`, `blade` or `unarmed` on the end). It ends in `down_<with>`: slumped on the knees, the head to the ground (the user's choice of four, `characters/Down/`).
+kneeling (`fall_back_`, `fall_forward_`, `fall_low_`, each with `gun`, `blade` or `unarmed` on the end). It ends in `down_<with>`: slumped on the knees, the head to the ground (the user's choice of four, `MagicaVoxel/Characters/Down/`).
 Anything held stays in the right hand. At the clip's `lands` it is heard. A figure reaches a little past its tile in any pose, so as it falls it turns to whichever of 24 ways
 round has the most room for it (`_clear_way()`, by rays from the clip's `lies`, the outline it leaves). Struck down while stepped out of its tile, it slides back on to it.
 
@@ -107,7 +107,6 @@ What a message is about to show may change what may be asked of a unit before it
 
 ## Known gaps
 
-- The computer never stabilizes anybody (the user's: its AI comes later), so its downed bleed out or lie there.
 - A winning side can leave one enemy up while the other side's downed die. Forfeiting saves them.
 - Forfeiting early heals a roster at no cost but the battle (the user's: left as it is).
 - Nothing is done yet for a roster that keeps losing: half healing and Weakened make each battle harder than the last.

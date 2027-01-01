@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Fanatic.tres" id="1_k2gqa"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_0jg4k"]
+[ext_resource type="Resource" path="res://Resources/Items/FragGrenade.tres" id="4_oe6s8"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="5_yu5ff"]
+[ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="6_y7ukf"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="7_d1ks5"]
+[ext_resource type="Resource" path="res://Resources/Items/Shortsword.tres" id="8_vkq3w"]
+[ext_resource type="Resource" path="res://Resources/Items/Pistol.tres" id="9_waovu"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="10_fov5x"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Cultist.tres" id="11_uyyqg"]
+
+[sub_resource type="Resource" id="Resource_k2gqa"]
+script = ExtResource("2_0jg4k")
+display_name = "Rifle"
+weapon_1 = ExtResource("5_yu5ff")
+weapon_2 = ExtResource("6_y7ukf")
+
+[sub_resource type="Resource" id="Resource_0jg4k"]
+script = ExtResource("2_0jg4k")
+display_name = "Shotgun"
+weapon_1 = ExtResource("7_d1ks5")
+
+[sub_resource type="Resource" id="Resource_x702t"]
+script = ExtResource("2_0jg4k")
+display_name = "Bomber"
+weapon_1 = ExtResource("9_waovu")
+weapon_2 = ExtResource("8_vkq3w")
+item_1 = ExtResource("4_oe6s8")
+
+[resource]
+script = ExtResource("10_fov5x")
+type = ExtResource("11_uyyqg")
+ai = ExtResource("1_k2gqa")
+loadouts = Array[ExtResource("2_0jg4k")]([SubResource("Resource_k2gqa"), SubResource("Resource_0jg4k"), SubResource("Resource_x702t")])

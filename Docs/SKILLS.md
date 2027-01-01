@@ -188,7 +188,7 @@ in `Abilities`:
 | Left | **Elusive** | 2 | +2 / +5 Evasion for each enemy its character sees |
 | | **Lightning Reflexes** | 1 | The first overwatch shot at them each turn misses |
 | | **Hit and Run** | 1 | A free move for every enemy downed on their own turn |
-| Middle | **Flanker** | 4 | +1 / +2 / +5 / +10 damage with a gun against flanked targets |
+| Middle | **Flanker** | 4 | +1 / +2 / +3 / +4 damage with a gun against flanked targets |
 | | **Target Rich** | 2 | +2 / +5 Aim for each enemy they see |
 | | **Opportunist** | 2 | +2 / +5% chance of a critical hit with a gun for each enemy they see |
 | Right | **Bladestorm** | 1 | A strike, as a reaction, at an enemy walking next to them |
@@ -207,7 +207,7 @@ in `Abilities`:
   alone** (the user's); a melee weapon keeps its own chance of a critical hit. That chance is worked out with the odds,
   `HitChance.Estimate.critical`, and is what is rolled.
 - **Flanker** is part of the weapon's own damage as far as a `Blow` goes: added after the roll, half as much again when
-  critical, before armor. It has a row of its own on the attack panel. Flanked is `Shot.flanked`: a target in the open is not.
+  critical, before armor, and on the first round of a burst alone (next). It has a row of its own on the attack panel. Flanked is `Shot.flanked`: a target in the open is not.
 - **Lightning Reflexes**: the prompt of whoever holds overwatch says 0% and names it (the user's), by
   `Estimate.rule_out()`, for every round of a machine gun's burst, `BURST_LEAST` or not. One shot a turn, whosever turn: `Combatant.slipped`
   is set as the first is fired, and cleared as any turn begins. A Bladestorm is no shot.
@@ -220,7 +220,7 @@ in `Abilities`:
 
 **Decided with the user** (2026-12-30): Bladestorm being always ready, and not an action to take; whom "visible" goes by;
 a free move for every kill, on their own turn; 0% shown, and why; the middle path for guns only; no -15 on Bladestorm's strike or a
-riposte; and the computer's units not being taught to strike or go on overwatch yet.
+riposte; and the computer's units not being taught to strike or go on overwatch yet (they were, 2027-01-01).
 
 **Decided without asking:** every name but Mobility's and Bladestorm's, and every flavor line; that what is lost with the
 turn is the free move, not kept; and everything under "Decided without asking the user" in `Docs/MELEE.md`.
@@ -266,8 +266,7 @@ The second class filled, in the user's words (2026-12-30), in the same shape and
 - **Covering Fire and Crossfire** go by `LineOfSight.help_near()`: the best that anyone up on the shooter's side
   within `NEAR` (4) tiles has, themself among them (the user's), measured across the ground as sight range is, with whatever
   is in between. Two never add up (the user's). It is worked out where the shooter stands as the shot is taken, and only for a shot
-  on overwatch: Bladestorm and Parry have no penalty to take off. Crossfire's damage goes on every round that hits, as Flanker's does, so
-  a machine gun's five can each have it, and is half as much again when critical. Overwatch's caption says the penalty and the damage there.
+  on overwatch: Bladestorm and Parry have no penalty to take off. Crossfire's damage goes on as Flanker's does, and is half as much again when critical. Overwatch's caption says the penalty and the damage there.
 - **Vigilant**: `Combatant.reactions`, refilled to `reactions_per_turn()` at the start of each of their turns. Overwatch holds all that are
   left, and lasts until the last is spent, on whatever: both shots may be at one enemy's walk (the user's), or one may go on Raise Shield,
   Bladestorm or Parry. With nothing left to fire, it ends at once. More reactions from elsewhere are another
@@ -294,7 +293,7 @@ The third class filled, in the user's words (2026-12-30), in the same shape and 
 | | **Keen Eye** | 4 | Shots ignore 5 / 10 / 20 / 30 of what cover and hunkering down take off |
 | Middle | **Hair Trigger** | 4 | Overwatch is also for an enemy about to shoot / throw a grenade / use a medkit / strike |
 | | **Clean Kill** | 2 | Downing an enemy on their own turn gives back an action; then doing so by a reaction gives that back, and overwatch goes on |
-| | **Quickdraw** | 2 | The first shot each turn costs 1 action less; then none |
+| | **Quickdraw** | 1 | The first shot each turn costs 1 action less |
 | Right | **Low Profile** | 1 | Half cover is full cover to them |
 | | **Go to Ground** | 1 | Hunkers down for nothing at the end of a turn they attacked nobody in, if in cover |
 | | **Dug In** | 1 | The same after any turn |
@@ -314,7 +313,7 @@ The third class filled, in the user's words (2026-12-30), in the same shape and 
   (the setter of `Combatant.actions`), and only on the unit's own turn for a kill that was no reaction. A reaction comes back by `regain_reaction()`, on
   whoever's turn, with overwatch if it was on it and has a round left. The message that tells of the kill has it in `regained`, so the
   card shows it spent, and then back as the kill is seen.
-- **Quickdraw** is in `Combatant.shoot_cost()`, and is for the first shot of the turn with *any* gun, where `additional_attack_actions` counts each gun apart. With a cost of 0
+- **Quickdraw** is in `Combatant.shoot_cost()`, and is for the first shot of the turn with *any* gun, where `additional_attack_actions` counts each gun apart. With a cost of 0, a Rifle's or any other that takes 1,
   Shoot is offered with no actions left, and `Battle._after_action()` ends no turn while anyone has such a shot at somebody
   (`_has_free_shot()`), as the user has it. Overwatch costs what it did and counts as that shot (`count_shot()`).
 - **Low Profile** is `Shot.low_profile`: `Shot.cover` is `HIGH` though what is there is low, so flanking, hunkering and all else go
@@ -340,10 +339,10 @@ The last of the four, in the user's words (2026-12-30):
 | Base | **Strong Arm** | 4 | Grenades thrown 1 / 2 / 3 / 5 tiles further |
 | Left | **Vigor** | 4 | +1 / +2 / +3 / +5 HP, in all |
 | | **Unburdened** | 1 | Armor takes nothing off Move |
-| | **Stalwart** | 4 | +1 / +2 / +3 / +4 Defense |
+| | **Stalwart** | 2 | +1 / +2 Defense |
 | Middle | **Bandolier** | 2 | Each grenade equipped can be thrown 2 / 3 times a battle |
-| | **Firepower** | 4 | +1 damage with grenades; and with every round of a machine gun; and with every other two-handed gun; then +2 with all of them |
-| | **Unleash** | 1 | An action: fire at one enemy until the magazine is empty, for 3 actions |
+| | **Firepower** | 4 | +1 damage with grenades; and with the first round of a machine gun's burst; and with every other two-handed gun; then +2 with all of them |
+| | **Unleash** | 1 | An action: once a battle, fire at one enemy until the magazine is empty, for 3 actions |
 | Right | **Brute Strength** | 4 | +1 / +2 / +3 / +4 Strength |
 | | **All Out Attack** | 1 | An action: strikes do double damage this turn; until the next no Armor, Defense, Evasion or cover |
 | | **Giant's Grip** | 2 | Carry two two-handed melee weapons; then any two two-handed weapons |
@@ -357,7 +356,7 @@ The last of the four, in the user's words (2026-12-30):
 - **Bandolier** is the number of throws in each grenade, `Combatant.grenade_uses()` (`Docs/GRENADES.md`).
 - **Firepower** is `Combatant.firepower(item)`, asked by `Blow.of_shot()` and `of_blast()`, after the roll as Flanker is: half as much again of it when
   critical, before armor, and a row of its own on the panel. **Each source counts once**: a machine gun is two-handed too, and has 1, not 2, at the third
-  level. A Pistol never has any. It is on every round of a burst.
+  level. A Pistol never has any. Of a burst, only the first round has it.
 - **Unleash** is `Docs/SHOOTING.md`'s, "Emptying the magazine".
 - **All Out Attack** is two states on the `Combatant`, set by `go_all_out()`. `doubling`, till its side's turn ends, is what `Blow.of_blade()` reads: the
   whole hit twice over, before a critical hit's half (`Docs/MELEE.md`, "One hit, in order"). `all_out`, till its own next turn starts, takes the rest away wherever
@@ -517,9 +516,7 @@ Skills page's.
 ## Known gaps
 
 - Every take costs one skill point, and nothing unlearns one.
-- **Parry and Lightning Reflexes do nothing against the computer yet**: its units never strike nor go on overwatch. They
-  come up between two players. All of the Support's work against it, as it walks into overwatch and can be marked and stunned, and all
-  of the Sharpshooter's but the last three levels of Hair Trigger: its units shoot, and never throw, heal or strike. All of the Heavy's works against it.
+- **The computer does not reckon with skills**: every one of them works against it, but its AI goes by the odds and the damage alone (`Docs/ENEMY_AI.md`).
 - A character given Giant's Grip's second weapon by hand, in a unit type's `.tres`, has to be given the skill too: nothing checks it there.
 - Nothing shows where a stat's total comes from: the Details page gives the total alone. A level's
   words and its effects are written separately, so nothing keeps them agreeing.

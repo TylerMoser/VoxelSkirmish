@@ -18,7 +18,7 @@ is who someone is between battles: a copy of the unit type they were hired as, o
 rosters, of which `Campaign.roster` is the open one. A combat map opened on its own has a copy of
 `Resources/StartingRoster.tres` instead, never saved, whose list is its own but whose characters are
 the loaded `.tres` (`Resources/Characters/`). A
-combat map has no squad of its own: it has `SquadStart` markers, each for one `side`, and the `Battle`
+combat map has no squad of its own: it has `SquadStart` markers (its plot's, six a side: `Docs/PLOTS.md`), each for one `side`, and the `Battle`
 puts a `Combatant` on the tile under each of a side's (`Battle.add_squad()`), for each character
 `Campaign.squad()` sends: those chosen for the battle, or with nobody chosen the first that many of the
 roster, in its order. `PlayerSquad` then puts a `Scenes/SquadUnit.tscn` (a `Unit` with a `Model`) on the
@@ -44,7 +44,7 @@ copied to the unit. It only goes up through `Character.gain_experience()`, where
 way to earn experience calls that (see "Experience" below). As a battle ends, `Battle._end()` pays whatever
 gold each one's skills find after a combat (`Character.combat_gold()`, `Docs/SKILLS.md`), which
 `TurnManager` calls as "+N Gold" over that unit's head as a coin it picked up would be
-(`ShotOverlay.flash_pickup()`). A win also pays `Battle.VICTORY_GOLD` (10), and for every coin still lying
+(`ShotOverlay.flash_pickup()`). A win also pays `Battle.VICTORY_GOLD` (25; a loss or a draw `DEFEAT_GOLD`, 10, and giving up nothing: `Battle.gold_for()`), and for every coin still lying
 on the map, which `Coins.sweep()` shows (`CLAUDE.md`, "Coins are rolled as blocks break and go by tiles").
 `Campaign._record()` adds the experience and the gold to the roster as the battle says so.
 
@@ -91,8 +91,8 @@ That is the only way gear leaves a character mid-battle. The gear a dying member
 the map (`Docs/ANIMATIONS.md`, 9.8) is only for show: it is in the inventory already. As the map goes,
 `Campaign.settle_battle()` has everyone on the roster, those who stayed at home too, get back half their most health, rounded up (`Character.heal_after_battle()`), and saves it. Unlike an `Item`, a character is
 state and changes in play, so what a new property of one holds has to be written and read by `RosterStore`
-too. The computer's units have no character: they keep the scene's tint and gear, and have the name and stats of a unit type of
-whichever faction the computer fields (`Combatant.take_type()`; `Docs/FACTIONS.md`). `LineOfSightTest`'s keep the scene's name too; the
+too. The computer's units have no character: they keep the scene's tint, and have the name and stats of a unit type of
+whichever faction the computer fields and one of its loadouts (`Combatant.take_type()`; `Docs/ENEMY_AI.md`). `LineOfSightTest`'s keep the scene's name too; the
 harness has no `SquadStart`s, so its eight fixed units are its squad and nothing is spawned.
 
 ### Items and the inventory
@@ -131,7 +131,7 @@ refreshes as it comes into view, since the Equipment page may have changed the a
 since a unit took its gear when the map loaded; the Equipment page greys its buttons and says why.
 Learning a skill is locked the same way (`Docs/SKILLS.md`), and so are hiring and the shop.
 `Campaign.lose()` does not refuse: it follows what the battle did. A character's `lore`, what the player has written
-about them, is the one thing of theirs that is no part of the rules, and is not written in a battle either
+about them, and `livery`, the colours they wear over their roster's, are no part of the rules, and are not changed in a battle either
 (`Docs/MENUS.md`, "Rosters").
 
 The Roster tab is a `CharacterBrowser`, whose sub-tabs are `CharacterPage`s. Whenever the selection in
@@ -155,14 +155,14 @@ holds in both hands is `hold`'s, and only for show.
 ### Armor
 
 An `Armor` is an `Item` for the Armor slot, with nothing in code for any one kind: each is a `.tres` in
-`Resources/Items/` and a stack in `Resources/ShopStock.tres`. The numbers are the user's (2026-12-29):
+`Resources/Items/` and a stack in `Resources/ShopStock.tres`. The numbers are the user's (2026-12-29; prices 2027-01-01):
 
 | | `armor_value` | `move_penalty` | `later_move_penalty` | `price` | `sound` |
 |---|---|---|---|---|---|
-| `LightArmor.tres` | 1 | 0 | 0 | 3 | `armor_light` |
-| `Chainmail.tres` | 2 | 0 | 0 | 10 | `armor_heavy` |
-| `HalfPlate.tres` | 3 | 0 | 1 | 50 | `armor_heavy` |
-| `FullPlate.tres` | 4 | 1 | 0 | 100 | `armor_heavy` |
+| `LightArmor.tres` | 1 | 0 | 0 | 10 | `armor_light` |
+| `Chainmail.tres` | 2 | 0 | 0 | 25 | `armor_heavy` |
+| `HalfPlate.tres` | 3 | 0 | 1 | 75 | `armor_heavy` |
+| `FullPlate.tres` | 4 | 1 | 0 | 150 | `armor_heavy` |
 
 - **`armor_value`** is the wearer's **Armor**, which comes off every hit in `Combatant.damage_from()`. It does just what
   Defense does, but is a stat of its own (the user's): a weapon's Armor Piercing goes through it and an axe shreds it
@@ -207,7 +207,7 @@ tab's widgets are listed there in full already.
 
 ```
   Roster/
-    Character.gd       Resource: display_name, color, portrait, faction_tree / unit_tree / main_class / multi_class
+    Character.gd       Resource: display_name, color, figure, livery, faction_tree / unit_tree / main_class / multi_class
                        (TREES), learned (node ids by SkillSource, one for each time taken), learned_of() /
                        times_learned() / can_learn() / learn(), skill_effects(), its own stats and total(stat)
                        (with its skills' bonuses, and armor for move_range), armor_value(), fitted(), two_hander_barring(), combat_gold() (what its skills find
@@ -249,8 +249,8 @@ long walk is several; that Chainmail, Half-Plate and Full-Plate share the heavy 
 - Nothing calls out experience on the battlefield as it is earned: it shows in Additional Info and the
   battle report. No item is ever used up, so gold goes on gear bought once.
 - Armor is flat, so Full-Plate, or Half-Plate with a point of Defense, takes nothing from any hit of 4 that pierces none of it: a
-  Rifle, a Pistol, every round of a machine gun, but for a critical one, which does 2. The user knows, and leaves it for now (2026-12-29).
-- The computer's units wear no armor, and the AI does not look at a target's armor or defense: it goes on shooting at someone
-  it cannot hurt.
+  Rifle, a Pistol, every round of a machine gun, but for a critical one, which does 2. The user knows, and would have
+  its price balance it, not a change to how armor works (2027-01-01).
+- The computer's units wear Light Armor at most (the user's, for now: `Docs/ENEMY_AI.md`, "What they bring").
 - Dropped gear is only for show: it cannot be picked up, and a squad member's is back in the
   inventory already.

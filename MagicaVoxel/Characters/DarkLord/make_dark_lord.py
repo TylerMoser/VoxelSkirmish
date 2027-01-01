@@ -34,7 +34,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'DARK_LORD', """
 [code]Characters/DarkLord.vox[/code]: the Dark Ones' Lord, in dark iron and gold, his helm crowned
-([code]characters/DarkLord/[/code] draws him).""", [
+([code]MagicaVoxel/Characters/DarkLord/[/code] draws him).""", [
         ('The foot of his helm, and the trim on it.', ['Hat']),
         ('His cloak, from the shoulders down, and the front of his belt.', ['Chest', 'Hips']),
         ('His plates, higher and deeper than most.', ['LeftPauldron', 'RightPauldron']),

@@ -1,11 +1,9 @@
 --FOR INITIAL RELEASE
-Recoloring/Repainting
-Enemy AI
-Balancing
-Plot and parcel battle map generation, with several of each for a single biome
 Alternative to Epic services, multiple players on this PC: Server toolkit Minecraft-style?
 
 --POST RELEASE
+Balancing
+Allow changing the color of blood for a roster
 Additional Biomes
 Magic
 Unique faction abilities -> leveling up faction abilities

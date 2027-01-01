@@ -430,7 +430,7 @@ pane, and the lane.
 - A blast shatters every pane within three cells whatever stands between, a thick wall included,
   XCOM 2's way.
 - Past 8,192 shards the oldest is taken up for each new one, wherever it lies.
-- The AI knows nothing of windows beyond the rules: it shoots and walks through them as through any
+- The AI (`Docs/ENEMY_AI.md`) knows nothing of windows beyond the rules: it shoots and walks through them as through any
   open line and vault, and never breaks glass for its own sake.
 - No figure in the game has glass yet; a visor was probed on a copy of the figure. No crate's pieces
   have any either, though a loose model's glass shatters as a pane's does.

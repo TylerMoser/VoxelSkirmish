@@ -126,18 +126,21 @@ free one of the next nine, with the host in its first seat. (`Transport.listen()
 left finish with its port, so hosting again gets the same one: a router forwards only that.) Another
 player types the address (`Campaign.join_match()`), and their game says `hello` with its version, its
 build, a name and a squad. A server turns away another version, another map (`MatchServer.build()`: the
-rules' `VERSION` and TestMap's pieces), a full or started match, and a squad that could not be:
+rules' `VERSION` and every plot and parcel there is, `MapSet.fingerprint()`), a full or started match, and a squad that could not be:
 `SquadWire` accepts only unit types there are for hire, items in slots that take them, no two of them two-handed weapons but for whoever has the skill, classes they
-could have chosen, and skills in an order they can be learned. **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
+could have chosen, and skills in an order they can be learned. Each comes in the colours it wears, its roster's and its own together
+(`livery`: `Docs/MENUS.md`, "Recolouring"), each for a place of the palette or the squad is turned away; the rules never read them, and both players
+are told them with the unit (`Combatant.facts()`). **Raise `MatchServer.VERSION` whenever a rule or a message changes**, or two
 versions will disagree in the middle of a battle instead of at the door.
 
 Whoever leads says whether it is fought in the fog of war (`fog`, before it starts; on, until they do), and
 everyone is told in `lobby`.
 
 The host sees who has joined and starts, or turns them away. If someone leaves, even in the moment the map
-is loading, the match goes back to waiting for a player, on the same port. `_begin()` then reads the map
-(`BattleMap.from_scene()`), draws lots for who starts at which end and who goes first, and each game
-opens the map with what `start` says on it.
+is loading, the match goes back to waiting for a player, on the same port. `_begin()` then draws a plot and its
+parcels (`BattleLayout.roll()`, `BattleMap.from_layout()`: `Docs/PLOTS.md`), draws lots for who starts at which end and who goes first, and each game
+lays out the same ground from `start`'s `layout` and opens it with what else `start` says on it. A game that has no
+such ground leaves the match.
 
 ### The clock
 
@@ -330,8 +333,8 @@ will come back to this"). What waits for it:
   a battle, in `Battle._standing_of()` and `Unit.settle()` too. Everyone is told it. Raise `VERSION`.
 - **Another way a battle pays.** Into the side's `purse` and its `BattleReport`; the client pays the
   roster the difference.
-- **Another map.** It needs `SquadStart`s with `side` 0 and `side` 1, four each, out of each other's
-  sight, and a `FogOfWar` node; `MatchServer.MAP` and `LEVEL` are the one there is.
+- **Another map.** A plot or a parcel more, in the map set (`Docs/PLOTS.md`): every battle is on one of those. A plot needs
+  `SquadStart`s with `side` 0 and `side` 1, `MatchServer.MOST_IN_SQUAD` (6) each, out of each other's sight.
 
 ## Probing it
 
@@ -386,7 +389,7 @@ will come back to this"). What waits for it:
   dropped gear from before are not sent.
 - Closing the game's window mid-battle forfeits at once. Only a crash or a dropped line is waited for.
 - A walk with several triggers can take several times 5 seconds: four squad members coming to see it one after
-  another, and each firing, start the clock seven times, and more if the walk is lost sight of and seen again.
+  another, and each firing, start the clock seven times (a squad may have six since 2027-01-01), and more if the walk is lost sight of and seen again.
 - The server does not time each window, only the walk: a game altered to answer late could take all the time the
   walk's other triggers would have had, and no more.
 
@@ -399,7 +402,7 @@ its clock stopped while things play out; reactions as they are, the walk slowed 
 2026-12-28 no more than 5 seconds to choose at each trigger, one clock for everyone with a shot, asked again
 only if the walk is seen again); everyone visible, until the fog of war (2026-12-28, `Docs/FOG.md`);
 opponents in their own colours with a red marker over them, showing only their stances (all the rest of them
-is Additional Info's to show, and is sent, since 2026-12-28); the second squad's starts at TestMap's north
+is Additional Info's to show, and is sent, since 2026-12-28); the second squad's starts at the map's north
 edge, the ends drawn by lot; Windows only; joining by address until Epic; and no rematch, chat or pings for
 now.
 

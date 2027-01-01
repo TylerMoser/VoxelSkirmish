@@ -83,7 +83,8 @@ outline and dropping the box were not asked about.
 A menu's A words come from the focused control: its own `gamepad_hint(focused)` if it
 has one (a `SkillButton`: "Hold: Learn" while learnable, else nothing), else the first ancestor's that
 says something (`ItemBrowser`'s action), else the text on a button A presses, and nothing on a
-toggle the focus alone selects. Elsewhere the HUD swaps a key for a glyph: the button that makes an attack
+toggle the focus alone selects. What a button does whatever has the focus is the open tab's `more_hints()`, as the right stick turning the model
+on a Details page (`CharacterBrowser`, `RecolorPage`). Elsewhere the HUD swaps a key for a glyph: the button that makes an attack
 or confirms an action (`ConfirmButton`) and the tick of a medkit, a Stabilize, a mark, a debt or a hand lent have an A, the row of targets LB and RB, the action
 bar d-pad arrows at its ends in place of its numbers, the Additional Info prompt's `F` becomes a Y, and a reaction window picks out one
 prompt with an A (`Reactions._focus`, or `ShieldReactions._focus` for shields and parries, first in squad order, moved by LB / RB, through both of someone's two) instead of numbering
@@ -110,6 +111,9 @@ caret and the selection show, a dialog's own focus is never touched, and a real 
 where the caret is. It edits through the entry (`put()`, `erase_back()`, `step_caret()`), which emits
 `text_changed` as typing does. As with a real keyboard, everything is selected as it opens, so the
 first letter replaces a suggested name; LB or RB first keeps it, to be added to.
+
+A line being typed in keeps up and down to itself, which would leave a pad or a keyboard with no way on from one in the middle of a page:
+`ColorEditor._on_code_input()` has them lead out of it.
 
 The d-pad or left stick moves over the keys, going round at the edges and repeating while held, as X and
 LB / RB do, at the `TileCursor`'s rate; A types; Y is a space, X deletes, L3 is Shift. Menu is Done:

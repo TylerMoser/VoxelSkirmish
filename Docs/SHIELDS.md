@@ -76,7 +76,7 @@ says so, and awaits `meet(event, from, go_at)`:
 1. Everything goes at `PACE` (0.12) and the attack itself all but stops: a round's tracer
    (`ShotOverlay.rounds_go_at`), a grenade (its tween), a blow (`CharacterModel.go_at()`, that figure alone).
 2. The squad's prompts and the notice are the reaction window's (`ReactionPrompts`, `ReactionNotice`), with their own
-   words: `1`-`4`, a click, or A / LB / RB raise or parry (`5`-`8` raise the shield of whoever may do both); `0`, a click or B takes it. One clock for all of them, in real
+   words: `1`-`6`, a click, or A / LB / RB raise or parry (`7`, `8`, `9`, `-`, `=` and Backspace raise the shield of whoever may do both); `0`, a click or B takes it. One clock for all of them, in real
    seconds, stopped by the pause menu. Between two players any menu is closed first. The other player sees the count.
 3. `landed` is put into the event being played (`_take_in()`), so what plays it reads one whole message.
 4. Everyone in `raised` puts theirs up (`Unit.raise_shield()`), and everyone in `parried` their weapon (`Unit.parry()`),
@@ -130,7 +130,7 @@ The art: `MagicaVoxel/Items/SteelShield.vox` and `TowerShield.vox`, the user's, 
 - The rest of a machine gun's burst leaves after the shield is up, but its sound is one recording of the whole burst.
 - A player who comes back to a match while the other is still choosing can seem free to act for those seconds; their
   orders are refused until the attack has landed.
-- The computer's units carry no shields yet, though they raise one if given it.
+- The computer's units raise a shield at every hit it may be raised against, and never keep their reaction for later.
 - A shield is not worn by the hits it takes, and has no attack of its own.
 
 ## Decided with the user (2026-12-29)

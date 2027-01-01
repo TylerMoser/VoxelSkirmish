@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MapSet" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Level/MapSet.gd" id="1_maps"]
+[ext_resource type="PackedScene" path="res://Scenes/Plots/VillagePlot.tscn" id="2_villageplot"]
+[ext_resource type="PackedScene" path="res://Scenes/Plots/AbandonedPlot.tscn" id="3_abandonedplot"]
+[ext_resource type="PackedScene" path="res://Scenes/Parcels/LargeHouse.tscn" id="4_largehouse"]
+[ext_resource type="PackedScene" path="res://Scenes/Parcels/SmallHouses.tscn" id="5_smallhouses"]
+[ext_resource type="PackedScene" path="res://Scenes/Parcels/Knoll.tscn" id="6_knoll"]
+
+[resource]
+script = ExtResource("1_maps")
+plots = Array[PackedScene]([ExtResource("2_villageplot"), ExtResource("3_abandonedplot")])
+parcels = Array[PackedScene]([ExtResource("4_largehouse"), ExtResource("5_smallhouses"), ExtResource("6_knoll")])

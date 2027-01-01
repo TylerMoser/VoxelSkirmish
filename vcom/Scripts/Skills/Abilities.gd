@@ -54,7 +54,7 @@ const TRACER_ROUNDS := &"tracer_rounds"
 ## What an overwatch shot gives up less of its chance to hit, taken by anyone near its character
 ## ([method LineOfSight.help_near]).
 const COVERING_FIRE := &"covering_fire"
-## Damage added to every round of an overwatch shot, likewise ([method LineOfSight.help_near]).
+## Damage added to an overwatch shot, likewise ([method LineOfSight.help_near]).
 const CROSSFIRE := &"crossfire"
 ## Reactions a turn on top of the one ([method Combatant.reactions_per_turn]).
 const VIGILANT := &"vigilant"
@@ -67,7 +67,7 @@ const AIM := &"aim"
 ## The chance to hit a shot gains for every level its character is above whoever it is at, on top of what
 ## anybody's does ([HitChance]). With a sniper rifle alone ([constant Item.SNIPER]), as the next is.
 const HIGH_GROUND := &"high_ground"
-## Damage every round of such a shot does more, in halves of a point for every level ([method Blow.plunging_on]).
+## Damage such a shot does more, in halves of a point for every level ([method Blow.plunging_on]).
 const PLUNGING_FIRE := &"plunging_fire"
 ## What of the chance to hit that cover, and hunkering down behind it, take off its character's shots counts for
 ## nothing ([HitChance]).
@@ -78,7 +78,7 @@ const HAIR_TRIGGER := &"hair_trigger"
 ## An action back for every kill on its character's own turn; with a second level, the reaction back that a
 ## kill was made with ([method Combatant.regain_reaction]).
 const CLEAN_KILL := &"clean_kill"
-## The first shot of a turn for an action less, or with a second level for none ([method Combatant.shoot_cost]).
+## The first shot of a turn for an action less ([method Combatant.shoot_cost]).
 const QUICKDRAW := &"quickdraw"
 ## Half cover counting as full against shots at its character ([method LineOfSight.find_shot]).
 const LOW_PROFILE := &"low_profile"
@@ -95,10 +95,10 @@ const STRONG_ARM := &"strong_arm"
 const UNBURDENED := &"unburdened"
 ## Throws a battle of each grenade, on top of the one ([method Combatant.grenade_uses]).
 const BANDOLIER := &"bandolier"
-## Damage with grenades; with a second level machine guns as well, with a third every other gun for both hands, and with
+## Damage with grenades; with a second level the first round of a machine gun's burst as well, with a third every other gun for both hands, and with
 ## a fourth twice as much with all of them ([method Combatant.firepower]).
 const FIREPOWER := &"firepower"
-## Firing a gun at somebody until its magazine is empty ([method Combatant.can_unleash]).
+## Firing a gun at somebody until its magazine is empty, once a battle ([method Combatant.can_unleash]).
 const UNLEASH := &"unleash"
 ## Strikes that do double for a turn, at the price of everything that protects its character until the next
 ## ([member Combatant.all_out]).
@@ -116,7 +116,7 @@ const UNMATCHED_GREED := &"unmatched_greed"
 const ASSIST := &"assist"
 ## Tiles added to how far off whoever is asked may be ([method Combatant.assist_reach]).
 const CARRYING_VOICE := &"carrying_voice"
-## Damage added to every round of a shot its character has asked for ([method Combatant.assist_damage]).
+## Damage added to a shot its character has asked for ([method Combatant.assist_damage]).
 const CONCENTRATED_FIRE := &"concentrated_fire"
 ## Evasion next to somebody on its character's side ([method HitChance.evasion_of]).
 const SHOULDER_TO_SHOULDER := &"shoulder_to_shoulder"

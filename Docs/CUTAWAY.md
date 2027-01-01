@@ -15,7 +15,8 @@ file (Gotchas, Verification, another subsystem's notes) is `CLAUDE.md`'s.
    `SimpleTruss1` and `SimpleRoof1` (`Blocks/Pieces.tres`), and since glass came in on
    `SimpleWindow1`, a window being part of its wall (`Docs/GLASS.md`).
 2. The heights a map can be cut away from are a list on its `Level` node,
-   `VoxelLevel.cutaway_heights` (cell y, any number of them); `TestMap.tscn` has one, 5.
+   `VoxelLevel.cutaway_heights` (cell y, any number of them); `TestMap.tscn` has one, 5. A battle on a
+   plot has those of every parcel laid in it: 4, if any has a house (`Docs/PLOTS.md`).
 3. A floor selector, drawn after the user's sketch (a stack of sheets: a whole one on top, the edges
    of more under it): one icon on top, which shows everything, and a floor icon under it for each
    height in the list. The top is chosen to begin with; clicking a floor chooses it and hides every
@@ -251,7 +252,7 @@ whole and cut.
   top; an enemy's walk shows every tile it will walk, and its shot the tile it steps out to, before
   either starts; a target lined up as Shoot, Strike or Use Medkit begins counts as one the player
   targets; and once changed, the floor stays where the game brought it.
-- "Targeted", for a squad member, is an enemy's shot at them (enemies only shoot) and Use Medkit
+- "Targeted", for a squad member, is an enemy's attack on them and Use Medkit
   lining them up; the camera settling on the squad member selected as the player's turn starts
   counts as a focus too.
 - For a unit inside a house: "inside" is under a building piece in its column (a roof, or a floor

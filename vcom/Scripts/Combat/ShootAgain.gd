@@ -4,7 +4,7 @@
 ## The [Battle] says who has missed whom and may shoot again ([code]again[/code]), with the odds. They keep their gun up,
 ## everything goes slowly, and if they are the player's there is a prompt:
 ##
-##   Shoot again - 1 to 4: the squad member's place on the squad panel. Or click their odds.
+##   Shoot again - 1 to 6: the squad member's place on the squad panel. Or click their odds.
 ##   Let it be   - 0, or click it.
 ##
 ## With the gamepad: A, and B to let it be. It is laid out and counted down as a reaction to a walk is ([Reactions], whose

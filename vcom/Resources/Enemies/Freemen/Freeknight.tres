@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Skirmisher.tres" id="1_j0ntq"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_ryp25"]
+[ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="4_6fc1w"]
+[ext_resource type="Resource" path="res://Resources/Items/Longsword.tres" id="6_sl5ky"]
+[ext_resource type="Resource" path="res://Resources/Items/SteelShield.tres" id="7_8dwq7"]
+[ext_resource type="Resource" path="res://Resources/Items/LightArmor.tres" id="8_7ukpb"]
+[ext_resource type="Resource" path="res://Resources/Items/Greatsword.tres" id="9_ntcaa"]
+[ext_resource type="Resource" path="res://Resources/Items/Pistol.tres" id="10_yom2t"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="11_3bpe5"]
+[ext_resource type="Resource" path="res://Resources/Items/Warhammer.tres" id="12_1hu1e"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="13_axcwn"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Freeknight.tres" id="14_opbsw"]
+
+[sub_resource type="Resource" id="Resource_j0ntq"]
+script = ExtResource("2_ryp25")
+display_name = "Sword and Shield"
+armor = ExtResource("8_7ukpb")
+weapon_1 = ExtResource("6_sl5ky")
+weapon_2 = ExtResource("7_8dwq7")
+item_1 = ExtResource("4_6fc1w")
+
+[sub_resource type="Resource" id="Resource_ryp25"]
+script = ExtResource("2_ryp25")
+display_name = "Greatsword"
+weapon_1 = ExtResource("9_ntcaa")
+weapon_2 = ExtResource("10_yom2t")
+
+[sub_resource type="Resource" id="Resource_vfemu"]
+script = ExtResource("2_ryp25")
+display_name = "Man-at-Arms"
+armor = ExtResource("8_7ukpb")
+weapon_1 = ExtResource("11_3bpe5")
+weapon_2 = ExtResource("12_1hu1e")
+item_1 = ExtResource("4_6fc1w")
+
+[resource]
+script = ExtResource("13_axcwn")
+type = ExtResource("14_opbsw")
+ai = ExtResource("1_j0ntq")
+loadouts = Array[ExtResource("2_ryp25")]([SubResource("Resource_j0ntq"), SubResource("Resource_ryp25"), SubResource("Resource_vfemu")])

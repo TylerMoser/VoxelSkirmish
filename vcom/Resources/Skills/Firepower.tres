@@ -20,7 +20,7 @@ ability = &"firepower"
 
 [sub_resource type="Resource" id="Resource_a41l1"]
 script = ExtResource("1_5xd61")
-description = "Every round of a machine gun does +1 damage as well"
+description = "The first round of a machine gun's burst does +1 damage as well"
 effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_2mq2x")])
 
 [sub_resource type="Resource" id="Resource_687ik"]
@@ -38,7 +38,7 @@ ability = &"firepower"
 
 [sub_resource type="Resource" id="Resource_pat7u"]
 script = ExtResource("1_5xd61")
-description = "Grenades, machine guns and every other two-handed gun do +2 damage (up from +1)"
+description = "Grenades, the first round of a machine gun's burst and every other two-handed gun do +2 damage (up from +1)"
 effects = Array[ExtResource("2_2rtet")]([SubResource("Resource_onyij")])
 
 [resource]

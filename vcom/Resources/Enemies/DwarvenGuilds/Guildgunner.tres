@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Steady.tres" id="1_ktkka"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_k1h80"]
+[ext_resource type="Resource" path="res://Resources/Items/FragGrenade.tres" id="4_155xv"]
+[ext_resource type="Resource" path="res://Resources/Items/LightMachineGun.tres" id="5_i3qb7"]
+[ext_resource type="Resource" path="res://Resources/Items/Pistol.tres" id="6_og7we"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="7_3c206"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guildgunner.tres" id="8_0ddgm"]
+
+[sub_resource type="Resource" id="Resource_ktkka"]
+script = ExtResource("2_k1h80")
+display_name = "Gunner"
+weight = 2.0
+weapon_1 = ExtResource("5_i3qb7")
+item_1 = ExtResource("4_155xv")
+
+[sub_resource type="Resource" id="Resource_k1h80"]
+script = ExtResource("2_k1h80")
+display_name = "Gunner with Sidearm"
+weapon_1 = ExtResource("5_i3qb7")
+weapon_2 = ExtResource("6_og7we")
+
+[resource]
+script = ExtResource("7_3c206")
+type = ExtResource("8_0ddgm")
+ai = ExtResource("1_ktkka")
+loadouts = Array[ExtResource("2_k1h80")]([SubResource("Resource_ktkka"), SubResource("Resource_k1h80")])

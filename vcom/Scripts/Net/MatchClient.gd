@@ -113,12 +113,12 @@ static func of(link: Link) -> MatchClient:
 
 ## Joins the match [param reach] makes lines to, as a player called
 ## [param as_name] with [param squad].
-func join(reach: Callable, as_name: String, squad: Array[Character]) -> void:
+func join(reach: Callable, as_name: String, squad: Array[Character], livery: Dictionary[int, Color] = {}) -> void:
 	is_online = true
 	_reach = reach
 	_hello = {
 		"kind": "hello", "version": MatchServer.VERSION, "build": MatchServer.build(), "name": as_name, "squad":
-		SquadWire.write(squad),
+		SquadWire.write(squad, livery),
 	}
 	_try()
 

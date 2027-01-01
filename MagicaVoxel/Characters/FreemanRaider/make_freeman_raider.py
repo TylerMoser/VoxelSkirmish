@@ -34,7 +34,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'FREEMAN_RAIDER', """
 [code]Characters/FreemanRaider.vox[/code]: the Freemen's Raider, a cuirassier in a breastplate and a crested
-helmet with a horse's tail ([code]characters/FreemanRaider/[/code] draws him).""", [
+helmet with a horse's tail ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).""", [
         ('The ends of his epaulettes.', ['LeftPauldron', 'RightPauldron']),
         ('His boots, over the knee.', ['LeftUpperLeg', 'RightUpperLeg'])])
 

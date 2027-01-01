@@ -1,8 +1,8 @@
 """Draws characters, puts them in the game and takes their pictures, in one go:
 
-    python characters/_tools/build.py DwarfGuardian [another ...] [--game <a copy of vcom/>]
+    python MagicaVoxel/Characters/_tools/build.py DwarfGuardian [another ...] [--game <a copy of vcom/>]
 
-Runs characters/DwarfGuardian/make_dwarf_guardian.py, copies DwarfGuardian.vox into vcom/Characters/, has Godot
+Runs MagicaVoxel/Characters/DwarfGuardian/make_dwarf_guardian.py, copies DwarfGuardian.vox into vcom/Characters/, has Godot
 import and bake it (vcom/Scenes/DwarfGuardian.tscn), checks that every voxel is on the bone it was drawn for, and writes
 Poses.png beside the model: the baked figure as the game animates it, from four sides and in play.
 About 25 seconds for one, 45 for four. Stops at the first thing that goes wrong. With --game it is put in that copy of the
@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHARACTERS = os.path.dirname(HERE)
-GAME = os.path.join(os.path.dirname(CHARACTERS), 'vcom')
+GAME = os.path.join(CHARACTERS, '..', '..', 'vcom')
 GODOT = os.environ.get('GODOT', r'C:\Program Files\Godot\Godot_v4.7-stable_win64_console.exe')
 
 SIDES = ['three_quarter', 'front', 'side', 'back']

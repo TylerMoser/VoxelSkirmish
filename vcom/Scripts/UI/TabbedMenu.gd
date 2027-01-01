@@ -180,7 +180,8 @@ func show_dialog(dialog: MenuDialog) -> void:
 
 
 ## The gamepad's prompts: what moves the focus, what A does on what has it,
-## the tab and sub-tab buttons where there is more than one, and how the menu
+## the tab and sub-tab buttons where there is more than one, whatever else the open tab says
+## the gamepad does there with a [code]more_hints()[/code] method, and how the menu
 ## closes ([method _close_hints]). Each row is [code][[buttons...], words][/code].
 func _gamepad_hints() -> Array:
 	var rows := [[[&"dpad"], "Move"]]
@@ -196,6 +197,9 @@ func _gamepad_hints() -> Array:
 		rows.append([[&"LB", &"RB"], "Tab"])
 	if _sub_tabs() != null:
 		rows.append([[&"LT", &"RT"], "Sub-tab"])
+	var tab := tabs.get_current_tab_control()
+	if tab != null and tab.has_method(&"more_hints"):
+		rows.append_array(tab.call(&"more_hints"))
 	rows.append_array(_close_hints())
 	return rows
 
@@ -265,7 +269,9 @@ func _step_tab(row: TabContainer, step: int) -> void:
 	var to := clampi(row.current_tab + step, 0, row.get_tab_count() - 1)
 	if to != row.current_tab:
 		row.current_tab = to
-	row.get_tab_bar().grab_focus()
+	# A menu of one page has nothing to choose there, and will not be given it.
+	if row.get_tab_bar().focus_mode != Control.FOCUS_NONE:
+		row.get_tab_bar().grab_focus()
 
 
 ## Fills the tabs from the game's state as the menu opens, so that it never

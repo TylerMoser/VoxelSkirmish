@@ -5,7 +5,8 @@
 ## character was honestly hired, equipped and brought up. What it can tell is
 ## whether they could have been: a unit type some faction has for hire, items in
 ## slots that take them, no two of them two-handed weapons, classes they could have
-## chosen, skills in an order they can be learned, wounds they could have come out of a battle with. Anything else is
+## chosen, skills in an order they can be learned, wounds they could have come out of a battle with, colours for places a palette
+## has. Anything else is
 ## refused, which also keeps out every path that is not one of the game's own
 ## resources. Rosters kept by a server, with accounts, would settle the rest.
 ##
@@ -20,8 +21,13 @@ const NAME_LENGTH := 24
 const MOST_COUNTED := 100000
 
 
-static func write(squad: Array[Character]) -> Array:
-	return squad.map(func(who: Character) -> Dictionary: return RosterStore.write_character(who))
+## [param squad] to send, each in the colours their figure wears: [param livery], their
+## roster's, with their own over it. Whoever gets it knows nothing of the roster.
+static func write(squad: Array[Character], livery: Dictionary[int, Color] = {}) -> Array:
+	return squad.map(func(who: Character) -> Dictionary:
+		var data := RosterStore.write_character(who)
+		data["livery"] = Livery.write(livery.merged(who.livery, true))
+		return data)
 
 
 ## The squad [param sent] says, or none at all if it is not one.
@@ -63,6 +69,10 @@ static func _read(sent: Variant) -> Character:
 		if not (value is int) or value < 0 or value > MOST_COUNTED:
 			return null
 		who.set(count, value)
+	# Left out of the sheets each player has of the other's, whose units are told in theirs.
+	if not Livery.is_livery(sent.get("livery", {})):
+		return null
+	who.livery = Livery.read(sent.get("livery"))
 	if not _equip(who, sent.get("equipment")) or not _train(who, sent) or not _teach(who, sent.get("learned")):
 		return null
 	if not _hurt(who, sent.get("wounds"), sent.get("dying")):

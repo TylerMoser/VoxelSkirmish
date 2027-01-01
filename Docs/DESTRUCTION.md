@@ -23,7 +23,7 @@ To make another object break like the crate:
    `Docs/LEVEL_EDITOR.md`, "Adding kinds and brushes", says). It shatters where its kind's model is drawn
    (`VoxelLevel.frame_of()` times the kind's `model_transform`). Set its **Mass** to what the block weighs whole, if it is not
    about a crate's 300 kg; that is only felt while it falls. Set its **Coin Chance** (0 to 1) if it
-   should leave coins, as a crate does three times in four. Set its **Wear** (see below) if blood on
+   should leave coins, as a crate does one time in four. Set its **Wear** (see below) if blood on
    the block should go to its pieces when it breaks: only pieces that wear can carry it.
 
 Every bare mesh in the scene becomes a rigid body with a box collider, 3.5% smaller than the mesh

@@ -71,7 +71,7 @@ void fragment() {
 		albedo *= 1.0 - line_darken * tile_grid * line;
 	}
 	float shine = 1.0;
-	if (fog_of_war > 0.0) {
+	if (CAN_BE_IN_FOG) {
 		vec2 fog = fog_at(fog_point);
 		albedo = under_fog(albedo, fog);
 		shine = shine_under_fog(fog);

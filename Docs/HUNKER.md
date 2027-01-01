@@ -30,9 +30,9 @@ lasts through the enemies' turn until the player's next. While it holds, `HitCha
 **Hunkered** term of `-HitChance.HUNKER` (20) just after **Cover**, whenever `Shot.cover` is not
 `NONE` (`HitChance.hunker_penalty()`): flanked, or with its cover shot away, a hunkered unit gets
 nothing for it. Every shot is lined up through `for_shot()` (the action bar's, reaction fire, the AI's
-`Tactics`), so it counts everywhere, and the assault AI's best odds steer it to a target that is not
-hunkered. Two calls were made without asking the user: melee counts no cover, so `for_strike()` counts
-no hunkering either (no enemy strikes yet); and nothing is drawn on the map while it is lined up. With
+`Tactics`), so it counts everywhere, and the AI, which goes by the odds, turns to a target that is not
+hunkered. It hunkers down itself (`HunkerBehavior`, `Docs/ENEMY_AI.md`). Two calls were made without asking the user: melee counts no cover, so `for_strike()` counts
+no hunkering either; and nothing is drawn on the map while it is lined up. With
 nothing to Tab through and nothing to repeat, the action is put away once taken, as any action no
 longer available is, so the player picks the next one from the bar. It is seen two ways:
 `Unit.hunkered` sets `CharacterModel.hunkered`, which holds `hunker_<stance>` over every base pose but

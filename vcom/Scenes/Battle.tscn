@@ -1,0 +1,332 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Battlefield.gd" id="1_battlefield"]
+[ext_resource type="Resource" path="res://Levels/PlotScenery.tres" id="53_scenery"]
+[ext_resource type="Script" uid="uid://cu8fl3v3n4717" path="res://Scripts/CameraRig.gd" id="2_q3447"]
+[ext_resource type="Script" uid="uid://jy3wo1avod6c" path="res://Scripts/Combat/CombatGrid.gd" id="7_j8ysf"]
+[ext_resource type="Script" uid="uid://dhltqnrat70f8" path="res://Scripts/Terrain/TerrainDestruction.gd" id="8_6b0gr"]
+[ext_resource type="Script" uid="uid://dlhqeorkn5vv0" path="res://Scripts/UI/AmmoIndicator.gd" id="9_ammo"]
+[ext_resource type="Script" uid="uid://c8amwo7gf0vgk" path="res://Scripts/Actions/HunkerDownAction.gd" id="9_hunker"]
+[ext_resource type="Script" uid="uid://r360v0mpkxs5" path="res://Scripts/Actions/UseMedkitAction.gd" id="9_medkit"]
+[ext_resource type="Script" path="res://Scripts/Actions/MarkAction.gd" id="9_mark"]
+[ext_resource type="Script" path="res://Scripts/Actions/AimAction.gd" id="9_aim"]
+[ext_resource type="Script" path="res://Scripts/Actions/UnleashAction.gd" id="9_unleash"]
+[ext_resource type="Script" path="res://Scripts/Actions/AllOutAttackAction.gd" id="9_all_out"]
+[ext_resource type="Script" path="res://Scripts/Actions/LendAction.gd" id="9_lend"]
+[ext_resource type="Script" path="res://Scripts/Actions/InspireAction.gd" id="9_inspire"]
+[ext_resource type="Script" path="res://Scripts/Actions/DevotionAction.gd" id="9_devotion"]
+[ext_resource type="Script" path="res://Scripts/Actions/NameDebtAction.gd" id="9_debt"]
+[ext_resource type="Script" path="res://Scripts/Actions/StabilizeAction.gd" id="9_stabilize"]
+[ext_resource type="Script" uid="uid://c0hgw3p8nbu3v" path="res://Scripts/Actions/ReloadAction.gd" id="9_reload"]
+[ext_resource type="Script" uid="uid://3vbrdug4wc10" path="res://Scripts/Combat/TileHighlights.gd" id="10_icamf"]
+[ext_resource type="Script" uid="uid://fqwua6qridap" path="res://Scripts/PlayerSquad.gd" id="11_dop2q"]
+[ext_resource type="PackedScene" path="res://Scenes/SquadUnit.tscn" id="12_jeiyq"]
+[ext_resource type="Script" uid="uid://dxpofg7eiy3qu" path="res://Scripts/Actions/ActionController.gd" id="13_v0xkd"]
+[ext_resource type="Script" uid="uid://dnyie85ub5gul" path="res://Scripts/Actions/MoveAction.gd" id="14_8qmf2"]
+[ext_resource type="Script" uid="uid://bchyfnuhaufwp" path="res://Scripts/Actions/ShootAction.gd" id="15_75mr8"]
+[ext_resource type="Script" uid="uid://dwgqmm6ad6bst" path="res://Scripts/Actions/OverwatchAction.gd" id="16_6dvqh"]
+[ext_resource type="Script" uid="uid://l6v06k3be4sq" path="res://Scripts/Actions/ThrowGrenadeAction.gd" id="17_xia20"]
+[ext_resource type="Script" uid="uid://buqpwf57t4422" path="res://Scripts/TurnManager.gd" id="18_ecjdo"]
+[ext_resource type="Script" uid="uid://cu0icnp6tlnkk" path="res://Scripts/Actions/StrikeAction.gd" id="18_strike"]
+[ext_resource type="Script" uid="uid://btjt782q87h3" path="res://Scripts/Reactions.gd" id="19_dtf6t"]
+[ext_resource type="Script" uid="uid://bja5100blo2t5" path="res://Scripts/UI/ShotOverlay.gd" id="20_wtm2v"]
+[ext_resource type="Script" uid="uid://1fsp6pxpdo5m" path="res://Scripts/UI/ReactionPrompts.gd" id="21_kb81w"]
+[ext_resource type="Script" uid="uid://bpodq4lcjyqhx" path="res://Scripts/UI/SquadPanel.gd" id="22_fambm"]
+[ext_resource type="Script" uid="uid://cvit6k1o8lx0b" path="res://Scripts/UI/ActionBar.gd" id="23_joe4o"]
+[ext_resource type="Script" uid="uid://0idaq4j8ybgl" path="res://Scripts/UI/EndTurnPrompt.gd" id="24_s3e57"]
+[ext_resource type="Script" uid="uid://dhl74vbchi0oa" path="res://Scripts/UI/TurnBanner.gd" id="25_2ldre"]
+[ext_resource type="Script" uid="uid://kr5wg5s4powd" path="res://Scripts/Characters/Postures.gd" id="30_postures"]
+[ext_resource type="Script" uid="uid://bphoo4bxdrjam" path="res://Scripts/Combat/Coins.gd" id="31_coins"]
+[ext_resource type="Script" uid="uid://cfx266vabtbrd" path="res://Scripts/Blood/Blood.gd" id="32_blood"]
+[ext_resource type="Script" path="res://Scripts/Combat/Cutaway.gd" id="60_cutaway"]
+[ext_resource type="Script" path="res://Scripts/UI/FloorSelector.gd" id="61_floors"]
+[ext_resource type="Script" path="res://Scripts/UI/UnitInfoPrompt.gd" id="62_info"]
+[ext_resource type="Script" uid="uid://bqf7xd705k01t" path="res://Scripts/Terrain/SceneryGround.gd" id="32_scenery_ground"]
+[ext_resource type="Script" uid="uid://cfobrvabtnyuw" path="res://Scripts/Combat/TileGrid.gd" id="40_tile_grid"]
+[ext_resource type="Script" uid="uid://cpx52sq33sgwk" path="res://Scripts/Level/VoxelLevel.gd" id="50_level_script"]
+[ext_resource type="Resource" uid="uid://2lwj8p6vil4o" path="res://Blocks/Pieces.tres" id="51_pieces"]
+[ext_resource type="Script" path="res://Scripts/Combat/TimeOfDay.gd" id="70_time_of_day"]
+[ext_resource type="Script" path="res://Scripts/Combat/Lamps.gd" id="71_lamps"]
+[ext_resource type="Script" path="res://Scripts/Audio/BattleSound.gd" id="73_sound"]
+[ext_resource type="Script" path="res://Scripts/Camera/CameraDirector.gd" id="74_director"]
+[ext_resource type="Script" path="res://Scripts/UI/BattleHud.gd" id="75_hud"]
+[ext_resource type="Script" path="res://Scripts/UI/SoldierPanel.gd" id="76_soldier"]
+[ext_resource type="Script" path="res://Scripts/UI/TargetRow.gd" id="77_targets"]
+[ext_resource type="Script" path="res://Scripts/UI/HealthBars.gd" id="78_health"]
+[ext_resource type="Script" path="res://Scripts/UI/EndTurnButton.gd" id="79_endturn"]
+[ext_resource type="Script" path="res://Scripts/Combat/FogOfWar.gd" id="72_fog"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h16oa"]
+vertex_color_is_srgb = true
+albedo_color = Color(0.45882353, 0.654902, 0.2627451, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_frw4l"]
+material = SubResource("StandardMaterial3D_h16oa")
+size = Vector2(196, 212)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.28, 0.5, 0.85, 1)
+sky_horizon_color = Color(0.7, 0.8, 0.92, 1)
+ground_bottom_color = Color(0.32, 0.46, 0.66, 1)
+ground_horizon_color = Color(0.62, 0.72, 0.84, 1)
+ground_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_world"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 2
+background_color = Color(0.53, 0.8, 0.97, 1)
+sky = SubResource("Sky_world")
+ambient_light_source = 3
+ambient_light_energy = 0.6
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.6
+ssao_power = 1.6
+ssil_enabled = true
+ssil_intensity = 3.0
+
+[node name="Battle" type="Node3D" unique_id=1134767484]
+script = ExtResource("1_battlefield")
+
+[node name="Level" type="Node3D" parent="." unique_id=814540756]
+script = ExtResource("50_level_script")
+library = ExtResource("51_pieces")
+
+[node name="Scenery" type="Node3D" parent="." unique_id=851715638]
+script = ExtResource("50_level_script")
+data = ExtResource("53_scenery")
+library = ExtResource("51_pieces")
+scenery = true
+
+[node name="Ground" type="MeshInstance3D" parent="Scenery" unique_id=1244562327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.0, 0.98, 30.0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_frw4l")
+script = ExtResource("32_scenery_ground")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1000001]
+environment = SubResource("Environment_world")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1000002]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 10, 20, -10)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.6
+shadow_enabled = true
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1000003]
+transform = Transform3D(1, 0, 0, 0, 0.7665916, 0.6421351, 0, -0.6421351, 0.7665916, 22, 1, 54)
+script = ExtResource("2_q3447")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1000004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+current = true
+
+[node name="Units" type="Node3D" parent="." unique_id=1000005]
+
+[node name="SquadStarts" type="Node3D" parent="." unique_id=1985919296]
+
+[node name="CombatGrid" type="Node" parent="." unique_id=1000019]
+script = ExtResource("7_j8ysf")
+
+[node name="TileGrid" type="Node" parent="." unique_id=1289296666]
+script = ExtResource("40_tile_grid")
+
+[node name="TerrainDestruction" type="Node3D" parent="." unique_id=1853442426]
+script = ExtResource("8_6b0gr")
+
+[node name="TileHighlights" type="MultiMeshInstance3D" parent="." unique_id=1000020]
+script = ExtResource("10_icamf")
+
+[node name="PlayerSquad" type="Node" parent="." unique_id=1000018]
+script = ExtResource("11_dop2q")
+unit_scene = ExtResource("12_jeiyq")
+
+[node name="ActionController" type="Node" parent="." unique_id=1000021]
+script = ExtResource("13_v0xkd")
+
+[node name="Move" type="Node" parent="ActionController" unique_id=1000022]
+script = ExtResource("14_8qmf2")
+
+[node name="Shoot" type="Node" parent="ActionController" unique_id=1000027]
+script = ExtResource("15_75mr8")
+
+[node name="Strike" type="Node" parent="ActionController" unique_id=1000033]
+script = ExtResource("18_strike")
+
+[node name="Overwatch" type="Node" parent="ActionController" unique_id=1000029]
+script = ExtResource("16_6dvqh")
+
+[node name="Reload" type="Node" parent="ActionController" unique_id=1000035]
+script = ExtResource("9_reload")
+
+[node name="HunkerDown" type="Node" parent="ActionController" unique_id=1000034]
+script = ExtResource("9_hunker")
+
+[node name="ThrowGrenade" type="Node" parent="ActionController" unique_id=1000032]
+script = ExtResource("17_xia20")
+
+[node name="UseMedkit" type="Node" parent="ActionController" unique_id=1000037]
+script = ExtResource("9_medkit")
+
+[node name="Mark" type="Node" parent="ActionController" unique_id=1000061]
+script = ExtResource("9_mark")
+
+[node name="Aim" type="Node" parent="ActionController" unique_id=1000062]
+script = ExtResource("9_aim")
+
+[node name="Unleash" type="Node" parent="ActionController" unique_id=1000063]
+script = ExtResource("9_unleash")
+
+[node name="AllOutAttack" type="Node" parent="ActionController" unique_id=1000064]
+script = ExtResource("9_all_out")
+
+[node name="Lend" type="Node" parent="ActionController" unique_id=1000065]
+script = ExtResource("9_lend")
+
+[node name="Inspire" type="Node" parent="ActionController" unique_id=1000066]
+script = ExtResource("9_inspire")
+
+[node name="Devotion" type="Node" parent="ActionController" unique_id=1000067]
+script = ExtResource("9_devotion")
+
+[node name="NameDebt" type="Node" parent="ActionController" unique_id=1000068]
+script = ExtResource("9_debt")
+
+[node name="Stabilize" type="Node" parent="ActionController" unique_id=1000069]
+script = ExtResource("9_stabilize")
+
+[node name="TurnManager" type="Node" parent="." unique_id=1000024]
+script = ExtResource("18_ecjdo")
+
+[node name="Reactions" type="Node" parent="." unique_id=1000030]
+script = ExtResource("19_dtf6t")
+
+[node name="Postures" type="Node" parent="." unique_id=52607970]
+script = ExtResource("30_postures")
+
+[node name="Coins" type="Node3D" parent="." unique_id=434419855]
+script = ExtResource("31_coins")
+
+[node name="Blood" type="Node3D" parent="." unique_id=257528292]
+script = ExtResource("32_blood")
+
+[node name="Cutaway" type="Node" parent="."]
+script = ExtResource("60_cutaway")
+
+[node name="TimeOfDay" type="Node" parent="."]
+script = ExtResource("70_time_of_day")
+
+[node name="CameraDirector" type="Node" parent="."]
+script = ExtResource("74_director")
+
+[node name="Lamps" type="Node3D" parent="."]
+script = ExtResource("71_lamps")
+
+[node name="BattleSound" type="Node" parent="."]
+script = ExtResource("73_sound")
+
+[node name="FogOfWar" type="Node" parent="."]
+script = ExtResource("72_fog")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1000016]
+script = ExtResource("75_hud")
+
+[node name="HealthBars" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("78_health")
+
+[node name="ShotOverlay" type="Control" parent="HUD" unique_id=1000028]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("20_wtm2v")
+
+[node name="ReactionPrompts" type="Control" parent="HUD" unique_id=1000031]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("21_kb81w")
+
+[node name="SquadPanel" type="HBoxContainer" parent="HUD" unique_id=1000017]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_constants/separation = 8
+script = ExtResource("22_fambm")
+
+[node name="SoldierPanel" type="PanelContainer" parent="HUD"]
+script = ExtResource("76_soldier")
+
+[node name="ActionBar" type="HBoxContainer" parent="HUD" unique_id=1000023]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+script = ExtResource("23_joe4o")
+
+[node name="AmmoIndicator" type="Control" parent="HUD" unique_id=1000036]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("9_ammo")
+
+[node name="TargetRow" type="HBoxContainer" parent="HUD"]
+script = ExtResource("77_targets")
+
+[node name="FloorSelector" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("61_floors")
+
+[node name="UnitInfoPrompt" type="PanelContainer" parent="HUD"]
+script = ExtResource("62_info")
+
+[node name="EndTurnPrompt" type="VBoxContainer" parent="HUD" unique_id=1000025]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -96.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("24_s3e57")
+
+[node name="EndTurnButton" type="Button" parent="HUD"]
+script = ExtResource("79_endturn")
+
+[node name="TurnBanner" type="PanelContainer" parent="HUD" unique_id=1000026]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 64.0
+offset_bottom = 64.0
+grow_horizontal = 2
+script = ExtResource("25_2ldre")

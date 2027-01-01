@@ -17,4 +17,4 @@ move_range = 3
 aim = 80
 melee_accuracy = 70
 strength = 1
-hire_cost = 30
+hire_cost = 20

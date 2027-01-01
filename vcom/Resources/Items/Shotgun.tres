@@ -20,6 +20,6 @@ hold = &"shotgun"
 model = ExtResource("2_model")
 display_name = "Shotgun"
 description = "Pump-action shotgun. Devastating up close, for 7–9 damage, but it scatters: every 4 tiles cost it 2 damage and 10% to hit, and from 16 tiles away it can do no harm at all. Each shot after the first in a turn takes 1 more action. Two-handed."
-price = 5
+price = 12
 tags = Array[StringName]([&"gun"])
 action_icon = ExtResource("9_action_icon")

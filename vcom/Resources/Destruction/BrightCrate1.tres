@@ -10,5 +10,5 @@ pieces = ExtResource("1_8jab2")
 blast = true
 wear = ExtResource("3_boards")
 block = "BrightCrate1"
-coin_chance = 0.75
+coin_chance = 0.25
 sound = &"wood"

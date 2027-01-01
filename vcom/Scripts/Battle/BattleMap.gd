@@ -1,4 +1,5 @@
-## What a battle needs of a combat map, read out of its scene: the level, where
+## What a battle needs of a combat map, read out of its scene or laid out from a plot and
+## its parcels ([method from_layout]): the level, where
 ## each side starts and the units the map places itself. A [Battle] is fought on
 ## this and never touches the scene, which only a player's game shows.
 ##
@@ -11,9 +12,13 @@ extends RefCounted
 
 const PLAYERS := &"players"
 const ENEMIES := &"enemies"
+## The scene a battle laid out from a plot and parcels is shown in ([Battlefield]).
+const LAID_OUT := "res://Scenes/Battle.tscn"
 
 ## The scene's path, for a player's game to open the same one.
 var path := ""
+## The plot and parcels it was laid out from ([method BattleLayout.facts]): empty for a map painted whole.
+var layout := PackedInt32Array()
 var level: LevelData
 var library: PieceLibrary
 var frame := Transform3D.IDENTITY
@@ -38,10 +43,24 @@ static func from_scene(scene_path: String) -> BattleMap:
 	return map if map.level != null else null
 
 
+## The map [param laid] out from a plot and its parcels, as the scene that shows it lays it out for itself.
+static func from_layout(laid: BattleLayout) -> BattleMap:
+	var ground := laid.lay()
+	var map := BattleMap.new()
+	map.path = LAID_OUT
+	map.layout = laid.facts()
+	map.level = ground.level
+	map.library = ground.library
+	map.starts = ground.starts
+	return map
+
+
 ## Reads the map under [param root], whether it is in a tree or not.
 static func from_tree(root: Node) -> BattleMap:
 	var map := BattleMap.new()
 	map.path = root.scene_file_path
+	if root is Battlefield and root.layout != null:
+		map.layout = root.layout.facts()
 	map._read(root, root)
 	if map.level == null:
 		push_error("BattleMap: '%s' has no level to fight on." % root.name)

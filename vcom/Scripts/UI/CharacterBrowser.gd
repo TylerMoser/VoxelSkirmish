@@ -21,6 +21,9 @@ signal character_selected(character: Character)
 ## A character's button was double-clicked, or had Enter or Space pressed on
 ## it.
 signal character_activated(character: Character)
+## The selected character is to have colours of their own. Only once [method offer_recolor]
+## has been called.
+signal recolor_requested(character: Character)
 
 ## The character now selected, or null when there are none.
 var selected: Character
@@ -87,18 +90,34 @@ func show_characters(characters: Array[Character]) -> void:
 		_show_character(null)
 
 
+## Puts a button on the Details page to recolour whoever is selected by. Before anyone is shown.
+func offer_recolor() -> void:
+	for page in _pages.get_children():
+		if page is DetailsPage:
+			(page as DetailsPage).offers_recolor = true
+			(page as DetailsPage).recolor_requested.connect(func() -> void: recolor_requested.emit(selected))
+
+
+## Selects [param character], if they are in the strip.
+func select(character: Character) -> void:
+	for button: CharacterButton in _strip.get_children():
+		if button.character == character:
+			button.button_pressed = true
+
+
 ## Ticks the characters in [param characters] and unticks the rest.
 func show_ticks(characters: Array[Character]) -> void:
 	for button in _strip.get_children():
 		(button as CharacterButton).ticked = characters.has((button as CharacterButton).character)
 
 
-## Shows the selected character again, and everyone's name, after what they are
-## called, carry or could carry has changed somewhere else. The open page stays
+## Shows the selected character again, and everyone's name and portrait, after what they are
+## called, look like, carry or could carry has changed somewhere else. The open page stays
 ## open.
 func refresh() -> void:
-	for button in _strip.get_children():
-		(button as CharacterButton).show_name()
+	for button: CharacterButton in _strip.get_children():
+		button.show_name()
+		button.show_look()
 	_show_character(selected)
 
 
@@ -110,6 +129,11 @@ func focus_selection() -> bool:
 		return false
 	button.grab_focus()
 	return true
+
+
+## What else the gamepad does on the page shown, whatever has the keyboard ([TabbedMenu]).
+func more_hints() -> Array:
+	return (_pages.get_current_tab_control() as CharacterPage).more_hints()
 
 
 func _show_character(character: Character) -> void:

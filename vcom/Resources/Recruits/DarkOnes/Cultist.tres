@@ -16,4 +16,4 @@ max_health = 6
 aim = 50
 melee_accuracy = 50
 actions_per_turn = 2
-hire_cost = 15
+hire_cost = 10

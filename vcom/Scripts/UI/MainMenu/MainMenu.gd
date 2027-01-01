@@ -14,7 +14,7 @@
 class_name MainMenu
 extends TabbedMenu
 
-const BATTLE := "res://Scenes/TestMap.tscn"
+const BATTLE := BattleMap.LAID_OUT
 const BACKDROP_COLOR := Color(0.055, 0.06, 0.085)
 const ROSTER_NAME_LENGTH := 24
 const CHARACTER_NAME_LENGTH := 20
@@ -220,8 +220,9 @@ func _name_roster(faction: Faction) -> void:
 	show_dialog(dialog)
 
 
-## The open roster: who is on it, who it could hire, the shop, and its lore.
-func _show_edit() -> void:
+## The open roster: who is on it, who it could hire, the shop, and its lore. With
+## [param selected], back to whoever was selected on it before.
+func _show_edit(selected: Character = null) -> void:
 	var characters := CharactersTab.new()
 	characters.rename_roster_requested.connect(func() -> void:
 		_ask_rename(Campaign.roster.display_name, ROSTER_NAME_LENGTH, func(as_name: String) -> void:
@@ -251,6 +252,8 @@ func _show_edit() -> void:
 			if Campaign.delete_roster(Campaign.roster):
 				_go_back())
 		show_dialog(dialog))
+	characters.recolor_roster_requested.connect(func() -> void: _go_recolor(null, characters.selected()))
+	characters.recolor_character_requested.connect(func(character: Character) -> void: _go_recolor(character, character))
 	var hire := HireTab.new()
 	hire.hire_requested.connect(func(recruit: Character) -> void:
 		var dialog := MenuDialog.new("Name your %s" % recruit.display_name, "Hire")
@@ -258,6 +261,29 @@ func _show_edit() -> void:
 		dialog.confirmed.connect(func(as_name: String) -> void: hire.hire(recruit, as_name))
 		show_dialog(dialog))
 	_show([characters, hire, ShopTab.new(), LoreTab.new()])
+	if selected != null:
+		characters.select(selected)
+
+
+## Goes on to change the colours of [param who], or the roster's for null, and to come back
+## to [param selected].
+func _go_recolor(who: Character, selected: Character) -> void:
+	_trail[-1] = _show_edit.bind(selected)
+	_go(_show_recolor.bind(who))
+
+
+func _show_recolor(who: Character) -> void:
+	var page := RecolorPage.new(who)
+	page.reset_all_requested.connect(func() -> void:
+		var title := "Reset every color?"
+		var note := "Everyone goes back to the colors they came in, but for what a character has been given of their own."
+		if who != null:
+			title = "Put %s back in the roster's colors?" % who.display_name
+			note = "Every color they have been given of their own is gone."
+		var dialog := MenuDialog.new(title, "Reset", note + " This cannot be undone.")
+		dialog.confirmed.connect(page.reset_all.unbind(1))
+		show_dialog(dialog))
+	_show([page])
 
 
 func _ask_rename(from: String, length: int, rename: Callable) -> void:

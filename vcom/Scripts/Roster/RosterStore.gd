@@ -90,6 +90,7 @@ static func _write_roster(roster: Roster) -> Dictionary:
 		"name": roster.display_name,
 		"created": roster.created,
 		"lore": roster.lore,
+		"livery": Livery.write(roster.livery),
 		"faction": roster.faction.resource_path if roster.faction != null else "",
 		"gold": roster.gold,
 		"fighting": roster.fighting,
@@ -98,12 +99,13 @@ static func _write_roster(roster: Roster) -> Dictionary:
 	}
 
 
-## [param character] as [method write_character] has them, with their lore, which is
-## left out there: that goes to whoever they fight as well ([SquadWire]), who is
-## never shown it.
+## [param character] as [method write_character] has them, with what is left out there, as
+## that goes to whoever they fight as well ([SquadWire]): their lore, which nobody else is
+## ever shown, and the colours that are theirs alone, which are sent with their roster's.
 static func _write_with_lore(character: Character) -> Dictionary:
 	var data := write_character(character)
 	data["lore"] = character.lore
+	data["livery"] = Livery.write(character.livery)
 	return data
 
 
@@ -142,6 +144,7 @@ static func _read_roster(data: Dictionary, id: String) -> Roster:
 	roster.display_name = str(data.get("name", ""))
 	roster.created = int(data.get("created", 0))
 	roster.lore = str(data.get("lore", ""))
+	roster.livery = Livery.read(data.get("livery"))
 	roster.faction = _find(data.get("faction", ""), Faction) as Faction
 	roster.gold = int(data.get("gold", 0))
 	roster.fighting = bool(data.get("fighting", false))
@@ -179,6 +182,7 @@ static func read_character(data: Dictionary) -> Character:
 	if character.uid.is_empty():
 		character.uid = Character.new_uid()
 	character.lore = str(data.get("lore", ""))
+	character.livery = Livery.read(data.get("livery"))
 	character.color = Color.from_string(str(data.get("color", "")), character.color)
 	character.experience = int(data.get("experience", 0))
 	character.skill_points = int(data.get("skill_points", 0))
@@ -195,6 +199,7 @@ static func read_character(data: Dictionary) -> Character:
 			for node_id: String in learned[path]:
 				ids.append(StringName(node_id))
 			character.learned[source] = ids
+			character.skill_points += _drop_lost_levels(source, ids)
 	var equipment: Dictionary = data.get("equipment", {})
 	for slot in Character.slots:
 		character.set(slot[1], _find(equipment.get(String(slot[1]), ""), slot[2]))
@@ -203,6 +208,19 @@ static func read_character(data: Dictionary) -> Character:
 	character.wounds = clampi(int(data.get("wounds", 0)), 0, character.total(&"max_health"))
 	character.dying = clampi(int(data.get("dying", 0)), 0, Character.DYING_LIMIT) if character.wounds > 0 else 0
 	return character
+
+
+## Takes out of [param ids], what somebody has learned of [param source]'s tree, every level of a skill past the last it has
+## by now: one taken before the skill had fewer. Returns how many, a skill point each, which are theirs to spend again.
+static func _drop_lost_levels(source: SkillSource, ids: Array) -> int:
+	var dropped := 0
+	if source.tree == null:
+		return dropped
+	for node in source.tree.nodes:
+		while ids.count(node.id) > node.takes():
+			ids.remove_at(ids.rfind(node.id))
+			dropped += 1
+	return dropped
 
 
 ## The game's resource at [param path], if it is one of [param kind]. Null for an

@@ -141,6 +141,12 @@ const SKY_LOOK := Vector2(1.6, 4.0)
 	set(value):
 		tint = value
 		_paint_body()
+## The colours its player has given its model in place of its own, by their places in its
+## palette ([Livery]). Only a figure in its [member own_colors] wears them.
+var livery: Dictionary[int, Color] = {}:
+	set(value):
+		livery = value
+		_paint_body()
 
 ## What it has ready. Set through [method aim_at], [method ready_strike],
 ## [method ready_throw], [method celebrate] and [method stand_easy].
@@ -1242,6 +1248,30 @@ func _clear_way(at: Vector3) -> float:
 	return TAU * best / WAYS_ROUND
 
 
+## Shows what [param state] carries, as a unit on the map or somebody in a menu would be seen with it: its guns and
+## melee weapons, one of them in hand and the rest on its back, its shields, and on the belt every grenade it has a
+## throw of left, the next to be thrown first, and every medkit, used or not.
+func carry(state: Combatant) -> void:
+	var guns: Array[Item] = []
+	guns.assign(state.guns)
+	var blades: Array[Item] = []
+	blades.assign(state.blades)
+	var grenades: Array[Item] = []
+	var carried := state.grenades()
+	for which in carried.size():
+		if state.throws_left_of(which) > 0:
+			grenades.append(carried[which])
+	var kits: Array[Item] = []
+	kits.assign(state.medkits())
+	var shields: Array[Item] = []
+	if state.shield() != null:
+		shields.append(state.shield())
+		for item in state.equipment:
+			if item is Shield and item != shields[0]:
+				shields.append(item)
+	equip(guns, blades, grenades, kits, shields)
+
+
 ## Shows what its unit carries: one of [param guns] in its hands, or of [param melee]
 ## if it has no gun, the first until it is told which ([method hold]), whatever else there is
 ## of them slung on its back, and a grenade for each
@@ -1293,6 +1323,18 @@ func equip(
 	_place_gear()
 
 
+## Has it stand there and then as it is to stand, its shield where it goes, rather than be seen easing into that from
+## another pose: for one that is looked at from its first frame, in a menu.
+func take_up_pose() -> void:
+	if _tree == null:
+		return
+	_update_shield(1.0)
+	_update_tree(1.0)
+	# Once to hear what it is to do, and once to be done changing to it.
+	_tree.advance(0.0)
+	_tree.advance(1.0)
+
+
 ## The middle of its head in the world, as it is posed: kneeling, leaning out or stepped
 ## out of its cover, wherever that has taken it.
 func head() -> Vector3:
@@ -1317,10 +1359,14 @@ func paint(color: Color) -> void:
 	tint = color
 
 
-## Paints its body its [member tint], once it has one and its voxels are read, unless it is
-## to be seen in its [member own_colors].
+## Paints its body its [member tint], once it has one and its voxels are read, or, if it is
+## to be seen in its [member own_colors], in those with its [member livery] over them.
 func _paint_body() -> void:
-	if not own_colors and _voxels != null and _voxels.rig != null and tint.a > 0.0:
+	if _voxels == null or _voxels.rig == null:
+		return
+	if own_colors:
+		_voxels.body.dress(livery)
+	elif tint.a > 0.0:
 		_voxels.body.paint(tint)
 
 
@@ -1366,6 +1412,23 @@ func gear() -> Array[VoxelModel]:
 			if model != null:
 				models.append(model)
 	return models
+
+
+## The corners of everything it carries that is shown on it, in its own space, as it is posed now: by its bones, as
+## what hangs from them goes where they are only as the frame ends.
+func gear_corners() -> PackedVector3Array:
+	var corners := PackedVector3Array()
+	for model in gear():
+		var holder: Node = model.drawn
+		while holder.get_parent() != _skeleton:
+			holder = holder.get_parent()
+		var socket := holder as BoneAttachment3D
+		var held := socket.global_transform.affine_inverse() * model.drawn.global_transform
+		var at := _skeleton.transform * _skeleton.get_bone_global_pose(socket.bone_idx) * held
+		var box := model.drawn.get_aabb()
+		for corner in 8:
+			corners.append(at * box.get_endpoint(corner))
+	return corners
 
 
 ## Whether [param prop] is shown on the figure: it, everything between it and

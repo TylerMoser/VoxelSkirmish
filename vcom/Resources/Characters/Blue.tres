@@ -12,6 +12,7 @@ display_name = "Blue"
 color = Color(0.2, 0.45, 0.9, 1)
 faction_tree = ExtResource("1_giiiu")
 unit_tree = ExtResource("4_5kieb")
+max_health = 14
 aim = 65
 melee_accuracy = 65
 weapon_1 = ExtResource("2_wijol")

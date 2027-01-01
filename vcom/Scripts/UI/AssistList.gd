@@ -105,19 +105,25 @@ static func sum_of(sight: LineOfSight, asker: Combatant, offer: Assist) -> Strin
 		terms.append("then %s" % offer.estimate.later_odds())
 	var from_others := sight.help_near(offer.unit, Abilities.CROSSFIRE) + asker.assist_damage()
 	var each := offer.shot.target.damage_range(Blow.of_shot(offer.unit, offer.shot, false, from_others))
+	var burst := ""
+	if offer.estimate.odds.size() > 1:
+		# What skills add is for the first round alone.
+		var after := offer.shot.target.damage_range(Blow.of_shot(offer.unit, offer.shot, false, 0, true))
+		burst = " a round" if after == each else ", then %s a round" % Blow.words(after)
 	return "%s: %s.  %s damage%s%s%s" % [
-		offer.unit.display_name, ", ".join(terms), Blow.words(each), " a round" if offer.estimate.odds.size() > 1 else "",
+		offer.unit.display_name, ", ".join(terms), Blow.words(each), burst,
 		" (+%d Concentrated Fire)" % asker.assist_damage() if asker.assist_damage() > 0 else "",
 		", for no reaction" if asker.asks_for_nothing() else ""]
 
 
-## One of them: a small box with their colour, name and chance.
+## One of them: a small box with their portrait, name and chance.
 class Chip extends PanelContainer:
 	signal pressed
 
 	const BG_COLOR := Color(0.16, 0.17, 0.22, 0.95)
 	const HOVER_COLOR := Color(0.24, 0.26, 0.33, 0.95)
 	const BORDER_COLOR := Color(0.38, 0.4, 0.48)
+	const PORTRAIT_SIZE := 24.0
 
 	var _style := StyleBoxFlat.new()
 
@@ -130,21 +136,18 @@ class Chip extends PanelContainer:
 		_style.border_color = ACCENT_COLOR if asked else BORDER_COLOR
 		_style.set_border_width_all(2 if asked else 1)
 		_style.set_corner_radius_all(4)
-		_style.content_margin_left = 7
+		_style.content_margin_left = 3
 		_style.content_margin_right = 7
-		_style.content_margin_top = 2
-		_style.content_margin_bottom = 2
+		_style.content_margin_top = 3
+		_style.content_margin_bottom = 3
 		add_theme_stylebox_override(&"panel", _style)
 		var line := HBoxContainer.new()
 		line.mouse_filter = MOUSE_FILTER_IGNORE
 		line.add_theme_constant_override(&"separation", 6)
 		add_child(line)
-		var swatch := ColorRect.new()
-		swatch.color = offer.unit.color
-		swatch.custom_minimum_size = Vector2(10, 10)
-		swatch.size_flags_vertical = SIZE_SHRINK_CENTER
-		swatch.mouse_filter = MOUSE_FILTER_IGNORE
-		line.add_child(swatch)
+		var portrait := Portrait.new(PORTRAIT_SIZE)
+		portrait.show_look(offer.unit.figure, offer.unit.livery, offer.unit.color)
+		line.add_child(portrait)
 		var named := "%d. %s" % [place + 1, offer.unit.display_name] if asked and numbered else offer.unit.display_name
 		for words: Array in [
 			[named, ACCENT_COLOR if asked else TEXT_COLOR],

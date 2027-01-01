@@ -31,7 +31,7 @@ def build():
 def layout():
     return dwarves.layout('DWARF_INITIATE', """
 [code]Characters/DwarfInitiate.vox[/code]: the Dwarven Guilds' Initiate, in a tunic and hood
-with a goat's short horns and a beard too short to hang ([code]characters/DwarfInitiate/[/code]
+with a goat's short horns and a beard too short to hang ([code]MagicaVoxel/Characters/DwarfInitiate/[/code]
 draws him).""", build(), RIG, [("The horns' roots, beside the top row of the cap.", ['LeftOrnament', 'RightOrnament'])])
 
 

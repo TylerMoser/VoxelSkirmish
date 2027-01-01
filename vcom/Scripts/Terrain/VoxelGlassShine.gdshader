@@ -29,7 +29,7 @@ void fragment() {
 	// reflection never depends on its colour.
 	albedo *= 1.0 - clarity_of(flags);
 	float shine = 1.0;
-	if (fog_of_war > 0.0) {
+	if (CAN_BE_IN_FOG) {
 		vec2 fog = fog_at(fog_point);
 		albedo = under_fog(albedo, fog);
 		shine = shine_under_fog(fog);

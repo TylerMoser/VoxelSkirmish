@@ -13,4 +13,4 @@ faction_tree = ExtResource("1_qlbkn")
 unit_tree = ExtResource("4_t0pdv")
 max_health = 20
 evasion = 10
-hire_cost = 40
+hire_cost = 30

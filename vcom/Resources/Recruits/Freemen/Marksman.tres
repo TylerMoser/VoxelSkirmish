@@ -15,4 +15,4 @@ unit_tree = ExtResource("4_ttxhb")
 max_health = 15
 aim = 85
 melee_accuracy = 65
-hire_cost = 25
+hire_cost = 20

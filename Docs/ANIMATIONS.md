@@ -448,7 +448,7 @@ are.
 the model's own and how they move, what its hands keep clear of, whether it stands back from its cover (`stands_back`) and
 whether it is drawn in its own colours (`own_colors`). The four dwarves (`DWARF_GUARDIAN`
 and the others, `Characters/Dwarf<Unit>.vox`), the four Freemen (`FREEKNIGHT` and the others, `Characters/Freeman<Unit>.vox` and
-`Freeknight.vox`) and the four Dark Ones (`DARK_LORD` and the others, `Characters/Dark<Unit>.vox`) use them, and `characters/RIG.md` describes them.
+`Freeknight.vox`) and the four Dark Ones (`DARK_LORD` and the others, `Characters/Dark<Unit>.vox`) use them, and `MagicaVoxel/Characters/RIG.md` describes them.
 Whatever is changed here, bake both: this figure must come out the same to the byte unless the change is meant for it.
 
 ### The mesh
@@ -1062,7 +1062,10 @@ without one.
 | `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, in place of `flinch()` |
 | `go_at(share)` | `Playback` | a blow held for a shield | has this figure alone go at a share of its speed |
 | `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` and `Unit.strike()` on a miss | plays `dodge` on the target |
-| `equip(guns, melee, grenades, kits)` | `Unit._dress()` | `Unit._ready()`, `Unit.throw_at()` | shows the gear (9.6) |
+| `carry(state)` | `Unit._dress()`, `FigurePreview` | entering the map, a throw, and the Details page | sorts out what a `Combatant` carries and calls `equip()` (9.6) |
+| `take_up_pose()` | `FigurePreview` | somebody shown on the Details page | stands it in its pose at once, with no easing in |
+| `gear_corners()` | `FigurePreview` | the same | the corners of all it carries, by its bones' pose, for the camera to have in view |
+| `equip(guns, melee, grenades, kits, shields)` | `carry()` | `Unit._ready()`, `Unit.throw_at()` | shows the gear (9.6) |
 | `hold(gun, blade, at_once)` | `Unit.show_gun()`, `show_blade()` | an attack lined up or put away, `draw_gun()`, `draw_blade()` | changes to another gun or melee weapon it carries (9.6) |
 | `go_down(from, at)` (coroutine) | inside `Unit.go_down()` | health gone, and not dead | drops everything it was about, turns to where it has room to lie, plays the fall for where the hit was from; says `collapse` at `lands` |
 | `lie_down()` (coroutine) | `Unit.take_facts()` | a map opened with its unit down | lies there at once |
@@ -1070,6 +1073,7 @@ without one.
 | `stabilize(point)` (coroutine) | inside `Unit.stabilize()` | `Playback._stabilize()` | kneels to the ally, presses its left hand on them; returns at `apply` |
 | `break_apart()` | `TerrainDestruction.break_figure()`, and `Unit.die()` | every death, once its voxels and gear are taken | marks it `dead`, hides it, stops its tree and aim (9.8) |
 | `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit.take_facts()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`); kept but not painted with `own_colors` |
+| `livery` | `Unit.take_facts()`, `FigurePreview`, `PortraitStudio` | the same, the Recolor and Details pages, and every portrait | its player's colours over the model's own, by their places (`VoxelModel.dress()`, `Docs/MENUS.md`, "Recolouring"); only with `own_colors` |
 | `body_box()` | — | `Unit._add_bodies()` | the rest box |
 
 **Standing easy waits for the end of the frame.** An action that ends and begins again at once (as Shoot
@@ -1133,7 +1137,7 @@ Everything else (flinches, ducks, landings, cheers, runs) never makes the rules 
   and at `swap` the gun in it and the one on the back change places, and the stance with them. Whatever is asked next
   (aiming, a reload) waits for it (`_hands_free()`); asked for another first, it takes that one. While an attack is
   only lined up the figure shows the weapon, and goes back to the one in hand if it is put away.
-- **Refreshing.** `Unit._dress()` calls `equip()` as the unit enters the map and as a grenade leaves the hand, with those that can still be thrown.
+- **Refreshing.** `Unit._dress()` calls `carry()`, and so `equip()`, as the unit enters the map and as a grenade leaves the hand, with those that can still be thrown.
   A prop for the same item is kept, and the grenades are rebuilt.
 - **A thrown grenade** is hidden at release (the `ThrownGrenade` takes over). The next one comes off
   the belt only when another throw is readied.
@@ -1164,7 +1168,7 @@ the animations each frame (it changes the pose they leave and never builds up):
 **What hangs from the head comes after it.** A dwarf's beard is a bone of his own, and `HangModifier.gd` (the skeleton's
 `HangBeard`) places it once the head has been turned: straight down from the chin, clear of the chest and of a shield on the
 left arm, and swaying behind his movements. The Raider's horsehair (`HangTail`) hangs behind his head, and is kept out of
-that and off his back instead. `characters/RIG.md`, "What hangs, while the game runs", has how. What stirs by itself comes last of all (`Stir`: the same file, "What stirs by itself"). To read a pose
+that and off his back instead. `MagicaVoxel/Characters/RIG.md`, "What hangs, while the game runs", has how. What stirs by itself comes last of all (`Stir`: the same file, "What stirs by itself"). To read a pose
 after them all, connect to the skeleton's `skeleton_updated`: read at any other time, it is the one before them.
 
 ### 9.8 Death: breaking apart
@@ -1220,7 +1224,7 @@ the dead to break apart as the blocks do (section 12, decision 31). Git history 
 
 ### 9.9 Postures
 
-`Scripts/Characters/Postures.gd`, a `Node` in each combat map (`TestMap.tscn`,
+`Scripts/Characters/Postures.gd`, a `Node` in each combat map (`Battle.tscn`, and so `TestMap.tscn`;
 `LineOfSightTest.tscn`), after `Reactions`. Every `interval` (0.2 s), for every living unit in
 `player_group` and `enemy_group` whose figure `is_idle()`:
 
@@ -1973,7 +1977,7 @@ all share one tree. `_devote(time)`, 1.75 s:
 For whoever has no health left (`Docs/DYING.md`): `_add_down()` makes five clips for each of `DOWN_WITH`, what is still in the right hand (`gun`, `blade`, `unarmed`), whole-body poses like any act:
 
 - **`fall_back_*`, `fall_forward_*`:** 0.42 s to the knees, thrown back or forward by the hit, and over; **`fall_low_*`** for somebody kneeling already.
-- **`down_*`:** the base pose while it lies there: slumped on the knees, folded over, the head to the ground, breathing (a loop of 3.4 s). Lying flat was no good: a figure is longer than a tile. The user chose it of four (`characters/Down/`).
+- **`down_*`:** the base pose while it lies there: slumped on the knees, folded over, the head to the ground, breathing (a loop of 3.4 s). Lying flat was no good: a figure is longer than a tile. The user chose it of four (`MagicaVoxel/Characters/Down/`).
 - **`get_up_*`:** 1.15 s, up on one knee and then the feet.
 
 `_off_the_ground()` lifts each sampled pose until nothing of it but cloth and beards (`SOFT`) is under the ground, whatever the figure's build, so none of the twelve unit types' needed clips of their own. **`stabilize`** (1.35 s, the left arm alone, over a kneeling pose) presses a hand on to them.
@@ -2573,7 +2577,7 @@ Example: `pistol`, held one-handed.
 
 ### 13.8 Add a character model
 
-**For a unit type's own model, follow `characters/GUIDE.md` instead**: it has the style, the scripts that draw, build and check
+**For a unit type's own model, follow `MagicaVoxel/Characters/GUIDE.md` instead**: it has the style, the scripts that draw, build and check
 one, and how another dwarf is made. What follows is the same by hand.
 
 1. **Draw it in MagicaVoxel**, one model (the reader takes the first model in the file), standing
@@ -2847,10 +2851,8 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 
 ### What is missing
 
-- **Enemies never strike or throw.** Their AI only shoots, so no enemy figure draws a sword or
-  readies a grenade, though the same figure can.
 - **Armor does not show**, and two units of one type look alike: each of the twelve types has a figure of its own
-  (`characters/README.md`), and this one is left for whoever has none.
+  (`MagicaVoxel/Characters/README.md`), and this one is left for whoever has none.
 - **No wounded idle**, no idle fidgets beyond breathing and drift, no
   turn-in-place steps, no start or stop transitions on the run, no walk gait.
 - **No idle peeks.** XCOM 2's units in cover lean out for a look every one to five seconds while
@@ -3402,7 +3404,7 @@ it mid-stride. Files: `HumanoidAnimations.gd`, `CharacterModel.gd`, `PreviewAnim
 
 ### Later: going down (2026-12-31)
 
-Losing all health no longer breaks a figure apart: sixteen clips, holes in a figure's voxels and chunks that fly back to it, in place of the break-up, which is for the dead alone. Settled by a prototype of four poses in the game's own map (`characters/Down/`).
+Losing all health no longer breaks a figure apart: sixteen clips, holes in a figure's voxels and chunks that fly back to it, in place of the break-up, which is for the dead alone. Settled by a prototype of four poses in the game's own map (`MagicaVoxel/Characters/Down/`).
 All of it but the clips is in `Docs/DYING.md`. Files: those, and `FigureVoxels.gd`, `VoxelRig.gd`, `KnockedOff.gd`, `TerrainDestruction.gd`.
 
 ### Later: the Dark Ones (2026-12-31)

@@ -10,21 +10,22 @@ melee weapons").
 
 | | To hit | AP | Damage | Actions, first / later | Critical | Rules | Hands | Price |
 |---|---|---|---|---|---|---|---|---|
-| **Shortsword** | +10 | 2 | 3 | 1 / 1 | 5% | Graze, Puncture 1 | 1 | 4 |
+| **Shortsword** | 0 | 2 | 3 | 1 / 2 | 5% | Graze, Puncture 1 | 1 | 4 |
 | **Longsword** | +10 | 3 | 4 | 1 / 2 | 10% | Graze, Puncture 2 | 1 | 12 |
-| **Greatsword** | +20 | 4 | 5 | 2 / 3 | 20% | Graze, Puncture 3 | 2 | 30 |
-| **Handaxe** | 0 | 1 | 4 | 1 / 1 | 5% | Cleave, Shred 1 | 1 | 4 |
-| **Battle Axe** | 0 | 2 | 6 | 1 / 2 | 10% | Cleave, Shred 2 | 1 | 12 |
-| **Great Axe** | 0 | 3 | 8 | 2 / 3 | 20% | Cleave, Shred 3 | 2 | 30 |
-| **Light Hammer** | −10 | 0 | 5 | 1 / 1 | 5% | Push, Blunt 2 | 1 | 4 |
-| **Warhammer** | −10 | 0 | 8 | 1 / 2 | 10% | Push, Blunt 4 | 1 | 12 |
-| **Great Hammer** | −20 | 0 | 10 | 2 / 3 | 20% | Push, Blunt 6 | 2 | 30 |
+| **Greatsword** | +25 | 4 | 8 | 1 / 3 | 20% | Graze, Puncture 3 | 2 | 30 |
+| **Handaxe** | −10 | 1 | 4 | 1 / 2 | 5% | Cleave, Shred 1 | 1 | 4 |
+| **Battle Axe** | −5 | 2 | 6 | 1 / 2 | 10% | Cleave, Shred 2 | 1 | 12 |
+| **Great Axe** | 0 | 3 | 12 | 1 / 3 | 20% | Cleave, Shred 3 | 2 | 30 |
+| **Light Hammer** | −15 | 0 | 5 | 1 / 2 | 5% | Push, Blunt 2 | 1 | 4 |
+| **Warhammer** | −15 | 0 | 8 | 1 / 2 | 10% | Push, Blunt 4 | 1 | 12 |
+| **Great Hammer** | −5 | 0 | 12 | 1 / 3 | 20% | Push, Blunt 6 | 2 | 30 |
 
 **Damage** is the middle of what a hit may do: every weapon has a Spread of 1 ("Spread" below).
 
 Swords do best against armor, axes against several at once and for whoever hits the same target next, hammers against
-no armor and for where they send somebody. Light, medium and heavy differ in what a second strike costs and in what a
-first one does, and the heavy ones are two-handed: nobody carries two such weapons, guns included, without a Heavy's Giant's Grip (`Docs/ROSTER.md`,
+no armor and for where they send somebody. A turn holds two strikes with a light or a medium one and a single
+harder one with a heavy, which still takes 1 action: at 2, with one move left to reach anybody in, the heavy ones won the computer none of 48
+battles (2027-01-01). The heavy ones are two-handed: nobody carries two such weapons, guns included, without a Heavy's Giant's Grip (`Docs/ROSTER.md`,
 "Equipment").
 
 | Rule | What it does |
@@ -284,8 +285,8 @@ to give both sides the skill: the computer has none.
 
 ## Decided without asking the user
 
-- Bladestorm and Parry use the melee weapon in hand, and Parry is offered first, before Raise, to whoever may do either (keys `1`-`4`;
-  `5`-`8` for the second of two).
+- Bladestorm and Parry use the melee weapon in hand, and Parry is offered first, before Raise, to whoever may do either (keys `1`-`6`;
+  `7`, `8`, `9`, `-`, `=` and Backspace for the second of two).
 - A charge is the turn's first move if there has been none, so it has Mobility's tiles and uses them up. It spends no free
   move of Hit and Run's.
 - A walk cut short by a push is paid for in full, and a charge that never strikes costs one move.
@@ -303,8 +304,7 @@ to give both sides the skill: the computer has none.
 
 ## Known gaps
 
-- The computer's units still never strike, so they have none of these, and nobody ever parries them. Nor would one parry: it
-  has no skills, and `Battle._hold()` passes the computer's by.
+- The computer's units strike, but have none of these, having no skills, and `Battle._hold()` passes them by: none would parry.
 - Somebody slammed against something in the middle of a walk is hurt there, but not seen to jolt.
 - A heavy weapon takes one slot like any other, so it goes with a one-handed gun or a shield (the user's, for now).
 - Armor of 4 with a point of Defense stops a Shortsword, a Handaxe and a Rifle almost entirely, as before.

@@ -33,7 +33,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'FREEMAN_MARKSMAN', """
 [code]Characters/FreemanMarksman.vox[/code]: the Freemen's Marksman, a gamekeeper in tweed with a deerstalker,
-a pipe and a game bag ([code]characters/FreemanMarksman/[/code] draws him).""", [
+a pipe and a game bag ([code]MagicaVoxel/Characters/FreemanMarksman/[/code] draws him).""", [
         ('His white collar, over the shoulder with no leather on it.', ['Chest']),
         ('The game bag at his hip.', ['Hips']),
         ('His breeches, full at the knee.', ['LeftUpperLeg', 'RightUpperLeg'])])

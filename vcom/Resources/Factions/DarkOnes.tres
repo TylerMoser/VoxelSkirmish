@@ -7,6 +7,12 @@
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Chosen.tres" id="5_chosen"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Lord.tres" id="6_lord"]
 [ext_resource type="Resource" path="res://Resources/FactionTrees/DarkOnes.tres" id="7_mhack"]
+[ext_resource type="Resource" path="res://Resources/Palettes/DarkOnes.tres" id="8_palette"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="e_type"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DarkOnes/Cultist.tres" id="e_cultist"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DarkOnes/Legionnaire.tres" id="e_legionnaire"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DarkOnes/Chosen.tres" id="e_chosen"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DarkOnes/Lord.tres" id="e_lord"]
 
 [resource]
 script = ExtResource("1_faction")
@@ -15,4 +21,6 @@ description = "Something answered them. It did not say what it was, and by then 
 
 Each of the Dark Ones may take up one Devotion in a battle: to Blood, to Change, to Survival or to Perfection. It costs nothing and lasts until the end, and most of what their best can do depends on which it was. Cultists are cheap, and there are always more. A Lord is neither."
 recruits = Array[ExtResource("2_character")]([ExtResource("3_cultist"), ExtResource("4_legionnaire"), ExtResource("5_chosen"), ExtResource("6_lord")])
+enemies = Array[ExtResource("e_type")]([ExtResource("e_cultist"), ExtResource("e_legionnaire"), ExtResource("e_chosen"), ExtResource("e_lord")])
 teaches = ExtResource("7_mhack")
+palette = ExtResource("8_palette")

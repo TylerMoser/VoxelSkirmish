@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TacticalAI" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Repertoire.tres" id="1_plqx5"]
+[ext_resource type="Script" path="res://Scripts/AI/TacticalAI.gd" id="2_bl2xd"]
+[ext_resource type="Script" path="res://Scripts/AI/Temperament.gd" id="3_83ob8"]
+
+[sub_resource type="Resource" id="Resource_plqx5"]
+script = ExtResource("3_83ob8")
+
+[resource]
+script = ExtResource("2_bl2xd")
+repertoire = ExtResource("1_plqx5")
+temper = SubResource("Resource_plqx5")

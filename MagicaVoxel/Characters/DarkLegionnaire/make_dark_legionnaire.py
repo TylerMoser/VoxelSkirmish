@@ -29,7 +29,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'DARK_LEGIONNAIRE', """
 [code]Characters/DarkLegionnaire.vox[/code]: the Dark Ones' Legionnaire, in dark iron, a torn surcoat and a
-helm ([code]characters/DarkLegionnaire/[/code] draws him).""", [
+helm ([code]MagicaVoxel/Characters/DarkLegionnaire/[/code] draws him).""", [
         ('The foot of his helm, and the trim on it.', ['Hat'])])
 
 

@@ -9,10 +9,11 @@ another colour is to change its Cloth row, places 1 to 8, and nothing else, whic
 - each palette is written whole into every model of its faction, used or not;
 - what two factions both have, their cloth, leather, steel, gold, skin, is in the same row, its shades in the same order, in both.
 
-    python characters/_tools/palette.py
+    python MagicaVoxel/Characters/_tools/palette.py
 
-writes, for each faction, its chart (../Palettes/<Name>.png) and the same as a palette MagicaVoxel opens
-(../Palettes/<Name>_MagicaVoxel.png), and checks every finished model against it.
+writes, for each faction, its chart (../Palettes/<Name>.png), the same as a palette MagicaVoxel opens
+(../Palettes/<Name>_MagicaVoxel.png) and the names of its rows and shades for the game, where a player recolours them by those
+(vcom/Resources/Palettes/<Name>.tres), and checks every finished model against it.
 """
 import os
 import sys
@@ -24,6 +25,7 @@ sys.path.insert(0, HERE)
 import vox  # noqa: E402
 
 ROW = 8
+NAMES = 'vcom/Resources/Palettes'
 SPARE = (128, 128, 128)
 
 
@@ -277,10 +279,34 @@ def chart(palette, used, path):
     image.save(path)
 
 
+def game():
+    """The folder the game's vcom/ is in, however deep in it these models are kept."""
+    at = CHARACTERS
+    while not os.path.isdir(os.path.join(at, 'vcom')):
+        assert os.path.dirname(at) != at, 'no vcom/ over ' + CHARACTERS
+        at = os.path.dirname(at)
+    return at
+
+
+def names(palette, path):
+    """What its rows and shades are called, as the game's FactionPalette."""
+    def strings(of):
+        return 'PackedStringArray(%s)' % ', '.join('"%s"' % word for word in of)
+
+    with open(path, 'w', encoding='utf-8', newline='\n') as file:
+        file.write('[gd_resource type="Resource" script_class="FactionPalette" format=3]\n\n'
+                   '[ext_resource type="Script" path="res://Scripts/Roster/FactionPalette.gd" id="1_palette"]\n\n'
+                   '[resource]\nscript = ExtResource("1_palette")\n')
+        file.write('groups = %s\n' % strings(kind for kind, _, _ in palette.rows))
+        file.write('shades = Array[PackedStringArray]([%s])\n' % ', '.join(
+            strings(shade for shade, *_ in shades) for _, _, shades in palette.rows))
+
+
 def main():
     from PIL import Image
     folder = os.path.join(CHARACTERS, 'Palettes')
     os.makedirs(folder, exist_ok=True)
+    os.makedirs(os.path.join(game(), NAMES), exist_ok=True)
     for palette in PALETTES:
         used = {name: palette.used(os.path.join(CHARACTERS, name, name + '.vox')) for name in palette.models}
         chart(palette, used, os.path.join(folder, palette.name + '.png'))
@@ -288,6 +314,7 @@ def main():
         for i, color in enumerate(palette.colors):
             strip.putpixel((i, 0), color + (255,))
         strip.save(os.path.join(folder, palette.name + '_MagicaVoxel.png'))
+        names(palette, os.path.join(game(), NAMES, palette.name + '.tres'))
         print('%s: %d shades in %d rows, the same in %s' % (palette.name, len(set(palette.places.values())), len(palette.rows),
                                                              ', '.join(used)))
 

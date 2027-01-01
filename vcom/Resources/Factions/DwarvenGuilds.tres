@@ -7,6 +7,12 @@
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Breaker.tres" id="5_breaker"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guardian.tres" id="6_guardian"]
 [ext_resource type="Resource" path="res://Resources/FactionTrees/DwarvenGuilds.tres" id="7_j5o7q"]
+[ext_resource type="Resource" path="res://Resources/Palettes/DwarvenGuilds.tres" id="8_palette"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="e_type"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DwarvenGuilds/Initiate.tres" id="e_initiate"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DwarvenGuilds/Guildgunner.tres" id="e_guildgunner"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DwarvenGuilds/Breaker.tres" id="e_breaker"]
+[ext_resource type="Resource" path="res://Resources/Enemies/DwarvenGuilds/Guardian.tres" id="e_guardian"]
 
 [resource]
 script = ExtResource("1_faction")
@@ -15,4 +21,6 @@ description = "The Guilds have a price for everything and a ledger for the rest.
 
 Dwarves are slow, tough, and worse the longer it goes on. Whoever hurts them earns Grudge Marks, which last the whole battle and which every dwarf on the field remembers: they aim better, hit harder and give less ground against anyone with a name in the book."
 recruits = Array[ExtResource("2_character")]([ExtResource("3_initiate"), ExtResource("4_guildgunner"), ExtResource("5_breaker"), ExtResource("6_guardian")])
+enemies = Array[ExtResource("e_type")]([ExtResource("e_initiate"), ExtResource("e_guildgunner"), ExtResource("e_breaker"), ExtResource("e_guardian")])
 teaches = ExtResource("7_j5o7q")
+palette = ExtResource("8_palette")

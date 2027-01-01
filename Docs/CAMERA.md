@@ -209,6 +209,9 @@ target) had the camera travel about three times as far as it ended up from where
 tiles for 8.5) and the shot show 1.7 s into the turn, when the turn brought the enemy into view first;
 framing the shot alone, it travels the straight 8.5 and the shot shows at 0.6 s.
 
+**A battle on a plot opens looking up it from behind the squad** (`TurnManager._look_from_our_end()`), between two players on any
+map: at yaw 0 or 180, whichever faces the other end, and `LOOK_AHEAD` (5) tiles ahead of them, or half the view is forest.
+
 ## Probing it
 
 The camera is probed headless with `--fixed-fps 60`, as the rest is (`CLAUDE.md`'s Verification). Set

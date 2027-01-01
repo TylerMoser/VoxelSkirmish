@@ -11,7 +11,9 @@
 class_name BattleReportScreen
 extends TabbedMenu
 
-const PORTRAIT_SIZE := Vector2(44, 44)
+const PORTRAIT_SIZE := 44.0
+## Over and under what a row says: no more than leaves room for six of them in a window 1280 by 720.
+const ROW_MARGIN := 4.0
 const BAR_SIZE := Vector2(0, 8)
 ## The columns after the name, which takes what is left: each its heading and
 ## its width.
@@ -50,7 +52,7 @@ func _init(report: BattleReport, title: String, won: bool) -> void:
 	heading.add_child(_figure("Turns", str(report.turns)))
 
 	_page.add_child(_headings())
-	# A battle map's four fit; a scene with more of a squad scrolls.
+	# A full squad's six fit; a scene with more of a squad scrolls.
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -62,7 +64,7 @@ func _init(report: BattleReport, title: String, won: bool) -> void:
 	for fighter in report.fighters:
 		rows.add_child(_row(fighter))
 
-	_page.add_child(_gold_line(report))
+	_page.add_child(_gold_line(report, title))
 	_page.add_child(MenuStyle.rule())
 	_page.add_child(_footer(report))
 
@@ -118,8 +120,8 @@ func _row(fighter: BattleReport.Fighter) -> Control:
 	rule.bg_color = Color.TRANSPARENT
 	rule.border_color = MenuStyle.BORDER_COLOR
 	rule.border_width_top = 1
-	rule.content_margin_top = 9
-	rule.content_margin_bottom = 9
+	rule.content_margin_top = ROW_MARGIN
+	rule.content_margin_bottom = ROW_MARGIN
 	row.add_theme_stylebox_override(&"panel", rule)
 	var line := _line()
 	row.add_child(line)
@@ -128,7 +130,9 @@ func _row(fighter: BattleReport.Fighter) -> Control:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_theme_constant_override(&"separation", 12)
 	line.add_child(who)
-	who.add_child(_portrait(fighter))
+	var portrait := Portrait.new(PORTRAIT_SIZE)
+	portrait.show_look(fighter.figure, fighter.livery, fighter.color)
+	who.add_child(portrait)
 	var names := _cell(0, fighter.display_name, fighter.type_name)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(names)
@@ -186,12 +190,12 @@ static func _experience(fighter: BattleReport.Fighter, width: int) -> Control:
 	return cell
 
 
-## Where the gold came from, what it came to, and what the roster has now.
-static func _gold_line(report: BattleReport) -> Control:
+## Where the gold came from, [param title] being how the battle ended, what it came to, and what the roster has now.
+static func _gold_line(report: BattleReport, title: String) -> Control:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override(&"separation", 36)
 	line.add_child(_figure("Coins", "+%d" % report.coin_gold))
-	line.add_child(_figure("Victory", "+%d" % report.victory_gold))
+	line.add_child(_figure(title, "+%d" % report.outcome_gold))
 	if report.kill_gold > 0:
 		line.add_child(_figure("Downed", "+%d" % report.kill_gold))
 	if report.skill_gold > 0:
@@ -243,21 +247,3 @@ static func _line() -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override(&"separation", 12)
 	return line
-
-
-## Their portrait, or a square of their colour, as a [CharacterButton] has.
-static func _portrait(fighter: BattleReport.Fighter) -> Control:
-	var portrait: Control
-	if fighter.portrait != null:
-		var picture := TextureRect.new()
-		picture.texture = fighter.portrait
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait = picture
-	else:
-		var swatch := ColorRect.new()
-		swatch.color = fighter.color
-		portrait = swatch
-	portrait.custom_minimum_size = PORTRAIT_SIZE
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return portrait

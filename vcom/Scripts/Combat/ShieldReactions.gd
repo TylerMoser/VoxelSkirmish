@@ -6,8 +6,8 @@
 ## slowly, the attack hangs in the air, and those of the player's who may do something about it each
 ## get a prompt with what that would do for them:
 ##
-##   Raise, or parry - 1 to 4: the squad member in that place on the squad panel. Or click their
-##                     prompt. 5 to 8 to raise the shield of one who may do either.
+##   Raise, or parry - 1 to 6: the squad member in that place on the squad panel. Or click their
+##                     prompt. 7, 8, 9, -, = and Backspace to raise the shield of one who may do either.
 ##   Take it         - 0, or click it: nobody else does anything.
 ##
 ## With the gamepad: A for the one picked out, LB / RB to pick, B to take it. It is laid out

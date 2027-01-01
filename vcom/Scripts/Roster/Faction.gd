@@ -15,5 +15,9 @@ extends Resource
 ## [member Character.hire_cost] what each one costs. Saves name these by path
 ## too.
 @export var recruits: Array[Character] = []
+## Those same types as the computer fields them: what each may bring to a battle, and how it fights.
+@export var enemies: Array[EnemyType] = []
 ## What it teaches them all: the same [member Character.faction_tree] each of them has.
 @export var teaches: FactionTree
+## What the colours its models share are called, for the player to change them by.
+@export var palette: FactionPalette

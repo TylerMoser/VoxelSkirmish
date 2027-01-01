@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Skirmisher.tres" id="1_qvs26"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_2mhmn"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="5_vc648"]
+[ext_resource type="Resource" path="res://Resources/Items/Longsword.tres" id="6_w3kbx"]
+[ext_resource type="Resource" path="res://Resources/Items/BattleAxe.tres" id="7_8f2ay"]
+[ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="10_uupmr"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="11_trw07"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Raider.tres" id="12_i8286"]
+
+[sub_resource type="Resource" id="Resource_wr5sj"]
+script = ExtResource("2_2mhmn")
+display_name = "Swordsman"
+weapon_1 = ExtResource("5_vc648")
+weapon_2 = ExtResource("6_w3kbx")
+
+[sub_resource type="Resource" id="Resource_qvs26"]
+script = ExtResource("2_2mhmn")
+display_name = "Axeman"
+weapon_1 = ExtResource("5_vc648")
+weapon_2 = ExtResource("7_8f2ay")
+
+[sub_resource type="Resource" id="Resource_2mhmn"]
+script = ExtResource("2_2mhmn")
+display_name = "Reaver"
+weapon_1 = ExtResource("5_vc648")
+weapon_2 = ExtResource("10_uupmr")
+
+[resource]
+script = ExtResource("11_trw07")
+type = ExtResource("12_i8286")
+ai = ExtResource("1_qvs26")
+loadouts = Array[ExtResource("2_2mhmn")]([SubResource("Resource_wr5sj"), SubResource("Resource_qvs26"), SubResource("Resource_2mhmn")])

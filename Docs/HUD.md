@@ -73,11 +73,12 @@ LB / RB or a click picks one, and the button, or a click on the one picked, take
 
 **The number keys** `1` to `9`, `0` for a tenth, `-` for an eleventh, `=` for a twelfth, Backspace for a thirteenth and `\` for a fourteenth (`ActionButton.KEYS`), choose an action as they are numbered along the bar, a small figure in each
 button's corner while the keyboard is in use (`ActionController._choose_number()`), and put it away again. The
-bar shows only what a unit has, so a number is a place on it, not always the same action. `1` to `8` choose
+bar shows only what a unit has, so a number is a place on it, not always the same action. `1` to `9`, `-`, `=` and Backspace choose
 reactions too, but never at the same time: nothing on the bar can be taken while one is being decided.
 
 `ActionButton.BUTTON_SIZE` (52) and `ActionBar.GAP` (6) are what keep all eight actions and the d-pad's
-arrows clear of the squad panel's four cards at 1280 wide. Past `ActionBar.ROOMY` (8) the buttons are
+arrows clear of the squad panel's cards at 1280 wide, which take the room of four however many there are
+(`SquadPanel.AT_FULL_SIZE`: a squad of six has smaller ones). Past `ActionBar.ROOMY` (8) the buttons are
 `ActionButton.SMALL_SIZE` (42) and `SMALL_GAP` (4) apart, which keeps ten clear, and past `SNUG` (10) `SMALLER_SIZE` (40)
 and `SMALLEST_GAP` (2), which keeps eleven. Past `TIGHT` (11) they are `SMALLEST_SIZE` (37), which keeps twelve, past `PACKED` (12) `LEAST_SIZE` (34), which keeps
 thirteen, and past `CRAMMED` (13) `TINY_SIZE` (31), which keeps fourteen: the most there are, for a unit with two guns, a grenade, a medkit, an Unleash for each gun, Mark or Aim, and an action of its
@@ -103,7 +104,7 @@ action and has all of it but the corners:
   what else a strike does (grazes, shreds, pushes, stuns); in the middle what
   it is, whom it is on, their cover, and the **button that makes it**, a `ConfirmButton` (Enter's cap, or A).
   A machine gun's odds are its first round's, called so, with the later rounds' under the terms ("Rounds 3 to 5"),
-  and its damage a round's "x 5", with how many hits would down them; what distance takes off the damage has a line of its own.
+  and its damage a round's "x 5", with how many hits would down them. With skills adding to the first round (`Docs/SHOOTING.md`), the damage is that one's, called so, and "Rounds 2 to 5" a row of its own; what distance takes off the damage has a line of its own.
   **Unleash** says the same of every shot in the magazine: "to hit, each", "x 5" or, of three bursts, "x 15", and how many rounds or bursts there are. **Firepower**
   is a row of its own, and so is an **All Out Attack**'s x2 on a strike.
 - **The reticle** round the target's head, wherever its figure has it (`Unit.head()`), with **its name and health**
@@ -112,11 +113,11 @@ action and has all of it but the corners:
   with the damage they would take, and the tile a hammer would push the target to is tinted (`strike_push`). A strike with
   **Charge** has the tiles it could be made from in green, the way to the one chosen brighter and that tile gold, and the panel says
   "After a charge of 3 tiles".
-- **`TargetRow`**, bottom right over the magazine: a head (`TargetHead`) with the odds on it for everyone the
+- **`TargetRow`**, bottom right over the magazine: a head (`TargetHead`), their portrait, with the odds under it for everyone the
   action up could be made on, or whom the unit could shoot while another action is up, so what it could do from
   where it stands is seen without asking. A click lines them up, and on the one lined up makes the attack: never at
   odds that were not on the screen. Beside it is the key that goes on to the next (Tab, or LB / RB).
-- **`SoldierPanel`**, bottom left in place of the squad's cards: whoever is making the attack, their health,
+- **`SoldierPanel`**, bottom left in place of the squad's cards: whoever is making the attack, their portrait, health,
   actions and reaction.
 
 A right-click, Esc or B goes back (`UnitAction.goes_back_on()`), and so does choosing the action again. The panel
@@ -130,7 +131,7 @@ that will. **Marked** is a term of the odds, and of what the target is seen to b
 **A card has a red badge**, two blades crossed (`AllOutBadge`), in the middle of its right edge for as long as its unit is all out, on the enemy's turn too; the marker over
 another player's says "All Out", as Additional Info does. A target who is has "All Out" with what it is seen to be in.
 
-**Those who could assist** a Freeman's shot are along the foot of the panel (`AssistList`): a chip for each, nearest first, with their colour, name and odds. A click asks them, or no longer; `R` / `X`
+**Those who could assist** a Freeman's shot are along the foot of the panel (`AssistList`): a chip for each, nearest first, with their portrait, name and odds. A click asks them, or no longer; `R` / `X`
 goes through every choice there is, the most first. Those asked are lit and numbered in the order they fire, with the damage they would do and what makes their odds up under them. With nobody who could there is none of it.
 
 **What a faction's skills do is a line of the odds or the damage by the skill's name**, whichever of the two has it: "Inspired Target", "Fearful Target" and the like are the target's.
@@ -167,7 +168,7 @@ and over whoever is stunned, with a gold star beside it (`StunBadge.draw_star()`
 units have no marker to say so. Nobody else has any. None show from close to, and whoever is lined up has theirs from
 `ShotOverlay`.
 
-**On a card** the portrait of somebody down goes grey under "Down", with `DyingPips` where the health bar was. Up again, or in from the last battle, while they are dying a small
+**On a card** the portrait of somebody down goes dark under "Down", with `DyingPips` where the health bar was. Up again, or in from the last battle, while they are dying a small
 row of them stays along the portrait's top, and under it the two chevrons of `WeakenedBadge` for whoever went into the battle so. The card's tooltip and Additional Info say both in words. Another player's units and the
 computer's have "Down 2 / 5" by their `EnemyMarker`, if they have one, which comes down over them.
 
@@ -200,8 +201,8 @@ there through to the camera.
 
 The same prompts and notice ask whether to strike somebody walking past (Bladestorm), and whether to raise a shield or parry,
 in words of their own (`Prompt.text`; `Docs/SHIELDS.md`). **Whoever may do either of two things has two prompts**, one under the
-other, the second on `5` to `8` (`ReactionPrompts.SECOND_KEYS`: the bar's keys, which do nothing meanwhile), and says which is which
-("5 Strike 85%"). A shot that is sure to miss says why ("0% Lightning Reflexes").
+other, the second on `7`, `8`, `9`, `-`, `=` or Backspace, in the squad's order (`ReactionPrompts.SECOND_KEYS`: the bar's keys, which do nothing
+meanwhile), and says which is which ("7 Strike 85%"). Until a squad could be six (2027-01-01) they were `5` to `8`. A shot that is sure to miss says why ("0% Lightning Reflexes").
 
 **And whether to fire at somebody before they act** (`FirstFire`; `Docs/SHOOTING.md`, "Firing first"): "Fire first?" at the top, with who is about to do
 what, the odds beside each who may, and **Hold fire** for Continue. On the other player's screen it is "They may fire at A first". Somebody who does not
@@ -276,12 +277,13 @@ rows, the menus' own, under the fold; the controller's fits.
 ## Known gaps
 
 - With the gamepad, Additional Info is only on the player's own turn, as the tile cursor is.
-- Portraits are still colour swatches, the heads in the row of targets too.
+- With every badge there is on one card its portrait is all but covered (`Portrait`: `Docs/MENUS.md`, "Portraits").
 - `AttackPanel` and the row of targets have only just room for each other at 1280 wide: past four targets the row
   goes to a second line, and with the gamepad's two buttons beside it there is none to spare.
 - What a shot would do to anyone but its target is not said (a grenade's preview does, and a cleave's).
 - `Ctrl` no longer does anything in a battle: the odds' terms, which it showed, are always there.
 - The keys cannot be changed; the Controls tab only lists them.
+- Six on overwatch next to each other, as they start, have their odds close together when the view is far out.
 
 ## Decided without asking
 

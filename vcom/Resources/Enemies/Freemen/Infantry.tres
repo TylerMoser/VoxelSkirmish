@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Steady.tres" id="1_3svou"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_fhsus"]
+[ext_resource type="Resource" path="res://Resources/Items/FragGrenade.tres" id="4_prw1p"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="5_ibtoq"]
+[ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="6_xotv3"]
+[ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="8_wd8d3"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="9_k68n6"]
+[ext_resource type="Resource" path="res://Resources/Items/Shortsword.tres" id="10_ev41h"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="11_k7ane"]
+[ext_resource type="Resource" path="res://Resources/Recruits/Freemen/Infantry.tres" id="12_oousp"]
+
+[sub_resource type="Resource" id="Resource_3svou"]
+script = ExtResource("2_fhsus")
+display_name = "Rifleman"
+weapon_1 = ExtResource("5_ibtoq")
+weapon_2 = ExtResource("6_xotv3")
+item_1 = ExtResource("4_prw1p")
+
+[sub_resource type="Resource" id="Resource_fhsus"]
+script = ExtResource("2_fhsus")
+display_name = "Medic"
+weapon_1 = ExtResource("5_ibtoq")
+item_1 = ExtResource("8_wd8d3")
+item_2 = ExtResource("4_prw1p")
+
+[sub_resource type="Resource" id="Resource_63iye"]
+script = ExtResource("2_fhsus")
+display_name = "Trench Fighter"
+weapon_1 = ExtResource("9_k68n6")
+weapon_2 = ExtResource("10_ev41h")
+
+[resource]
+script = ExtResource("11_k7ane")
+type = ExtResource("12_oousp")
+ai = ExtResource("1_3svou")
+loadouts = Array[ExtResource("2_fhsus")]([SubResource("Resource_3svou"), SubResource("Resource_fhsus"), SubResource("Resource_63iye")])

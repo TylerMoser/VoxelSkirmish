@@ -73,7 +73,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'DARK_CHOSEN', """
 [code]Characters/DarkChosen.vox[/code]: the Dark Ones' Chosen, a Legionnaire with a crab's claw, half a reef
-and a tentacle on him, and an eye in his chest ([code]characters/DarkChosen/[/code] draws him). The stalk, the
+and a tentacle on him, and an eye in his chest ([code]MagicaVoxel/Characters/DarkChosen/[/code] draws him). The stalk, the
 ends of the tentacle and his claw stir by themselves ([code]StirModifier.gd[/code]).""", [
         ('What stirs.', ['Stalk', 'CurlOver', 'CurlFront', 'CurlBack', 'Claw', 'Jaw']),
         ('The foot of his helm, and the trim on it.', ['Hat']),

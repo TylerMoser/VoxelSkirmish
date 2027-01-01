@@ -10,7 +10,7 @@ model = ExtResource("2_model")
 display_name = "Light Hammer"
 description = "A smith's hammer gone to war. It breaks bones that have nothing over them, and moves whoever it hits.
 
-4–6 damage, -10% to hit. Every strike takes 1 action.
+4–6 damage, -15% to hit. The first strike of a turn takes 1 action, and each one after it 2 actions.
 
 Push: a hit knocks the target back a tile, or does 2 more damage if there is nowhere for them to go.
 Blunt 2: +2 damage to a target wearing no armor, unless they raise a shield against it.
@@ -20,8 +20,9 @@ tags = Array[StringName]([&"melee"])
 sound = &"hammer_light"
 hold = &"light_hammer"
 action_icon = ExtResource("9_action_icon")
-strike_bonus = -10
+strike_bonus = -15
 damage = 5
 crit_chance = 5
 push = true
 blunt = 2
+additional_attack_actions = 1

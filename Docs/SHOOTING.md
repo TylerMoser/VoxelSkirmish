@@ -32,7 +32,7 @@ of war a target has to be revealed to the shooter's side, which any one of them 
 2's Squadsight, for everyone. `sight_range` is only how far a unit finds people. With no fog everyone is
 revealed, and the clear line is all there is. All that tells against a long shot is the distance's 5% for every
 4 tiles. From far enough off (40 tiles, at someone in full cover) there is no chance left in one: the player is
-offered it all the same, and the computer passes it up (`Tactics.best_shot()`).
+offered it all the same, and the computer passes it up (`ShootBehavior`).
 
 ### Seen where it leans out
 
@@ -92,7 +92,7 @@ numbers are the user's, 2026-12-28, and `README.md` has them in a table):
 | | |
 |---|---|
 | `shoot` | the actions a shot takes (`Combatant.shoot_cost()`), and the fewest that must be left to go on overwatch (`overwatch_cost()`) |
-| `additional_attack_actions` | on top of that for every shot after the turn's first with it: 1 for the Rifle and the Shotgun, 0 for the rest. Melee weapons have it too |
+| `additional_attack_actions` | on top of that for every shot after the turn's first with it: 1 for the Rifle, the Shotgun and the Sniper Rifle, 0 for the rest. Melee weapons have it too |
 | `aim_drop` | percentage points off the hit chance for every whole `Weapon.DISTANCE_STEP` (4) tiles. It was a stat of the unit's, `distance_penalty`, which is gone |
 | `damage_drop` | damage off for the same steps, 0 for most guns: `damage_at(distance)` is what a hit does before armor and defense |
 | `spread` | how far off its damage a hit may be rolled, to either side: 1 for every weapon, for now (`Docs/MELEE.md`, "Spread") |
@@ -128,7 +128,9 @@ held to 0 to 100, less `HitChance.BURST` (0, 25, 50, 50, 50), and never under `B
 burst's alone. A reaction's penalty (`HitChance.reaction_penalty()`: 15, or less near a Support with **Covering Fire**) is in
 the sum, so it is off every round. `Battle._fire()` rolls and
 settles them in order, each `Path` traced on the ground the rounds before it have left. All of them are fired: once
-the target is down the rest are not rolled, and fly as misses. Each that hits rolls its own critical. A burst is one shot to the magazine, and one
+the target is down the rest are not rolled, and fly as misses. Each that hits rolls its own critical.
+**What skills add to the damage is the first round's alone**, hit or miss (the user's, 2027-01-01: `Blow.of_shot()` with `is_later` adds nothing), Flanker, Firepower, Inspire, Crossfire and
+the rest: on all five it came to five times what it does for any other gun. The panel, the assists and the AI ask the same. A burst is one shot to the magazine, and one
 hit to experience however many of it land, and one chance to stun (`Docs/SKILLS.md`, "The Support"). The order says all the odds the player was shown (`odds`), and is refused
 unless they are all the battle's.
 
@@ -148,6 +150,7 @@ towards what is out of range.
 
 **Unleash** (a Heavy's skill, `Docs/SKILLS.md`) fires at one enemy until the magazine is empty, for `Battle.UNLEASH_COST` (3) actions, whatever the gun and however many shots are
 left in it: a Rifle's five, a Pistol's seven, three bursts of a Heavy Machine Gun. It needs a gun with a magazine and a round in it.
+**It is done once a battle** (the user's, 2027-01-01), whichever gun it was with: `Combatant.unleashed`, set as its actions are paid, so one called off before its first shot (next) can still be done.
 
 - **Every shot is an attack of its own** (the user's). `Battle._unleash()` fires one with `_fire()`, as any other, and `_go_on_unleashing()` the next once that is over: each spends its
   round, is rolled, may be critical, has its own chance to stun, is held for a shield, earns its experience, and is a `Deed` that may be **fired first at** (next). If whoever is
@@ -358,5 +361,4 @@ check that `controller.busy` and `controller.interrupted` are false once all is 
   quarters of a tile, which from straight in front of its cover at long range shows its head, a
   shoulder and half its chest past the edge and no more; a hit is drawn landing on what shows. The
   debris capsule stays on its tile; the click body goes out with the figure.
-- The enemy AI gains the shots the rule gives it and nothing else: `Tactics.advance()` still walks
-  toward the nearest foe, and nothing weighs where a move would leave it seen leaning out.
+- The enemy AI counts a shot at somebody seen leaning out, and being seen so itself, as any other (`Tactics.threat_at()`).

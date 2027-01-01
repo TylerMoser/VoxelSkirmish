@@ -58,8 +58,8 @@ side sees that the unit has a clear line to.
   bent round them would give them away. The battle stops the walk on the tile before them, a step away and so
   seen, and charges it as a walk of that length: whole actions, at least one, as `Combatant.moves_for()` has it
   (`Battle._order_move()`, `_move()`). Nothing is refunded, and no action is ever part spent.
-- **The computer's side** knows where everyone is, and walks toward them and round them so (the user's, for
-  now: `Tactics.advance()`). What it shoots at is held to the same rule as anyone's: whoever its side sees.
+- **The computer's side** knows only whom its units see and where the others were last seen, and goes looking for them from there
+  (the user's, 2027-01-01: `Intel`, `Docs/ENEMY_AI.md`). What it shoots at is held to the same rule as anyone's.
 
 ## The look
 
@@ -113,6 +113,10 @@ past the few lit streets it would be a wall of dark: so there it ends in **haze*
 only a look, hides nobody the rule does not, and is there in the fog of war alone (the user's too). The camera is placed as if
 whoever is hidden were not there at all: never turned to them, never keeping off them, never fading one who stands
 in its way. A shot is seen from beside whoever fires it from the fog only once they have been brought out.
+
+**A camera that is not looking at the map sees no fog.** A figure in a menu or having its portrait taken stands in a world of its own, but is
+drawn by the same shaders, which would dim it by whatever stands at the same place on the map. So a camera with `FogOfWar.FREE_LAYER` in its
+`cull_mask`, a layer beyond the twenty there are and that nothing is on, has them leave the fog out (`CAN_BE_IN_FOG`). `FigurePreview.make_camera()` makes one.
 
 **The whole of it is off** while the global `fog_of_war` is 0, as it is in the menus, the editor and any
 battle without fog: every shader skips it.
@@ -217,6 +221,7 @@ A battle against the computer cannot be gone back to, and one without fog has no
 - **Something new drawn on the map** needs the fog in its shader: include `FogOfWar.gdshaderinc` and pass its
   colour through `under_fog()`, or use `VoxelModel.plain_material()`. Godot's own materials know nothing of
   it, and shine out of the dark. An effect that is there to be read is left bright.
+- **Something drawn apart from the map**, in a viewport of its own, needs a camera from `FigurePreview.make_camera()`, or it is all but black in a battle.
 - **A unit that sees further, or a skill that does it:** `Combatant.sight_range`, each unit's own already, and
   not yet one of a character's stats. Sight then stops running both ways: whoever sees further finds someone
   who does not find them.
@@ -283,7 +288,7 @@ against the way it was before, whole and broken, on both maps, with not a line d
 As XCOM 2 has it, its odd cases put right where that is simple; on by default, and turned off by the host,
 against the computer too; Squadsight for everyone, overwatch included, with no limit on range; a sight range
 of 20 tiles, which it was before (XCOM 2's is 18); whoever attacks shown while they do and then hidden again;
-enemies caught by a grenade thrown blind shown as it hits them; the computer knowing where everyone is;
+enemies caught by a grenade thrown blind shown as it hits them; the computer knowing where everyone is, until 2027-01-01;
 nothing kept from the network or the host; and whoever comes back to a match, after a crash too, having all
 the ground they had seen.
 

@@ -47,6 +47,10 @@ func gamepad_hint(focused: Control) -> Array:
 	return []
 
 
+func more_hints() -> Array:
+	return _browser.more_hints()
+
+
 ## Hires one of [param recruit], called [param as_name], and says so.
 func hire(recruit: Character, as_name: String) -> void:
 	if Campaign.hire(recruit, as_name) == null:

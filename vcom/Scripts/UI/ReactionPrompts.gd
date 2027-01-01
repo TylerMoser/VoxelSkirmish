@@ -50,12 +50,19 @@ class Prompt:
 		return " ".join([before, chances, after].filter(func(part: String) -> bool: return not part.is_empty()))
 
 
-## The keys that have squad members react, in squad panel order, and those for the second thing
-## one of them may do. The number keys: nothing on the action bar is there to be chosen with them meanwhile.
-const KEYS: Array[StringName] = [&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4"]
-const SECOND_KEYS: Array[StringName] = [&"action_5", &"action_6", &"action_7", &"action_8"]
+## The keys that have squad members react, in squad panel order, a key for each a squad can have, and those
+## for the second thing one of them may do. The number keys and those after them: nothing on the action bar is
+## there to be chosen with them meanwhile. 0, among them, is what lets the enemy carry on.
+const KEYS: Array[StringName] = [
+	&"reaction_1", &"reaction_2", &"reaction_3", &"reaction_4", &"reaction_5", &"reaction_6",
+]
+const SECOND_KEYS: Array[StringName] = [
+	&"action_7", &"action_8", &"action_9", &"action_11", &"action_12", &"action_13",
+]
 
+## The least a key is drawn: one with a longer name, as Bksp, is as wide as that takes.
 const KEY_SIZE := Vector2(26, 26)
+const KEY_PADDING := 6.0
 const FONT_SIZE := 16
 ## Where a prompt sits: this far up the unit, and this many pixels to its
 ## right on screen, clear of the unit itself.
@@ -106,7 +113,11 @@ var _spots: Array[Array] = []
 ## What the key is called that has the squad member at [param place] on the squad panel do the
 ## [param option]th of the things they may, or nothing if there is none for them.
 static func key_of(place: int, option: int) -> String:
-	return str(place + 1 + option * KEYS.size()) if place < KEYS.size() else ""
+	if place < 0 or place >= KEYS.size():
+		return ""
+	var action := (KEYS if option == 0 else SECOND_KEYS)[place]
+	# Each is on the key of the action bar's action of its number.
+	return ActionButton.KEYS[String(action).get_slice("_", 1).to_int() - 1]
 
 
 ## Whose key [param event] presses, and for which of the things they may do, as
@@ -199,7 +210,7 @@ func _draw() -> void:
 			# Out of a close view, they can still be chosen.
 			beside = size * 0.5
 		var odds := prompt.words()
-		var room := Vector2(maxf(PROMPT_SIZE.x, KEY_SIZE.x + GAP + _text_width(odds)), PROMPT_SIZE.y)
+		var room := Vector2(maxf(PROMPT_SIZE.x, _key_width(prompt.key) + GAP + _text_width(odds)), PROMPT_SIZE.y)
 		var at := _place(beside, room, taken)
 		var color := TargetPanel.chance_color(prompt.odds.chance) if prompt.odds != null else TEXT_COLOR
 		if not InputDevice.gamepad:
@@ -270,6 +281,10 @@ func _glyphs_width(glyphs: Array) -> float:
 	return width
 
 
+func _key_width(key: String) -> float:
+	return maxf(KEY_SIZE.x, _text_width(key) + KEY_PADDING * 2.0)
+
+
 func _text_width(text: String) -> float:
 	return get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x
 
@@ -278,7 +293,8 @@ func _text_width(text: String) -> float:
 ## [param key], and [param text] in [param color] beside it: [param prompt]'s, to be
 ## clicked, or with null the reminder.
 func _draw_labelled_key(corner: Vector2, key: String, text: String, color: Color, prompt: Prompt) -> void:
-	var whole := Vector2(KEY_SIZE.x + GAP + _text_width(text), KEY_SIZE.y)
+	var cap := Vector2(_key_width(key), KEY_SIZE.y)
+	var whole := Vector2(cap.x + GAP + _text_width(text), cap.y)
 	var spot := Rect2(corner, whole).grow(REACH)
 	_spots.append([spot, prompt])
 	_key_style.bg_color = KEY_LIT_COLOR if spot.has_point(get_local_mouse_position()) else KEY_BG_COLOR
@@ -289,11 +305,11 @@ func _draw_labelled_key(corner: Vector2, key: String, text: String, color: Color
 	var descent := font.get_descent(FONT_SIZE)
 	var baseline := corner.y + (KEY_SIZE.y + ascent - descent) * 0.5
 
-	draw_style_box(_key_style, Rect2(corner, KEY_SIZE))
+	draw_style_box(_key_style, Rect2(corner, cap))
 	var key_width := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x
 	draw_string(
 		font,
-		Vector2(corner.x + (KEY_SIZE.x - key_width) * 0.5, baseline),
+		Vector2(corner.x + (cap.x - key_width) * 0.5, baseline),
 		key,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1.0,
@@ -301,7 +317,7 @@ func _draw_labelled_key(corner: Vector2, key: String, text: String, color: Color
 		TEXT_COLOR,
 	)
 
-	var text_at := Vector2(corner.x + KEY_SIZE.x + GAP, baseline)
+	var text_at := Vector2(corner.x + cap.x + GAP, baseline)
 	draw_string_outline(
 		font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, OUTLINE_WIDTH, OUTLINE_COLOR
 	)

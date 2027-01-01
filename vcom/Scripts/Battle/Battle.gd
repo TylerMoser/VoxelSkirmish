@@ -102,8 +102,9 @@ const DEBT_COST := 1
 ## ([member Combatant.stunned]).
 const SLAM_DAMAGE := 2
 const STUN_ACTIONS := 1
-## Gold a side earns for winning, and for each coin.
-const VICTORY_GOLD := 10
+## Gold a side earns for winning, for fighting to the end and not winning, and for each coin.
+const VICTORY_GOLD := 25
+const DEFEAT_GOLD := 10
 const COIN_GOLD := 1
 ## Experience a unit that is someone's character earns ([method _earn]). As it does
 ## it: for each shot, reaction or strike that hits an enemy,
@@ -132,6 +133,10 @@ const PATIENCE := 20.0
 const LOADING_PATIENCE := 60.0
 ## Seconds of a turn between telling the players how long is left of it.
 const CLOCK_TOLD_EVERY := 10.0
+## The microseconds of a tick the computer's units may think for, so that the game goes on meanwhile
+## ([method AIThought.go_on]); and the most things one of them does in a turn, whatever it thinks.
+const THINKING_USEC := 5000
+const MOST_DEEDS := 12
 
 
 ## One side of the battle.
@@ -161,6 +166,8 @@ class Team:
 	## gone in the middle of a walk never shows the rest of it, and has to be told what the
 	## squad saw on the way ([method Battle._tell_state]).
 	var looked := []
+	## For one the computer plays, what it knows of everybody else: nothing decides for it by anything more.
+	var intel: Intel
 
 
 ## A unit on its way along a path.
@@ -374,11 +381,15 @@ var outcomes: Array[Outcome] = []
 ## Seconds a player has to choose at every trigger: [constant REACTION_SECONDS], but
 ## for a probe in a hurry.
 var reaction_seconds := REACTION_SECONDS
+## [constant THINKING_USEC], likewise.
+var thinking_usec := THINKING_USEC
 ## The time of day, as a point in it from 0 to 1, for every player's game to show
 ## the same ([TimeOfDay]). Nothing here reads it.
 var hour := 0.0
-## The map's scene, for the players' games to open.
+## The map's scene, for the players' games to open, and the plot and parcels they are to lay out in it
+## ([method BattleLayout.facts]), empty for a map painted whole.
 var map_path := ""
+var layout := PackedInt32Array()
 
 var _rng := RandomNumberGenerator.new()
 ## Each unit's part of its side's report, by its id.
@@ -407,10 +418,11 @@ var _looted := {}
 ## again. And those of them the attack being made was the first for.
 var _paid_for := {}
 var _just_paid := {}
-## The computer's units yet to finish acting this turn, and whether the first of
-## them has done anything.
+## The computer's units yet to finish acting this turn, how many things the first of
+## them has done, and what it is thinking of doing next; null while it is not.
 var _waiting: Array[Combatant] = []
-var _acted := false
+var _done := 0
+var _thought: AIThought
 ## The side whose order is being carried out, and the number its answer goes by.
 var _answering := -1
 var _answer := 0
@@ -446,21 +458,35 @@ func add_unit(unit: Combatant, side: int) -> void:
 	var tally := BattleReport.Fighter.new()
 	tally.display_name = unit.display_name
 	tally.color = unit.color
+	tally.figure = unit.figure
+	tally.livery = unit.livery
 	tally.take_character(unit.who)
 	_tallies[unit.id] = tally
 	sides[side].report.fighters.append(tally)
 
 
 ## Spawns [param squad] for side [param side], one to each of [param starts], in
-## the world, in order.
-func add_squad(squad: Array[Character], side: int, starts: PackedVector3Array) -> void:
-	for at in mini(squad.size(), starts.size()):
-		var unit := Combatant.of(squad[at])
+## the world, in order. They wear [param livery], their roster's, under what each has
+## of their own ([member Character.livery]); one sent here has the two together already.
+func add_squad(
+	squad: Array[Character], side: int, starts: PackedVector3Array, livery: Dictionary[int, Color] = {}
+) -> void:
+	var units: Array[Combatant] = []
+	for who in squad:
+		var unit := Combatant.of(who)
+		unit.livery = livery.merged(unit.livery, true)
+		units.append(unit)
+	add_units(units, side, starts)
+
+
+## Stands [param units] on [param starts], in the world, in order, as side [param side]'s: as many as there are starts for.
+func add_units(units: Array[Combatant], side: int, starts: PackedVector3Array) -> void:
+	for at in mini(units.size(), starts.size()):
 		var tile := board.tile_at(starts[at])
 		if not board.is_tile(tile):
 			push_warning("Battle: start %d of side %d is not over a tile anyone can stand on." % [at + 1, side])
-		unit.position = board.tile_position(tile)
-		add_unit(unit, side)
+		units[at].position = board.tile_position(tile)
+		add_unit(units[at], side)
 
 
 ## Starts it with side [param first]'s turn, or whoever's the toss of a coin says.
@@ -470,6 +496,8 @@ func start(first := -1) -> void:
 			if other != side:
 				side.report.enemies += other.report.fighters.size()
 	for side in sides.size():
+		if sides[side].ai:
+			sides[side].intel = Intel.new(board, side)
 		_tell_state(side)
 	_begin_turn(first if first >= 0 else _rng.randi_range(0, sides.size() - 1))
 
@@ -602,7 +630,7 @@ func leave(side: int) -> void:
 		_held == null and _again == null and _deeds.is_empty() and _walk != null and _walk.deciding.is_empty()
 		and not is_over()
 	):
-		_finish_walk()
+		_go_on_walking()
 		_after_action()
 
 
@@ -1448,6 +1476,7 @@ func _could_still_assist(ally: Combatant, shot: LineOfSight.Shot) -> bool:
 
 func _pay_and_unleash(unit: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate) -> void:
 	unit.actions -= UNLEASH_COST
+	unit.unleashed = true
 	_unleash(unit, shot, estimate)
 
 
@@ -1553,7 +1582,8 @@ func _fire_rounds(volley: Volley) -> void:
 		var blow: Blow = null
 		if hit:
 			blow = Blow.of_shot(
-				volley.unit, volley.shot, HitChance.roll(volley.estimate.critical, _rng), volley.from_others)
+				volley.unit, volley.shot, HitChance.roll(volley.estimate.critical, _rng), volley.from_others,
+				volley.fired > 1)
 		if hit and not volley.asked:
 			volley.asked = true
 			var worths := {target.id: blow}
@@ -2312,10 +2342,6 @@ func _pay_for(side: int, coins: int, each := COIN_GOLD) -> void:
 
 
 func _move(unit: Combatant, path: Array[Vector3i]) -> void:
-	if path.is_empty():
-		# Going nowhere is no move, but it takes one's time.
-		unit.actions -= 1
-		return
 	unit.spend_moves(maxi(unit.moves_for(path.size()), 1))
 	_set_off(unit, path)
 
@@ -2339,7 +2365,7 @@ func _set_off(unit: Combatant, path: Array[Vector3i], charge: Charge = null) -> 
 		if not sides[side].away:
 			_walk.deciding[side] = sides[side].seq
 	if _walk.deciding.is_empty():
-		_finish_walk()
+		_go_on_walking()
 
 
 ## What the players are told of the walk as it starts, or as one of them is back in the
@@ -2390,7 +2416,11 @@ func _watcher(id: int) -> Combatant:
 
 
 func _could_react(unit: Combatant) -> bool:
-	return _is_foe_of_walk(unit) and unit.overwatching and unit.reactions > 0 and unit.can_fire()
+	return _is_foe_of_walk(unit) and _is_watching(unit)
+
+
+func _is_watching(unit: Combatant) -> bool:
+	return unit.overwatching and unit.reactions > 0 and unit.can_fire()
 
 
 ## Whether [param unit] would strike whoever is walking, were they next to it.
@@ -2398,6 +2428,8 @@ func _could_storm(unit: Combatant) -> bool:
 	return _is_foe_of_walk(unit) and unit.can_bladestorm()
 
 
+## Whether [param unit] is a player's, on its feet and against whoever is walking. The computer's are never waited for
+## ([method _go_on_walking]).
 func _is_foe_of_walk(unit: Combatant) -> bool:
 	return unit.is_up() and unit.side != _walk.unit.side and not sides[unit.side].ai
 
@@ -2454,7 +2486,16 @@ func _react(side: int, what: Dictionary) -> String:
 		return "no line of sight"
 	if not (what.get("odds") is PackedInt32Array) or estimate.odds != what.odds:
 		return "the odds have changed"
+	_shoot_at_walk(watcher, shot, estimate, at, index)
+	return ""
 
+
+## [param watcher] spends a reaction on [param shot] at whoever is walking, [param at] tiles along the walk and so on the
+## [param index]th of them.
+func _shoot_at_walk(
+	watcher: Combatant, shot: LineOfSight.Shot, estimate: HitChance.Estimate, at: float, index: int
+) -> void:
+	var mover := _walk.unit
 	_walk.along = at
 	_walk_to(index)
 	# Shot at where it is, between two tiles.
@@ -2469,7 +2510,51 @@ func _react(side: int, what: Dictionary) -> String:
 	deed.can_still = _could_still_fire.bind(watcher, shot)
 	deed.then = _reacted.bind(index)
 	_about_to(deed)
-	return ""
+
+
+## No player has a word on the walk, or none any more. What is left of it is walked, but for a unit of the computer's on
+## overwatch that fires at it on the way: nobody waits for those, as each knows at once whether it does, and where
+## ([method EnemyAI.choose_reaction]). The players are told of the shot as they are of any other, and this is asked again once it
+## is over.
+func _go_on_walking() -> void:
+	var reaction := _reaction_of_computer()
+	if reaction == null:
+		_finish_walk()
+	else:
+		_shoot_at_walk(reaction.unit, reaction.shot, reaction.estimate, reaction.at, reaction.at)
+
+
+## The first shot any of the computer's units on overwatch takes at what is left of the walk, or null for none. It is as
+## a player's is, at whoever is seen where they stand.
+func _reaction_of_computer() -> EnemyAI.ReactionShot:
+	var first: EnemyAI.ReactionShot = null
+	var mover := _walk.unit
+	if _given_up or not mover.is_up():
+		return first
+	var line_of_sight := LineOfSight.new(board)
+	for unit in board.combatants:
+		if (
+			unit.side == mover.side or not sides[unit.side].ai or unit.ai == null or not unit.is_up()
+			or not _is_watching(unit)
+		):
+			continue
+		var shots: Array[EnemyAI.ReactionShot] = []
+		# Nobody is fired at for being about to set off.
+		for at in range(maxi(_walk.reached, 1), _walk.path.size() + 1):
+			mover.pinned = board.tile_position(_walk.tile(at))
+			var shot: Variant = line_of_sight.find_shot(unit, mover, false)
+			if shot != null:
+				var option := EnemyAI.ReactionShot.new()
+				option.unit = unit
+				option.at = at
+				option.shot = shot
+				option.estimate = HitChance.for_shot(line_of_sight, unit, shot, true)
+				shots.append(option)
+		mover.pinned = null
+		var choice := unit.ai.choose_reaction(shots)
+		if choice != null and (first == null or choice.at < first.at):
+			first = choice
+	return first
 
 
 ## [param watcher] strikes whoever is walking with the weapon at [param blade], [param at] tiles along the
@@ -2520,8 +2605,8 @@ func _reacted(index: int) -> void:
 	_walk.attacks = 0
 	_tell_all({"kind": "pace", "watch": _walk.watch.tiles})
 	if _walk.deciding.is_empty():
-		# Whoever was watching it dropped out while the attack was held.
-		_finish_walk()
+		# Whoever was watching it dropped out while the attack was held, or is the computer's.
+		_go_on_walking()
 		_after_action()
 
 
@@ -2550,6 +2635,9 @@ func _walk_to(index: int) -> void:
 			sides[_walk.unit.side].looked.append(LineOfSight.new(board).eyes_of(_walk.unit).facts())
 		terrain.pass_through(before, tile)
 		_take_coins(_walk.unit, tile)
+		for side in sides:
+			if side.intel != null:
+				side.intel.look()
 		for id: int in _walk.passed.keys():
 			if not (_walk.seen.get(_walk.reached, []) as Array).has(id):
 				_walk.passed.erase(id)
@@ -2566,7 +2654,8 @@ func _wait_for_walk(delta: float) -> void:
 				return
 	_walk.waited += delta
 	if _walk.waited >= _walk.limit:
-		_finish_walk()
+		_walk.deciding.clear()
+		_go_on_walking()
 		_after_action()
 
 
@@ -2622,7 +2711,8 @@ func _begin_turn(side: int, dug: Array[int] = []) -> void:
 	_clock_running = false
 	sides[side].report.turns += 1
 	_waiting.clear()
-	_acted = false
+	_done = 0
+	_thought = null
 	var died: Array[int] = []
 	for unit in board.combatants:
 		unit.turn_over()
@@ -2678,38 +2768,41 @@ func _has_free_shot(unit: Combatant) -> bool:
 
 
 ## Has the computer's next unit take its next action: one at a time, each played
-## out by everyone before the next is chosen.
+## out by everyone before the next is thought of, which may take more than one call.
 func _play_computer() -> void:
 	while not _waiting.is_empty():
 		var unit := _waiting[0]
 		var action: AIAction = null
-		if unit.is_up() and unit.actions > 0 and unit.ai != null:
-			action = unit.ai.choose_action(Tactics.new(unit, board, _foes_of(unit)))
-		if action == null or action.kind == AIAction.Kind.END_TURN:
-			var idle := not _acted and unit.is_up() and unit.ai != null
-			_waiting.pop_front()
-			_acted = false
-			if idle:
-				_tell_all({"kind": "idle", "unit": unit.id})
-				return
-			continue
-		_acted = true
-		match action.kind:
-			AIAction.Kind.MOVE:
-				# Cut to what it can pay for. One going nowhere still pays, so its
-				# turn always runs out.
-				var path := action.path.slice(0, unit.tiles_for(unit.actions))
-				_stop_off_bodies(path, board.body_tiles(unit))
-				_move(unit, path)
-				if path.is_empty():
-					continue
-			AIAction.Kind.SHOOT:
-				_shoot(unit, action.shot, action.estimate)
-			AIAction.Kind.RELOAD:
-				_reload(unit)
-		_after_action()
-		return
+		if unit.is_up() and unit.actions > 0 and unit.ai != null and _done < MOST_DEEDS:
+			if _thought == null:
+				_thought = unit.ai.think(Tactics.new(unit, board, sides[turn].intel))
+			if not _thought.is_done():
+				_thought.go_on(thinking_usec)
+				if not _thought.is_done():
+					return
+			action = _thought.action
+			_thought = null
+		if action != null and not action.is_end() and _carry_out(unit, action):
+			_done += 1
+			return
+		var idle := _done == 0 and unit.is_up() and unit.ai != null
+		_waiting.pop_front()
+		_done = 0
+		if idle:
+			_tell_all({"kind": "idle", "unit": unit.id})
+			return
 	_next_turn()
+
+
+## Has [param unit], the computer's, do [param action], by the same order a player would give for it, checked as theirs is.
+## One that is refused is the computer's mistake: it does nothing more this turn.
+func _carry_out(unit: Combatant, action: AIAction) -> bool:
+	var what := action.order.duplicate()
+	what["unit"] = unit.id
+	var refused := _act(unit.side, what.kind, what)
+	if not refused.is_empty():
+		push_warning("Battle: %s would not be let %s: %s." % [unit.display_name, what.kind, refused])
+	return refused.is_empty()
 
 
 func _foes_of(unit: Combatant) -> Array[Combatant]:
@@ -2741,9 +2834,19 @@ func _decide() -> void:
 	_end(results)
 
 
+## What a side is paid for a battle that came to [param result] for it, over and above all it found and did in it.
+static func gold_for(result: Outcome) -> int:
+	match result:
+		Outcome.WON:
+			return VICTORY_GOLD
+		Outcome.LOST, Outcome.DRAWN:
+			return DEFEAT_GOLD
+	return 0
+
+
 ## Pays out and tells everyone how it went. Whoever is left of a side that did not
-## give up earns the experience for it and the gold their skills find; a win earns the
-## victory's gold and every coin still on the map.
+## give up earns the experience for it and the gold their skills find. A win earns the
+## victory's gold and every coin still on the map, a loss or a draw less gold, and giving up none.
 func _end(results: Array[Outcome]) -> void:
 	outcomes = results
 	var gave_up := range(sides.size()).filter(func(side: int) -> bool: return results[side] == Outcome.FORFEITED)
@@ -2770,8 +2873,8 @@ func _end(results: Array[Outcome]) -> void:
 		if result == Outcome.WON:
 			swept = terrain.coin_list()
 			_pay_for(side, swept.size())
-			report.victory_gold = VICTORY_GOLD
-			sides[side].purse += VICTORY_GOLD
+		report.outcome_gold = gold_for(result)
+		sides[side].purse += report.outcome_gold
 		sides[side].over = {
 			"kind": "over", "outcome": result, "swept": swept, "found": found,
 			"report": report.facts(), "gave_up": gave_up,
@@ -2808,7 +2911,7 @@ func _on_played(side: int, what: Dictionary) -> String:
 		_walk.deciding.erase(side)
 		# A shot at it that is being held, or is about to be fired, comes before it goes any further.
 		if _walk.deciding.is_empty() and _held == null and _again == null and _deeds.is_empty():
-			_finish_walk()
+			_go_on_walking()
 			_after_action()
 	return ""
 
@@ -2845,6 +2948,8 @@ func _tell_all(message: Dictionary) -> void:
 		_looted = {}
 	for side in sides.size():
 		_tell(side, message.duplicate())
+		if sides[side].intel != null:
+			sides[side].intel.hear(message, turns)
 
 
 ## Tells [param side]'s player [param message], with how every unit stands that has
@@ -2890,7 +2995,7 @@ func _standing_of(unit: Combatant) -> Dictionary:
 		"fired": unit.fired.duplicate(), "struck": unit.struck.duplicate(),
 		"loads": unit.loads.duplicate(), "gun": unit.drawn, "blade": unit.drawn_blade,
 		"reactions": unit.reactions, "medkits_used": unit.medkits_used.duplicate(),
-		"grenades_used": unit.grenades_used.duplicate(),
+		"grenades_used": unit.grenades_used.duplicate(), "unleashed": unit.unleashed,
 		"tally": [tally.damage_taken, tally.damage_dealt, tally.kills], "experience": tally.experience,
 	}
 
@@ -2912,7 +3017,7 @@ func _tell_state(side: int) -> void:
 		elif unit.side == side:
 			fallen.append(unit.character)
 	_send(side, {
-		"kind": "start", "map": map_path, "side": side, "hour": hour, "units": units, "fallen": fallen,
+		"kind": "start", "map": map_path, "layout": layout, "side": side, "hour": hour, "units": units, "fallen": fallen,
 		"sides": sides.map(func(each: Team) -> Dictionary: return {"name": each.name, "ai": each.ai}),
 		"coins": terrain.coin_list(), "gone": terrain.gone, "remains": board.volume.remains(),
 		"purse": to.purse, "turn": turn, "number": turns, "time_left": time_left, "turn_seconds": turn_seconds,

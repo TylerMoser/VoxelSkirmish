@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Skirmisher.tres" id="1_st3jb"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_imgf7"]
+[ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="4_st3jb"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="5_n5cqc"]
+[ext_resource type="Resource" path="res://Resources/Items/Warhammer.tres" id="6_3l4p6"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="8_imgf7"]
+[ext_resource type="Resource" path="res://Resources/Items/BattleAxe.tres" id="8_itjs0"]
+[ext_resource type="Resource" path="res://Resources/Items/Greatsword.tres" id="10_evx0e"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="11_6as4n"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Chosen.tres" id="12_e4ehh"]
+
+[sub_resource type="Resource" id="Resource_st3jb"]
+script = ExtResource("2_imgf7")
+display_name = "Hammer"
+weapon_1 = ExtResource("5_n5cqc")
+weapon_2 = ExtResource("6_3l4p6")
+
+[sub_resource type="Resource" id="Resource_imgf7"]
+script = ExtResource("2_imgf7")
+display_name = "Axe"
+weapon_1 = ExtResource("8_imgf7")
+weapon_2 = ExtResource("8_itjs0")
+item_1 = ExtResource("4_st3jb")
+
+[sub_resource type="Resource" id="Resource_isopa"]
+script = ExtResource("2_imgf7")
+display_name = "Greatsword"
+weapon_1 = ExtResource("10_evx0e")
+
+[resource]
+script = ExtResource("11_6as4n")
+type = ExtResource("12_e4ehh")
+ai = ExtResource("1_st3jb")
+loadouts = Array[ExtResource("2_imgf7")]([SubResource("Resource_st3jb"), SubResource("Resource_imgf7"), SubResource("Resource_isopa")])

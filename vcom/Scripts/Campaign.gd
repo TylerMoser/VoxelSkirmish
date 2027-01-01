@@ -38,8 +38,12 @@ const FACTIONS: Array[Faction] = [
 	preload("res://Resources/Factions/DwarvenGuilds.tres"),
 	preload("res://Resources/Factions/DarkOnes.tres"),
 ]
-## The most characters a battle takes: one per [SquadStart] a combat map has.
-const SQUAD_SIZE := 4
+## The most characters a battle takes: one per [SquadStart] a plot has for a side.
+const SQUAD_SIZE := MatchServer.MOST_IN_SQUAD
+## The fewest units the computer fields on a plot. It matches a bigger squad one for one ([method _enemies_for]).
+const LEAST_ENEMIES := 4
+## What its units are marked by, having no colour of their own.
+const ENEMY_COLOR := Color(0.32, 0.35, 0.4)
 const MAIN_MENU := "res://Scenes/MainMenu.tscn"
 ## The most a battle's clocks move on in one go, after a map has held everything up
 ## as it loads.
@@ -48,10 +52,11 @@ const MOST_DELTA := 0.25
 ## be closed in the middle of it, and how long it is worth trying, in seconds.
 const TICKET := "user://match.cfg"
 const TICKET_SECONDS := 900.0
-## How long, in seconds, what is written as lore may go unsaved ([method write_lore]).
-const LORE_SAVE_DELAY := 2.0
-## What characters are told apart by until they have looks of their own: a new
-## hire takes one nobody on the roster has, while there is one ([method hire]).
+## How long, in seconds, what changes many times a second may go unsaved: lore as it is
+## written ([method write_lore]), a colour as it is chosen ([method recolor]).
+const SAVE_DELAY := 2.0
+## What characters of one unit type, who look alike, are told apart by: it is behind them in every
+## [Portrait]. A new hire takes one nobody on the roster has, while there is one ([method hire]).
 ## None is near red, on which blood barely shows, or the enemies' slate grey.
 const COLORS: Array[Color] = [
 	Color(0.2, 0.45, 0.9), Color(0.25, 0.7, 0.35), Color(0.9, 0.8, 0.25), Color(0.6, 0.35, 0.8),
@@ -71,8 +76,8 @@ var roster: Roster = _starting_roster()
 var inventory: Inventory:
 	get:
 		return roster.inventory
-## The open roster's gold, one purse. Won battles earn it (see
-## [constant Battle.VICTORY_GOLD]), and so do coins, skills and selling;
+## The open roster's gold, one purse. Battles fought to the end earn it (see
+## [method Battle.gold_for]), and so do coins, skills and selling;
 ## hiring and buying spend it.
 var gold: int:
 	get:
@@ -111,7 +116,7 @@ var _whose := {}
 ## What each has been given of the experience the battle has earned it, by the unit's
 ## id.
 var _earned := {}
-## Seconds until lore written since the last save is saved, or 0 with none.
+## Seconds until lore and colours changed since the last save are saved, or 0 with none.
 var _save_in := 0.0
 
 
@@ -143,7 +148,7 @@ func _process(delta: float) -> void:
 
 ## The game is closing: whatever was sent last has to get there.
 func _exit_tree() -> void:
-	_save_lore()
+	_save_written()
 	leave_match()
 	Lingering.finish()
 
@@ -173,7 +178,7 @@ func create_roster(faction: Faction, display_name: String) -> Roster:
 ## Not during a battle, which is being fought with the one open.
 func open_roster(which: Roster) -> void:
 	if not in_mission and which != null:
-		_save_lore()
+		_save_written()
 		roster = which
 		_settle_unfinished(which)
 
@@ -205,12 +210,34 @@ func rename_character(character: Character, to: String) -> void:
 ## been written by then. False, changing nothing, during a battle, which saves the
 ## roster only as it ends, or for anyone else.
 func write_lore(of: Resource, text: String) -> bool:
-	if in_mission or not (of == roster or (of is Character and roster.characters.has(of))):
+	if not _may_write(of):
 		return false
 	of.set(&"lore", text)
-	if _save_in <= 0.0:
-		_save_in = LORE_SAVE_DELAY
+	_save_soon()
 	return true
+
+
+## Has everybody on the open roster wear [param livery] in place of their models' own
+## colours ([Livery]), or, where [param of] is somebody on it and not the roster, them alone,
+## over the roster's. Empty to go back. A colour being chosen changes many times a second, so it is saved a moment
+## later. False, changing nothing, during a battle, whose units are dressed as it
+## begins, or for anyone else.
+func recolor(of: Resource, livery: Dictionary[int, Color]) -> bool:
+	if not _may_write(of):
+		return false
+	of.set(&"livery", livery.duplicate())
+	_save_soon()
+	return true
+
+
+## Whether [param of] is the open roster or somebody on it, and there is no battle on.
+func _may_write(of: Resource) -> bool:
+	return not in_mission and (of == roster or (of is Character and roster.characters.has(of)))
+
+
+func _save_soon() -> void:
+	if _save_in <= 0.0:
+		_save_in = SAVE_DELAY
 
 
 ## Saves the open roster, unless it is the one never saved.
@@ -220,8 +247,8 @@ func save() -> void:
 		RosterStore.save(roster)
 
 
-## Saves whatever lore is still to be.
-func _save_lore() -> void:
+## Saves whatever lore and colours are still to be.
+func _save_written() -> void:
 	if _save_in > 0.0:
 		save()
 
@@ -388,7 +415,7 @@ func host_match(chosen: Array[Character]) -> bool:
 	var ends := LocalLink.pair()
 	_server.add_line(ends[0])
 	_take_up(MatchClient.new(), chosen)
-	client.join(func() -> Link: return ends[1], Settings.player_name, chosen)
+	client.join(func() -> Link: return ends[1], Settings.player_name, chosen, roster.livery)
 	return true
 
 
@@ -403,7 +430,7 @@ func join_match(address: String, chosen: Array[Character]) -> bool:
 	leave_match()
 	_take_up(MatchClient.new(), chosen)
 	_ticket = {"address": at[0], "port": at[1]}
-	client.join(Transport.reach.bind(at[0], at[1]), Settings.player_name, chosen)
+	client.join(Transport.reach.bind(at[0], at[1]), Settings.player_name, chosen, roster.livery)
 	return true
 
 
@@ -436,6 +463,8 @@ func rejoin_match() -> bool:
 ## Leaves the match being played, if any, for good: one hosted here is over for
 ## everyone, and a battle not yet decided is given up.
 func leave_match() -> void:
+	# Nor is the next battle to be fought on ground laid out for this one.
+	Battlefield.next = null
 	if client != null:
 		client.leave()
 		client = null
@@ -449,7 +478,8 @@ func leave_match() -> void:
 
 ## The match the battle on the map just opened, [param map]'s root, belongs to:
 ## the one being played, or, for a battle against the computer, one made for it out
-## of what the map has on it, [param level] as it stands and whoever is to fight. That
+## of what the map has on it, [param level] as it stands and whoever is to fight, the computer's
+## on the second side's starts unless the map places them itself. That
 ## one is fought in the fog of war if the map [param has_fog] to show, unless it was
 ## started without ([method start_battle]).
 func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
@@ -462,18 +492,21 @@ func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
 	# On the global generator, so a fight seeded by a probe comes out the same.
 	var battle := Battle.new(laid_out.make_board(level.volume.copy()), randi())
 	battle.map_path = laid_out.path
+	battle.layout = laid_out.layout
 	battle.board.fog = has_fog and _fog
 	var ours := battle.add_side(Settings.player_name)
 	var theirs := battle.add_side("Enemy", true)
 	for unit in laid_out.placed_players:
 		battle.add_unit(unit, ours)
 	if not laid_out.starts.is_empty():
-		battle.add_squad(squad(laid_out.starts[0].size()), ours, laid_out.starts[0])
+		battle.add_squad(squad(laid_out.starts[0].size()), ours, laid_out.starts[0], roster.livery)
 	if not laid_out.starts.is_empty():
 		# A map with no starts places everyone, as it wants them.
 		_field_faction(laid_out.placed_enemies)
 	for unit in laid_out.placed_enemies:
 		battle.add_unit(unit, theirs)
+	if laid_out.placed_enemies.is_empty() and laid_out.starts.size() > theirs:
+		battle.add_units(_enemies_for(battle.sides[ours].report.fighters.size()), theirs, laid_out.starts[theirs])
 	var ends := LocalLink.pair()
 	_server = MatchServer.new()
 	_take_up(MatchClient.of(ends[1]), _chosen)
@@ -483,17 +516,29 @@ func battle_on(map: Node, level: VoxelLevel, has_fog: bool) -> MatchClient:
 	return client
 
 
+## The computer's units for a battle on a plot, against a squad of [param squad_size]: as many of them, but
+## no fewer than [constant LEAST_ENEMIES], since a faction is one of each of its types.
+func _enemies_for(squad_size: int) -> Array[Combatant]:
+	var units: Array[Combatant] = []
+	for count in maxi(squad_size, LEAST_ENEMIES):
+		var unit := Combatant.new()
+		unit.color = ENEMY_COLOR
+		units.append(unit)
+	_field_faction(units)
+	return units
+
+
 ## Makes the computer's [param units] ones of a faction, any of them, the player's own too: one of each of its unit types,
-## in no particular order, and round again if there are more of them. They have the type's name and stats, and what the map
-## gave them to fight with and to think with, and have learned nothing (the user's, 2026-12-30).
+## in no particular order, and round again if there are more of them. Each brings one of the loadouts there are for its type,
+## and fights as its type does ([EnemyType]).
 func _field_faction(units: Array[Combatant]) -> void:
 	var faction := enemy_faction if enemy_faction != null else FACTIONS[randi() % FACTIONS.size()]
-	var types: Array[Character] = []
+	var types: Array[EnemyType] = []
 	for unit in units:
 		if types.is_empty():
-			types = faction.recruits.duplicate()
+			types = faction.enemies.duplicate()
 			types.shuffle()
-		unit.take_type(types.pop_back())
+		types.pop_back().field(unit, randf())
 
 
 ## Goes back to the main menu once a battle started there is over, and what it
@@ -584,6 +629,8 @@ func claim_battle(coins: Array) -> Dictionary:
 		var fighter := BattleReport.Fighter.new()
 		fighter.display_name = unit.name
 		fighter.color = unit.color
+		fighter.figure = unit.figure
+		fighter.livery.assign(unit.livery)
 		fighter.max_health = unit.max_health
 		fighter.health = last.health
 		fighter.dying = last.dying
@@ -606,7 +653,7 @@ func claim_battle(coins: Array) -> Dictionary:
 	report.turns = client.turns_begun
 	# What was taken up before the end: the purse holds only that until then, and what kills were worth.
 	report.coin_gold = _paid - report.kill_gold + coins.size() * Battle.COIN_GOLD
-	report.victory_gold = Battle.VICTORY_GOLD
+	report.outcome_gold = Battle.gold_for(Battle.Outcome.WON)
 	var over := {
 		"kind": "over", "outcome": Battle.Outcome.WON, "swept": coins, "found": found,
 		"report": report.facts(), "gave_up": [], "purse": report.total_gold(), "changed": changed,
@@ -648,6 +695,13 @@ func _on_begun() -> void:
 		push_error("Campaign: the host has a map this game does not, '%s'." % map)
 		leave_match()
 		return
+	var told: Variant = client.start.get("layout")
+	var layout := BattleLayout.from_facts(told)
+	if layout == null and not (told is PackedInt32Array and told.is_empty()):
+		push_error("Campaign: the host has a plot or a parcel this game does not, %s." % [told])
+		leave_match()
+		return
+	Battlefield.next = layout
 	_reopening = in_mission
 	_from_menu = true
 	get_tree().paused = false

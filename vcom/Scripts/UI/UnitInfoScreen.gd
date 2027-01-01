@@ -17,7 +17,7 @@ static var showing: UnitInfoScreen
 
 const HEADER_HEIGHT := 84.0
 const HEADER_GAP := 10.0
-const PORTRAIT_SIZE := Vector2(56, 56)
+const PORTRAIT_SIZE := 64.0
 const HEALTH_BAR_SIZE := Vector2(220, 10)
 const HEALTH_COLOR := Color(0.3, 0.8, 0.35)
 const FRIEND_COLOR := Color(0.55, 0.8, 1.0)
@@ -179,18 +179,9 @@ func _header(player: String) -> Control:
 	line.add_theme_constant_override(&"separation", 16)
 	panel.add_child(line)
 
-	var swatch := ColorRect.new()
-	swatch.color = _unit.color
-	swatch.custom_minimum_size = PORTRAIT_SIZE
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(swatch)
-	if _unit.character != null and _unit.character.portrait != null:
-		var portrait := TextureRect.new()
-		portrait.texture = _unit.character.portrait
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
-		swatch.add_child(portrait)
+	var portrait := Portrait.new(PORTRAIT_SIZE)
+	portrait.show_unit(_unit)
+	line.add_child(portrait)
 
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Level/Parcel.gd" id="1_parcel"]
+[ext_resource type="Script" path="res://Scripts/Level/VoxelLevel.gd" id="2_level"]
+[ext_resource type="Resource" path="res://Levels/Parcels/LargeHouse.tres" id="3_data"]
+[ext_resource type="Resource" path="res://Blocks/Pieces.tres" id="4_pieces"]
+
+[node name="LargeHouse" type="Node3D"]
+script = ExtResource("1_parcel")
+
+[node name="Level" type="Node3D" parent="."]
+script = ExtResource("2_level")
+data = ExtResource("3_data")
+library = ExtResource("4_pieces")
+cutaway_heights = PackedInt32Array(4)

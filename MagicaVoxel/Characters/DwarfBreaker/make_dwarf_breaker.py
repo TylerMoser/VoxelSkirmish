@@ -34,7 +34,7 @@ def build():
 def layout():
     return dwarves.layout('DWARF_BREAKER', """
 [code]Characters/DwarfBreaker.vox[/code]: the Dwarven Guilds' Breaker, a smith with bare
-shoulders, a forked beard and an old ram's great horns ([code]characters/DwarfBreaker/[/code]
+shoulders, a forked beard and an old ram's great horns ([code]MagicaVoxel/Characters/DwarfBreaker/[/code]
 draws him).""", *build(), [
         ('His bare shoulders, thicker than a sleeve.', ['LeftUpperArm', 'RightUpperArm']),
         ("The apron's bib, and the hammer behind.", ['Chest', 'Spine']),

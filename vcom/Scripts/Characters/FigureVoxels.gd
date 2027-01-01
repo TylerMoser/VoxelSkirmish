@@ -603,6 +603,24 @@ func _pose() -> void:
 		_gear_radii.append((frame.basis * span).length() * 0.5 + VoxelShape.SCALE)
 
 
+## The corners of the boxes its head's voxels fill, and those of everything its head carries with it
+## (a helmet, horns, a beard), each bone's its own, in the world, as it is posed now.
+func head_corners() -> PackedVector3Array:
+	_pose()
+	var head := _skeleton.find_bone(&"Head")
+	var corners := PackedVector3Array()
+	for bone in rig.bones.size():
+		var over := _bone_index[bone]
+		while over >= 0 and over != head:
+			over = _skeleton.get_bone_parent(over)
+		if over < 0 or rig.parts[bone] == null:
+			continue
+		var box := AABB(rig.parts[bone].corner, Vector3(rig.parts[bone].size) * VoxelShape.SCALE)
+		for corner in 8:
+			corners.append(_frames[bone] * box.get_endpoint(corner))
+	return corners
+
+
 ## Whether a line from [param from] along [param heading], [param length]
 ## long, passes within [param radius] of [param point].
 static func _passes_near(from: Vector3, heading: Vector3, length: float, point: Vector3, radius: float) -> bool:
@@ -617,6 +635,13 @@ func _hit(met: VoxelTerrain.Met) -> Hit:
 	hit.distance = met.distance
 	hit.face = BloodFlow.FACES.find(met.face)
 	return hit
+
+
+## The voxels of the figure model at [param path] as drawn, standing, with no figure of
+## it there. Null, with an error, as [method _rig_of] is.
+static func shape_of(path: String) -> VoxelShape:
+	var found := _rig_of(path)
+	return found.shape if found != null else null
 
 
 ## The rig of the figure model at [param path], read the first time it is asked

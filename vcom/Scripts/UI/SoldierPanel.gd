@@ -1,9 +1,9 @@
 ## Whoever is lining up an attack, in the bottom-left corner in place of the squad's cards
-## ([SquadPanel]), as XCOM 2 has it: their colour, name, health, the actions they have left,
+## ([SquadPanel]), as XCOM 2 has it: their portrait, name, health, the actions they have left,
 ## their reactions and any free moves. The [BattleHud] says when.
 extends PanelContainer
 
-const SWATCH_SIZE := Vector2(66, 66)
+const PORTRAIT_SIZE := 66.0
 const HEALTH_SIZE := Vector2(156, 9)
 const BG_COLOR := Color(0.1, 0.11, 0.15, 0.88)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
@@ -12,7 +12,7 @@ const MARGIN := 16.0
 @export var squad_path: NodePath = ^"../../PlayerSquad"
 
 var _squad: PlayerSquad
-var _swatch: ColorRect
+var _portrait: Portrait
 var _name: Label
 var _health: HealthPips
 var _actions: HBoxContainer
@@ -41,10 +41,8 @@ func _init() -> void:
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override(&"separation", 11)
 	add_child(line)
-	_swatch = ColorRect.new()
-	_swatch.custom_minimum_size = SWATCH_SIZE
-	_swatch.mouse_filter = MOUSE_FILTER_IGNORE
-	line.add_child(_swatch)
+	_portrait = Portrait.new(PORTRAIT_SIZE)
+	line.add_child(_portrait)
 	var rows := VBoxContainer.new()
 	rows.mouse_filter = MOUSE_FILTER_IGNORE
 	rows.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -70,7 +68,7 @@ func _init() -> void:
 	pips.add_child(_reactions)
 	_free_moves = FreeMoveBadge.new()
 	_free_moves.position = Vector2.ONE * UnitCard.BADGE_INSET
-	_swatch.add_child(_free_moves)
+	_portrait.add_child(_free_moves)
 
 
 func _ready() -> void:
@@ -85,7 +83,7 @@ func _process(_delta: float) -> void:
 	if not visible or _squad.selected == null:
 		return
 	var unit := _squad.selected
-	_swatch.color = unit.color
+	_portrait.show_unit(unit)
 	_name.text = unit.display_name
 	_health.most = unit.max_health
 	_health.health = unit.health

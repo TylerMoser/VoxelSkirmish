@@ -1,5 +1,6 @@
 ## Empty a gun's magazine at one enemy, shot after shot, for three actions whatever gun it is: only a unit with the skill
-## for it has the action ([constant Abilities.UNLEASH]), once for each gun it carries that has a magazine to empty.
+## for it has the action ([constant Abilities.UNLEASH]), a button for each gun it carries that has a magazine to empty, and
+## may take it once a battle, whichever gun that is with ([member Combatant.unleashed]).
 ##
 ## Lined up and confirmed as a single shot is ([ShootAction]), and every shot of it is at the odds shown then. Each is an
 ## attack of its own all the same: it is rolled, may be critical, may stun, may have a shield raised against it, and may be
@@ -27,6 +28,14 @@ func is_granted(unit: Unit) -> bool:
 	return super(unit) and unit.has_magazine(which)
 
 
+func is_available(unit: Unit) -> bool:
+	return not unit.state.unleashed and super(unit)
+
+
+func why_not(unit: Unit) -> String:
+	return "Only once a battle, and it has been done." if unit.state.unleashed else super(unit)
+
+
 ## The gun's own icon says Shoot already, so this has it in the corner of its own.
 func button_icon(_unit: Unit) -> Texture2D:
 	return icon
@@ -44,7 +53,7 @@ func uses_left(_unit: Unit) -> int:
 func describe(unit: Unit) -> String:
 	var gun := unit.guns[which]
 	var left := unit.rounds_in(which)
-	return "Empty the magazine at one enemy: %d %s, %s%s. Costs %s." % [
+	return "Once a battle, empty the magazine at one enemy: %d %s, %s%s. Costs %s." % [
 		left, gun.shots_name() if left != 1 else gun.shots_name().trim_suffix("s"),
 		"%d rounds each, " % gun.rounds if gun.rounds > 1 else "each " if left != 1 else "",
 		_damage_text(unit, gun), actions_text(COST)]

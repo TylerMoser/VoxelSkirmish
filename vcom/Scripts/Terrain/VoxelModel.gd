@@ -77,7 +77,8 @@ var count := 0
 ## it is recoloured.
 var glass_rows := PackedInt64Array()
 var glass_count := 0
-## Each place's colour: its shape's, unless it is painted ([method paint]).
+## Each place's colour: its shape's, unless it is painted ([method paint]) or dressed
+## in others ([method dress]).
 var palette: PackedColorArray
 ## The box round what is left of it, in its frame.
 var bounds := AABB()
@@ -319,7 +320,30 @@ func paint(color: Color) -> void:
 	for place in range(1, BLOOD):
 		if shape.flags[place] & FLAG_GLASS != 0 or VoxelShape.glows(shape.flags[place]):
 			painted[place] = shape.colors[place]
-	palette = painted
+	_color_with(painted)
+
+
+## Draws it in its model's own colours but for those [param livery] gives another
+## ([Livery]), by their places: a figure in its player's colours. Blood stays blood,
+## glass as clear and a glowing colour as bright.
+func dress(livery: Dictionary[int, Color]) -> void:
+	var dressed := shape.colors.duplicate()
+	for place in livery:
+		if place > 0 and place < BLOOD:
+			dressed[place] = livery[place]
+	if dressed != palette:
+		_color_with(dressed)
+
+
+## Gives it [param colors] for its palette, on a material of its own.
+func _color_with(colors: PackedColorArray) -> void:
+	palette = colors
+	if _owns_material:
+		# Changed in place: a colour being chosen changes many times a second.
+		var entries := palette_entries(palette, shape.flags)
+		set_parameter(_material, &"palette", entries)
+		set_parameter(_glass_material, &"palette", entries)
+		return
 	_material = make_material(shape, _texels.texture, palette)
 	if _glass_material != null:
 		_glass_material = make_glass_material(shape, _texels.texture, palette)

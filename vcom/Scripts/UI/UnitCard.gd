@@ -32,9 +32,9 @@ const BG_COLOR := Color(0.1, 0.11, 0.15, 0.85)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const SELECTED_BG_COLOR := Color(0.18, 0.19, 0.25, 0.95)
 const SELECTED_BORDER_COLOR := Color(1.0, 0.9, 0.55)
-## What the portrait of somebody down turns to, and how far.
-const DOWN_COLOR := Color(0.2, 0.2, 0.22)
-const DOWN_SHARE := 0.8
+## What the portrait of somebody down turns to, and how far: they are still to be made out.
+const DOWN_COLOR := Color(0.16, 0.16, 0.18)
+const DOWN_SHARE := 0.72
 const DOWN_FONT_SIZE := 17
 
 var unit: Unit
@@ -45,7 +45,9 @@ var selected := false:
 		_update_style()
 
 var _style: StyleBoxFlat
-var _portrait: ColorRect
+var _portrait: Portrait
+## Over the portrait, under every badge, while the unit is down.
+var _down_shade: ColorRect
 var _health_bar: ProgressBar
 var _budget_row: HBoxContainer
 var _pips: HBoxContainer
@@ -81,12 +83,14 @@ func _init() -> void:
 	column.add_theme_constant_override(&"separation", 6)
 	add_child(column)
 
-	# Stand-in for the character portrait.
-	_portrait = ColorRect.new()
-	_portrait.custom_minimum_size = PORTRAIT_SIZE
-	_portrait.size_flags_horizontal = SIZE_SHRINK_CENTER
-	_portrait.mouse_filter = MOUSE_FILTER_IGNORE
+	_portrait = Portrait.new(PORTRAIT_SIZE.x)
 	column.add_child(_portrait)
+	_down_shade = ColorRect.new()
+	_down_shade.color = Color(DOWN_COLOR, DOWN_SHARE)
+	_down_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	_down_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_down_shade.visible = false
+	_portrait.add_child(_down_shade)
 
 	# Over the portrait rather than beside the pips, so it never widens the
 	# card.
@@ -228,7 +232,8 @@ func _update_style() -> void:
 ## Shows whether it is up, down or on its way to dying.
 func _show_condition() -> void:
 	var down := unit.is_down()
-	_portrait.color = unit.color.lerp(DOWN_COLOR, DOWN_SHARE) if down else unit.color
+	_portrait.show_unit(unit)
+	_down_shade.visible = down
 	_down_label.visible = down
 	_health_bar.visible = not down
 	_dying.visible = down

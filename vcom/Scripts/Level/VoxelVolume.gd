@@ -1222,14 +1222,6 @@ func _place_bits(
 ## of them glass and how many glowing, for a chunk where pieces overlapped: the
 ## earlier piece lost what the later took.
 func _recount(chunk: Chunk) -> void:
-	var here := PackedInt32Array()
-	here.resize(chunk.owners.size() + 1)
-	var glow_here := PackedInt32Array()
-	glow_here.resize(chunk.owners.size() + 1)
-	for index in LENGTH:
-		here[chunk.slots[index]] += 1
-		if glows(chunk.colors[index]):
-			glow_here[chunk.slots[index]] += 1
 	var glass_here := PackedInt32Array()
 	glass_here.resize(chunk.owners.size() + 1)
 	if chunk.has_glass():
@@ -1241,22 +1233,41 @@ func _recount(chunk: Chunk) -> void:
 				var low := row & -row
 				row ^= low
 				glass_here[chunk.slots[start + ChunkMesher.BIT[low % 67]]] += 1
+	var glow_here := PackedInt32Array()
 	for place in chunk.owners.size():
 		var piece := chunk.owners[place]
 		var stamp := _stamp(data.kind_at(piece), data.turn_at(piece))
-		# What the piece would have had here, less what it kept.
-		var meant := _stamp_count_in(piece, stamp.rows_x, chunk)
-		whole[piece] -= meant - here[place + 1]
+		# What the piece would have had here, less what it kept. Counted by the array itself: a level
+		# of many houses, whose walls all meet, has hundreds of such chunks.
+		whole[piece] -= _stamp_count_in(piece, stamp.rows_x, stamp.count, chunk) - chunk.slots.count(place + 1)
 		if not stamp.glass_x.is_empty():
-			glass_whole[piece] -= _stamp_count_in(piece, stamp.glass_x, chunk) - glass_here[place + 1]
+			glass_whole[piece] -= _stamp_count_in(piece, stamp.glass_x, stamp.glass_count, chunk) - glass_here[place + 1]
 		if not stamp.glow_x.is_empty():
-			glow_whole[piece] -= _stamp_count_in(piece, stamp.glow_x, chunk) - glow_here[place + 1]
+			if glow_here.is_empty():
+				glow_here = _glowing_in(chunk)
+			glow_whole[piece] -= _stamp_count_in(piece, stamp.glow_x, stamp.glow_count, chunk) - glow_here[place + 1]
 
 
-## How many voxels of [param stamp_rows], a stamp's rows along x, piece
+## How many glowing voxels each of [param chunk]'s owners has in it, by its slot there.
+func _glowing_in(chunk: Chunk) -> PackedInt32Array:
+	var here := PackedInt32Array()
+	here.resize(chunk.owners.size() + 1)
+	for index in LENGTH:
+		if glows(chunk.colors[index]):
+			here[chunk.slots[index]] += 1
+	return here
+
+
+## How many voxels of [param stamp_rows], a stamp's rows along x that have [param all] in them, piece
 ## [param piece] would put in [param chunk] with nothing over it.
-func _stamp_count_in(piece: int, stamp_rows: PackedInt64Array, chunk: Chunk) -> int:
+func _stamp_count_in(piece: int, stamp_rows: PackedInt64Array, all: int, chunk: Chunk) -> int:
 	var local := LevelData.voxel_origin(data.slot_at(piece)) - chunk.origin
+	var furthest := SIZE - BLOCK
+	if (
+		local.x >= 0 and local.y >= 0 and local.z >= 0
+		and local.x <= furthest and local.y <= furthest and local.z <= furthest
+	):
+		return all
 	var total := 0
 	for y in BLOCK:
 		if local.y + y < 0 or local.y + y >= SIZE:

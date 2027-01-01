@@ -12,12 +12,15 @@ extends RefCounted
 ## One unit's battle.
 class Fighter:
 	var display_name := ""
+	## What they look like, for their [Portrait]: the colour they are told apart by, their
+	## figure and the colours it wears.
 	var color := Color.WHITE
+	var figure := ""
+	var livery: Dictionary[int, Color] = {}
 	## Whether they are someone's character, who can earn anything, and what they
-	## were hired as and look like. A unit its map places itself is nobody's.
+	## were hired as. A unit its map places itself is nobody's.
 	var is_character := false
 	var type_name := ""
-	var portrait: Texture2D
 	## Health as the battle ended, and the most they can have.
 	var health := 0
 	var max_health := 0
@@ -52,7 +55,6 @@ class Fighter:
 			return
 		is_character = true
 		type_name = who.unit_type.display_name if who.unit_type != null else ""
-		portrait = who.portrait
 		_before = posmod(who.experience - earned, Character.EXPERIENCE_TO_LEVEL)
 		experience = 0
 		earn(earned)
@@ -70,9 +72,9 @@ class Fighter:
 
 	func facts() -> Dictionary:
 		return {
-			"name": display_name, "color": color, "is_character": is_character, "type": type_name,
-			"portrait": portrait.resource_path if portrait != null else "", "health": health,
-			"max_health": max_health, "dying": dying, "taken": damage_taken, "dealt": damage_dealt, "kills": kills,
+			"name": display_name, "color": color, "figure": figure, "livery": livery,
+			"is_character": is_character, "type": type_name, "health": health, "max_health": max_health,
+			"dying": dying, "taken": damage_taken, "dealt": damage_dealt, "kills": kills,
 			"killed": killed, "left_gear": left_gear,
 			"experience": experience, "skill_points": skill_points, "toward_next": toward_next,
 		}
@@ -81,11 +83,10 @@ class Fighter:
 		var fighter := Fighter.new()
 		fighter.display_name = of.name
 		fighter.color = of.color
+		fighter.figure = of.figure
+		fighter.livery.assign(of.livery)
 		fighter.is_character = of.is_character
 		fighter.type_name = of.type
-		var picture: String = of.portrait
-		if picture.begins_with("res://Resources/") and ResourceLoader.exists(picture):
-			fighter.portrait = load(picture) as Texture2D
 		fighter.health = of.health
 		fighter.max_health = of.max_health
 		fighter.damage_taken = of.taken
@@ -110,14 +111,15 @@ var turns := 0
 var coin_gold := 0
 ## Gold enemies downed were worth to whoever downed them ([method Combatant.kill_gold]).
 var kill_gold := 0
-var victory_gold := 0
+## Gold for how it ended ([method Battle.gold_for]).
+var outcome_gold := 0
 ## Gold the survivors' skills found.
 var skill_gold := 0
 
 
 ## All the gold the battle brought in.
 func total_gold() -> int:
-	return coin_gold + kill_gold + victory_gold + skill_gold
+	return coin_gold + kill_gold + outcome_gold + skill_gold
 
 
 func survivors() -> int:
@@ -129,7 +131,7 @@ func facts() -> Dictionary:
 	return {
 		"fighters": fighters.map(func(fighter: Fighter) -> Dictionary: return fighter.facts()),
 		"enemies": enemies, "enemies_killed": enemies_killed, "turns": turns, "coin_gold": coin_gold,
-		"kill_gold": kill_gold, "victory_gold": victory_gold, "skill_gold": skill_gold,
+		"kill_gold": kill_gold, "outcome_gold": outcome_gold, "skill_gold": skill_gold,
 	}
 
 
@@ -142,6 +144,6 @@ static func told(of: Dictionary) -> BattleReport:
 	report.turns = of.turns
 	report.coin_gold = of.coin_gold
 	report.kill_gold = of.kill_gold
-	report.victory_gold = of.victory_gold
+	report.outcome_gold = of.outcome_gold
 	report.skill_gold = of.skill_gold
 	return report

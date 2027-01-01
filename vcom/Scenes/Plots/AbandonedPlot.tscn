@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Level/Plot.gd" id="1_plot"]
+[ext_resource type="Script" path="res://Scripts/Level/VoxelLevel.gd" id="2_level"]
+[ext_resource type="Resource" path="res://Levels/Plots/AbandonedPlot.tres" id="3_data"]
+[ext_resource type="Resource" path="res://Blocks/Pieces.tres" id="4_pieces"]
+[ext_resource type="Script" path="res://Scripts/SquadStart.gd" id="5_start"]
+[ext_resource type="Script" path="res://Scripts/Level/ParcelSlot.gd" id="6_slot"]
+
+[node name="AbandonedPlot" type="Node3D"]
+script = ExtResource("1_plot")
+
+[node name="Level" type="Node3D" parent="."]
+script = ExtResource("2_level")
+data = ExtResource("3_data")
+library = ExtResource("4_pieces")
+
+[node name="SquadStarts" type="Node3D" parent="."]
+
+[node name="SquadStart1" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart2" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart3" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart4" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart5" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart6" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1, 58.5)
+script = ExtResource("5_start")
+
+[node name="SquadStart7" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="SquadStart8" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="SquadStart9" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="SquadStart10" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="SquadStart11" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="SquadStart12" type="Marker3D" parent="SquadStarts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1, 1.5)
+script = ExtResource("5_start")
+side = 1
+
+[node name="ParcelSlots" type="Node3D" parent="."]
+
+[node name="ParcelSlot1" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot2" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 4)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot3" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 18)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot4" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 18)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot5" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 32)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot6" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 32)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot7" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 46)
+script = ExtResource("6_slot")
+
+[node name="ParcelSlot8" type="Marker3D" parent="ParcelSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 46)
+script = ExtResource("6_slot")

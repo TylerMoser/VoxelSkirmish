@@ -19,8 +19,8 @@ nothing else does.
 - **The Guardian's pale horns and everyone else's dark ones are two rows**, as are red hair and the Guildgunner's brown, so each
   can be recoloured alone.
 - **Skin, eyes and mouth have rows of their own** as well, apart from everything worn.
-- Nothing in the game recolours a dwarf yet: `CharacterModel.paint()` leaves a figure with `own_colors` alone. When it does, these
-  rows are what it should go by.
+- **Players recolour them by these rows** (`Docs/MENUS.md`, "Recolouring"), under the names `palette.py` gives them, which it writes to
+  `vcom/Resources/Palettes/`. Their saves go by a colour's place, so never move one or change what it means; its name and its colour can change.
 - Place 255 is the game's blood, and never used.
 
 ## The Freemen's
@@ -66,7 +66,7 @@ nothing else does.
 4. **Another faction has a palette of its own**, laid out the same way: rows of eight, Cloth first, and whatever the others have too in
    the same row as theirs. Add it to `PALETTES`.
 
-After a change, `python characters/_tools/palette.py` draws the chart again and checks every finished model against it.
+After a change, `python MagicaVoxel/Characters/_tools/palette.py` draws the chart again and checks every finished model against it.
 `Palettes/<Faction>_MagicaVoxel.png` is the palette for MagicaVoxel to open, for drawing by hand.
 
 ## How it came about

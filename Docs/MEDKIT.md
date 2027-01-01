@@ -45,8 +45,8 @@ Lined up on itself, `ShotOverlay.show_heal()` gets one point for both ends and d
 reticle and panel over it. Decided without asking the user: one action; never above the most health;
 nothing rolled; the left click taken; the count on the button; the green; the figure's showing of it, the
 kit on the belt and a clip over the left arm alone; and, once healing itself was asked for, itself offered
-last, no line to itself, and the figure pressing the kit to its own middle without turning. Enemies carry
-none, and their AI never heals.
+last, no line to itself, and the figure pressing the kit to its own middle without turning. Some enemies
+carry one, and use it (`TreatBehavior`, `Docs/ENEMY_AI.md`).
 
 A use can be borrowed (the user's: "allow allies next to a character holding a Medkit to use the 'Use
 Medkit' action, even if they are not equipped with one"; their own uses first; "it should still use 1

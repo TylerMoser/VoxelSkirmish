@@ -30,6 +30,11 @@ func focus_selection() -> bool:
 	return false
 
 
+## What the gamepad does here whatever has the keyboard, as rows of prompts ([TabbedMenu]).
+func more_hints() -> Array:
+	return []
+
+
 ## Redraws the page for [member character]. Empty until the page has content.
 func _refresh() -> void:
 	pass

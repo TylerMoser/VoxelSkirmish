@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Resource" path="res://Resources/AI/Skirmisher.tres" id="1_8ayuy"]
+[ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_2rqjt"]
+[ext_resource type="Resource" path="res://Resources/Items/LightArmor.tres" id="3_8ayuy"]
+[ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="4_2rqjt"]
+[ext_resource type="Resource" path="res://Resources/Items/Greatsword.tres" id="5_yjjqa"]
+[ext_resource type="Resource" path="res://Resources/Items/Pistol.tres" id="6_kf0mo"]
+[ext_resource type="Resource" path="res://Resources/Items/LightMachineGun.tres" id="7_nombd"]
+[ext_resource type="Resource" path="res://Resources/Items/Longsword.tres" id="8_t3l62"]
+[ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="10_654qu"]
+[ext_resource type="Resource" path="res://Resources/Items/BattleAxe.tres" id="11_dvrsk"]
+[ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="12_h2duk"]
+[ext_resource type="Resource" path="res://Resources/Recruits/DarkOnes/Lord.tres" id="13_xv38x"]
+
+[sub_resource type="Resource" id="Resource_8ayuy"]
+script = ExtResource("2_2rqjt")
+display_name = "Greatsword"
+weapon_1 = ExtResource("5_yjjqa")
+weapon_2 = ExtResource("6_kf0mo")
+item_1 = ExtResource("4_2rqjt")
+
+[sub_resource type="Resource" id="Resource_2rqjt"]
+script = ExtResource("2_2rqjt")
+display_name = "Machine Gun"
+armor = ExtResource("3_8ayuy")
+weapon_1 = ExtResource("7_nombd")
+weapon_2 = ExtResource("8_t3l62")
+
+[sub_resource type="Resource" id="Resource_654qu"]
+script = ExtResource("2_2rqjt")
+display_name = "Shotgun and Axe"
+armor = ExtResource("3_8ayuy")
+weapon_1 = ExtResource("10_654qu")
+weapon_2 = ExtResource("11_dvrsk")
+
+[resource]
+script = ExtResource("12_h2duk")
+type = ExtResource("13_xv38x")
+ai = ExtResource("1_8ayuy")
+loadouts = Array[ExtResource("2_2rqjt")]([SubResource("Resource_8ayuy"), SubResource("Resource_2rqjt"), SubResource("Resource_654qu")])

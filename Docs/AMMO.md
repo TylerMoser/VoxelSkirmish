@@ -11,8 +11,8 @@ the rule that must not drift ("Every shot spends one of the magazine, in `Battle
 guns in slot order, two alike being two, `loads` the rounds in each, and `drawn` the one in its hands: the last it
 shot, reloaded or went on overwatch with. `weapon` and `rounds` below are that one's. Whatever asks about a gun
 takes its place in `guns` (`can_fire(which)`, `can_reload(which)`, `rounds_in(which)`, `shoot_cost(which)`...), or
-the one in hand without. Changing guns costs nothing. A reaction is fired with the gun overwatch was taken with, and
-the AI only ever uses the one in hand.
+the one in hand without. Changing guns costs nothing. A reaction is fired with the gun overwatch was taken with. The AI
+uses whichever does the most.
 
 **A gun counts its rounds, and the unit holds them.** A `Weapon` has a `magazine` (shots, 5 for the
 Rifle; 0 for a gun that never runs dry) and a `reload` (actions, 1 for the Rifle), both the user's
@@ -37,10 +37,8 @@ battle has done it `Playback` plays `Unit.reload()`, a coroutine that awaits the
 `CharacterModel.reload()` and fills the magazine at the clip's `seat` moment, then waits out the clip
 (`Unit.recover()`) before completing; full again, it is put away. Nothing is called over the unit's head:
 a "Reloaded" call came first and was taken out at the user's request, the animation being enough for now.
-Enemies have magazines too (the user's call): the assault AI reloads first when empty
-(`Tactics.reload(true)`), and with nothing to shoot and nowhere nearer to go tops up a part-spent one
-(`Tactics.reload()`) before ending its turn; `Battle._play_computer()` carries an `AIAction.Kind.RELOAD`
-out as it does the player's. Another player's rounds are told as
+Enemies have magazines too (the user's call): the AI reloads an empty gun to shoot with it (`ShootBehavior`), and tops up
+a part-spent one with nothing better to do, the sooner the emptier it is (`ReloadBehavior`, `Docs/ENEMY_AI.md`). Another player's rounds are told as
 one's own are, and Additional Info shows them (`Docs/HUD.md`).
 `AmmoIndicator`, a HUD node in each map, draws the selected squad member's magazine in the bottom-right
 corner (with two guns, that of the one the action up is made with, else the one in hand, its icon beside it), following `PlayerSquad.selection_changed` and the unit's `rounds_changed`;
@@ -65,9 +63,8 @@ Ammo is probed headless, as the rest is (`CLAUDE.md`'s Verification): set `unit.
 own, `Campaign._server.battle.board.combatant(unit.id).rounds` (0 to empty it; `loads[which]` for one of two guns), read `can_fire()` /
 `can_reload()` and the actions' `is_available()`, fire through `ShootAction._fire()` and reload by
 activating `Reload` and sending Enter (or `ReloadAction._reload()`); `HUD/AmmoIndicator`'s `_rounds` and
-`_magazine` are what it draws. An enemy's choice is `it.ai.choose_action(Tactics.new(it, battle.board,
-foes))` (its `kind`), `it` and `foes` being the battle's `Combatant`s, and its turn comes by ending the
-player's. The reload clip is seen with `PreviewAnimations.gd -- reload_rifle --over <base pose>`, or `reload_` and any other gun's `hold`.
+`_magazine` are what it draws. An enemy's turn comes by ending the player's, and its AI is probed as
+`Docs/ENEMY_AI.md` has it. The reload clip is seen with `PreviewAnimations.gd -- reload_rifle --over <base pose>`, or `reload_` and any other gun's `hold`.
 
 ## Known gaps
 
@@ -77,5 +74,5 @@ player's. The reload clip is seen with `PreviewAnimations.gd -- reload_rifle --o
   `Unit.rounds_changed`, so rounds set from outside an action (a probe) leave it stale until the next
   change. Reload has no key of its own: it is chosen on the bar (or the d-pad) and confirmed, as every
   action is. Every gun has a reload clip of its own (`Docs/ANIMATIONS.md`, "The other guns"), but no gun's
-  model has a part that moves, so the hand mimes what it takes out and puts in. The assault AI tops up a part-spent magazine only
-  when it has nothing else to do, never ahead of a fight.
+  model has a part that moves, so the hand mimes what it takes out and puts in. The AI tops up a part-spent magazine only
+  when it has nothing better to do.

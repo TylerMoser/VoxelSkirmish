@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/CameraRig.gd" id="2_nnhpu"]
 [ext_resource type="Script" path="res://Scripts/Unit.gd" id="3_lmc1s"]
 [ext_resource type="Resource" path="res://Resources/Rifle.tres" id="4_oi31o"]
-[ext_resource type="Resource" path="res://Resources/AI/Assault.tres" id="16_assault_ai"]
+[ext_resource type="Resource" path="res://Resources/AI/Steady.tres" id="16_enemy_ai"]
 [ext_resource type="Script" path="res://Scripts/Combat/CombatGrid.gd" id="5_r3fgy"]
 [ext_resource type="Script" path="res://Scripts/Combat/TileHighlights.gd" id="6_8g5p0"]
 [ext_resource type="Script" path="res://Scripts/PlayerSquad.gd" id="7_m35po"]
@@ -193,7 +193,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -1.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 1"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy1" unique_id=1000015 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -203,7 +203,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -5.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 2"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy2" unique_id=201404884 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -213,7 +213,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -9.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 3"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy3" unique_id=563326909 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -223,7 +223,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -13.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 4"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy4" unique_id=1428542244 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -233,7 +233,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -17.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 5"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy5" unique_id=1353044384 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -243,7 +243,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -21.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 6"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy6" unique_id=1441241181 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)
@@ -253,7 +253,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1, -25.5)
 script = ExtResource("3_lmc1s")
 display_name = "Enemy 7"
 weapon = ExtResource("4_oi31o")
-ai = ExtResource("16_assault_ai")
+ai = ExtResource("16_enemy_ai")
 
 [node name="Model" parent="Units/Enemy7" unique_id=1543230869 instance=ExtResource("90_character_bigger")]
 tint = Color(0.32, 0.35, 0.4, 1)

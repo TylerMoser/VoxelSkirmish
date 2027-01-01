@@ -262,8 +262,11 @@ Top to bottom:
 
 ## Making a new combat map
 
+Battles are fought on plots with parcels laid in them, and `Docs/PLOTS.md` has how to make either: that is what to paint to have something
+new in the game. This is for a whole map, which only the editor and probes open.
+
 1. **Copy a map.** Duplicate `Scenes/TestMap.tscn` in the FileSystem dock (it has the battlefield and
-   its ring of forest, the HUD, the camera, the lights, four squad starts and four enemies) and open the
+   its ring of forest, four squad starts and four enemies, and inherits the HUD, the camera and the lights from `Battle.tscn`) and open the
    copy.
 2. **Give it pieces of its own, before painting anything.** The copy's `Level` still uses
    TestMap's pieces: painted now, the strokes would go into `Levels/TestMap.tres`. Select the
@@ -282,8 +285,7 @@ Top to bottom:
    it on a map with no building, or list the new buildings' floors (`Docs/CUTAWAY.md`).
 7. **Play it** with F6 (Run Current Scene): the four of `Resources/StartingRoster.tres` fight it, not
    one of the player's rosters, nothing is saved, and after "Victory" or "Defeat" it stays as it stands.
-   Matches from the main menu are fought on `MainMenu.BATTLE`, `TestMap.tscn`; nothing in the game
-   chooses between maps yet.
+   Matches from the main menu never come to it.
 8. **A ring of scenery** round it, as TestMap has, is a second `VoxelLevel` with **Scenery**
    ticked and a `LevelData` of its own, over a ground plane; `Docs/LEVELS.md`, "Scenery", has how deep
    it must be and why. TestMap's fits a battlefield of its size and place alone: one that is bigger or
@@ -534,9 +536,8 @@ click does apart from the editor, and `LevelData` is a plain resource.
 
 ## Known gaps: what it does not do
 
-- Build maps from plots and parcels, the user's next step ("In a subsequent step, we will allow
-  creating separate maps with our level editor that serve as plots or parcels."): a map is one painted
-  level.
+- Check a plot or a parcel: it paints them as any level, and **Show Random Parcels** on a plot shows it filled, but what they have to
+  keep to (`Docs/PLOTS.md`) is for whoever paints to see to.
 - Auto-tile: a fence's or a wall's ends, corners and joints are placed piece by piece, and so is a
   post on the corner where two lengths meet.
 - Offer a kind drawn for corners: none is yet (the user's choice, 2026-10-27), so Corner is chosen by
@@ -598,7 +599,7 @@ click does apart from the editor, and `LevelData` is a plain resource.
 - "Include a basic brush in the level editor that allows placing multiple pieces at a time (such as
   a full tree)"
 - "For now we are going to stick with whole maps. In a subsequent step, we will allow creating
-  separate maps with our level editor that serve as plots or parcels."
+  separate maps with our level editor that serve as plots or parcels." (That step came on 2027-01-01.)
 - 2026-10-27: "Update the level editor to allow placing voxel models on the corners of tiles. This
   should continue to follow all pre-existing rules." Asked how, they chose: to the fight a piece on a
   corner is decoration only; it stands on what is under it, holds up the corner above, and holds up

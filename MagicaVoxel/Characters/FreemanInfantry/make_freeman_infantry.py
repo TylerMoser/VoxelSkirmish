@@ -30,7 +30,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'FREEMAN_INFANTRY', """
 [code]Characters/FreemanInfantry.vox[/code]: the Freemen's Infantry, in a quilted coat and a kettle hat
-([code]characters/FreemanInfantry/[/code] draws him).""", [
+([code]MagicaVoxel/Characters/FreemanInfantry/[/code] draws him).""", [
         ('The pouch on his belt.', ['Hips'])])
 
 

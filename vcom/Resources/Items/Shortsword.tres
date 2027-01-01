@@ -10,7 +10,7 @@ model = ExtResource("2_model")
 display_name = "Shortsword"
 description = "A light, quick blade whose point finds the gaps in a coat of mail.
 
-2–4 damage, +10% to hit, Armor Piercing 2. Every strike takes 1 action.
+2–4 damage, Armor Piercing 2. The first strike of a turn takes 1 action, and each one after it 2 actions.
 
 Graze: a strike that misses still does half damage.
 Puncture 1: +1 damage to a target in armor, if their Armor is 2 or less.
@@ -20,9 +20,9 @@ tags = Array[StringName]([&"melee"])
 sound = &"sword_light"
 hold = &"shortsword"
 action_icon = ExtResource("9_action_icon")
-strike_bonus = 10
 armor_piercing = 2
 damage = 3
 crit_chance = 5
 graze = true
 puncture = 1
+additional_attack_actions = 1

@@ -143,7 +143,7 @@ const DWARF := {
 		&"RightHand": Vector3(-15.5, 15.5, -0.5),
 		# The legs a thigh and a shin of 3, two voxels shorter than the
 		# mannequin's, so it reads as a dwarf; the clips, written for the
-		# mannequin's, still fit (characters/RIG.md, "The dwarf").
+		# mannequin's, still fit (MagicaVoxel/Characters/RIG.md, "The dwarf").
 		&"LeftUpperLeg": Vector3(2.5, 7, -0.5),
 		&"LeftLowerLeg": Vector3(2.5, 4, -0.5),
 		&"LeftFoot": Vector3(2.5, 1, -0.5),
@@ -174,7 +174,7 @@ const DWARF := {
 	},
 	## In model voxels (x 0-34, the middle column 17; y 2-11, the body's front 3 and
 	## the legs' middle 7, with room for a beard ahead of them), as
-	## [code]make_dwarf_c.py[/code] draws it, which [code]characters/_tools/build.py[/code]
+	## [code]make_dwarf_c.py[/code] draws it, which [code]MagicaVoxel/Characters/_tools/build.py[/code]
 	## checks every voxel's bone against.
 	"regions": [
 		# The drums, everything from z 26 up.
@@ -319,7 +319,7 @@ const DWARF := {
 	"own_colors": true,
 }
 
-## What a dwarf's beard adds to him, any of those in [code]characters/Beards/[/code]: a layout
+## What a dwarf's beard adds to him, any of those in [code]MagicaVoxel/Characters/Beards/[/code]: a layout
 ## to make his from, after [constant DWARF].
 const DWARF_BEARD := {
 	"joints": {
@@ -353,7 +353,7 @@ const DWARF_BEARD := {
 }
 
 ## [code]Characters/DwarfGuardian.vox[/code]: the Dwarven Guilds' Guardian, the dwarf with a
-## long braided beard, and a ram's horns on his helmet ([code]characters/DwarfGuardian/[/code]
+## long braided beard, and a ram's horns on his helmet ([code]MagicaVoxel/Characters/DwarfGuardian/[/code]
 ## draws him).
 const DWARF_GUARDIAN := {
 	"from": [DWARF, DWARF_BEARD],
@@ -377,7 +377,7 @@ const DWARF_GUARDIAN := {
 }
 
 ## [code]Characters/DwarfInitiate.vox[/code]: the Dwarven Guilds' Initiate, in a tunic and hood
-## with a goat's short horns and a beard too short to hang ([code]characters/DwarfInitiate/[/code]
+## with a goat's short horns and a beard too short to hang ([code]MagicaVoxel/Characters/DwarfInitiate/[/code]
 ## draws him).
 const DWARF_INITIATE := {
 	"from": [DWARF],
@@ -401,7 +401,7 @@ const DWARF_INITIATE := {
 
 ## [code]Characters/DwarfGuildgunner.vox[/code]: the Dwarven Guilds' Guildgunner, in a coat and
 ## cape with a round beard, goggles on his cap and a young ram's horns
-## ([code]characters/DwarfGuildgunner/[/code] draws him).
+## ([code]MagicaVoxel/Characters/DwarfGuildgunner/[/code] draws him).
 const DWARF_GUILDGUNNER := {
 	"from": [DWARF, DWARF_BEARD],
 	## What is on his helmet and is no horn: no hand is kept clear of it.
@@ -439,7 +439,7 @@ const DWARF_GUILDGUNNER := {
 }
 
 ## [code]Characters/DwarfBreaker.vox[/code]: the Dwarven Guilds' Breaker, a smith with bare
-## shoulders, a forked beard and an old ram's great horns ([code]characters/DwarfBreaker/[/code]
+## shoulders, a forked beard and an old ram's great horns ([code]MagicaVoxel/Characters/DwarfBreaker/[/code]
 ## draws him).
 const DWARF_BREAKER := {
 	"from": [DWARF, DWARF_BEARD],
@@ -472,7 +472,7 @@ const DWARF_BREAKER := {
 	},
 }
 
-## What every person's layout is made from who is drawn on the body of [code]characters/Human/human.py[/code], the
+## What every person's layout is made from who is drawn on the body of [code]MagicaVoxel/Characters/Human/human.py[/code], the
 ## Freemen and the Dark Ones: four voxels taller to the eyes than a dwarf, narrower and shallower, his legs to be
 ## seen. What he wears that moves by itself is in the three after it, for those with any of it.
 const HUMAN := {
@@ -631,7 +631,7 @@ const HUMAN_TAIL := {
 }
 
 ## [code]Characters/FreemanInfantry.vox[/code]: the Freemen's Infantry, in a quilted coat and a kettle hat
-## ([code]characters/FreemanInfantry/[/code] draws him).
+## ([code]MagicaVoxel/Characters/FreemanInfantry/[/code] draws him).
 const FREEMAN_INFANTRY := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SKIRT],
 	"regions": [
@@ -641,7 +641,7 @@ const FREEMAN_INFANTRY := {
 }
 
 ## [code]Characters/FreemanMarksman.vox[/code]: the Freemen's Marksman, a gamekeeper in tweed with a deerstalker,
-## a pipe and a game bag ([code]characters/FreemanMarksman/[/code] draws him).
+## a pipe and a game bag ([code]MagicaVoxel/Characters/FreemanMarksman/[/code] draws him).
 const FREEMAN_MARKSMAN := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
 	"regions": [
@@ -657,7 +657,7 @@ const FREEMAN_MARKSMAN := {
 }
 
 ## [code]Characters/FreemanRaider.vox[/code]: the Freemen's Raider, a cuirassier in a breastplate and a crested
-## helmet with a horse's tail ([code]characters/FreemanRaider/[/code] draws him).
+## helmet with a horse's tail ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).
 const FREEMAN_RAIDER := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT, HUMAN_TAIL],
 	"regions": [
@@ -671,7 +671,7 @@ const FREEMAN_RAIDER := {
 }
 
 ## [code]Characters/Freeknight.vox[/code]: the Freemen's Freeknight, in mail, a long surcoat and a great helm
-## ([code]characters/Freeknight/[/code] draws him).
+## ([code]MagicaVoxel/Characters/Freeknight/[/code] draws him).
 const FREEKNIGHT := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
 	"regions": [
@@ -681,7 +681,7 @@ const FREEKNIGHT := {
 }
 
 ## [code]Characters/DarkCultist.vox[/code]: the Dark Ones' Cultist, in a torn robe with a rope round it
-## ([code]characters/DarkCultist/[/code] draws him).
+## ([code]MagicaVoxel/Characters/DarkCultist/[/code] draws him).
 const DARK_CULTIST := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SKIRT],
 	"regions": [
@@ -691,7 +691,7 @@ const DARK_CULTIST := {
 }
 
 ## [code]Characters/DarkLegionnaire.vox[/code]: the Dark Ones' Legionnaire, in dark iron, a torn surcoat and a
-## helm ([code]characters/DarkLegionnaire/[/code] draws him).
+## helm ([code]MagicaVoxel/Characters/DarkLegionnaire/[/code] draws him).
 const DARK_LEGIONNAIRE := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
 	"regions": [
@@ -701,7 +701,7 @@ const DARK_LEGIONNAIRE := {
 }
 
 ## [code]Characters/DarkChosen.vox[/code]: the Dark Ones' Chosen, a Legionnaire with a crab's claw, half a reef
-## and a tentacle on him, and an eye in his chest ([code]characters/DarkChosen/[/code] draws him). The stalk, the
+## and a tentacle on him, and an eye in his chest ([code]MagicaVoxel/Characters/DarkChosen/[/code] draws him). The stalk, the
 ## ends of the tentacle and his claw stir by themselves ([code]StirModifier.gd[/code]).
 const DARK_CHOSEN := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
@@ -754,7 +754,7 @@ const DARK_CHOSEN := {
 }
 
 ## [code]Characters/DarkLord.vox[/code]: the Dark Ones' Lord, in dark iron and gold, his helm crowned
-## ([code]characters/DarkLord/[/code] draws him).
+## ([code]MagicaVoxel/Characters/DarkLord/[/code] draws him).
 const DARK_LORD := {
 	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
 	"regions": [

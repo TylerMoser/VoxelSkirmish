@@ -33,7 +33,7 @@ def draw():
 def layout():
     return human.layout(draw(), 'FREEKNIGHT', """
 [code]Characters/Freeknight.vox[/code]: the Freemen's Freeknight, in mail, a long surcoat and a great helm
-([code]characters/Freeknight/[/code] draws him).""", [
+([code]MagicaVoxel/Characters/Freeknight/[/code] draws him).""", [
         ('The foot of his helm, and the cross on it.', ['Hat'])])
 
 

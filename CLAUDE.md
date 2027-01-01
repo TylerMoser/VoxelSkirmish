@@ -6,11 +6,9 @@ working in the code.
 
 It is a fork of VCOM (git remote `upstream`, fetch only: never push there), being turned into a
 different game: a campaign of rosters kept in menus, as in Mordheim or Necromunda, fought out in battles
-between two players or against the computer. It was first cut back to its combat (2026-12-26), without VCOM's
-world map and its older combat maps, `BoundaryMap` and `CombatMap`. The main
-scene is `Scenes/MainMenu.tscn`, and the one battle `Scenes/TestMap.tscn`. Git keeps what went, at
-1340af70. `BoundaryMap` still turns up in `Docs/` where something was measured or checked on it: it was
-the same field and ring of forest as TestMap's, without the house and lamps.
+between two players or against the computer. It was first cut back to its combat (2026-12-26). The main
+scene is `Scenes/MainMenu.tscn`, and every battle `Scenes/Battle.tscn`, on ground put together from plots and
+parcels (`Scenes/TestMap.tscn`, the map there was, is for tests). Git keeps what went, at 1340af70. `BoundaryMap`, in `Docs/`, was TestMap's field and forest without the house and lamps.
 
 ## Layout
 
@@ -24,8 +22,8 @@ drawn whole and cut into the game's three pieces by its `make_street_lamp.py` (`
 replaced, `BaseCharacter.vox`, no longer in the game. The fence, the stone wall and the tall grass have
 their only copies in `vcom/Blocks/`. `Icons/` holds placeholder icons for the UI; those in the game are copied to `vcom/UI/Icons/`.
 `todo.txt` is the user's own plan for the game.
-`characters/`, beside it, is where the twelve unit types' models are made: read its `README.md`, `GUIDE.md`,
-`RIG.md` and `PALETTE.md` first; `python characters/_tools/build.py DwarfGuardian` redraws one and puts it in the game.
+`MagicaVoxel/Characters/` is where the twelve unit types' models are made: read its `README.md`, `GUIDE.md`,
+`RIG.md` and `PALETTE.md` (a faction's shared colours) first; `python MagicaVoxel/Characters/_tools/build.py DwarfGuardian` redraws one and puts it in the game.
 
 The look is style 05 of VCOM's visual styles, Colour Bounce: in every combat map's Environment, sky and
 sun (sun from the camera's left, blue procedural sky, SSAO and SSIL), plus 4x MSAA in `project.godot`.
@@ -39,7 +37,7 @@ camera over a shoulder as an attack is lined up, and close on attacks as they pl
 gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the tactical camera moves), `CUTAWAY.md` (seeing inside
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
 breakable block, voxel wear, loose models, the physics of debris), `DYING.md` (going down, being brought up, dying for good, wounds
-kept between battles), `FACTIONS.md` (the three factions, their unit types
+kept between battles), `ENEMY_AI.md` (how the computer's units decide, what they know and bring), `FACTIONS.md` (the three factions, their unit types
 and every skill and action of theirs), `FOG.md` (the fog of war: who is revealed
 to whom, how it is shown, turning it off), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
@@ -52,7 +50,8 @@ MagicaVoxel and overriding it, omni and area lights, broken lamps going dark),
 `MEDKIT.md`, `MELEE.md` (the melee weapons and their rules, critical hits, stunning, Armor Piercing, Armor and Defense,
 adding a weapon), `MULTIPLAYER.md` (the server every battle runs on, the line to it, matches between two
 players, a dedicated server), `MENUS.md` (the main menu and its dialogs, rosters and saving them, hiring,
-the shop, settings, and recipes for adding a page, a setting, a faction, a unit type), `ROSTER.md`
+the shop, recolouring, settings, and recipes for adding a page, a setting, a faction, a unit type), `PLOTS.md` (plots
+and parcels: how each battle's ground is drawn and laid, and making either), `ROSTER.md`
 (characters and the units they become, equipment, items and the inventory), `SHIELDS.md` (the shields, raising one as a hit
 lands, how the battle holds an attack for it, hunkering behind the Tower Shield), `SHOOTING.md` (sight and
 leaning out, lining up, confirming and settling shots and strikes), `SKILLS.md`, `SOUND.md` (every sound and
@@ -109,6 +108,7 @@ vcom/Scripts/
                        line_up_strike() / let_go(); roll() ... wrap() round an attack; skip(); static targeting, often
     CameraScout.gd     finds it a place, the best of several, or null: the tactical view stays
     CameraShot.gd      a view; SlowMotion.gd: static run_at(), unslowed(delta) (real seconds, for a match's clocks)
+  Battlefield.gd       Battle.tscn's root: lays its ground out as it enters the tree; static next (Docs/PLOTS.md)
   Settings.gd          autoload: player_name, last_address, resolution, fullscreen, targeting_camera, action_cameras,
                        blood, area_lights, set_volume(); user://settings.cfg
   MatchCode.gd         a code to join a match by: make(), clean(); unused until Epic's services (Docs/MULTIPLAYER.md)
@@ -117,7 +117,7 @@ vcom/Scripts/
                        keys: arrows, use_arrows()); static menu_up (a menu over a battle still running)
   Campaign.gd          autoload: state that outlives a scene; rosters, roster (the open one) and its inventory and
                        gold; create_roster(), open_roster(), delete_roster(), save(); dismiss(), equip() / unequip(), learn(), take_class(), hire(), buy(),
-                       sell() (each refused in battle, and saved); write_lore() (saved within 2 s); in_mission; client (the match being played) and the
+                       sell() (each refused in battle, and saved); write_lore(), recolor() (saved within 2 s); in_mission; client (the match being played) and the
                        server of one run here; FACTIONS, enemy_faction (a probe's); start_battle(map, chosen, fog), host_match(), join_match(), rejoin_match(),
                        leave_match(), battle_on() (a map's own battle); squad(count) (who fights: those chosen),
                        SQUAD_SIZE; _record() (what the battle says happened, on to the roster): lose() (killed in
@@ -217,13 +217,10 @@ vcom/Scripts/
                        and a bobbing marker; snap_to(), current(), moved
     TileGrid.gd        map node: the optional tile grid (G, or the System tab), drawn by the level's shader;
                        static shown, set_shown(), toggle()
-  AI/
-    EnemyAI.gd         Resource base: choose_action(tactics) -> AIAction
-    AssaultAI.gd       reload when empty, close in, point-blank when adjacent, best odds with the last action, top
-                       up a part-spent magazine with nothing else to do
-    AIAction.gd        MOVE (path) / SHOOT (shot + estimate) / RELOAD (reload_gun()) / END_TURN
-    Tactics.gd         shared queries: adjacent_foes, shots_at (none with no round), best_shot, reload(), advance,
-                       paths
+  AI/                  what the computer's units decide (Docs/ENEMY_AI.md, its scripts in full)
+    EnemyAI.gd         Resource base; TacticalAI.gd, the one in use, whose TacticalThought.gd plans a turn
+    AIAction.gd        an order, as a player's; Behaviors/ and Considerations/, the pieces a plan is made of
+    Tactics.gd         shared queries, static is_next_to(); Intel.gd, what a side knows of its enemies
   Level/               combat maps as levels of voxel pieces (Docs/LEVELS.md, its scripts in full)
     VoxelLevel.gd      @tool map node (Level, Scenery): builds rules, volume and renderer; place() / remove();
                        cutaway_heights, cut_away() -> cut_changed, is_cut_away(), reveal(), is_under_building(),
@@ -241,6 +238,8 @@ vcom/Scripts/
                        from the view, their shadows still cast); use_fine_shadows() (area lights' shadows from
                        copies cut fine, Docs/LIGHTS.md); SceneryRenderer.gd
     LevelImport.gd     a GridMap as a LevelData; LevelEditing.gd (what an editor click does)
+    BattleLayout.gd    which plot and parcels a battle is on: roll(), facts(), lay(); MapSet.gd (those there are:
+                       Resources/Maps/), Plot.gd, Parcel.gd, ParcelSlot.gd (@tool, their scenes) (Docs/PLOTS.md)
   Terrain/             breaking and wearing pieces, and debris (Docs/DESTRUCTION.md, its scripts in full)
     TerrainDestruction.gd  breaks struck and blasted pieces, drops what they held and units left on nothing;
                            block_broken; make_piece() / pieces_in(); break_figure() (a dying unit's figure)
@@ -261,7 +260,7 @@ vcom/Scripts/
                            GlassShardShine.gdshader a shard's, Voxels.gdshaderinc what the voxel shaders share;
                            FogOfWar.gdshaderinc how the fog of war dims anything, PlainColor.gdshader whatever is in
                            plain colours of its own (VoxelModel.plain_material(): debris, crates' boards)
-    SceneryGround.gd       TestMap's scenery ground plane (Docs/LEVELS.md)
+    SceneryGround.gd       the scenery's ground plane (Docs/LEVELS.md)
   Blood/               wounds, drops, stains and pools, all for show (Docs/BLOOD.md, its scripts in full)
     Blood.gd           map node: on every Unit.hurt wounds the figure and sprays drops; static enabled
     BloodFlow.gd       blood running over voxel faces, cheapest first
@@ -281,6 +280,7 @@ vcom/Scripts/
   Characters/          the rigged figures units wear, and how it is baked (Docs/ANIMATIONS.md; its scripts in full in 18)
     CharacterModel.gd  the figure's runtime (Character_Bigger.tscn's root): its AnimationTree, facing, hops, gear in its
                        sockets, leaning out, the calls that only show things; break_apart(); tint / paint()
+    FigureColors.gd    which colours a figure's model wears, to recolour
     FigureVoxels.gd    a figure's voxels, read from its .vox at run time: body, posed bones, pick_wound(), crumble()
     AimModifier.gd     SkeletonModifier3D: bends spine + chest to aim up or down, turns the head to look;
                        HangModifier.gd, after it: a beard or horsehair, hanging and swaying; StirModifier.gd: the Chosen's
@@ -295,6 +295,7 @@ vcom/Scripts/
                        experience, equipment slots; take_class(), can_change_class(); ability_level(); hire_cost and hire() (a unit type's: a copy), unit_type
     Roster.gd          characters in display order; its name, faction, inventory, gold, id
     Faction.gd         Resource: name, description, recruits (the unit types it can hire), teaches (its FactionTree)
+    Livery.gd          the colours a player gave a roster's or a character's models, by place; FactionPalette.gd (their names)
     RosterStore.gd     rosters to and from user://rosters, a JSON file each (Docs/MENUS.md)
     FactionTree.gd     SkillSource: what a faction teaches all of its; UnitTree.gd, what one unit type can learn
     CharacterClass.gd  SkillSource: what someone trained as, and a line on it; one tree, as Main Class or Multi-Class
@@ -336,6 +337,7 @@ vcom/Scripts/
       NamePage, HomePage, RosterListPage, FactionPage, SquadPage, HostPage, JoinPage, RejoinPage, SettingsPage.gd
       FogSwitch.gd     the button on the host's page (and the join page of whoever leads) turning the fog of war off
       CharactersTab, HireTab, ShopTab, LoreTab.gd   the open roster's tabs
+      RecolorPage.gd   its models' colours or one character's: SwatchButtons, a ColorEditor (ColorSlider)
     MenuStyle.gd       the menus' colours, boxes and buttons; MenuDialog.gd (a question over a TabbedMenu:
                        show_dialog()); LoadingWheel.gd
     TextEntry.gd       a line typed in, by a real keyboard or the gamepad's: the only kind of one-line box to use;
@@ -372,12 +374,11 @@ vcom/Scripts/
     SoundTab.gd        the volumes, a VolumeSlider.gd each, which the Settings page shares
     ControlsTab.gd     SubTabs: every control, keyboard's or controller's, opening on the one in use (Docs/HUD.md)
     BattleReportScreen.gd TabbedMenu over a finished battle: a row a squad member, and the gold (Docs/MENUS.md)
-    CampaignTab.gd     the tab it opens on: a placeholder line, the party's gold bottom-right
+    CampaignTab.gd     the tab it opens on: the party's gold
     CharacterBrowser.gd strip of CharacterButtons across the top; under it SubTabs of CharacterPages
     RosterTab.gd       the pause menu's CharacterBrowser of Campaign.roster
     CharacterPage.gd   base for Details / Equipment / Skills / LorePage: show_character() -> _refresh()
-    DetailsPage.gd     the character's stats as one name / value list (HP as left / most); experience bar
-                       bottom-right
+    DetailsPage.gd     the character's stats, a name / value list; their figure, as equipped (FigurePreview.gd); experience
     EquipmentPage.gd   SlotButtons along the top; an ItemBrowser under them to equip into the selected slot
     SlotButton.gd      a slot's name and what is in it
     SkillsPage.gd      a column per tree, a SkillTreeView each, the trees scrolling under their headings; learns a
@@ -386,8 +387,10 @@ vcom/Scripts/
     SkillButton.gd     a node: a circle styled locked / available / learned, a ring for each take left
     ClassPicker.gd     the classes to choose from, in a class's column of the Skills page; CLASSES, every one there is
     SkillTooltip.gd    the panel beside a node: the skill's name, flavor, the level taken and the next
-    CharacterButton.gd portrait (or colour swatch) with the name under it
-    SubTabs.gd         the underlined second-level tab row both tabs above use
+    Portrait.gd        whoever the UI means: their own figure's head, photographed by
+                       PortraitStudio.gd in their colours (Docs/MENUS.md); FigureScenes.gd loads figures
+    CharacterButton.gd a Portrait with the name under it
+    SubTabs.gd         the underlined second-level tab row
     InventoryTab.gd    SubTabs: Weapons, Armor, Battle Items, each an ItemBrowser; follows inventory.changed
     ItemBrowser.gd     split view: grid of ItemSquares left, selected item's name + description right;
                        optional action button (Equip), also Enter / double-click on a square; item_activated
@@ -470,9 +473,8 @@ where one it cannot take right now is dimmed; `ActionController.activate()` chec
 child, the default, must need nothing. What a unit carries is `Unit.equipment`, copied from its
 character's slots as it enters the map (see Squad units below), and never changes mid-battle: with every
 grenade thrown, Throw Grenade is only dimmed. The bar asks `is_granted` on every `changed`. Use Medkit is the one grant that
-also follows where the unit stands, which a move (and its `changed`) brings. A unit with no character (enemies,
-the harness) carries just its `weapon`, `Rifle.tres` when the scene sets none. Enemies are not gated:
-their AI shoots whatever it carries.
+also follows where the unit stands, which a move (and its `changed`) brings. The computer's units carry a
+`Loadout`; the harness's just a `weapon`, `Rifle.tres` when the scene sets none.
 
 **A unit with two weapons to choose between has a button for each** (the user's, 2026-12-29: `Docs/HUD.md`, "The
 action bar"). Shoot, Overwatch and Reload, and Strike with two unlike melee weapons, set `UnitAction.by_weapon`, and
@@ -592,9 +594,8 @@ Rifle, a machine gun's burst being one; 0 for a gun that never runs dry) and a `
 stateless shared resource, and the rounds left are `Combatant.loads`, a number a gun (`rounds`, the one in hand), filled as the battle begins, so
 every battle starts full and nothing is kept on the character. `Battle._fire()` takes one off for every
 shot, and nothing lines a shot up without a round: `can_fire()` is asked by Shoot, Overwatch, `Reactions`
-and the AI's `Tactics`. `ReloadAction` (a gun with a magazine; dimmed while it is full) plays
-`Unit.reload()`, which fills it at the clip's `seat`. Enemies reload too, the assault AI when empty or
-with nothing else to do. `AmmoIndicator`, a HUD node in each map, draws the magazine of the selected squad member's gun in
+and the AI. `ReloadAction` (a gun with a magazine; dimmed while it is full) plays
+`Unit.reload()`, which fills it at the clip's `seat`. Enemies reload too. `AmmoIndicator`, a HUD node in each map, draws the magazine of the selected squad member's gun in
 use. `Docs/AMMO.md` has the rest.
 
 **Highlights are named layers.** `TileHighlights.set_layer(name, {tile: Color}, fill)` — each caller
@@ -696,7 +697,7 @@ uses, items and the inventory, the Roster tab, how to probe them and their gaps.
 touching characters, equipment or items.
 
 **Every unit wears a rigged voxel figure, only for show**: its unit type's (`Character.figure`, put on by `Unit.wear()`; each of the
-twelve has one, in colours of its own, `characters/RIG.md`), or with none this one. A unit's `Model` child is an instance of
+twelve has one, in colours of its own, which players change, `Docs/MENUS.md`, "Recolouring"), or with none this one. A unit's `Model` child is an instance of
 `Scenes/Character_Bigger.tscn`, which
 `Scripts/Characters/BakeCharacter.gd` makes from `Characters/Character_Bigger.vox`, with its skinned
 mesh and its animation library (the two `.res` beside the model). The user drew it to stand out in a
@@ -781,14 +782,12 @@ and what was decided with the user. Read it before touching skills, trees or the
 pattern. Something optional (like `ShotOverlay` in `ShootAction` and `TurnManager`) errors but
 carries on behind `if x != null`; something essential bails.
 
-**Enemy AI is a `Resource` that only decides.** Each enemy has `Unit.ai` (like `Unit.weapon`), set in
-the scene to a shared `.tres` such as `Resources/AI/Assault.tres`. `Battle._play_computer()` asks
-`ai.choose_action(Tactics.new(...))` once per action, of `Combatant`s on the `Board`, and carries out the
-`AIAction`, charging squad costs: `moves_for(tiles)` for a move (at least 1, and cut to what the
-unit can afford), `shoot_cost()` for a shot, `reload_cost()` for a reload. So a new enemy type is an
-`EnemyAI` subclass plus a `.tres`; no turn, reaction or camera code changes. Put reusable queries on
-`Tactics`, not in one AI. AI resources are shared between units, so they must stay stateless (the same
-rule as `Weapon`). An enemy with no `ai` sits its turn out with a warning.
+**Enemy AI is a `Resource` that only decides, and gives orders as a player does** (`Docs/ENEMY_AI.md`: read it before touching it, or what
+enemies carry). `Battle._play_computer()` has a unit's `ai` think over each thing it does, a little a tick, and puts
+the `AIAction` it comes to through `_act()`. It knows only what its side sees and remembers (`Intel`), never an
+unseen enemy's `position`. What it can do is a list of `AIBehavior`s, what it thinks of in choosing a place one of
+`AIConsideration`s, and how it weighs them a `Temperament`'s numbers, so a new trick is one script and a new kind of enemy a `.tres`. AI
+resources are shared, so stateless. Each unit type's AI and loadouts are its `EnemyType` (`Resources/Enemies/`).
 
 **Every walk is played by `Reactions.walk()`, and nobody is ever waited on for more than
 `Battle.REACTION_SECONDS` (5) a trigger** (`Docs/MULTIPLAYER.md`, "Reactions": read it before touching
@@ -819,11 +818,14 @@ standing in each cell and across each edge, whole until they break, which a `Boa
 through `CombatGrid`, its `level_path`; the battle's own from `BattleMap`). Nothing in the rules reads a
 voxel but a round's trace. The editor is a Godot editor plugin (`addons/level_editor/`): select a `Level`
 and paint from the panel beside the 3D view, its keys its own while a level is selected. `Docs/LEVELS.md`
-has all of the level (the data, the volume and why 32³, the mesher and shader, collision, scenery, the
-edge rules, destruction and blood on the volume, how the maps came over, how to probe it, its gaps and
-what was decided without asking), and `Docs/LEVEL_EDITOR.md` all of the editor (every control, how
-painting behaves, making a map, adding kinds and brushes, how it works, probing it, its gaps); read them
-before touching a level or the editor.
+has all of the level, and `Docs/LEVEL_EDITOR.md` all of the editor; read them before touching either.
+
+**Every battle's ground is a plot with parcels laid in it, drawn at random** (the user's, 2027-01-01; `Docs/PLOTS.md`: read it
+before touching this or painting either). A `Plot` is a battlefield 44 by 60 with its corridors, its ring of trees, six starts a side
+and eight gaps, each a `ParcelSlot`; a `Parcel` is 13 by 10. `MatchServer` rolls a `BattleLayout`, `start` tells it (`layout`), and the
+battle and each game `lay()` the same level, to the last piece: so nothing in there may draw on chance. `Battle.tscn` is all the rest of a
+battle, and `TestMap.tscn` inherits it: a new HUD node or action goes there alone. On a plot's outermost tiles, paint nothing
+that can be climbed: units would leave the map over the trees.
 
 **Breakable blocks are data.** `BattleTerrain` breaks or wears the struck piece (`RayHit.piece`) on the
 battle's level as its kind says: its `PieceKind.destruction`, a `Destruction` resource. A kind with none
@@ -853,7 +855,7 @@ later too (`Unit.pass_through`). When a falling block has landed, and how a slot
 holds a wreck, are `Docs/DESTRUCTION.md`'s ("Stacks falling").
 
 **Coins are rolled as blocks break and go by tiles.** `BattleTerrain` rolls the `coin_chance` of every
-block that breaks (0 unless set; `BrightCrate1.tres` has 0.75), and says in its `Toll` which tile each
+block that breaks (0 unless set; `BrightCrate1.tres` has 0.25), and says in its `Toll` which tile each
 coin ends up on, once everything has fallen. The battle takes the coins on every tile a player's unit
 walks over, steps out to or drops on to: each is `Battle.COIN_GOLD` (1) in that side's purse, and
 `Campaign` puts it in the roster's gold as the message arrives, so it is kept whatever comes of the
@@ -992,15 +994,11 @@ frictionless capsule shoves debris aside, and a `FallingBlock` never collides wi
 Jolt's raised limits, its traps); read it before touching debris's bodies.
 
 **Scenery around a combat map is a second level, only drawn.** The rules, the camera and the
-destruction read only the `Level`: the battlefield and the ring of trees walling it in.
-`TestMap.tscn` places the forest beyond that ring in a sibling `VoxelLevel`, `Scenery`
-(`scenery` ticked), out to 75 tiles past the battlefield: no rules, no collision, nothing breaks or
-stains it, and `CameraRig`'s pan bounds stop at the battlefield. Put scenery there, never in
-`Level`. 75 tiles is the standard depth for a ring: anything that lets the camera see further (zoom,
-framing distance, pitch, FOV, window, `pan_margin`) needs it deepened, which is why
-`max_frame_distance` is kept to about what the zoomed-out camera sees. How it is kept cheap (no
-shadows, a `MultiMesh` a kind a region, coarser copies further out by `SceneryRenderer`'s constants, a
-ground plane, trunks only near the battlefield) and how 75 was found are `Docs/LEVELS.md`'s ("Scenery").
+destruction read only the `Level`: the battlefield and the ring of trees walling it in. The forest beyond that
+ring is a sibling `VoxelLevel`, `Scenery` (`scenery` ticked), out to 75 tiles past the battlefield: no rules, no
+collision, nothing breaks or stains it. Put scenery there, never in `Level`. 75 is the standard depth: anything that
+lets the camera see further (zoom, framing distance, pitch, FOV, window, `pan_margin`) needs it deepened. How it is
+kept cheap is `Docs/LEVELS.md`'s ("Scenery").
 
 **The view can be cut away to see inside buildings, and only the view** (`Docs/CUTAWAY.md`: read it before touching the
 floor selector or anything a cut hides). A kind marked `PieceKind.cutaway` (the walls, windows, gables and roofs) is a building
@@ -1077,7 +1075,8 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   Only the drop counts, never the target's armor or defense.
 - **A machine gun fires five rounds a shot** (the user's, 2026-12-28), rolled one by one: the first at the shot's
   chance, the second at 25 less, the rest at 50 less, none under 10 (`HitChance.BURST`, `BURST_LEAST`; a burst's
-  alone). It spends one of the magazine, costs its actions once, and fires all five whoever falls.
+  alone). It spends one of the magazine, costs its actions once, and fires all five whoever falls. What skills add to
+  its damage is for the first alone (the user's, 2027-01-01: `Blow.of_shot()`'s `is_later`).
 - **A unit that walks into someone its side does not see stops on the tile before them**, and pays for a walk
   that long, in whole actions as ever. Nothing it is shown first, a path or a tile, gives them away.
 - **A target is seen on its own tile, or on a tile it could lean out to** (`LineOfSight.lean_tiles()`, the
@@ -1105,6 +1104,7 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   and no reactions till their next turn. All of it is the same for the computer's units.
 - **Weakened is for whoever goes into a battle dying, and for all of it**, healed or not: 15 off Aim, Melee Accuracy and Evasion (`Combatant.weakened_by()`).
 - **Nobody who is up has a hole in their figure**, and no figure shows that its character came in dying (the user's).
+- **Armor is balanced by its price, not by how it works** (the user's, 2027-01-01).
 - **Armor and Defense both come off every hit, down to 0**, in `Combatant.take_damage(blow)`, which every hit goes
   through and which returns what was taken; the called result (`Ballistics.Outcome.damage()`, all its rounds') is that,
   not the weapon's damage. Neither touches the hit chance. Anything added to a hit's damage,
@@ -1139,8 +1139,8 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   Reflexes is offered at 0%, with its name (the user's, 2026-12-30).
 - **A Guardian's Never Lowered shield is always raised**, but for All Out Attack: ask `keeps_shield_up()` wherever one comes down.
 - **What an attack costs is only ever `Combatant.shoot_cost()` or `strike_cost()`**: the first of a turn with a weapon its
-  plain cost, every other its `additional_attack_actions` more (the user's, 2026-12-29: 1 for the Rifle, the Shotgun
-  and the medium and heavy melee weapons, 0 for the rest), each weapon counted apart in `fired` / `struck`. Reactions are not counted (`Docs/SHOOTING.md`, "Guns").
+  plain cost, every other its `additional_attack_actions` more (the user's, 2026-12-29: 1 for the Rifle, the Shotgun, the Sniper Rifle
+  and every melee weapon but the heavy ones, whose is 2, 0 for the rest), each weapon counted apart in `fired` / `struck`. Reactions are not counted (`Docs/SHOOTING.md`, "Guns").
   A Sharpshooter's first shot of a turn, with any gun, may cost 0 (Quickdraw), so **ask `actions >= shoot_cost()`, never `actions > 0`**, whether one can be
   taken; the turn does not end by itself while anyone has such a shot, and overwatch gives it up (the user's).
 - **Nobody carries two two-handed weapons** (`Weapon.two_handed`; the user's, 2026-12-29) but with the Heavy's Giant's Grip, two melee ones first and then
@@ -1168,7 +1168,7 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
 - **No item is ever used up** (the user's, 2026-12-30): a grenade is thrown and a medkit used so many times a battle, counted on the
   `Combatant`, and both are there for the next.
 - **Unleash fires every round there is, each shot an attack of its own** (the user's): at the odds first shown, though its target fall, through `Battle._fire()`
-  and `_about_to()` one after another, for 3 actions paid before the first (`Docs/SHOOTING.md`, "Emptying the magazine").
+  and `_about_to()` one after another, for 3 actions paid before the first, once a battle (`Combatant.unleashed`; `Docs/SHOOTING.md`, "Emptying the magazine").
 - **Whoever is `all_out` has nothing to protect them** till their next turn (the user's): no Armor, Defense, Evasion, cover, shield or hunkering. So ask
   `armor_value()`, `defense_value()`, `HitChance.evasion_of()` and `can_raise_shield()`, never the stats. `doubling`, their strikes twice as hard, ends with their own turn.
 - **The blast is what the preview shows**, but for anyone in the fog of war, whom the preview says nothing
@@ -1215,10 +1215,10 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
 - **Rounds tear through loose models and fly on.** Where a round goes is still decided against the
   grid alone; `round_flown` reports its line only once it has landed, and the loose models along it
   lose voxels. No loose model, nor any lump, ever stops a round or shelters anyone.
-- **A reaction is fired with the gun overwatch was taken with**, and the AI shoots with the one in hand.
+- **A reaction is fired with the gun overwatch was taken with.**
 - **Every shot spends one of its own gun's magazine, in `Battle._fire()`,** hit or miss, the
   squad's, the enemies' and reaction fire alike, and nothing offers a shot (Shoot, Overwatch, a
-  reaction prompt, the AI's `Tactics`) unless `Unit.can_fire()`. A reload fills the magazine, costs
+  reaction prompt, the AI) unless `Unit.can_fire()`. A reload fills the magazine, costs
   the gun's `Weapon.reload` in actions, and is never offered with the magazine full. Every battle
   starts with every magazine full.
 - **A raised shield is defense, for the rest of the turn it is raised in**, whosever turn, the hit it was raised against
@@ -1239,9 +1239,8 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   more), refilled in `start_turn()` and spent only by `spend_reaction()`. Overwatch spends all
   remaining actions, at least a first shot's (`overwatch_cost()`), to hold them, and lasts until the last is gone, two shots at one
   walk if wanted (the user's). Its shot takes `HitChance.reaction_penalty()` (15, less near a Support) via `for_shot(..., reaction = true)`.
-- **Enemy shots roll the odds their AI chose them by.** `Tactics` builds each `AIAction.shoot` with
-  its `HitChance` estimate, and `Battle` rolls that one; it never recomputes.
-- **Reactions are the player's call, never automatic**, against the computer and another player alike.
+- **The computer plays by a player's orders**, odds included, and is refused as a player is.
+- **Reactions are the player's call, never automatic**, against the computer and another player alike. The computer's fire with no window.
   Only an enemy *walking* in sight, or next to someone with Bladestorm, opens a window (not leaning out to shoot), on either player's turn;
   and, for whoever has Hair Trigger, one about to do what `Combatant.TRIGGERS` lists, a reaction of theirs included, and **before** it is done: down them
   and it never is (the user's, 2026-12-30).
@@ -1249,7 +1248,8 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   a reaction with the overwatch it was spent from.
 - **Keen Eye is points off the cover's penalty**, Hunkered included, at most all of it; High Ground and Plunging Fire are for
   sniper rifles alone (`Item.SNIPER`; the user's).
-  Keys `1`-`4` follow `PlayerSquad.members`, which is the squad panel's order; `5`-`8` are the same units' second choice.
+- **A side is at most six** (`MatchServer.MOST_IN_SQUAD`; the user's). Keys `1`-`6` follow `PlayerSquad.members`, which is the squad
+  panel's order; `7` `8` `9` `-` `=` Backspace are the same units' second choice.
 - **Two units are never on one tile**, whatever knocks somebody about in the middle of a walk: a walker stops short of
   anyone sent on to the rest of their way (`Battle._stop_walk_short_of()`, `walk_ends`).
 - **Every trigger gives `Battle.REACTION_SECONDS` to choose, all of them and no more** (the user's,
@@ -1276,6 +1276,7 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   rolls and throws are the same lit or dark, by day or at night, and both players see the same hour;
   a lamp is a corner piece, decoration to the fight.
 - **Lore is the player's own** (`Roster.lore`, `Character.lore`; `Docs/MENUS.md`): nothing in the rules reads it, and no opponent is sent it.
+- **So are their models' colours** (`livery`), which opponents are sent. They go by places in a faction's palette, in saves too: never move one.
 - **Sound is only for show, and tells nothing the player is not shown** (`Docs/SOUND.md`). Nothing in the
   rules reads it, it draws on its own generator, and nobody hidden by the fog of war is heard.
 - **Blood is only for show.** Nothing in the rules reads it: wounds, drops, stains and pools change no
@@ -1306,7 +1307,7 @@ G="/c/Program Files/Godot/Godot_v4.7-stable_win64_console.exe"
 # Rosters and settings are kept in user://: keep the player's own out of every run.
 export APPDATA="$(cygpath -w /abs/path/scratch)"
 
-# Does the main scene (the main menu) load without errors? A battle: add res://Scenes/TestMap.tscn.
+# Does the main scene (the main menu) load without errors? A battle: add res://Scenes/Battle.tscn.
 "$G" --headless --path . --quit-after 120
 
 # Render real frames, then Read a PNG. --headless CANNOT render; omit it.
@@ -1351,14 +1352,10 @@ through orders (`Campaign.client.order({...})`, or the actions). Set something u
 loads. A battle between two players is probed as `Docs/MULTIPLAYER.md` has it, and whether the map and the
 battle still agree, turn by turn, is the check to run after changing a rule.
 
-How to probe a subsystem split out into `Docs/` is in its file, under "Probing it", where it has one.
+How to probe a subsystem split out into `Docs/` is in its file, under "Probing it", where it has one; a death,
+`Docs/ANIMATIONS.md` (14.5).
 
-A death is probed headless too, with or without its unit dying: how, and how to read its lumps and
-dropped gear, is `Docs/ANIMATIONS.md`'s (14.5).
-
-An enemy's choice is `it.ai.choose_action(Tactics.new(it, battle.board, foes))` (its `kind`), `it` and
-`foes` the battle's `Combatant`s, and its turn is played out by ending the player's
-(`TurnManager.end_player_turn()`). Ammo is probed as `Docs/AMMO.md` has it.
+The enemy's turn is played out by ending the player's (`TurnManager.end_player_turn()`); its AI is probed as `Docs/ENEMY_AI.md` has it. Ammo is probed as `Docs/AMMO.md` has it.
 
 A `--script` probe's scene is not ready during `_initialize()`: its nodes' `_ready` runs once the
 main loop starts, so await a frame after `root.add_child()` before reading anything `_ready` sets up.
@@ -1385,7 +1382,7 @@ leaves it out of the global class cache, and every script referencing it fails w
 `Could not find type "X"`. Run `--headless --path . --import` once after adding one.
 
 **`_unhandled_input` runs in reverse tree order.** `ActionController` sits after `PlayerSquad` in
-`TestMap.tscn`, which is the only reason the active action can swallow `Tab` before the squad
+`Battle.tscn`, which is the only reason the active action can swallow `Tab` before the squad
 cycles. Do not reorder those nodes.
 
 **`get_tree().create_timer()` ignores the pause unless told not to.** Its `process_always` defaults
@@ -1524,8 +1521,7 @@ override replaces the base's method rather than adding to it.
 the class (`AIAction.reload()`), the name reaches the class's own `Script` object first, so
 `Script.reload()` ran and returned an error code where an action was wanted ("Trying to return a value
 of type int"). That is why the constructor is `AIAction.reload_gun()`; keep clear of `reload`, `new`,
-`get_class` and the rest of `Script`'s and `Resource`'s methods. Instance methods (`Unit.reload()`,
-`Tactics.reload()`) are fine.
+`get_class` and the rest of `Script`'s and `Resource`'s methods. Instance methods (`Unit.reload()`) are fine.
 
 **An enum must not share a name with a native class.** `TimeOfDay`'s `enum Time` failed to parse
 ("The member "Time" shadows a native class"), taking every script that names it with it; it is
@@ -1584,7 +1580,7 @@ with `Trying to assign invalid previously freed instance` the moment it reaches 
 the `is_instance_valid()` inside the loop never runs. Loop untyped and check first, as
 `CharacterModel.gear()` does; a probe that keeps a list of units across a fight needs the same.
 
-**Map coordinates:** floor blocks sit at `y=0` and walkable tiles at `y=1` in both current maps.
+**Map coordinates:** floor blocks sit at `y=0` and walkable tiles at `y=1` in every map.
 `CombatGrid.tile_position(tile)` is the floor surface (where units stand);
 `CombatGrid.cell_center(cell)` is the middle of a cell (used for eye positions).
 
@@ -1606,11 +1602,10 @@ passes `[]` to `CharacterModel.equip()`'s `Array[Item]`, or a literal list of po
 ## Known gaps
 
 - Players find each other by address, which across the internet needs the host's router to forward a port;
-  joining by code waits for Epic's services, put off by the user (`Docs/MULTIPLAYER.md`). Every battle is
-  on TestMap (`Docs/MENUS.md` has the menus' other gaps).
+  joining by code waits for Epic's services, put off by the user (`Docs/MULTIPLAYER.md`).
 
-The gaps of each subsystem split out into `Docs/` are in its file, under "Known gaps", voxel wear's and
-loose models' among them, and the figure's are `Docs/ANIMATIONS.md`'s (section 15); the rest are here.
+The gaps of each subsystem split out into `Docs/` are in its file, under "Known gaps"
+(`Docs/ANIMATIONS.md`, section 15); the rest are here.
 
 - A shared `Weapon` resource must stay stateless: per-unit state goes on the unit, as the rounds left
   in its magazine do (`Combatant.rounds`), not on the weapon.
@@ -1623,12 +1618,6 @@ loose models' among them, and the figure's are `Docs/ANIMATIONS.md`'s (section 1
   overhang cut loose far from what holds it stays up.
 - Voxels are read from the `.vox` files at `res://` on ready: an exported build must include `*.vox` as
   non-resource files, and there are no export presets yet.
-- The squad panel does not wrap: past about five members it runs under the action bar, which it does
-  in the harness (eight).
-- Enemies never strike, throw, hunker down or go on overwatch, so Parry and Lightning Reflexes do nothing against the
-  computer yet (the user's, to leave for now): their AI only shoots, so no enemy figure draws a melee weapon,
-  readies a grenade or ducks, though the same figure can. Nor do they carry medkits, and their AI never
-  heals or stabilizes anybody (the user's, for now).
 - Only crates leave coins, each worth 1 gold; enemies drop nothing. A coin in a cell with no ground
   anywhere below it, or under a block that cannot break, floats there out of reach until a win
   sweeps it up. A collapsed stack's coins can sit half buried in its boards. Combat has no gold
