@@ -5,7 +5,7 @@
 ## character was honestly hired, equipped and brought up. What it can tell is
 ## whether they could have been: a unit type some faction has for hire, items in
 ## slots that take them, no two of them two-handed weapons, classes they could have
-## chosen, skills in an order they can be learned. Anything else is
+## chosen, skills in an order they can be learned, wounds they could have come out of a battle with. Anything else is
 ## refused, which also keeps out every path that is not one of the game's own
 ## resources. Rosters kept by a server, with accounts, would settle the rest.
 ##
@@ -65,6 +65,8 @@ static func _read(sent: Variant) -> Character:
 		who.set(count, value)
 	if not _equip(who, sent.get("equipment")) or not _train(who, sent) or not _teach(who, sent.get("learned")):
 		return null
+	if not _hurt(who, sent.get("wounds"), sent.get("dying")):
+		return null
 	# Only now, as whether they may have a second class, or two weapons for both hands, goes by what they have learned.
 	return who if who.has_fair_classes() and who.two_hander_barring(&"weapon_2", who.weapon_2) == null else null
 
@@ -115,6 +117,18 @@ static func _teach(who: Character, learned: Variant) -> bool:
 				return false
 			ids.append(node.id)
 		who.learned[source] = Array(ids)
+	return true
+
+
+## Has [param who] be as hurt, and as near to dying, as they are sent as being. False if nobody could be: with no health to
+## fight with, or none lost and dying all the same.
+static func _hurt(who: Character, wounds: Variant, dying: Variant) -> bool:
+	if not (wounds is int and dying is int) or wounds < 0 or wounds >= who.total(&"max_health"):
+		return false
+	if dying < 0 or dying > Character.DYING_LIMIT or (dying > 0 and wounds == 0):
+		return false
+	who.wounds = wounds
+	who.dying = dying
 	return true
 
 

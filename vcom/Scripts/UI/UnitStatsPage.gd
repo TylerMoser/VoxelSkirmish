@@ -30,7 +30,7 @@ var _values: Array[Label] = []
 ## The values of the unit's battle, by name.
 var _battle := {}
 var _experience_bar: ProgressBar
-## What factions' skills have going on with it, a line each.
+## Whether it is weakened, and what factions' skills have going on with it, a line each.
 var _others: VBoxContainer
 
 
@@ -62,6 +62,9 @@ func _init(unit: Unit, client: MatchClient, who: Character) -> void:
 func refresh() -> void:
 	for i in STATS.size():
 		_values[i].text = _worth(STATS[i][1])
+	_battle["Dying"].text = "%d / %d%s" % [
+		_unit.state.dying, Character.DYING_LIMIT, "  (down)" if _unit.is_down() else ""]
+	_battle["Dying"].get_parent().get_parent().visible = _unit.state.dying > 0
 	_battle["Actions"].text = "%d / %d" % [_unit.actions_remaining, _unit.actions_per_turn] + (
 		"  (stunned: -%d next turn)" % Battle.STUN_ACTIONS if _unit.stunned else "") + (
 		"  (and %s)" % FreeMoveBadge.words(_unit.free_moves) if _unit.free_moves > 0 else "")
@@ -76,6 +79,8 @@ func refresh() -> void:
 	for old in _others.get_children():
 		_others.remove_child(old)
 		old.queue_free()
+	if _unit.state.weakened:
+		_others.add_child(MenuStyle.paragraph(WeakenedBadge.words(), 15, WeakenedBadge.COLOR))
 	for line in FactionBadges.lines_of(_unit):
 		_others.add_child(MenuStyle.paragraph(line, 15, FactionBadges.INSPIRED_COLOR))
 	_others.visible = _others.get_child_count() > 0
@@ -83,7 +88,7 @@ func refresh() -> void:
 	var tally: Array = known.tally
 	_battle["Damage Dealt"].text = str(tally[1])
 	_battle["Damage Taken"].text = str(tally[0])
-	_battle["Kills"].text = str(tally[2])
+	_battle["Downed"].text = str(tally[2])
 	if _who != null:
 		_battle["Experience Earned"].text = str(known.experience)
 		_battle["Experience"].text = "%d / %d" % [_who.experience, Character.EXPERIENCE_TO_LEVEL]
@@ -122,7 +127,7 @@ func _battle_column() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = SIDE_WIDTH
 	column.add_theme_constant_override(&"separation", 0)
-	var names := ["Actions", "Reactions", "Marked", "Magazine", "Damage Dealt", "Damage Taken", "Kills"]
+	var names := ["Dying", "Actions", "Reactions", "Marked", "Magazine", "Damage Dealt", "Damage Taken", "Downed"]
 	if _who != null:
 		names.append("Experience Earned")
 	column.add_child(_heading("This Battle"))

@@ -1,4 +1,4 @@
-## Use a medkit on a wounded ally standing next to the unit, or on the unit
+## Use a medkit on a wounded ally next to the unit, whom it brings up again if they are down, or on the unit
 ## itself, for one action, giving back the medkit's [member Medkit.heal] in
 ## health, and what skills add ([method Combatant.heal_with]), never above the most. It can be
 ## taken only while there is someone to treat, and a use of a medkit for them to draw on ([method supplier]):
@@ -10,7 +10,7 @@
 ## times it can still be used are all of a medkit and somebody to heal, never of the unit using it.
 ##
 ## A use is drawn from the unit's own medkits first (once a battle for each it carries, or more with the
-## skill), and where those will not do, or if it carries none, from a squad member next to it whose will
+## skill), and where those will not do, or if it carries none, from a squad member next to it whose will, up or down
 ## ([method _sources]): the use is theirs, so it is gone for them too. A unit
 ## carrying a medkit always has the action, dimmed with nothing to draw on; one
 ## carrying none has it only while a squad member with a use to lend stands next to it
@@ -139,7 +139,7 @@ func describe(unit: Unit) -> String:
 		var further := ally.state.ability_amount(Abilities.LONG_TOSS)
 		if further > reach and _uses_for(unit, ally) > 0:
 			whom += ", or %s within %d tiles" % [ally.display_name, further]
-	return "Heal %s, or a wounded ally %s%s. Costs %s." % [
+	return "Heal %s, or a wounded ally %s%s. Anyone down is brought up again. Costs %s." % [
 		unit.display_name, whom, ", by up to %d HP" % most if most > 0 else "", actions_text(COST)]
 
 
@@ -201,7 +201,7 @@ func current_target() -> Variant:
 
 
 func confirm_hint() -> String:
-	return "Heal"
+	return "Revive" if current_target() != null and (current_target() as Unit).is_down() else "Heal"
 
 
 func cycles_targets() -> bool:
@@ -277,7 +277,7 @@ func _on_confirmed() -> void:
 		_heal()
 
 
-## Whom [param unit] can treat: the living, wounded allies there is a medkit for ([method supplier]),
+## Whom [param unit] can treat: the wounded allies, up or down, there is a medkit for ([method supplier]),
 ## its own side, nearest first, then itself if it is wounded. Last, so the ally
 ## beside it comes up first, as a strike's nearest target does.
 func _patients(unit: Unit) -> Array[Unit]:
@@ -293,18 +293,18 @@ func _patients(unit: Unit) -> Array[Unit]:
 	return patients
 
 
-## The rest of [param unit]'s side, those still standing, in the squad's order.
+## The rest of [param unit]'s side, up or down, in the squad's order.
 func _allies(unit: Unit) -> Array[Unit]:
 	var allies: Array[Unit] = []
 	for node in get_tree().get_nodes_in_group(ally_group):
 		var ally := node as Unit
-		if ally != null and ally != unit and ally.health > 0:
+		if ally != null and ally != unit:
 			allies.append(ally)
 	return allies
 
 
 ## Everyone whose medkits [param unit] can use where it stands, used or not: itself, if it carries any, then
-## the squad members standing next to it who do, in the squad's order.
+## the squad members next to it who do, those who are down too, in the squad's order.
 func _sources(unit: Unit) -> Array[Unit]:
 	var sources: Array[Unit] = []
 	if not unit.state.medkits().is_empty():
@@ -354,9 +354,10 @@ func _show_target(clicked := false) -> void:
 		var grid := controller.grid
 		_overlay.show_heal(
 			grid.cell_center(LineOfSight.eye_cell(grid.tile_at(_unit.global_position))),
-			grid.cell_center(LineOfSight.eye_cell(grid.tile_at(target.global_position))),
+			grid.cell_center(eye_cell_of(target, grid)),
 			target,
 			_gain(target),
 			true,
 			_kit_name(target),
+			confirm_hint(),
 		)

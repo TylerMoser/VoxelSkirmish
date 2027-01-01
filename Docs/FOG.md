@@ -69,7 +69,7 @@ eyes to look through (`begin()`) before it is ready.
 
 **Units** it hides with `Unit.set_fogged()`: figure, gear, marker, shadow and the body clicks land on.
 `Cutaway` hides units too, so the unit keeps the two reasons apart and is seen once it has neither. It looks
-for enemies on the frame anyone goes from one tile to another, dies or loses something solid in front of them,
+for enemies on the frame anyone goes from one tile to another, goes down, gets up, dies or loses something solid in front of them,
 so an enemy is there from the first frame a shot at them could be. They appear and vanish at once.
 
 **Coins** on ground nobody sees are hidden: whether one is still there only looking tells. **Everything else
@@ -126,6 +126,8 @@ shooter and the target of a shot, whoever strikes and is struck, cleaved through
 are shown as it goes off and no sooner (the user's), with the damage called over them. A reaction from the fog
 is shown the same way, and the camera frames it if it is out of view. Then they are hidden again, unless
 somebody sees them. **Nobody stays revealed for having fired** (the user's).
+
+**Somebody down sees nothing, and is seen as anybody is** (`Docs/DYING.md`): an enemy lying in the fog is hidden, and dying there makes no sound and takes no time.
 
 **An enemy's walk is watched where the squad sees it** (`Reactions.part_seen()`). Up to where it first comes
 into view it is walked at once (`skip()`), after the last tile it is seen on it goes the rest of the way at

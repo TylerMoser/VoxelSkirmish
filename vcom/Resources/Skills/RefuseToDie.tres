@@ -11,7 +11,7 @@ ability = &"refuse_to_die"
 
 [sub_resource type="Resource" id="Resource_uxigg"]
 script = ExtResource("1_uj58m")
-description = "While this character has a Devotion, the first attack of the battle that would kill them leaves them on 1 HP"
+description = "While this character has a Devotion, the first attack of the battle that would down them leaves them on 1 HP"
 effects = Array[ExtResource("2_qbo1h")]([SubResource("Resource_m64l3")])
 
 [resource]

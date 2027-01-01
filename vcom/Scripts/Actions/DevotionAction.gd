@@ -149,5 +149,5 @@ static func _whichever(state: Combatant) -> Array[String]:
 	if state.ability_level(Abilities.FED_BY_PAIN) > 0:
 		words.append("+1 Strength each time an attack hurts this unit")
 	if state.ability_level(Abilities.REFUSE_TO_DIE) > 0:
-		words.append("this unit is left on 1 HP, once, by what would kill it")
+		words.append("this unit is left on 1 HP, once, by what would down it")
 	return words

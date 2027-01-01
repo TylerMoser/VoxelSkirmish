@@ -445,7 +445,7 @@ func _cover_point(faces: Array) -> Vector3:
 func _bystanders(shooter: Combatant, target: Combatant, from: Vector3, eye: Vector3) -> Array[Combatant]:
 	var units: Array[Combatant] = []
 	for unit in _board.combatants:
-		if not unit.is_alive() or unit == shooter or (unit != target and passes_through(unit, from, eye)):
+		if not unit.is_up() or unit == shooter or (unit != target and passes_through(unit, from, eye)):
 			continue
 		units.append(unit)
 	return units

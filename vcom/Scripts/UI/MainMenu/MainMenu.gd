@@ -139,13 +139,14 @@ func _show_settings() -> void:
 
 
 ## The rosters, to choose one to take into a match, and then who of it goes if
-## not everyone can. [param next] shows the page after that, given them.
+## not everyone can, or if anyone is hurt or dying still, and may be better left at home. [param next] shows the page after that, given them.
 func _show_pick(title: String, next: Callable) -> void:
 	var page := RosterListPage.new(title, false)
 	page.manage_requested.connect(_go.bind(_show_rosters))
 	page.chosen.connect(func(roster: Roster) -> void:
 		Campaign.open_roster(roster)
-		if roster.characters.size() > Campaign.SQUAD_SIZE:
+		if roster.characters.size() > Campaign.SQUAD_SIZE or roster.characters.any(
+				func(who: Character) -> bool: return who.is_hurt()):
 			_go(_show_squad.bind(title, next))
 		else:
 			_go(next.bind(roster.characters.duplicate())))
@@ -219,7 +220,7 @@ func _name_roster(faction: Faction) -> void:
 	show_dialog(dialog)
 
 
-## The open roster: who is on it, who it could hire, and the shop.
+## The open roster: who is on it, who it could hire, the shop, and its lore.
 func _show_edit() -> void:
 	var characters := CharactersTab.new()
 	characters.rename_roster_requested.connect(func() -> void:
@@ -231,9 +232,11 @@ func _show_edit() -> void:
 			Campaign.rename_character(character, as_name)
 			characters.refresh()))
 	characters.dismiss_character_requested.connect(func(character: Character) -> void:
-		var dialog := MenuDialog.new("Dismiss %s?" % character.display_name, "Dismiss",
-			"They leave the roster for good, and what they cost is not paid back."
-			+ " Whatever they have equipped goes back to the inventory.")
+		var note := "They leave the roster for good, and what they cost is not paid back." \
+			+ " Whatever they have equipped goes back to the inventory."
+		if not character.lore.strip_edges().is_empty():
+			note += " The lore you have written for them goes with them."
+		var dialog := MenuDialog.new("Dismiss %s?" % character.display_name, "Dismiss", note)
 		dialog.confirmed.connect(func(_text: String) -> void:
 			Campaign.dismiss(character)
 			characters.refresh()
@@ -243,7 +246,7 @@ func _show_edit() -> void:
 		show_dialog(dialog))
 	characters.delete_roster_requested.connect(func() -> void:
 		var dialog := MenuDialog.new("Delete %s?" % Campaign.roster.display_name, "Delete",
-			"Everyone on it, everything it holds and its gold are gone for good. This cannot be undone.")
+			"Everyone on it, everything it holds, its gold and all its lore are gone for good. This cannot be undone.")
 		dialog.confirmed.connect(func(_text: String) -> void:
 			if Campaign.delete_roster(Campaign.roster):
 				_go_back())
@@ -254,7 +257,7 @@ func _show_edit() -> void:
 		dialog.ask_for(Campaign.roster.free_name(recruit.display_name), CHARACTER_NAME_LENGTH)
 		dialog.confirmed.connect(func(as_name: String) -> void: hire.hire(recruit, as_name))
 		show_dialog(dialog))
-	_show([characters, hire, ShopTab.new()])
+	_show([characters, hire, ShopTab.new(), LoreTab.new()])
 
 
 func _ask_rename(from: String, length: int, rename: Callable) -> void:

@@ -1,4 +1,4 @@
-## A box to type a line into, in the menus' look, minding three things a plain
+## A box to type a line into (more than one is a [TextArea]'s), in the menus' look, minding three things a plain
 ## [LineEdit] does not. The gamepad types into it on an [OnScreenKeyboard], which
 ## A opens, and which opens by itself where the line is what is being asked for
 ## ([method start]); every gamepad event is then the keyboard's.
@@ -94,6 +94,13 @@ func step_caret(step: int) -> void:
 		caret_column = to
 	else:
 		caret_column += step
+
+
+## Whether what is typed next begins a word, as each of a name's has a capital, a
+## selection it would replace counting as gone.
+func wants_capital() -> bool:
+	var at := get_selection_from_column() if has_selection() else caret_column
+	return at == 0 or text[at - 1] == " "
 
 
 ## Whether what is typed can be left as it is: not a blank line somebody is

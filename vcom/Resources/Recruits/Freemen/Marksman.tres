@@ -9,6 +9,7 @@
 script = ExtResource("3_p5st2")
 display_name = "Marksman"
 color = Color(0.25, 0.7, 0.35, 1)
+figure = "res://Scenes/FreemanMarksman.tscn"
 faction_tree = ExtResource("1_o8hlq")
 unit_tree = ExtResource("4_ttxhb")
 max_health = 15

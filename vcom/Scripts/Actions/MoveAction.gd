@@ -92,15 +92,17 @@ func why_not(unit: Unit) -> String:
 func begin(unit: Unit) -> void:
 	_unit = unit
 	var grid := controller.grid
+	var line_of_sight := LineOfSight.new(grid.board)
 	_reach = grid.find_reachable(
 		grid.tile_at(unit.global_position),
 		unit.state.tiles_for(unit.state.moves_left()),
-		LineOfSight.new(grid.board).known_obstacles(unit.state),
+		line_of_sight.known_obstacles(unit.state),
+		line_of_sight.known_bodies(unit.state),
 	)
 
 	var tiles := {}
 	for tile: Vector3i in _reach.steps:
-		if _reach.steps[tile] > 0:
+		if _can_go_to(tile):
 			tiles[tile] = _cost_color(_reach.steps[tile])
 	controller.highlights.set_layer(HIGHLIGHT_LAYER, tiles)
 	set_process(true)
@@ -120,7 +122,7 @@ func handle_input(event: InputEvent) -> bool:
 		var member := _member_on(tile)
 		if member != null:
 			controller.squad.select(member)
-		elif tile != null and _reach.steps.get(tile, 0) > 0:
+		elif tile != null and _can_go_to(tile):
 			_stop_preview()
 			_move_to(tile)
 		return true
@@ -147,20 +149,25 @@ func confirm_hint() -> String:
 	return "Select" if _member_on(controller.pointed_tile()) != null else "Move here"
 
 
+## Whether the unit can walk to [param tile]: within its reach, and not one somebody lies on, which it can only walk over.
+func _can_go_to(tile: Vector3i) -> bool:
+	return _reach.can_stop(tile) and _reach.steps[tile] > 0
+
+
 ## The squad member other than the one moving who stands on [param tile], or
 ## null.
 func _member_on(tile: Variant) -> Unit:
 	if tile == null:
 		return null
 	for member in controller.squad.members:
-		if member != _unit and controller.grid.tile_at(member.global_position) == tile:
+		if member != _unit and member.is_up() and controller.grid.tile_at(member.global_position) == tile:
 			return member
 	return null
 
 
 ## Shows the path to [param tile], or none when it is null or out of reach.
 func _update_preview(tile: Variant) -> void:
-	if tile != null and _reach.steps.get(tile, 0) == 0:
+	if tile != null and not _can_go_to(tile):
 		tile = null
 	if tile == _preview_tile:
 		return

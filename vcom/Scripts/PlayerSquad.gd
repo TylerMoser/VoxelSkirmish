@@ -34,7 +34,7 @@ signal selection_changed(unit: Unit)
 
 ## This player's end of the match the battle belongs to. Null with no battle.
 var client: MatchClient
-## The player's own units still standing, in the battle's order.
+## The player's own units that are not dead, in the battle's order: those down keep their places, and cannot be selected.
 var members: Array[Unit] = []
 var selected: Unit
 ## While true, the selection cannot change. Set while an action plays out.
@@ -60,8 +60,7 @@ func _ready() -> void:
 		push_error("PlayerSquad: no FogOfWar at '%s' to show the fog the battle is fought in." % fog_path)
 	_bring_up_to_date(grid)
 	_place_units(map, grid)
-	if not members.is_empty():
-		select(members[0])
+	select(_next_up(0))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,9 +82,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Makes [param unit] the selected unit. Units outside the squad are ignored.
+## Makes [param unit] the selected unit. Units outside the squad are ignored, and members who are down.
 func select(unit: Unit) -> void:
-	if locked or unit == selected or unit not in members:
+	if locked or unit == selected or unit not in members or not unit.is_up():
 		return
 	# Not the one the battle opens on, whom nobody has picked.
 	if selected != null:
@@ -101,12 +100,36 @@ func _on_member_died(unit: Unit) -> void:
 	if index < 0:
 		return
 	members.remove_at(index)
-	if selected != unit:
-		return
-	# The lock stops the player switching units mid-action, and this is not
-	# the player switching: the selection has nowhere to stay.
-	selected = members[index % members.size()] if not members.is_empty() else null
+	if selected == unit:
+		_hand_selection_to(_next_up(index))
+
+
+## A member has gone down: they keep their place, but the selection goes on to the next who is up.
+func _on_member_downed(unit: Unit) -> void:
+	if selected == unit:
+		_hand_selection_to(_next_up(members.find(unit)))
+
+
+## A member is up again, to be selected if nobody was left who could be.
+func _on_member_got_up(unit: Unit) -> void:
+	if selected == null:
+		_hand_selection_to(unit)
+
+
+# The lock stops the player switching units mid-action, and this is not
+# the player switching: the selection has nowhere to stay.
+func _hand_selection_to(unit: Unit) -> void:
+	selected = unit
 	selection_changed.emit(selected)
+
+
+## The first member who is up from place [param from] in the line-up on, going [param step] at a time and round from its end, or null.
+func _next_up(from: int, step := 1) -> Unit:
+	for off in members.size():
+		var member := members[posmod(from + off * step, members.size())]
+		if member.is_up():
+			return member
+	return null
 
 
 ## Takes out of the level what the battle has broken and worn away already, before
@@ -143,7 +166,9 @@ func _place_units(map: Node, grid: CombatGrid) -> void:
 		if facts.side == client.side:
 			members.append(unit)
 			unit.died.connect(_on_member_died.bind(unit))
-		elif not client.start.sides[facts.side].ai:
+			unit.downed.connect(_on_member_downed.bind(unit))
+			unit.got_up.connect(_on_member_got_up.bind(unit))
+		elif not client.start.sides[facts.side].ai or (unit.model != null and unit.model.own_colors):
 			unit.add_child(EnemyMarker.new())
 	# Whoever the map places that is not in this battle, or has fallen in it.
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
@@ -160,6 +185,7 @@ func _enlist(unit: Unit, facts: Dictionary) -> void:
 	unit.remove_from_group(BattleMap.PLAYERS)
 	unit.add_to_group(BattleMap.PLAYERS if facts.side == client.side else BattleMap.ENEMIES)
 	unit.arriving = facts
+	unit.wear(facts.figure)
 	if facts.side == client.side:
 		unit.character = Campaign.roster.find(facts.character)
 	else:
@@ -170,12 +196,11 @@ func _enlist(unit: Unit, facts: Dictionary) -> void:
 	unit.name = name_from if not name_from.is_empty() else "SquadMember"
 
 
-## Moves the selection [param step] places through the squad, wrapping around.
+## Moves the selection [param step] places through the squad, wrapping around and passing by those who are down.
 func cycle(step: int) -> void:
 	if members.is_empty():
 		return
-	var index := members.find(selected)
-	select(members[posmod(index + step, members.size())])
+	select(_next_up(members.find(selected) + step, signi(step)))
 
 
 ## The unit whose pick body is under [param screen_position], if any; with

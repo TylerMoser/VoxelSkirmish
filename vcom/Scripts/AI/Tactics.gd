@@ -32,7 +32,7 @@ func _init(deciding: Combatant, board: Board, against: Array[Combatant]) -> void
 	_line_of_sight = LineOfSight.new(board)
 	_tile = board.tile_at(deciding.position)
 	for foe in against:
-		if foe.is_alive():
+		if foe.is_up():
 			foes.append(foe)
 
 
@@ -88,16 +88,17 @@ func reload(only_when_empty := false) -> Variant:
 
 
 ## A move of up to [param max_steps] tiles along the shortest way to the
-## nearest foe, stopping next to them if they are that close. If no foe can
+## nearest foe, stopping next to them if they are that close, and never on anybody lying in the way. If no foe can
 ## be walked to at all, it gets as near to one as the ground allows. Null if
 ## the unit cannot get any closer.
 func advance(max_steps: int) -> Variant:
 	var path := path_to_nearest_foe()
 	if path.is_empty() and adjacent_foes().is_empty():
 		path = _path_closer_as_the_crow_flies(max_steps)
-	if path.is_empty():
-		return null
-	return AIAction.move(path.slice(0, max_steps))
+	path = path.slice(0, max_steps)
+	while not path.is_empty() and not _reachable().can_stop(path.back()):
+		path.pop_back()
+	return AIAction.move(path) if not path.is_empty() else null
 
 
 ## The shortest walk to a tile next to the nearest foe, nearest counted in
@@ -108,7 +109,7 @@ func path_to_nearest_foe() -> Array[Vector3i]:
 	var goal: Variant = null
 	for foe in foes:
 		for tile in _tiles_next_to(_board.tile_at(foe.position)):
-			if not reach.steps.has(tile):
+			if not reach.can_stop(tile):
 				continue
 			if goal == null or reach.steps[tile] < reach.steps[goal]:
 				goal = tile
@@ -125,7 +126,7 @@ func _path_closer_as_the_crow_flies(max_steps: int) -> Array[Vector3i]:
 	var best := _tile
 	var best_distance := _distance_to_nearest_foe(_tile)
 	for tile: Vector3i in reach.steps:
-		if reach.steps[tile] > max_steps:
+		if reach.steps[tile] > max_steps or not reach.can_stop(tile):
 			continue
 		var distance := _distance_to_nearest_foe(tile)
 		if distance < best_distance:
@@ -142,10 +143,11 @@ func _distance_to_nearest_foe(tile: Vector3i) -> float:
 	return nearest
 
 
-## Everywhere the unit can walk to, around the other units in the way.
+## Everywhere the unit can walk to, around the other units in the way, and over those who are down.
 func _reachable() -> Board.Reach:
 	if _reach == null:
-		_reach = _board.find_reachable(_tile, SEARCH_STEPS, _board.occupied_tiles(unit))
+		_reach = _board.find_reachable(
+			_tile, SEARCH_STEPS, _board.standing_tiles(unit), _board.body_tiles(unit))
 	return _reach
 
 

@@ -1,4 +1,4 @@
-## One of a [CharacterBrowser]'s sub-tabs (Details, Equipment, Skills): a view
+## One of a [CharacterBrowser]'s sub-tabs (Details, Equipment, Skills, Lore): a view
 ## of the character selected in the strip above it. The browser hands every page
 ## the new character whenever the selection changes, whichever page is open,
 ## so switching sub-tab never shows a page left on someone else.

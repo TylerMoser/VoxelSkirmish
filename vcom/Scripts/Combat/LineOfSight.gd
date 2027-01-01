@@ -204,11 +204,13 @@ func firing_positions(unit: Combatant) -> Array[Vector3i]:
 ## shoots round its cover from, and where it can be seen and shot at in turn.
 ## Cover is what makes the lean possible, so a unit in the open has none, and
 ## it never leans out across a piece standing on the edge it would lean
-## through.
+## through. Somebody lying there is in nobody's way, and whoever is down leans nowhere themselves.
 func lean_tiles(unit: Combatant) -> Array[Vector3i]:
 	var tile := _board.tile_at(unit.position)
 	var leans: Array[Vector3i] = []
-	var occupied := _board.occupied_tiles(unit)
+	if not unit.is_up():
+		return leans
+	var occupied := _board.standing_tiles(unit)
 	for direction: Vector2i in cover_at(tile):
 		# Lean out along the cover, to one side of it and then the other.
 		for side: Vector2i in [
@@ -236,7 +238,7 @@ func eyes_of(unit: Combatant) -> Eyes:
 func eyes_of_side(side: int) -> Array[Eyes]:
 	var eyes: Array[Eyes] = []
 	for unit in _board.combatants:
-		if unit.side == side and unit.is_alive():
+		if unit.side == side and unit.is_up():
 			eyes.append(eyes_of(unit))
 	return eyes
 
@@ -272,7 +274,7 @@ func is_revealed(target: Combatant, side: int, leans := true) -> bool:
 	if not _board.fog or target.side == side:
 		return true
 	for unit in _board.combatants:
-		if unit.side == side and unit.is_alive() and sees(unit, target, leans):
+		if unit.side == side and unit.is_up() and sees(unit, target, leans):
 			return true
 	return false
 
@@ -284,7 +286,7 @@ func enemies_seen(unit: Combatant) -> int:
 	var eyes := eyes_of(unit)
 	var seen := 0
 	for other in _board.combatants:
-		if other.side != unit.side and other.is_alive() and _see(eyes, other, true):
+		if other.side != unit.side and other.is_up() and _see(eyes, other, true):
 			seen += 1
 	return seen
 
@@ -323,7 +325,7 @@ func tiles_within(viewer: Combatant, reach: int) -> Dictionary:
 func allies_within(unit: Combatant, reach: int) -> Array[Combatant]:
 	return _board.combatants.filter(func(other: Combatant) -> bool:
 		return (
-			other != unit and other.side == unit.side and other.is_alive() and makes_out(unit, other, reach)))
+			other != unit and other.side == unit.side and other.is_up() and makes_out(unit, other, reach)))
 
 
 ## How many living units of [param unit]'s side, itself left out, are next to somebody on [param tile], as somebody has to
@@ -331,7 +333,7 @@ func allies_within(unit: Combatant, reach: int) -> Array[Combatant]:
 func allies_next_to(unit: Combatant, tile: Vector3i) -> int:
 	return _board.combatants.reduce(func(count: int, other: Combatant) -> int:
 		var is_there := (
-			other != unit and other.side == unit.side and other.is_alive()
+			other != unit and other.side == unit.side and other.is_up()
 			and Tactics.is_next_to(tile, _board.tile_at(other.position)))
 		return count + int(is_there), 0)
 
@@ -346,7 +348,7 @@ func has_company(unit: Combatant) -> bool:
 func fear_on(unit: Combatant) -> int:
 	var worst := 0
 	for other in _board.combatants:
-		if other.side != unit.side and other.is_alive() and other.fearsome() > worst and (
+		if other.side != unit.side and other.is_up() and other.fearsome() > worst and (
 				makes_out(other, unit, other.fear_reach())):
 			worst = other.fearsome()
 	return worst
@@ -357,14 +359,14 @@ func fear_on(unit: Combatant) -> int:
 func is_sapped(unit: Combatant) -> bool:
 	return _board.combatants.any(func(other: Combatant) -> bool:
 		return (
-			other.side != unit.side and other.is_alive() and other.saps()
+			other.side != unit.side and other.is_up() and other.saps()
 			and makes_out(other, unit, Combatant.FACTION_REACH)))
 
 
 func is_dragged(unit: Combatant) -> bool:
 	return _board.combatants.any(func(other: Combatant) -> bool:
 		return (
-			other.side != unit.side and other.is_alive() and other.drags()
+			other.side != unit.side and other.is_up() and other.drags()
 			and makes_out(other, unit, Combatant.FACTION_REACH)))
 
 
@@ -377,7 +379,7 @@ func is_pincered(shooter: Combatant, shot: Shot) -> bool:
 	var leans := lean_tiles(shot.target)
 	return _board.combatants.any(func(other: Combatant) -> bool:
 		return (
-			other != shooter and other.side == shooter.side and other.is_alive()
+			other != shooter and other.side == shooter.side and other.is_up()
 			and firing_positions(other).any(func(from: Vector3i) -> bool:
 				return cover_against(shot.target_tile, from) == Cover.NONE and (
 					_board.is_line_clear(eye_cell(from), eye_cell(shot.target_tile))
@@ -391,7 +393,7 @@ func help_near(unit: Combatant, ability: StringName) -> int:
 	var tile := _board.tile_at(unit.position)
 	var most := 0
 	for other in _board.combatants:
-		if other.side != unit.side or not other.is_alive():
+		if other.side != unit.side or not other.is_up():
 			continue
 		var amount := other.ability_amount(ability)
 		if amount > most and _tile_distance(tile, _board.tile_at(other.position)) <= NEAR:
@@ -422,9 +424,19 @@ func could_shoot(unit: Combatant, target: Combatant) -> bool:
 ## everyone else's it sees. Someone it does not see may be in the way all the same,
 ## and is only found by walking up to them ([method Battle._order_move]).
 func known_obstacles(unit: Combatant) -> Dictionary:
+	return _known_tiles(unit, func(other: Combatant) -> bool: return other.is_up())
+
+
+## The tiles [param unit] can walk over but not stop on, as far as its side knows, likewise: those somebody lies on who has
+## been downed.
+func known_bodies(unit: Combatant) -> Dictionary:
+	return _known_tiles(unit, func(other: Combatant) -> bool: return other.is_down())
+
+
+func _known_tiles(unit: Combatant, which: Callable) -> Dictionary:
 	var tiles := {}
 	for other in _board.combatants:
-		if other != unit and other.is_alive() and is_revealed(other, unit.side):
+		if other != unit and which.call(other) and is_revealed(other, unit.side):
 			tiles[_board.tile_at(other.position)] = true
 	return tiles
 
@@ -525,7 +537,7 @@ static func _within_reach(gun: Weapon, positions: Array[Vector3i], tile: Vector3
 func find_shots(shooter: Combatant, targets: Array[Combatant], gun := Combatant.IN_HAND) -> Array[Shot]:
 	var shots: Array[Shot] = []
 	for target in targets:
-		if not target.is_alive():
+		if not target.is_up():
 			continue
 		var shot: Variant = find_shot(shooter, target, true, gun)
 		if shot != null:

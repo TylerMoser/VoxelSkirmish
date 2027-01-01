@@ -16,7 +16,7 @@ the targeting camera and the action cameras are **switched off separately**, and
 be turned down; the figure **steps out of its cover as it aims**; where something blocks the view another angle
 is taken and squad mates close by are faded, and **if the view would still be blocked, or inside something, the
 tactical view stays**; the fog of war at eye level is **haze**, and **there is none in a battle without the fog**;
-**slow motion on kills and reaction shots**; how many attacks are filmed is **told as a percentage**, never as a
+**slow motion on kills and reaction shots** (a kill, here and all through this file and its code, is anybody going down, or dying: `Docs/DYING.md`); how many attacks are filmed is **told as a percentage**, never as a
 word like "Some";
 **any key skips** what is being filmed; nobody is shown **face on**, as they have no faces; nothing is done to make
 targets easier to see at night. (Critical hits were to stay out of the rules too; they came in on 2026-12-29,
@@ -74,7 +74,7 @@ view where it is, on whoever is being hit, for the next `roll()` to go on from. 
 | | Shown as | |
 |---|---|---|
 | `NEVER` | Off | nothing is filmed |
-| `KILLS` | Kills Only | every kill, as it lands |
+| `KILLS` | Downs Only | every kill, as it lands |
 | `QUARTER` | Kills + 25% (the default) | those, and a quarter of all attacks from the start |
 | `HALF` | Kills + 50% | those, and half |
 | `ALL` | 100% | every attack from the start |
@@ -216,7 +216,7 @@ The check that found nearly every fault: hundreds of attacks from random tiles, 
 the rest of the squad scattered near by, played through the real game, **with every frame looked at by code that
 knows nothing of the scout.** Is the camera in a solid voxel, or in anybody? With the view held, are the head of
 whoever it is about, on the screen and in sight, by rays against the level's collision? Giving every unit thousands
-of health, on the map and in the battle, keeps them alive for it. A kill can be filmed over and over by a director
+of health, on the map and in the battle, keeps them up for it. A kill can be filmed over and over by a director
 whose `_kills_anyone()` always says so, a script extending this one put on the map's node before it enters the tree.
 After each, `state` is `AWAY`, `Engine.time_scale` 1 and `rig.held` false, whatever happened.
 

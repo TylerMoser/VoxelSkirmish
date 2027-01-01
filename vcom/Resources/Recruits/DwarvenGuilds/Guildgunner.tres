@@ -9,6 +9,7 @@
 script = ExtResource("3_b7j5r")
 display_name = "Guildgunner"
 color = Color(0.9, 0.8, 0.25, 1)
+figure = "res://Scenes/DwarfGuildgunner.tscn"
 faction_tree = ExtResource("1_v3fvt")
 unit_tree = ExtResource("4_vy3dp")
 max_health = 18

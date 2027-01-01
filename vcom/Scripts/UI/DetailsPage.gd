@@ -1,5 +1,6 @@
 ## The Roster's Details page: the unit type the selected character was hired
-## as, their classes, and their stats, as one list of name and value, a rule between each, and in the bottom-right corner a bar
+## as, their classes, and their stats, as one list of name and value, a rule between each; beside it, if they are dying, how near to it
+## they are and what that means; and in the bottom-right corner a bar
 ## of their experience, the count in its tooltip.
 class_name DetailsPage
 extends CharacterPage
@@ -23,11 +24,16 @@ const STATS := [
 const LIST_WIDTH := 320
 ## Over and under a row's text: as much as leaves room for every row in the smallest
 ## window, over the main menu's buttons.
-const ROW_MARGIN := 4
+const ROW_MARGIN := 3
 const EXPERIENCE_BAR_SIZE := Vector2(260, 10)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const NAME_COLOR := Color(0.7, 0.72, 0.78)
 const VALUE_COLOR := Color(0.95, 0.95, 0.97)
+const DYING_WIDTH := 330.0
+const DYING_LEFT := 32.0
+const DYING_NOTE := (
+	"Going down again, and each turn spent down, brings them a step nearer. Past %d they are dead for good."
+	+ "\n\nUntil they have all their HP back, they go into battle with -%d Aim, Melee Accuracy and Evasion.")
 
 ## The value label of each row of [constant STATS], in order.
 var _values: Array[Label] = []
@@ -38,6 +44,9 @@ var _type: Label
 ## The same for what they have trained as, hidden until they have a class.
 var _class_row: PanelContainer
 var _class: Label
+## How near they are to dying and what it comes to, beside the list, where there is room for it however long the list is.
+var _dying_column: VBoxContainer
+var _dying: Label
 var _experience: VBoxContainer
 var _experience_bar: ProgressBar
 
@@ -56,6 +65,16 @@ func _init() -> void:
 	list.add_child(_class_row)
 	for stat in STATS:
 		list.add_child(_row(stat[0]))
+	_dying_column = VBoxContainer.new()
+	_dying_column.position.x = LIST_WIDTH + DYING_LEFT
+	_dying_column.custom_minimum_size.x = DYING_WIDTH
+	_dying_column.add_theme_constant_override(&"separation", 10)
+	add_child(_dying_column)
+	_dying_column.add_child(_row("Dying"))
+	_dying = _values.pop_back()
+	_dying.add_theme_color_override(&"font_color", DyingPips.COLOR)
+	_dying_column.add_child(
+		MenuStyle.paragraph(DYING_NOTE % [Character.DYING_LIMIT, Combatant.WEAKENED], 15, MenuStyle.CAPTION_COLOR))
 	_experience = _experience_tracker()
 	add_child(_experience)
 	# Refreshed as it comes into view too: the Equipment page may have changed
@@ -72,6 +91,9 @@ func _refresh() -> void:
 	_type.text = type.display_name if type != null else ""
 	_class.text = character.class_words() if character != null else ""
 	_class_row.visible = not _class.text.is_empty()
+	var dying := character.dying if character != null else 0
+	_dying.text = "%d / %d" % [dying, Character.DYING_LIMIT]
+	_dying_column.visible = dying > 0
 	for i in STATS.size():
 		_values[i].text = _value_text(STATS[i][1])
 	var experience := character.experience if character != null else 0

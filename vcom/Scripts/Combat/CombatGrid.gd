@@ -126,8 +126,10 @@ func neighbours(tile: Vector3i) -> Array[Vector3i]:
 	return board.neighbours(tile)
 
 
-func find_reachable(start: Vector3i, max_steps: int, blocked: Dictionary = {}) -> Board.Reach:
-	return board.find_reachable(start, max_steps, blocked)
+func find_reachable(
+	start: Vector3i, max_steps: int, blocked: Dictionary = {}, bodies: Dictionary = {}
+) -> Board.Reach:
+	return board.find_reachable(start, max_steps, blocked, bodies)
 
 
 func vaults_along(start: Vector3i, path: Array[Vector3i]) -> PackedFloat32Array:

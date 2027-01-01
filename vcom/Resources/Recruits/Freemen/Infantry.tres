@@ -9,6 +9,7 @@
 script = ExtResource("3_3et0v")
 display_name = "Infantry"
 color = Color(0.2, 0.45, 0.9, 1)
+figure = "res://Scenes/FreemanInfantry.tscn"
 faction_tree = ExtResource("1_iue4w")
 unit_tree = ExtResource("4_8btdw")
 aim = 65

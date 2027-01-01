@@ -18,10 +18,11 @@
 ## Coins are the exception: blood never touches them, and a drop flies through
 ## a coin as if it were not there. Where it lands it runs as blood would
 ## ([BloodFlow]): it pools on flat ground, runs over an edge and down the wall,
-## fills the bottom of a crater. When a unit dies its figure breaks apart
+## fills the bottom of a crater. A hit that has a unit go down ([signal Unit.downed]) sprays
+## far more, and a moment later a pool spreads out over a few seconds on the
+## ground where it fell. When it dies its figure breaks apart
 ## ([method TerrainDestruction.break_figure]), its stained voxels red in the
-## lumps, and a moment later a pool spreads out over a few seconds on the
-## ground where it stood.
+## lumps, with a burst of blood; one struck dead on its feet leaves the pool as well.
 ##
 ## Everywhere, blood recolours the voxels themselves: a voxel it reaches takes
 ## blood's place in its palette ([constant VoxelShape.BLOOD]), written to the
@@ -89,6 +90,15 @@ const BLAST_WOUNDS := Vector2i(2, 4)
 ## before it can land back on it.
 const CLEAR_SECONDS := 0.06
 
+## What somebody going down sprays on top of all that, the way the hit went, and somebody dying, up and all round: how many
+## drops, how fast and how scattered.
+const DOWN_DROPS := 90
+const DOWN_SPEED := Vector2(1.5, 5.5)
+const DOWN_SCATTER := 0.75
+const DEATH_DROPS := 130
+const DEATH_SPEED := Vector2(1.5, 5.0)
+const DEATH_SCATTER := 0.9
+
 ## What pulls a drop down, in cells a second a second.
 const GRAVITY := 9.8
 ## How far below the bottom of the map a drop falls before it is forgotten.
@@ -106,9 +116,9 @@ const DEBRIS_TRIES := 4
 ## not a hitch.
 const SPLASH_BUDGET := 2000
 
-## How many faces the pool where a unit died stains, and over how many seconds
-## it spreads; and how many seconds after it died it starts, once the lumps its
-## figure broke into have mostly landed.
+## How many faces the pool where a unit fell stains, and over how many seconds
+## it spreads; and how many seconds after it fell it starts, once it, or the lumps its
+## figure broke into, has mostly landed.
 const DEATH_FACES := 800
 const DEATH_SECONDS := 3.0
 const POOL_DELAY := 1.0
@@ -197,6 +207,7 @@ func _ready() -> void:
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
 		var unit := node as Unit
 		unit.hurt.connect(_on_hurt.bind(unit))
+		unit.downed.connect(_on_downed.bind(unit))
 		unit.died.connect(_on_died.bind(unit))
 
 
@@ -258,20 +269,20 @@ func drops_in_flight() -> int:
 	return _positions.size() + _landings.size()
 
 
-## How many of the dead are waiting for their pool, or have one still
+## How many of the fallen are waiting for their pool, or have one still
 ## spreading.
 func pools_to_come() -> int:
 	return _fallen.size() + _pools.size()
 
 
 ## Wounds [param unit], which has just taken [param taken] damage from a hit as
-## [signal Unit.hurt] says, and sprays its blood. A hit that kills it wounds it
-## at once rather than in its turn, as its figure is about to break apart
-## ([method TerrainDestruction.break_figure]) and carry the stain into its
+## [signal Unit.hurt] says, and sprays its blood. A hit that takes the last of its health wounds it
+## at once rather than in its turn, as its figure is about to break apart, or have chunks knocked off it
+## ([method TerrainDestruction.break_figure], [method TerrainDestruction.knock_off]), and carry the stain into its
 ## lumps.
 @warning_ignore("integer_division")
 func _on_hurt(taken: int, from: Vector3, at: Vector3, blasted: bool, sweep: Vector3, unit: Unit) -> void:
-	var killing := taken >= unit.health
+	var felling := taken >= unit.health
 	taken = mini(taken, MOST_DAMAGE)
 	var volume := WOUND_FACES + taken * WOUND_FACES_PER_DAMAGE
 	var drops := DROPS + taken * DROPS_PER_DAMAGE
@@ -283,13 +294,13 @@ func _on_hurt(taken: int, from: Vector3, at: Vector3, blasted: bool, sweep: Vect
 		_spray(middle, middle - from, drops, EXIT_SPEED, EXIT_SCATTER, null)
 		return
 	if blasted:
-		_blast_wounds(figure, from, volume, drops, clampi(1 + taken / 3, BLAST_WOUNDS.x, BLAST_WOUNDS.y), middle, killing)
+		_blast_wounds(figure, from, volume, drops, clampi(1 + taken / 3, BLAST_WOUNDS.x, BLAST_WOUNDS.y), middle, felling)
 		return
 	var hit: FigureVoxels.Hit = figure.hit_near(at, from, _rng) if at.is_finite() else figure.pick_wound(from, _rng)
 	if hit == null:
 		_spray(middle, middle - from, drops, EXIT_SPEED, EXIT_SCATTER, figure)
 		return
-	_wound(figure, hit, volume, killing)
+	_wound(figure, hit, volume, felling)
 	var heading := (hit.point - from).normalized()
 	if not sweep.is_zero_approx():
 		_spray(hit.point, sweep.normalized() * SWEEP_ALONG + heading * SWEEP_ON, drops, SWEEP_SPEED, SWEEP_SCATTER, figure)
@@ -299,7 +310,7 @@ func _on_hurt(taken: int, from: Vector3, at: Vector3, blasted: bool, sweep: Vect
 	var exit_point := hit.point + heading * VoxelShape.SCALE
 	if exit != null:
 		exit_point = exit.point
-		_wound(figure, exit, volume / 2, killing)
+		_wound(figure, exit, volume / 2, felling)
 	var forward := roundi(drops * EXIT_SHARE)
 	_spray(exit_point, heading, forward, EXIT_SPEED, EXIT_SCATTER, figure)
 	_spray(hit.point, -heading, drops - forward, BACK_SPEED, BACK_SCATTER, figure)
@@ -338,10 +349,26 @@ func _wound(figure: FigureVoxels, hit: FigureVoxels.Hit, volume: int, now := fal
 	_landings.append(landing)
 
 
-## Notes where [param unit] stood as it dies, to pool blood there once its
-## figure has broken apart and the lumps have mostly landed.
+## Sprays more for [param unit], which is going down, out of where it was hit, and notes where it will lie, to pool blood
+## there once it does.
+func _on_downed(unit: Unit) -> void:
+	var middle := _middle_of(unit)
+	var at := unit.hit_at if unit.hit_at.is_finite() else middle
+	var way := at - unit.hit_from if unit.hit_from.is_finite() else Vector3.UP
+	if not unit.hit_sweep.is_zero_approx():
+		way = unit.hit_sweep
+	_spray(at, way, DOWN_DROPS, DOWN_SPEED, DOWN_SCATTER, unit.model.voxels() if unit.model != null else null)
+	_fallen.append([unit.lies_at(), 0.0])
+
+
+## Sprays blood all round as [param unit] dies, and, unless it lay there already in its own, notes where it stood, to pool blood
+## there once its figure has broken apart and the lumps have mostly landed.
 func _on_died(unit: Unit) -> void:
-	_fallen.append([unit.global_position, 0.0])
+	var lying := unit.model != null and unit.model.down
+	var middle := unit.global_position + Vector3.UP * FIGURE_MIDDLE * (0.4 if lying else 1.0)
+	_spray(middle, Vector3.UP, DEATH_DROPS, DEATH_SPEED, DEATH_SCATTER, null)
+	if not lying:
+		_fallen.append([unit.global_position, 0.0])
 
 
 ## Sprays [param count] drops from [param origin] along [param heading], each
@@ -463,8 +490,8 @@ func _splash(landing: Landing) -> void:
 		_destruction.voxel_debris.stain(landing.lump, landing.point)
 
 
-## Starts a pool where each of the dead stood, [constant POOL_DELAY] after it
-## died.
+## Starts a pool where each of the fallen lies, or stood, [constant POOL_DELAY] after it
+## fell.
 func _watch_the_fallen(delta: float) -> void:
 	for place in range(_fallen.size() - 1, -1, -1):
 		var entry: Array = _fallen[place]
@@ -476,7 +503,7 @@ func _watch_the_fallen(delta: float) -> void:
 
 
 ## Starts blood pooling out on the ground under [param stood], where a unit's
-## feet were as it died: on its tile, or below if it died falling.
+## feet were as it fell: on its tile, or below if the ground was going.
 func _start_pool(stood: Vector3) -> void:
 	var met: Variant = _grid.cast(stood + Vector3.UP * POOL_ABOVE, Vector3.DOWN, POOL_ABOVE + POOL_BELOW, true, true)
 	if met == null:

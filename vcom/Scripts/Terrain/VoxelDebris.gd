@@ -267,6 +267,29 @@ func add(pieces: Array[Piece], destruction: VoxelDestruction) -> Array[RID]:
 	return made
 
 
+## The mesh every voxel of it is drawn as.
+func voxel_mesh() -> Mesh:
+	return _cube
+
+
+## The lump whose body is [param body], just made ([method add]), by its number: it keeps that whatever becomes of its body.
+## -1 for none.
+func lump_of(body: RID) -> int:
+	return _by_body.get(body, -1)
+
+
+## Takes the lump numbered [param lump] ([method lump_of]) away from where it lies, for whoever it came off to have back,
+## and returns how it lay there; null if it has gone already, worn to nothing or fallen off the map.
+func take_back(lump: int) -> Variant:
+	if lump < 0 or lump >= _state.size() or _state[lump] == State.GONE:
+		return null
+	var lay := _poses[lump]
+	if _state[lump] == State.LIVE:
+		lay = PhysicsServer3D.body_get_state(_bodies[lump], PhysicsServer3D.BODY_STATE_TRANSFORM)
+	_remove(lump)
+	return lay
+
+
 ## Colours the voxel nearest [param point], in the world, of the lump whose
 ## body is [param body] the colour of blood, as a drop of it lands there.
 ## Returns whether [param body] is a lump's.
@@ -446,12 +469,14 @@ func _let_go(piece: int) -> void:
 
 
 func _remove(piece: int) -> void:
-	_by_body.erase(_bodies[piece])
-	PhysicsServer3D.free_rid(_bodies[piece])
-	_bodies[piece] = RID()
+	# One lying still may have none.
+	if _state[piece] != State.STILL:
+		_by_body.erase(_bodies[piece])
+		PhysicsServer3D.free_rid(_bodies[piece])
+		_bodies[piece] = RID()
+		_bodied -= 1
 	_state[piece] = State.GONE
 	_living -= 1
-	_bodied -= 1
 	_unfile(piece)
 	var multimesh := _chunks[_chunk_of[piece]]
 	for voxel in _voxel_count[piece]:

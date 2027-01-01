@@ -222,6 +222,7 @@ func _take_in(event: Dictionary, landed: Dictionary) -> void:
 		kept["rounds"] = (event.rounds as Array).slice(0, -1) + (landed.rounds as Array)
 	event.merge(landed, true)
 	event.merge(kept, true)
+	Playback.foretell(event, _grid)
 	_match.played(landed.seq)
 
 

@@ -1,6 +1,6 @@
 ## What a battle came to, shown once it is over and before the main menu comes
 ## back: how it went, a row for each squad member who fought it (what they took,
-## dealt and killed, the experience they earned, and whether they lived), and the
+## dealt and downed, the experience they earned, and whether they are dead, or down, and what health they have for the next), and the
 ## gold it brought in and where from.
 ##
 ## It is in the pause menu's frame, over the battlefield as the battle left it,
@@ -19,10 +19,11 @@ const COLUMNS := [
 	["Outcome", 250],
 	["Damage Taken", 130],
 	["Damage Dealt", 130],
-	["Kills", 80],
+	["Downed", 80],
 	["Experience", 230],
 ]
 const KILLED_COLOR := Color(0.95, 0.45, 0.4)
+const DOWN_COLOR := Color(1.0, 0.72, 0.35)
 
 var _page: VBoxContainer
 var _continue: Button
@@ -45,7 +46,7 @@ func _init(report: BattleReport, title: String, won: bool) -> void:
 	var outcome := MenuStyle.label(title, 30, MenuStyle.ACCENT_COLOR if won else MenuStyle.TEXT_COLOR)
 	outcome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(outcome)
-	heading.add_child(_figure("Enemies Killed", "%d / %d" % [report.enemies_killed, report.enemies]))
+	heading.add_child(_figure("Enemies Downed", "%d / %d" % [report.enemies_killed, report.enemies]))
 	heading.add_child(_figure("Turns", str(report.turns)))
 
 	_page.add_child(_headings())
@@ -132,8 +133,8 @@ func _row(fighter: BattleReport.Fighter) -> Control:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(names)
 
-	line.add_child(_cell(COLUMNS[0][1], "Killed" if fighter.killed else "Survived", _outcome_note(fighter),
-		KILLED_COLOR if fighter.killed else MenuStyle.TEXT_COLOR))
+	line.add_child(_cell(COLUMNS[0][1], _outcome_of(fighter), _outcome_note(fighter),
+		KILLED_COLOR if fighter.killed else DOWN_COLOR if fighter.dying > 0 else MenuStyle.TEXT_COLOR))
 	line.add_child(_cell(COLUMNS[1][1], str(fighter.damage_taken),
 		"" if fighter.killed else "%d / %d HP left" % [fighter.health, fighter.max_health]))
 	line.add_child(_cell(COLUMNS[2][1], str(fighter.damage_dealt)))
@@ -144,9 +145,22 @@ func _row(fighter: BattleReport.Fighter) -> Control:
 	return row
 
 
-## What became of whatever the killed had on them: the roster keeps it.
+## What became of them.
+static func _outcome_of(fighter: BattleReport.Fighter) -> String:
+	if fighter.killed:
+		return "Killed"
+	var dying := " (dying %d / %d)" % [fighter.dying, Character.DYING_LIMIT] if fighter.dying > 0 else ""
+	return ("Down" if fighter.is_down() else "Survived") + dying
+
+
+## What became of whatever the killed had on them, which the roster keeps; and what health the rest have for their next
+## battle ([method Character.healed]).
 static func _outcome_note(fighter: BattleReport.Fighter) -> String:
-	return "Gear returned to inventory" if fighter.left_gear else ""
+	if fighter.killed:
+		return "Gear returned to inventory" if fighter.left_gear else ""
+	if not fighter.is_character:
+		return ""
+	return "%d / %d HP for the next battle" % [Character.healed(fighter.health, fighter.max_health), fighter.max_health]
 
 
 ## What they earned, over a bar of how far they are to their next skill point.
@@ -179,7 +193,7 @@ static func _gold_line(report: BattleReport) -> Control:
 	line.add_child(_figure("Coins", "+%d" % report.coin_gold))
 	line.add_child(_figure("Victory", "+%d" % report.victory_gold))
 	if report.kill_gold > 0:
-		line.add_child(_figure("Kills", "+%d" % report.kill_gold))
+		line.add_child(_figure("Downed", "+%d" % report.kill_gold))
 	if report.skill_gold > 0:
 		line.add_child(_figure("Skills", "+%d" % report.skill_gold))
 	var gap := Control.new()
@@ -192,7 +206,7 @@ static func _gold_line(report: BattleReport) -> Control:
 
 func _footer(report: BattleReport) -> Control:
 	var footer := HBoxContainer.new()
-	var note := MenuStyle.label("Wounds are healed before the next battle." if report.survivors() > 0
+	var note := MenuStyle.label("Everyone heals half their HP before the next battle." if report.survivors() > 0
 		else "Nobody who fought came back.", 16, MenuStyle.CAPTION_COLOR)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(note)

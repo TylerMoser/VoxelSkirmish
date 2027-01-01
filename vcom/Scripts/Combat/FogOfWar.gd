@@ -247,18 +247,19 @@ func lift() -> void:
 # --- Looking ---------------------------------------------------------------
 
 
-## Whether anyone stands on another tile than when this was last asked, or has fallen.
+## Whether anyone is on another tile than when this was last asked, or has fallen or got up.
 func _has_anyone_moved() -> bool:
 	var stand: Array[Vector3i] = []
 	for each in _grid.board.combatants:
-		stand.append(_grid.board.tile_at(each.position) if each.is_alive() else Vector3i.MIN)
+		stand.append(_grid.board.tile_at(each.position) if not each.is_dead() else Vector3i.MIN)
+		stand.append(Vector3i.ZERO if each.is_up() else Vector3i.MIN)
 	if stand == _stood:
 		return false
 	_stood = stand
 	return true
 
 
-## Finds the enemies the squad sees from where everyone now stands, and has what it sees
+## Finds the enemies the squad sees from where everyone now stands, those who lie there among them, and has what it sees
 ## of the ground worked out from there. With nobody left in the squad to look, what was
 ## seen last stays as it was: the battle is about to be over.
 func _look_for_enemies() -> void:
@@ -267,12 +268,12 @@ func _look_for_enemies() -> void:
 		_ground_changed = false
 		_known.clear()
 		_find_new_tiles()
-	var squad := board.combatants.filter(func(each: Combatant) -> bool: return each.side == _side and each.is_alive())
+	var squad := board.combatants.filter(func(each: Combatant) -> bool: return each.side == _side and each.is_up())
 	if squad.is_empty():
 		return
 	_seen.clear()
 	for each in board.combatants:
-		if each.side != _side and each.is_alive() and _sight.is_revealed(each, _side):
+		if each.side != _side and not each.is_dead() and _sight.is_revealed(each, _side):
 			_seen[each] = true
 	_show_enemies()
 	var unfinished := _coming.values()
@@ -348,7 +349,7 @@ func _light() -> void:
 	for unit: Combatant in _seen:
 		tiles[board.index_of(board.tile_at(unit.position))] = true
 	for unit: Combatant in _brought_out:
-		if unit.is_alive():
+		if not unit.is_dead():
 			_brought_out[unit] = board.tile_at(unit.position)
 		if not _seen.has(unit) and unit.side != _side:
 			_light_round(_brought_out[unit], tiles)

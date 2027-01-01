@@ -82,6 +82,7 @@ A **message** says what happened. `Battle._tell()` is the one place deciding who
   its tally and the experience it has earned; and of what skills give, free moves left, whether it has slipped an overwatch shot this turn, whether it
   has shot at anyone in it, or attacked anyone, whether it has taken aim, whether it is all out and doubles its strikes, and its marks (by side: what they add to a hit, and to a critical one); and of what factions' skills do, its Devotion, what it is inspired with and whether it has inspired anyone this turn,
   the times pain has fed it, whether it has refused to die, and its Grudge Marks by side (`Combatant.take_faction_facts()`).
+- `dying` and `weakened`, of every unit (`Docs/DYING.md`, which has what `stabilize`, `heal` and `turn` say of the downed). Whoever comes back is told of the downed as of anybody.
 - `looted`, only when a kill has just paid somebody's side (Unmatched Greed): how much gold, by the killer's id. `purse` has it already.
 - `regained`, only when a kill has just given somebody an action or a reaction back (Clean Kill), or an ally has lent one: how many of each, by id, so that a game can
   show it spent and then had back. `changed` has how it stands after.

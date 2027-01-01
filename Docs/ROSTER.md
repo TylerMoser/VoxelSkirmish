@@ -23,7 +23,8 @@ puts a `Combatant` on the tile under each of a side's (`Battle.add_squad()`), fo
 `Campaign.squad()` sends: those chosen for the battle, or with nobody chosen the first that many of the
 roster, in its order. `PlayerSquad` then puts a `Scenes/SquadUnit.tscn` (a `Unit` with a `Model`) on the
 map for every unit the battle tells of, its own in `players`, another player's in `enemies` with an
-`EnemyMarker` over them, so the squad panel, the reaction keys and everything else reading
+`EnemyMarker` over them (the computer's too, if their figure is in its own colours). Each wears its unit type's figure
+(`Character.figure`, `Unit.wear()`), so the squad panel, the reaction keys and everything else reading
 `PlayerSquad.members` follow roster order. It does this in its own `_ready`, which runs after
 `CombatGrid`'s and before anything that reads the members. A marker's order among its side's is its
 number; in the editor it draws a square on the tile it counts as over, and nothing in game. So they are
@@ -60,6 +61,7 @@ Every way there is to earn it, each a constant of `Battle`'s and a call to `Batt
 | Healing with a medkit | 1 | `ITEM_EXPERIENCE` | `_order_medkit()` |
 | Standing at the end of a battle one's side did not forfeit | 50 | `SURVIVAL_EXPERIENCE` | `_end()` |
 
+- **A kill is an enemy downed, or killed outright** (`Docs/DYING.md`), and is paid once a battle for each of them (`Battle._paid_for`): downed again, they are worth the 1 of any hit. Stabilizing earns nothing.
 - **A kill is worth 10 in all**, its hit included: a shot or strike that kills earns 10, not 11. The item's 1
   is for using it, whatever it goes on to do, so a grenade that kills two earns 1 + 2 × 10 = 21.
 - A hit counts even if armor stops all of it. A miss earns nothing, nor does one that grazes, unless it kills.
@@ -81,13 +83,13 @@ table and the one in `README.md` ("Battles"), and `MatchServer.VERSION` raised.
 What happens in battle goes the other way, through `Campaign._record()` as each message arrives, not at
 the end: every change to a member's health is written to `Character.wounds` (health missing, so a
 character is whole by default and stays as hurt if `max_health` grows; `Character.health` is what is
-left), and a unit starts at its character's `health`. (Characters are found by their `uid`, theirs for good, not by
+left), and a unit starts at its character's `health`; how near they are to dying to `Character.dying`, with which it starts too, the worse for it (`Docs/DYING.md`). (Characters are found by their `uid`, theirs for good, not by
 name.) **Nothing is used up for good**: a grenade is thrown and a medkit used so many times a battle, and both are whole again for the next
 (the user's, 2026-12-30; a thrown grenade was lost before). A member who dies is taken off the roster by `Campaign.lose()`, which returns everything they still
 had equipped to the inventory (dismissing someone between battles does the same, `Campaign.dismiss()`).
 That is the only way gear leaves a character mid-battle. The gear a dying member is seen to drop on
 the map (`Docs/ANIMATIONS.md`, 9.8) is only for show: it is in the inventory already. As the map goes,
-`Campaign.settle_battle()` mends everyone left and saves the roster. Unlike an `Item`, a character is
+`Campaign.settle_battle()` has everyone on the roster, those who stayed at home too, get back half their most health, rounded up (`Character.heal_after_battle()`), and saves it. Unlike an `Item`, a character is
 state and changes in play, so what a new property of one holds has to be written and read by `RosterStore`
 too. The computer's units have no character: they keep the scene's tint and gear, and have the name and stats of a unit type of
 whichever faction the computer fields (`Combatant.take_type()`; `Docs/FACTIONS.md`). `LineOfSightTest`'s keep the scene's name too; the
@@ -128,7 +130,9 @@ refreshes as it comes into view, since the Equipment page may have changed the a
 `Campaign.in_mission` is true (the `TurnManager` sets it while in the tree) and both calls refuse,
 since a unit took its gear when the map loaded; the Equipment page greys its buttons and says why.
 Learning a skill is locked the same way (`Docs/SKILLS.md`), and so are hiring and the shop.
-`Campaign.lose()` does not refuse: it follows what the battle did.
+`Campaign.lose()` does not refuse: it follows what the battle did. A character's `lore`, what the player has written
+about them, is the one thing of theirs that is no part of the rules, and is not written in a battle either
+(`Docs/MENUS.md`, "Rosters").
 
 The Roster tab is a `CharacterBrowser`, whose sub-tabs are `CharacterPage`s. Whenever the selection in
 the strip changes, every page (not just the open one) gets `show_character(character)`, so a page is

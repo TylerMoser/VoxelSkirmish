@@ -423,18 +423,21 @@ func pointed_tile() -> Variant:
 	return tile_under_cursor(get_viewport().get_mouse_position())
 
 
-## The unit standing where the tile cursor is, seen and alive, or whoever is lined up
-## over a shoulder, where there is no cursor; or null.
+## The unit where the tile cursor is that is seen, up or down, or whoever is lined up
+## over a shoulder, where there is no cursor; or null. One standing over another comes first.
 func unit_under_cursor() -> Unit:
 	if is_close():
 		return active.lined_up() if active != null and not is_closed() else null
 	if cursor == null or not cursor.shown or cursor.current() == null:
 		return null
+	var lying: Unit = null
 	for each in grid.board.combatants:
 		var unit := Unit.of(each)
-		if unit != null and unit.visible and unit.health > 0 and grid.tile_at(unit.global_position) == cursor.current():
-			return unit
-	return null
+		if unit != null and unit.visible and grid.tile_at(unit.global_position) == cursor.current():
+			if unit.is_up():
+				return unit
+			lying = unit
+	return lying
 
 
 ## The tile whose floor is under [param screen_position], or null.

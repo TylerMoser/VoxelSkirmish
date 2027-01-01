@@ -257,7 +257,7 @@ pieces and the parts cut from them, and dropped gear, which are on 3 as well; no
 it is only searched). Blood's drops are no bodies: they find debris
 with a ray on 3 (a lump by its RID, a piece through `VoxelTerrain.model_of()`, falling blocks
 passed), and meet figures by their voxels, never by a unit's bodies.
-What a dead unit breaks into is debris among debris: its lumps on layer 3, its dropped gear on 3 and
+What a dead unit breaks into, and what is knocked off one going down until it is called back (`Docs/DYING.md`), is debris among debris: its lumps on layer 3, its dropped gear on 3 and
 5, landing on terrain and other debris and shoved aside by the living. The level collides as a
 trimesh a chunk on layer 1, as exact as it is drawn (`LevelRenderer`, `Docs/LEVELS.md`).
 Debris stays live for good and sleeps when still. Jolt's limits on bodies, body pairs, contacts and

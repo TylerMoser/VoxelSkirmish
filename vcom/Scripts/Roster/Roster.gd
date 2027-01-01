@@ -20,6 +20,11 @@ var gold := 0
 var id := ""
 ## When it was made, in seconds since 1970: rosters are listed oldest first.
 var created := 0
+## Whether the battle it is in has yet to be settled ([method Campaign.settle_battle]).
+var fighting := false
+## What the player has written about them, as many paragraphs as they like. Changed
+## only through [method Campaign.write_lore].
+var lore := ""
 
 
 ## Whoever on the roster has [param uid] ([member Character.uid]), or null.

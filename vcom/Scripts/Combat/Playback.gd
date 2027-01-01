@@ -1,5 +1,5 @@
 ## Plays out on the map what a [Battle] says a unit has done: a shot, a strike, a
-## grenade, a medkit, a reload, taking aim, going all out, going on overwatch or hunkering down, and what
+## grenade, a medkit, an ally stabilized, a reload, taking aim, going all out, going on overwatch or hunkering down, and what
 ## factions' skills have units do. Whoever's unit
 ## it is, the player's own, the computer's or another player's, it is played by the
 ## same code from the same message, and only for show: what came of it was settled
@@ -29,10 +29,8 @@ const SQUARE_UP_SECONDS := 0.35
 const AIM_SECONDS := 0.5
 ## Seconds one that goes all out is, with its weapon up.
 const ALL_OUT_SECONDS := 0.7
-## Seconds one that inspires the rest cheers before they take heart and after, and one that takes up a Devotion bows its
-## head.
+## Seconds one that inspires the rest cheers before they take heart and after.
 const RALLY_SECONDS := [0.35, 0.55]
-const DEVOTION_SECONDS := 0.8
 
 ## The player's own shots, lined up on the action bar.
 var _lined_up: ShotPlayback
@@ -91,6 +89,16 @@ func whole(event: Dictionary) -> Dictionary:
 	return attack
 
 
+## Tells whoever goes down in [param event], which is about to be played on [param grid]'s map, where they come to lie
+## ([member Unit.falls_to]): they may be between two tiles as they are struck, or on ground that is about to go.
+static func foretell(event: Dictionary, grid: CombatGrid) -> void:
+	var changed: Dictionary = event.get("changed", {})
+	for id: int in changed:
+		var unit := grid.unit(id)
+		if unit != null and unit.is_up() and changed[id].health <= 0:
+			unit.falls_to = changed[id].position
+
+
 ## Plays out [param event], something [param unit] has done. [param ours] says the
 ## player ordered it, having lined it up. Await it: it returns once it is all over.
 func play(event: Dictionary, unit: Unit, ours: bool) -> void:
@@ -108,6 +116,8 @@ func play(event: Dictionary, unit: Unit, ours: bool) -> void:
 			await _throw(event, unit)
 		"heal":
 			await _heal(event, unit, lined_up)
+		"stabilize":
+			await _stabilize(event, unit, lined_up)
 		"mark":
 			await _mark(event, unit, ours)
 		"reload":
@@ -424,6 +434,31 @@ func _heal(event: Dictionary, unit: Unit, ours: bool) -> void:
 	if _overlay != null and _grid.shows(target):
 		_overlay.flash_heal(mark, "+%d HP" % event.gained, ours)
 	await unit.recover()
+	await target.rise()
+	if not ours:
+		unit.stand_easy()
+
+
+## Shows [param unit] stabilizing an ally who is down: it kneels to them, and they get up. Only as much of it as is not in the
+## fog of war.
+func _stabilize(event: Dictionary, unit: Unit, ours: bool) -> void:
+	var target := _grid.unit(event.target)
+	if target == null:
+		return
+	var mark := _eye_over(target)
+	var seen: Array[Vector3] = []
+	for each: Unit in [unit, target]:
+		if _grid.shows(each):
+			seen.append(each.global_position)
+	_grid.show_floor_of(seen)
+	if not ours:
+		unit.attend(target)
+		await _wait(SQUARE_UP_SECONDS)
+	await unit.stabilize(target, event.gained)
+	if _overlay != null and _grid.shows(target):
+		_overlay.flash_heal(mark, "Stabilized", ours)
+	await unit.recover()
+	await target.rise()
 	if not ours:
 		unit.stand_easy()
 
@@ -558,16 +593,18 @@ func _inspire(event: Dictionary, unit: Unit) -> void:
 	unit.stand_easy()
 
 
-## Shows [param unit] taking up a Devotion: it bows its head over it.
+## Shows [param unit] taking up a Devotion, which is its own from the moment its hand is up to the sky.
 func _devote(event: Dictionary, unit: Unit) -> void:
-	unit.attend(unit)
-	await _wait(DEVOTION_SECONDS * 0.5)
+	await unit.devote()
+	if not is_instance_valid(unit):
+		return
 	unit._sound(&"all_out")
 	unit.take_faction_facts(event.changed[unit.id])
 	if _overlay != null and _grid.shows(unit):
 		_overlay.flash_pickup(_eye_over(unit), FactionBadges.devotion_words(event.to), FactionBadges.DEVOTION_COLOR)
-	await _wait(DEVOTION_SECONDS * 0.5)
-	unit.stand_easy()
+	await unit.recover()
+	if is_instance_valid(unit):
+		unit.stand_easy()
 
 
 ## The enemy of [param unit]'s nearest to it that the player is shown, or null.
@@ -576,7 +613,7 @@ func _nearest_foe(unit: Unit) -> Unit:
 	var here := unit.global_position
 	for each in _grid.board.combatants:
 		var foe := Unit.of(each)
-		if foe == null or each.side == unit.state.side or not each.is_alive() or not _grid.shows(foe):
+		if foe == null or each.side == unit.state.side or not each.is_up() or not _grid.shows(foe):
 			continue
 		if nearest == null or here.distance_squared_to(foe.global_position) < here.distance_squared_to(nearest.global_position):
 			nearest = foe

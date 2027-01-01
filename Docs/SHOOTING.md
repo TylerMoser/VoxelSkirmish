@@ -128,7 +128,7 @@ held to 0 to 100, less `HitChance.BURST` (0, 25, 50, 50, 50), and never under `B
 burst's alone. A reaction's penalty (`HitChance.reaction_penalty()`: 15, or less near a Support with **Covering Fire**) is in
 the sum, so it is off every round. `Battle._fire()` rolls and
 settles them in order, each `Path` traced on the ground the rounds before it have left. All of them are fired: once
-the target is dead the rest are not rolled, and fly as misses. Each that hits rolls its own critical. A burst is one shot to the magazine, and one
+the target is down the rest are not rolled, and fly as misses. Each that hits rolls its own critical. A burst is one shot to the magazine, and one
 hit to experience however many of it land, and one chance to stun (`Docs/SKILLS.md`, "The Support"). The order says all the odds the player was shown (`odds`), and is refused
 unless they are all the battle's.
 
@@ -155,17 +155,17 @@ left in it: a Rifle's five, a Pistol's seven, three bursts of a Heavy Machine Gu
 - **All of them at the odds the player was shown**, as a burst's rounds are: the estimate is the first shot's and is not worked out again.
 - **It empties the magazine though the target fall** (the user's). The rest of it then goes off past where they stood in the message of the shot that killed them, as a burst's
   rounds do, with nothing to roll but where each goes: they hit nobody, and break what they strike.
-- **A living target that can no longer be seen**, its ground gone or its cover, ends it there with the rounds that are left.
+- **A target still up that can no longer be seen**, its ground gone or its cover, ends it there with the rounds that are left.
 
 `UnleashAction` is a `ShootAction` that sends `unleash` for `shoot`, and the panel says what all of it would do (`Docs/HUD.md`). Its messages are `shot`s with
-`unleashed`, `shots` (how many of the magazine's this one is: more than one for the last, with a dead target) and, but for the last, `goes_on`. `ShotPlayback` keeps whoever is firing out of
+`unleashed`, `shots` (how many of the magazine's this one is: more than one for the last, with a target already down) and, but for the last, `goes_on`. `ShotPlayback` keeps whoever is firing out of
 cover with the gun up from the first to the last, and the target leaning out, with `between_seconds` (0.3) between two; anything that comes between
 them, such as a shot fired first, has both stand back (`break_off()`), and the next shot starts as if it were the first. The camera's part is in `Docs/ACTION_CAMERA.md`.
 
 ### Firing first
 
 **Overwatch may be for more than walks** (Hair Trigger, `Docs/SKILLS.md`, "The Sharpshooter"): whoever is about to shoot, throw a grenade, use a
-medkit or strike can be shot at **before** they do it (the user's, 2026-12-30), and if they are killed it never happens. It is the
+medkit or strike can be shot at **before** they do it (the user's, 2026-12-30), and if they are downed it never happens. A Stabilize (`Docs/DYING.md`) can be shot at before it wherever a medkit's use can. It is the
 battle's to stop, so everything a unit does with one of those goes through it, whoever does it:
 
 1. What is about to be done is a `Battle.Deed`: who, what, whom to, the method that does it (`does`) and the one that says whether it still can be
@@ -177,7 +177,7 @@ battle's to stop, so everything a unit does with one of those goes through it, w
 4. `interrupt` spends the reaction and is a shot like any overwatch shot, with its penalty, and **a `Deed` itself**: it may be fired before in its turn. So
    `_deeds` is a stack, the last on it the one being asked about. After it whoever is left is asked again, about what it was fired before.
 5. Once nobody may, or wants to, the deed is done (`_go_ahead()`), at the odds it was ordered at. If it cannot be any more, the doer or
-   the target dead or moved, or the ground it needed gone, it is called off (`_call_off()`, `undone`): nothing is spent, a reaction is given back, and a
+   the target down (dead, for a medkit or a Stabilize) or moved, or the ground it needed gone, it is called off (`_call_off()`, `undone`): nothing is spent, a reaction is given back, and a
    charge has cost its move alone.
 
 **It can only end**: each shot fired first spends a reaction, and Clean Kill gives one back only for a kill.
@@ -272,7 +272,7 @@ rules read, changes.
 ### A strike
 
 **Strike is a shot at arm's length.** `StrikeAction` is laid out as `ShootAction`: its targets are the
-living enemies next to the unit, as `Tactics.is_next_to()` has it (the AI's point-blank range, so the
+enemies up next to the unit, as `Tactics.is_next_to()` has it (the AI's point-blank range, so the
 two cannot drift), nearest first; Tab / Shift+Tab cycle them, Enter / Space strikes (or a click, as
 above), and `ShotOverlay.show_strike()` draws the same reticle and panel ("On the next tile" where a shot says
 the cover). It costs `Combatant.strike_cost()` (the weapon's `strike`, and its `additional_attack_actions` after the

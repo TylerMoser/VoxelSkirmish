@@ -51,6 +51,9 @@ func _init(read_only := false) -> void:
 	_pages.add_child(DetailsPage.new())
 	_pages.add_child(EquipmentPage.new())
 	_pages.add_child(SkillsPage.new())
+	# Nobody has written anything about a type for hire.
+	if not read_only:
+		_pages.add_child(LorePage.new())
 	for page in _pages.get_children():
 		(page as CharacterPage).read_only = read_only
 	_pages.get_tab_bar().gui_input.connect(_on_pages_bar_input)

@@ -267,11 +267,12 @@ func target() -> Unit:
 ## it would give back: the line, reticle and panel of a strike, in green, and
 ## the tick box if [param confirmable]. Lined up on the user itself, the two
 ## are one point, and there is no line, only the reticle and panel.
-## [param kit] is what the panel calls the medkit: whose it is, if borrowed.
+## [param kit] is what the panel calls the medkit: whose it is, if borrowed. [param verb] is what is done with it: stabilizing
+## somebody who is down, with none, is drawn the same way.
 func show_heal(
-	from: Vector3, to: Vector3, target: Unit, amount: int, confirmable := false, kit := "Medkit"
+	from: Vector3, to: Vector3, target: Unit, amount: int, confirmable := false, kit := "Medkit", verb := "Heal"
 ) -> void:
-	_panel.bind_heal(target, amount, confirmable, kit)
+	_panel.bind_heal(target, amount, confirmable, kit, verb)
 	_aim(from, to)
 	_line_tint = HEAL_LINE_COLOR
 	_bracket_tint = HEAL_COLOR
@@ -471,10 +472,12 @@ func _draw() -> void:
 	var aiming := _aiming and not (_director != null and _director.is_filming())
 	# On the head of whoever is lined up, where their figure has it.
 	var at := target().head() if is_lined_up() else _to
-	_panel.visible = false
 
 	# Nothing to aim at once the target is behind the camera.
-	if aiming and not camera.is_position_behind(at):
+	var in_front := aiming and not camera.is_position_behind(at)
+	# Never hidden and shown again in between: its tick would lose hold of the click on it.
+	_panel.visible = in_front and not is_lined_up() and not _incoming
+	if in_front:
 		var middle := camera.unproject_position(at)
 		if not close and not camera.is_position_behind(_from) and not _from.is_equal_approx(_to):
 			draw_dashed_line(
@@ -493,7 +496,6 @@ func _draw() -> void:
 			_draw_tag(target(), middle, reach)
 		elif not _incoming:
 			_draw_reticle(middle, _bracket_tint if _bracket_tint.a > 0.0 else RETICLE_COLOR)
-			_panel.visible = true
 			_panel.position = _panel_position(middle)
 
 	if _throwing:

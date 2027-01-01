@@ -7,6 +7,9 @@
 ## a gunsight at the middle of the left edge ([AimBadge]) that it has taken aim. A red blade at the middle of the right
 ## one ([AllOutBadge]) says that it has thrown everything into its attacks and nothing protects it.
 ## What factions' skills have going on with it stands over the card ([FactionBadges]).
+##
+## One that is down is grey, and says so, with how near it is to dying where its health was ([DyingPips]); up again it goes on showing that,
+## smaller, along the top, for as long as it is so, and there too two chevrons ([WeakenedBadge]) if it came into the battle dying.
 ## Clicking it emits [signal pressed]; [member selected] highlights it.
 class_name UnitCard
 extends PanelContainer
@@ -29,6 +32,10 @@ const BG_COLOR := Color(0.1, 0.11, 0.15, 0.85)
 const BORDER_COLOR := Color(0.3, 0.32, 0.4)
 const SELECTED_BG_COLOR := Color(0.18, 0.19, 0.25, 0.95)
 const SELECTED_BORDER_COLOR := Color(1.0, 0.9, 0.55)
+## What the portrait of somebody down turns to, and how far.
+const DOWN_COLOR := Color(0.2, 0.2, 0.22)
+const DOWN_SHARE := 0.8
+const DOWN_FONT_SIZE := 17
 
 var unit: Unit
 
@@ -51,6 +58,11 @@ var _mark_badge: MarkBadge
 var _aim_badge: AimBadge
 var _all_out_badge: AllOutBadge
 var _faction_badges: FactionBadges
+var _down_label: Label
+## How near it is to dying: in its health's place while it is down, and small over the portrait while it is up.
+var _dying: DyingPips
+var _dying_still: DyingPips
+var _weakened_badge: WeakenedBadge
 
 
 func _init() -> void:
@@ -110,6 +122,22 @@ func _init() -> void:
 	_faction_badges.visible = false
 	_portrait.add_child(_faction_badges)
 
+	_down_label = MenuStyle.label("Down", DOWN_FONT_SIZE, DyingPips.COLOR)
+	_down_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_down_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_down_label.mouse_filter = MOUSE_FILTER_IGNORE
+	_down_label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_down_label.visible = false
+	_portrait.add_child(_down_label)
+	_dying_still = DyingPips.new(Vector2(PORTRAIT_SIZE.x, 4.0))
+	_dying_still.position = Vector2(0.0, 5.0)
+	_dying_still.visible = false
+	_portrait.add_child(_dying_still)
+	_weakened_badge = WeakenedBadge.new()
+	_weakened_badge.position = Vector2(roundf((PORTRAIT_SIZE.x - _weakened_badge.size.x) * 0.5), 12.0)
+	_weakened_badge.visible = false
+	_portrait.add_child(_weakened_badge)
+
 	_health_bar = ProgressBar.new()
 	_health_bar.custom_minimum_size = Vector2(PORTRAIT_SIZE.x, 8)
 	_health_bar.show_percentage = false
@@ -118,6 +146,9 @@ func _init() -> void:
 	_health_bar.add_theme_stylebox_override(&"background", _bar_style(Color(0.2, 0.08, 0.08)))
 	_health_bar.add_theme_stylebox_override(&"fill", _bar_style(Color(0.3, 0.8, 0.35)))
 	column.add_child(_health_bar)
+	_dying = DyingPips.new(_health_bar.custom_minimum_size)
+	_dying.visible = false
+	column.add_child(_dying)
 
 	# The actions and the reactions are spaced as one row: the gap between the
 	# last action and the first reaction is the same as the gap between actions.
@@ -144,8 +175,9 @@ func _gui_input(event: InputEvent) -> void:
 ## Shows [param target] on this card and follows its health and actions.
 func bind(target: Unit) -> void:
 	unit = target
-	tooltip_text = unit.display_name
-	_portrait.color = unit.color
+	unit.downed.connect(_show_condition)
+	unit.got_up.connect(_show_condition)
+	unit.dying_changed.connect(_show_condition.unbind(1))
 	unit.health_changed.connect(_on_health_changed)
 	unit.actions_changed.connect(_on_actions_changed)
 	unit.reactions_changed.connect(_on_reactions_changed)
@@ -169,6 +201,7 @@ func bind(target: Unit) -> void:
 	_on_stun_changed(unit.stunned)
 	_on_mark_changed(not unit.marks.is_empty())
 	_on_faction_changed()
+	_show_condition()
 
 
 ## Where it is on the screen, with whatever stands over it.
@@ -190,6 +223,21 @@ func _update_style() -> void:
 	_style.bg_color = SELECTED_BG_COLOR if selected else BG_COLOR
 	_style.border_color = SELECTED_BORDER_COLOR if selected else BORDER_COLOR
 	_style.set_border_width_all(2 if selected else 1)
+
+
+## Shows whether it is up, down or on its way to dying.
+func _show_condition() -> void:
+	var down := unit.is_down()
+	_portrait.color = unit.color.lerp(DOWN_COLOR, DOWN_SHARE) if down else unit.color
+	_down_label.visible = down
+	_health_bar.visible = not down
+	_dying.visible = down
+	_dying.dying = unit.state.dying
+	_dying_still.dying = unit.state.dying
+	_dying_still.visible = not down and unit.state.dying > 0
+	_weakened_badge.visible = not down and unit.state.weakened
+	mouse_default_cursor_shape = CURSOR_ARROW if down else CURSOR_POINTING_HAND
+	_update_tooltip()
 
 
 func _on_health_changed(health: int, max_health: int) -> void:
@@ -293,6 +341,10 @@ func _on_faction_changed() -> void:
 
 func _update_tooltip() -> void:
 	tooltip_text = unit.display_name
+	if unit.state.dying > 0:
+		tooltip_text += "\n%s%s" % ["Down. " if unit.is_down() else "", unit.state.dying_words()]
+	if unit.state.weakened:
+		tooltip_text += "\n" + WeakenedBadge.words()
 	if unit.stunned:
 		tooltip_text += "\nStunned: %d fewer action next turn" % Battle.STUN_ACTIONS
 	if unit.aiming:

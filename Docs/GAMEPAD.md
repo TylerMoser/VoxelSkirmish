@@ -84,7 +84,7 @@ A menu's A words come from the focused control: its own `gamepad_hint(focused)` 
 has one (a `SkillButton`: "Hold: Learn" while learnable, else nothing), else the first ancestor's that
 says something (`ItemBrowser`'s action), else the text on a button A presses, and nothing on a
 toggle the focus alone selects. Elsewhere the HUD swaps a key for a glyph: the button that makes an attack
-or confirms an action (`ConfirmButton`) and the tick of a medkit, a mark, a debt or a hand lent have an A, the row of targets LB and RB, the action
+or confirms an action (`ConfirmButton`) and the tick of a medkit, a Stabilize, a mark, a debt or a hand lent have an A, the row of targets LB and RB, the action
 bar d-pad arrows at its ends in place of its numbers, the Additional Info prompt's `F` becomes a Y, and a reaction window picks out one
 prompt with an A (`Reactions._focus`, or `ShieldReactions._focus` for shields and parries, first in squad order, moved by LB / RB, through both of someone's two) instead of numbering
 them all. Decided without asking the user: the Xbox layout and
@@ -100,7 +100,8 @@ one stands there.
 player's name, a roster's and a character's, a host's address, and any dialog or page to come, over a
 battle too. A on an entry opens it (`TextEntry.open_keyboard()`); `TextEntry.start()`, which
 pages and dialogs that are there to be typed into call, opens it at once with the gamepad in use. A
-plain `LineEdit` would leave the pad with nothing to type with: never use one.
+plain `LineEdit` would leave the pad with nothing to type with: never use one. A `TextArea`, for more than a
+line, has it as well (below).
 
 **The entry keeps the focus.** The keys are drawn, not buttons: `OnScreenKeyboard` holds a place on them
 of its own (`_cell`), and while it is up the entry hands it every gamepad event from `_gui_input`
@@ -119,6 +120,18 @@ buttons drawn on them. A letter beginning a word is offered as a capital, and Sh
 one alone. An entry with `allowed` set has every other key greyed out, and its letters in whichever
 case it takes, and an entry that takes a colon, as an address with a port does, has it where the
 apostrophe is.
+
+**In a `TextArea`** (a roster's or a character's lore) it has more, since several paragraphs are written there:
+a **New Line** key beside a narrower Space, and RT for it (`keyboard_new_line`; a trigger pulled is many events,
+so it counts once until it is let go); the right stick as well as LB / RB moves the caret, up and down its rows too
+(`keyboard_caret_up` / `keyboard_caret_down`); and Shift gives the digits' row the marks prose wants, `! ? " : ; ( ) & / *`
+(`MARKS`). Capitals are offered at the start of a sentence, not of each word: each entry says when with
+`wants_capital()`. Nothing is selected as it opens, or the first letter would replace the lot; the caret goes to the end
+the first time, and after that is where it was left. Done only closes it. Such a box may be too tall for the keyboard to
+miss: it then lies wherever it covers less, and the box keeps its text clear of it (`TextArea.make_room()`, by its
+margins). Without the keyboard up, up and down scroll the box, and move on once there is no more to see that way.
+The keyboard holds either as a `Control`, a `LineEdit` and a `TextEdit` having no class in common: what it calls
+(`put()`, `erase_back()`, `step_caret()`, `wants_capital()`, `can_finish()`, `finish()`, `close_keyboard()`, `allowed`) both must have.
 
 It is a `CanvasLayer` (110, over the menus' 100) made as a child of its entry, so it goes when the page
 or dialog does and is paused only if they are. It lies along the bottom of the window, or along the
@@ -144,8 +157,8 @@ cursor, render in a window as for any frame.
 
 ## Known gaps
 
-- The on-screen keyboard has the letters A to Z, digits, a space and `' , . -`: no accented letters nor
-  other marks, though a real keyboard can type them. It is always laid out as QWERTY. It cannot be
+- The on-screen keyboard has the letters A to Z, digits, a space and `' , . -`, with ten more marks in a `TextArea`: no
+  accented letters nor other marks, though a real keyboard can type them. It is always laid out as QWERTY. It cannot be
   clicked: touching the mouse closes it.
 - The gamepad's buttons are drawn and named as an Xbox controller's (a Steam Deck's), whatever pad is
   plugged in: a PlayStation or Nintendo pad works, as the same buttons by place, but its prompts name

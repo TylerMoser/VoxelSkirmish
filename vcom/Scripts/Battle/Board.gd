@@ -161,6 +161,12 @@ class Reach:
 	var steps := {}
 	## Tile -> the tile it was reached from.
 	var came_from := {}
+	## Those somebody lies on, a set: they can be walked over, but not stopped on.
+	var bodies := {}
+
+	## Whether [param tile] can be reached, and stopped on.
+	func can_stop(tile: Vector3i) -> bool:
+		return steps.has(tile) and not bodies.has(tile)
 
 	## The tiles walked through to reach [param tile], ending with it and not
 	## including the start. Empty if [param tile] is unreachable.
@@ -215,10 +221,10 @@ func take_on(unit: Combatant) -> void:
 	unit.on = self
 
 
-## The living unit called [param id], or null.
+## The unit called [param id], up or down, or null once it is dead.
 func combatant(id: int) -> Combatant:
 	for each in combatants:
-		if each.id == id and each.is_alive():
+		if each.id == id and not each.is_dead():
 			return each
 	return null
 
@@ -278,13 +284,45 @@ func tile_under(cell: Vector3i) -> Variant:
 	return null
 
 
-## The tiles living units stand on, except [param except]'s own, as a set.
+## The tiles nobody else can stop on, except [param except]'s own, as a set: those somebody stands on
+## ([method standing_tiles]), and those somebody lies on ([method body_tiles]).
 func occupied_tiles(except: Combatant = null) -> Dictionary:
+	return standing_tiles(except).merged(body_tiles(except))
+
+
+## The tiles somebody stands on, who is in everybody's way.
+func standing_tiles(except: Combatant = null) -> Dictionary:
+	return _tiles_of(func(each: Combatant) -> bool: return each != except and each.is_up())
+
+
+## The tiles somebody lies on who has been downed: they can be walked over, but not stopped on.
+func body_tiles(except: Combatant = null) -> Dictionary:
+	return _tiles_of(func(each: Combatant) -> bool: return each != except and each.is_down())
+
+
+func _tiles_of(which: Callable) -> Dictionary:
 	var tiles := {}
 	for each in combatants:
-		if each != except and each.is_alive():
+		if which.call(each):
 			tiles[tile_at(each.position)] = true
 	return tiles
+
+
+## The tile nearest to [param tile] that nobody in [param taken], a set, is on: itself, or the fewest steps away
+## somebody could walk; or, if there is none to walk to, as the crow flies. Null with none on the whole map.
+func nearest_free(tile: Vector3i, taken: Dictionary) -> Variant:
+	if is_tile(tile):
+		var steps := find_reachable(tile, NEVER).steps
+		# In the order they were come to, the nearest first.
+		for near: Vector3i in steps:
+			if not taken.has(near):
+				return near
+	var best: Variant = null
+	for other in tiles():
+		if not taken.has(other) and (
+				best == null or tile.distance_squared_to(other) < tile.distance_squared_to(best as Vector3i)):
+			best = other
+	return best
 
 
 ## The cell something falling whole from [param cell] comes to rest in: the first
@@ -335,10 +373,11 @@ func shove(tile: Vector3i, direction: Vector2i, taken: Dictionary) -> Variant:
 
 ## Breadth-first search from [param start], up to [param max_steps] steps,
 ## over the walking graph. Tiles in [param blocked] (a set of Vector3i keys)
-## cannot be entered.
-func find_reachable(start: Vector3i, max_steps: int, blocked: Dictionary = {}) -> Reach:
+## cannot be entered; those in [param bodies], likewise, can, but not stopped on ([method Reach.can_stop]).
+func find_reachable(start: Vector3i, max_steps: int, blocked: Dictionary = {}, bodies: Dictionary = {}) -> Reach:
 	_catch_up()
 	var reach := Reach.new()
+	reach.bodies = bodies
 	reach.steps[start] = 0
 	var frontier: Array[Vector3i] = [start]
 	while not frontier.is_empty():

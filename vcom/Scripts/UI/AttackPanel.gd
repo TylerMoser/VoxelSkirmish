@@ -3,7 +3,7 @@
 ## that is made of, what it does on the right, and in the middle whom it is made on and the
 ## button that makes it. The sums are always there to read, so a bad shot need not be
 ## guessed at. The damage is the least and the most a hit may do ([member Weapon.spread]), so
-## it says whether any hit kills, or only some. What else the attack would do is under all that,
+## it says whether any hit downs them, or only some. What else the attack would do is under all that,
 ## in words: what makes of a miss, whom it moves and what it leaves of their armor.
 ##
 ## For a shot others could be asked to join in with, they are along the bottom ([AssistList]).
@@ -319,10 +319,11 @@ func _shrink() -> void:
 
 ## What comes of [param target] if all [param rounds] of the attack hit and none is a critical
 ## hit: [param blow] each, which takes [param each] off them, the least and the most, or
-## [param behind] if they raise their shield. Whether it kills whatever is rolled, may kill,
-## or how much health it leaves.
+## [param behind] if they raise their shield. Whether it downs them whatever is rolled, may do,
+## or how much health it leaves. Of one as near to dying as anybody gets ([constant Character.DYING_LIMIT]) it says that it kills.
 static func _outcome_of(target: Combatant, blow: Blow, each: Vector2i, behind: Vector2i, rounds: int) -> String:
 	var health := target.health
+	var fells := "Kill" if target.dying >= Character.DYING_LIMIT else "Down"
 	if each.y <= 0:
 		return "Their armor stops it" if target.armor_against(blow) > 0 else "Their defense stops it"
 	if each.y * rounds >= health and target.refuses_to_die():
@@ -335,12 +336,12 @@ static func _outcome_of(target: Combatant, blow: Blow, each: Vector2i, behind: V
 			return "Leaves %s health if all hit" % Blow.words(left)
 		var quickest := ceili(float(health) / each.y)
 		if each.x * rounds < health:
-			return "May kill with %d of %d hits" % [quickest, rounds]
-		return "Kills with %s of %d hits" % [Blow.words(Vector2i(quickest, ceili(float(health) / each.x))), rounds]
+			return "May %s with %d of %d hits" % [fells.to_lower(), quickest, rounds]
+		return "%ss with %s of %d hits" % [fells, Blow.words(Vector2i(quickest, ceili(float(health) / each.x))), rounds]
 	if each.x >= health:
-		return "Kills, but for their shield" if behind.x < health else "Kills if it hits"
+		return "%ss, but for their shield" % fells if behind.x < health else "%ss if it hits" % fells
 	if each.y >= health:
-		return "May kill, or leave %s health" % Blow.words(left)
+		return "May %s, or leave %s health" % [fells.to_lower(), Blow.words(left)]
 	return "Leaves %s health" % Blow.words(left)
 
 

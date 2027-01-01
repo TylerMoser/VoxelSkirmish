@@ -123,6 +123,12 @@ static func too_few_actions(unit: Unit, cost := 1) -> String:
 	return "No actions left this turn." if unit.actions_remaining == 0 else "Needs %s." % actions_text(cost)
 
 
+## The cell somebody is lined up at: that of their eye, or, down, the one they lie in.
+static func eye_cell_of(unit: Unit, grid: CombatGrid) -> Vector3i:
+	var tile := grid.tile_at(unit.global_position)
+	return tile if unit.is_down() else LineOfSight.eye_cell(tile)
+
+
 ## [param count] actions, in words.
 static func actions_text(count: int) -> String:
 	return "%d action%s" % [count, "" if count == 1 else "s"]

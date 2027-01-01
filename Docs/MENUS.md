@@ -19,8 +19,8 @@ pause menu, so it has its frame, tabs, sub-tab buttons and gamepad prompts. The 
 | `HomePage` | **Rejoin Match** first, while there is one to go back to (`Campaign.can_rejoin()`), Host Match, Join Match, Roster Management, Settings, Exit Game (which quits at once: nothing is unsaved) |
 | `RosterListPage` | The rosters down the left, the one pointed at summed up on the right. Roster Management, with **+ Create Roster** under the list, and the choice of a roster to host or join with, where one with nobody on it is greyed out and having none says to make one first |
 | `FactionPage` | The factions (`Campaign.FACTIONS`) down the left, the selected one's description and **Create Roster** on the right |
-| `CharactersTab`, `HireTab`, `ShopTab` | Edit Roster: the open roster as three tabs. Along the bottom of Characters, **Rename** and **Dismiss Character** for whoever is selected, **Rename** and **Delete Roster** |
-| `SquadPage` | Who fights, up to `Campaign.SQUAD_SIZE`; passed over when everyone can go |
+| `CharactersTab`, `HireTab`, `ShopTab`, `LoreTab` | Edit Roster: the open roster as four tabs. Along the bottom of Characters, **Rename** and **Dismiss Character** for whoever is selected, **Rename** and **Delete Roster** |
+| `SquadPage` | Who fights, up to `Campaign.SQUAD_SIZE`; passed over when everyone can go and nobody is hurt (`Character.is_hurt()`), so that the hurt can be left at home. Its footer names those ticked who are dying |
 | `HostPage` | This computer's address, the `LoadingWheel` and **Start vs Enemy AI** until someone joins; then their name, **Start Battle** and **Turn Them Away**. Over them **Fog of War** (`FogSwitch`), on or off for either kind of battle |
 | `JoinPage` | A box for the host's address, the last one joined in it to start with, and **Join**; then how that is going, or why it came to nothing. On a dedicated server the first to join has the host's **Fog of War**, **Start Battle** and **Turn Them Away**. Anyone else is told whether the fog is on |
 | `RejoinPage` | Going back to a match the game went down in the middle of |
@@ -50,7 +50,10 @@ it to the tabs).
 it the gamepad's on-screen keyboard, wherever it is (`Docs/GAMEPAD.md`, "The on-screen keyboard").
 `start()` it where typing is what the page or dialog is for. One that takes only some characters says
 which in `allowed`, for the keyboard to grey out the rest, and tidies what a real keyboard types itself
-(`JoinPage`).
+(`JoinPage`). More than a line is a `TextArea`, never a plain `TextEdit`, for the same reason and more: a
+`TextEdit` keeps Tab and the arrow keys for itself, so nothing but the mouse could leave it. In a
+`TextArea` Tab moves on, Esc goes back to the tabs it is under (a second Esc is the menu's), and so does up
+from its very beginning. With `editable` false it is there to be read, and the arrow and page keys scroll it.
 
 `MenuStyle` holds the colours, boxes, buttons and labels the pages share.
 
@@ -73,6 +76,16 @@ back at the next launch. Both refuse during a battle, and both are only reached 
 are on the Characters tab rather than the list of rosters, where the one summed up follows the mouse,
 so a click on a button beside it could meet another roster than the one meant.
 
+**Lore** (the user's, 2026-12-31). The player writes what they like about each roster (`Roster.lore`, on the
+**Lore** tab, `LoreTab`) and each character on it (`Character.lore`, on their **Lore** page, `LorePage`, beside
+Skills), both in a `LoreBox`, a `TextArea` that knows whose it is showing. There is no limit to it and
+no button to save it: each letter goes to `Campaign.write_lore()`, which writes the roster to disk within
+`LORE_SAVE_DELAY` (2 s), and before another roster is opened or the game closes, so a crash costs two seconds of writing. A
+`TextEdit` says it has changed only as the frame ends, so the box also looks before it shows somebody else and as it
+leaves the tree. During a battle it can be read on the pause menu's Roster tab and not written: the
+roster is not saved then. It is written by `RosterStore` alone, never in what `write_character()` gives a
+match's server, so no opponent is sent it. It goes with a character who dies or is dismissed; dismissing says so.
+
 **Saving.** `Campaign` saves the open roster after every change made between battles, and as a battle
 ends. `RosterStore` writes `user://rosters/<id>.json`, naming resources by path, so a changed stat or
 price reaches rosters already saved. So never move or rename a faction, recruit, item or skill source
@@ -90,7 +103,7 @@ which goes back to the main menu. **Forfeit Match**, on the pause menu's System 
 `Campaign.forfeit_battle()`, which tells the battle's server; once it answers, the `TurnManager` stops
 the battle there (its `outcome` is `FORFEITED`), shows the report and calls `Campaign.leave_battle()`: no
 victory gold and none of the experience for surviving, though what was earned on the way is kept. However the map goes, `TurnManager._exit_tree()` calls
-`Campaign.settle_battle()`, which mends everyone left and saves, so closing the game mid-battle keeps
+`Campaign.settle_battle()`, which gives everybody on the roster half their health back (`Docs/DYING.md`) and saves, so closing the game mid-battle keeps
 its losses as forfeiting does. Against the computer nothing is written to disk before then; in a battle
 with another player every loss is, as it happens (`Docs/MULTIPLAYER.md`, "What is saved, and when").
 
@@ -105,9 +118,9 @@ id and so is never saved, and stays open once the battle is over and its report 
 
 ### The battle report
 
-After every battle, won, lost or forfeited, and before the main menu: how it went, the enemies killed
+After every battle, won, lost or forfeited, and before the main menu: how it went, the enemies downed
 and the turns it took; a row for each squad member with whether they lived,
-damage taken and health left, damage dealt, kills, and the experience earned, with any skill point it
+damage taken and health left, damage dealt, how many they downed, whether they are dead, down or dying and with what health they will go into the next battle, and the experience earned, with any skill point it
 came to; and the gold from coins, kills (if a skill paid for any), the victory and the survivors' skills, the total, and what the roster
 has now. Two scripts:
 
@@ -149,7 +162,8 @@ audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which t
   connects it and calls `_show([page])`; and a `_go.bind(...)` wherever leads to it. Import once, for its
   `class_name`.
 - **A unit type:** a `Character` `.tres` in `Resources/Recruits/<Faction>/` with a `hire_cost`, its stats and both its trees
-  (`Docs/FACTIONS.md`, "Recipes"), in its faction's `recruits`, in the order it is to be shown. Whatever is equipped in it, every hire comes
+  (`Docs/FACTIONS.md`, "Recipes"), in its faction's `recruits`, in the order it is to be shown. Its `figure` is the baked scene
+  its units wear in battle (`characters/README.md`), the grey figure if empty. Whatever is equipped in it, every hire comes
   with.
 - **A faction:** a `Faction` `.tres`, in `Campaign.FACTIONS`.
 - **Something to sell:** its `price`, and a stack of it in `Resources/ShopStock.tres`.
@@ -184,8 +198,14 @@ audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which t
   menu after a battle has to press Continue first. The tallies are
   `Campaign._server.battle.sides[side].report`, and what the screen was given `Campaign.client.result`.
 
+- **Lore:** a `LoreBox` is a page's `_box`. Type into it with key events that have a `unicode`; its `text` set by
+  a script says nothing until `_keep()`. Whether its caret shows needs a window with the focus, or
+  `box.notification(NOTIFICATION_WM_WINDOW_FOCUS_IN)`.
+
 ## Known gaps
 
+- A dead character's lore is gone with them: nothing keeps a record of the fallen. A roster's own lore cannot be read
+  during a battle, only its characters'.
 - Players find each other by address, not by a code, until Epic's services (`Docs/MULTIPLAYER.md`).
 - A roster that has lost everyone, with less gold than its faction's cheapest unit type (15 or 20) and nothing to sell, can never hire again: it can
   only be deleted. Neither that nor dismissing someone can be undone.
@@ -196,12 +216,18 @@ audio buses' own (`SoundBuses`, `Docs/SOUND.md`), a `VolumeSlider` each, which t
 
 A new roster is empty with 100 gold; hires are faction unit types, as many as wanted, at 20 gold (each type's own price since 2026-12-30);
 the shop is unlimited; losses, experience and gold carry over from a battle against the AI and wounds
-heal; the player picks up to four; names are typed over a default and can be changed; a battle ends
+heal (by half, since 2026-12-31: `Docs/DYING.md`); the player picks up to four; names are typed over a default and can be changed; a battle ends
 at the main menu and can be forfeited. Then (2026-12-27): Exit Game at the bottom of the home page; rosters
 deleted and characters dismissed, each with a dialog to be sure; and an on-screen keyboard for the
 gamepad that works wherever something is typed.
 
 ## Decided without asking
+
+Health and dying shown in the strip of characters (`CharacterButton`) only for the hurt; the Details page's Dying, with what it means, beside its list and not in it, which has no room for a row more at 1280 by 720 (2026-12-31).
+
+Of lore, which the user asked for as a box to write several paragraphs in, for each roster and each character: where
+the two are; that it is plain text, without limit, saved as it is written; that it is only read during a battle; and
+that opponents are not sent it.
 
 Esc on the first page asks whether to exit, though Exit Game does not; closing the game mid-battle
 counts as forfeiting; codes, once there are any, leave out I, L, O, 0 and 1, which are easily misread; a

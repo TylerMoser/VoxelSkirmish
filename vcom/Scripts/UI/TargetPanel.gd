@@ -158,11 +158,16 @@ static func _stance_of(target: Combatant) -> String:
 ## it would be after, and the [param amount] it would gain in place of a
 ## chance, nothing being rolled, with the tick box to use it if
 ## [param confirmable]. Edged in green rather than red. [param kit] names the
-## medkit in the status line: "Medkit", or whose it is if borrowed.
-func bind_heal(target: Unit, amount: int, confirmable := false, kit := "Medkit") -> void:
-	var status := "%s  ·  %d → %d HP" % [kit, target.health, target.health + amount]
-	_show_unit(target, status, confirmable, "Heal", HEAL_COLOR)
-	_chance_label.text = "+%d HP" % amount
+## medkit in the status line: "Medkit", or whose it is if borrowed; [param verb] is what taking it does. For somebody who is down
+## it says how near they are to dying, and that they get up.
+func bind_heal(target: Unit, amount: int, confirmable := false, kit := "Medkit", verb := "Heal") -> void:
+	var down := target.is_down()
+	var status := "%s  ·  %s" % [
+		kit, target.state.dying_words() if down else "%d → %d HP" % [target.health, target.health + amount]]
+	_show_unit(target, status, confirmable, verb, HEAL_COLOR)
+	_chance_label.text = "Down → %d HP" % amount if down else "+%d HP" % amount
+	if down:
+		_chance_label.add_theme_font_size_override(&"font_size", MARK_FONT_SIZE)
 	_chance_label.add_theme_color_override(&"font_color", HEAL_COLOR)
 	reset_size()
 

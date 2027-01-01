@@ -11,7 +11,7 @@ ability = &"hit_and_run"
 
 [sub_resource type="Resource" id="Resource_bhwsl"]
 script = ExtResource("1_4mse1")
-description = "Every kill on this character's own turn gives them a free move, to use before the turn ends"
+description = "Every enemy this character downs on their own turn gives them a free move, to use before the turn ends"
 effects = Array[ExtResource("2_oo8l5")]([SubResource("Resource_1ex04")])
 
 [resource]

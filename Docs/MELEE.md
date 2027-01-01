@@ -107,7 +107,7 @@ pushed. `Battle._swing()` rolls and works all of it out, `_land_swing()` settles
 
 ## Cleave
 
-`Striking.cleaved()` says who: every living enemy of the striker's next to both, as `Tactics.is_next_to()` has it (a
+`Striking.cleaved()` says who: every enemy still up of the striker's next to both, as `Tactics.is_next_to()` has it (a
 level up or down, corners included), and revealed to its side. Each takes the hit through their own Armor and Defense,
 may raise a shield of their own, and is neither shredded nor pushed. **They are stunned as the target is** (the user's, 2026-12-30): by a
 critical strike, all of them, and by Stopping Power on a roll each (`Battle._stun()`). Each one killed is worth a kill's
@@ -127,7 +127,7 @@ whatever ground is under there.
 
 Stopped, it does +2 (`Battle.SLAM_DAMAGE`), which is part of the hit: a critical one half as much again. Pushed, they
 lose their hunkering, keep overwatch, take up coins on the tile (a player's), and **nobody reacts**, as nobody is
-walking. A push happens however little the hit did, and is behind a raised shield too. Someone killed goes nowhere.
+walking. A push happens however little the hit did, and is behind a raised shield too. Someone downed or killed goes nowhere.
 
 As it is lined up the tile they would land on is tinted (`strike_push`), or the panel says **Nowhere to Go +2**. A
 player is told only by what they are shown: somebody standing there in the fog of war makes the preview wrong, and
@@ -157,7 +157,7 @@ odds, with no -15. It spends a reaction, and with the last of them any overwatch
 **Ignores a melee hit and strikes back.** Offered as a hit lands (`Docs/SHIELDS.md`: the attack is held the same way), a graze
 too, to the target and to anyone cleaved through, if they have a reaction, a blade and whoever struck next to them:
 `Combatant.can_parry()`. `parry` {attack, unit, blade, chance}, with the odds of the riposte the prompt showed. Whoever parries takes
-nothing at all of it: no damage, stun, shred or push. It is offered even when the hit would kill them, unlike a shield.
+nothing at all of it: no damage, stun, shred or push. It is offered even when the hit would down them, unlike a shield.
 
 **The riposte is a strike of its own**, told after, at full odds and for nothing. It may be parried in its turn, each
 parry spending a reaction, so it always ends. `Swing.answered` is the strike it is back at, and `_end_swing()` goes through

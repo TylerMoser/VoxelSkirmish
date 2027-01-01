@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("3_mc2go")
 display_name = "Chosen"
+figure = "res://Scenes/DarkChosen.tscn"
 color = Color(0.95, 0.6, 0.85, 1)
 faction_tree = ExtResource("1_0kl70")
 unit_tree = ExtResource("4_1eiu6")

@@ -9,6 +9,7 @@
 script = ExtResource("3_5lb1l")
 display_name = "Breaker"
 color = Color(0.25, 0.75, 0.8, 1)
+figure = "res://Scenes/DwarfBreaker.tscn"
 faction_tree = ExtResource("1_61mj0")
 unit_tree = ExtResource("4_dhx2i")
 max_health = 18

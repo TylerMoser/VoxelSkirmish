@@ -1,6 +1,7 @@
-## A keyboard drawn on the screen, to type into a [TextEntry] with the gamepad.
-## The entry opens it, and every line the game asks for is typed into one, so no
-## page or dialog has to know it is there ([method TextEntry.open_keyboard]).
+## A keyboard drawn on the screen, to type into a [TextEntry] or a [TextArea] with
+## the gamepad. The entry opens it, and everything the game asks for is typed into
+## one of the two, so no page or dialog has to know it is there
+## ([method TextEntry.open_keyboard]).
 ##
 ## The entry keeps the focus throughout, so its caret and selection show as they
 ## do for a real keyboard, and a dialog's or a page's focus is never disturbed.
@@ -10,9 +11,13 @@
 ## L3 and Menu do what the wide keys and the caret do from anywhere. B closes it,
 ## what was typed kept. Touching the keyboard or the mouse closes it too.
 ##
-## A letter at the start of a word is offered as a capital, as names have;
-## Shift changes the next one only. An entry taking only some characters
-## ([member TextEntry.allowed]) has the others greyed out.
+## A letter at the start of a word is offered as a capital, as names have, or in a
+## [TextArea] at the start of a sentence; Shift changes the next one only. An entry
+## taking only some characters ([member TextEntry.allowed]) has the others greyed out.
+##
+## For a [TextArea] there is more: a key, and RT, for a new line, the right stick to
+## move the caret, up and down its rows too, and with Shift the marks that prose
+## wants in place of the digits ([constant MARKS]).
 ##
 ## A child of its entry, so it goes when the page or dialog does and runs while
 ## paused if they do; a [CanvasLayer], so it is drawn over all of them.
@@ -23,11 +28,21 @@ extends CanvasLayer
 const LAYER := 110
 const ROWS: Array[String] = ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.-"]
 const COLUMNS := 10
+## What the first of [constant ROWS] types with Shift, in a [TextArea].
+const MARKS := "!?\":;()&/*"
 ## The wide keys under the letters: what each does, its words, how many columns
 ## it takes, and the button that does the same.
 const WIDE := [
 	[&"shift", "Shift", 2, &"L3"],
 	[&"space", "Space", 4, &"Y"],
+	[&"delete", "Delete", 2, &"X"],
+	[&"done", "Done", 2, &"Menu"],
+]
+## The same for a [TextArea], which has lines to begin.
+const WIDE_FOR_AREA := [
+	[&"shift", "Shift", 2, &"L3"],
+	[&"space", "Space", 2, &"Y"],
+	[&"new_line", "New Line", 2, &"RT"],
 	[&"delete", "Delete", 2, &"X"],
 	[&"done", "Done", 2, &"Menu"],
 ]
@@ -46,13 +61,17 @@ const REPEAT := 0.085
 const REPEATED: Array[StringName] = [
 	&"ui_left", &"ui_right", &"ui_up", &"ui_down",
 	&"keyboard_delete", &"keyboard_caret_left", &"keyboard_caret_right",
+	&"keyboard_caret_up", &"keyboard_caret_down",
 ]
 
 ## The one showing, or null: whoever draws prompts of their own puts them away
 ## meanwhile, since every button is this one's.
 static var showing: OnScreenKeyboard
 
-var _entry: TextEntry
+## A [TextEntry] or a [TextArea]: one is a [LineEdit] and the other a [TextEdit], so
+## what they share is only their methods' names.
+var _entry: Control
+var _is_area := false
 var _panel: PanelContainer
 var _keys: Control
 var _hints: ControlHints
@@ -64,18 +83,25 @@ var _capital := false
 ## The letters' rows: [constant ROWS], with a colon in the apostrophe's place for an
 ## entry that takes one, as an address with a port does.
 var _rows: Array[String] = ROWS.duplicate()
+## [constant WIDE] or [constant WIDE_FOR_AREA].
+var _wide := WIDE
 ## The action being held, to repeat it, or empty; and whether the stick holds it.
 var _held := &""
 var _held_by_stick := false
 var _repeat_in := 0.0
+## Whether RT is still down since it last began a line.
+var _new_line_held := false
 
 var _plain_box := MenuStyle.box(MenuStyle.BG_COLOR, MenuStyle.BORDER_COLOR, 1)
 var _lit_box := MenuStyle.box(MenuStyle.HOVER_BG_COLOR, MenuStyle.ACCENT_COLOR, 2)
 
 
-func _init(entry: TextEntry) -> void:
+func _init(entry: Control) -> void:
 	layer = LAYER
 	_entry = entry
+	_is_area = entry is TextArea
+	if _is_area:
+		_wide = WIDE_FOR_AREA
 	if entry.allowed.contains(":"):
 		_rows[2] = _rows[2].replace("'", ":")
 	_panel = PanelContainer.new()
@@ -118,7 +144,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_entry.text_changed.connect(_on_text_changed)
-	_capital = _starts_word()
+	_capital = _entry.wants_capital()
 	_place()
 
 
@@ -128,7 +154,7 @@ func _process(delta: float) -> void:
 	_hints.show_hints([
 		[[&"dpad"], "Move"],
 		[[&"A"], "Type" if _cell.y < ROWS.size() else _wide_at(_cell.x)[1]],
-		[[&"LB", &"RB"], "Caret"],
+		[[&"LB", &"RB", &"RS"] if _is_area else [&"LB", &"RB"], "Caret"],
 		[[&"B"], "Close"],
 	])
 	_keys.queue_redraw()
@@ -156,6 +182,12 @@ func take(event: InputEvent) -> void:
 			_held_by_stick = by_stick
 			_repeat_in = FIRST_REPEAT
 			_do(action)
+	if event.is_action(&"keyboard_new_line"):
+		# A trigger goes on saying how far down it is all the way.
+		var down := event.is_action_pressed(&"keyboard_new_line")
+		if down and not _new_line_held:
+			_press_wide(&"new_line")
+		_new_line_held = down
 	# Last of all, since closing takes this out of the tree.
 	if event.is_action_pressed(&"keyboard_space"):
 		_press_wide(&"space")
@@ -186,7 +218,11 @@ func _do(action: StringName) -> void:
 			_press_wide(&"delete")
 		&"keyboard_caret_left", &"keyboard_caret_right":
 			_entry.step_caret(-1 if action == &"keyboard_caret_left" else 1)
-			_capital = _starts_word()
+			_capital = _entry.wants_capital()
+		&"keyboard_caret_up", &"keyboard_caret_down":
+			if _is_area:
+				_entry.step_row(-1 if action == &"keyboard_caret_up" else 1)
+				_capital = _entry.wants_capital()
 
 
 func _press_wide(what: StringName) -> void:
@@ -197,6 +233,8 @@ func _press_wide(what: StringName) -> void:
 			_capital = not _capital
 		&"space":
 			_type(" ")
+		&"new_line":
+			_type("\n")
 		&"delete":
 			_entry.erase_back()
 		&"done":
@@ -209,6 +247,8 @@ func _can_press(what: StringName) -> bool:
 			return _letter("q") != _letter("q", not _capital)
 		&"space":
 			return not _letter(" ").is_empty()
+		&"new_line":
+			return _is_area
 		&"done":
 			return _entry.can_finish()
 	return true
@@ -219,15 +259,19 @@ func _type(letter: String) -> void:
 		_entry.put(letter)
 
 
-## Not only what is typed here: a page may tidy the line as it changes.
-func _on_text_changed(_text: String) -> void:
-	_capital = _starts_word()
+## Not only what is typed here: a page may tidy the line as it changes. A [TextArea]
+## does not say what it now has.
+func _on_text_changed(_text := "") -> void:
+	_capital = _entry.wants_capital()
 
 
 ## What the key [param key] types now, a capital or not; empty if the entry
 ## takes neither.
 func _letter(key: String, capital := _capital) -> String:
-	var cases := [key.to_upper(), key] if capital else [key, key.to_upper()]
+	var shifted := key.to_upper()
+	if _is_area and ROWS[0].contains(key):
+		shifted = MARKS[ROWS[0].find(key)]
+	var cases := [shifted, key] if capital else [key, shifted]
 	if _entry.allowed.is_empty():
 		return cases[0]
 	for letter: String in cases:
@@ -236,28 +280,21 @@ func _letter(key: String, capital := _capital) -> String:
 	return ""
 
 
-## Whether what is typed next begins a word, a selection it would replace
-## counting as gone.
-func _starts_word() -> bool:
-	var at := _entry.get_selection_from_column() if _entry.has_selection() else _entry.caret_column
-	return at == 0 or _entry.text[at - 1] == " "
-
-
-## The wide key over [param column], from [constant WIDE].
-static func _wide_at(column: int) -> Array:
-	for key: Array in WIDE:
+## The wide key over [param column], from [member _wide].
+func _wide_at(column: int) -> Array:
+	for key: Array in _wide:
 		column -= key[2]
 		if column < 0:
 			return key
-	return WIDE[-1]
+	return _wide[-1]
 
 
 ## The columns the key at [param cell] takes: the first, and the one after it.
-static func _span(cell: Vector2i) -> Vector2i:
+func _span(cell: Vector2i) -> Vector2i:
 	if cell.y < ROWS.size():
 		return Vector2i(cell.x, cell.x + 1)
 	var from := 0
-	for key: Array in WIDE:
+	for key: Array in _wide:
 		if cell.x < from + key[2]:
 			return Vector2i(from, from + key[2])
 		from += key[2]
@@ -277,7 +314,7 @@ func _draw_keys() -> void:
 			_draw_key(Vector2i(column, row), 1, letter if not letter.is_empty() else _rows[row][column].to_upper(),
 				not letter.is_empty(), FONT_SIZE)
 	var from := 0
-	for key: Array in WIDE:
+	for key: Array in _wide:
 		_draw_key(Vector2i(from, ROWS.size()), key[2], key[1], _can_press(key[0]), WIDE_FONT_SIZE,
 			key[3], key[0] == &"shift" and _capital)
 		from += key[2]
@@ -308,10 +345,17 @@ func _draw_key(
 
 
 ## In the middle along the bottom of the window, or along the top when it would
-## cover what is being typed there.
+## cover what is being typed there. A [TextArea] may be too tall for either to miss
+## it: then wherever covers less, and it keeps its text to the rest.
 func _place() -> void:
 	var window := _entry.get_viewport_rect().size
+	var line := _entry.get_global_rect()
 	var at := Vector2((window.x - _panel.size.x) * 0.5, window.y - _panel.size.y - MARGIN)
-	if _entry.get_global_rect().end.y + MARGIN > at.y:
+	var covered_below := line.end.y + MARGIN - at.y
+	var covered_above := MARGIN + _panel.size.y + MARGIN - line.position.y
+	var on_top := covered_below > 0.0 and covered_above <= covered_below
+	if on_top:
 		at.y = MARGIN
 	_panel.position = at.round()
+	if _is_area:
+		_entry.make_room(covered_above if on_top else 0.0, 0.0 if on_top else covered_below)

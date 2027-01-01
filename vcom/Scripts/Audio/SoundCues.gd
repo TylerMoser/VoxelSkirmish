@@ -80,6 +80,8 @@ const CUES := {
 		&"explosion": [6.0, 0.05, 3, 0.0],
 		&"medkit_open": [-9.0, 0.05, 2, 0.0],
 		&"medkit_heal": [-6.0, 0.03, 2, 0.0],
+		&"stabilize": [-5.0, 0.03, 2, 0.0],
+		&"put_together": [-6.0, 0.05, 2, 0.0],
 		# Units on the move. Only grass is walked on so far.
 		&"step_grass": [-13.0, 0.1, 8, 0.03],
 		&"step_dirt": [-13.0, 0.1, 8, 0.03],  # waiting

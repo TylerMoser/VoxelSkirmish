@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("3_o16hr")
 display_name = "Lord"
+figure = "res://Scenes/DarkLord.tscn"
 color = Color(0.6, 0.35, 0.8, 1)
 faction_tree = ExtResource("1_03qfg")
 unit_tree = ExtResource("4_ssjto")

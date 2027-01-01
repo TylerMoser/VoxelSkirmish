@@ -14,6 +14,11 @@ extends Resource
 ## What [member experience] counts up to: reaching it turns it into a skill
 ## point (see [method gain_experience]). The Details page's bar fills to it.
 const EXPERIENCE_TO_LEVEL := 100
+## The most [member dying] can be: past it they are dead, and gone for good.
+const DYING_LIMIT := 5
+## The part of their most health everybody on a roster gets back after a battle, rounded up
+## ([method heal_after_battle]).
+const HEALED_AFTER_BATTLE := 0.5
 ## Every equipment slot, in the order shown: its title, the property holding
 ## it, and the kind of [Item] it takes. Static rather than a constant, which
 ## cannot hold a class. Not to be changed.
@@ -44,6 +49,11 @@ const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 ## while the character has none.
 @export var color := Color.WHITE
 @export var portrait: Texture2D
+## The scene of the figure their unit wears in battle, a [CharacterModel] that
+## [code]BakeCharacter.gd[/code] makes; empty for the plain one every unit wears that has
+## none of its own. Set on the unit types. A path, not the scene itself, so that nothing
+## loads a figure but a map that shows it.
+@export_file("*.tscn") var figure := ""
 
 @export_group("Skill Trees")
 ## Each gives the character a skill tree, a column of their Skills page headed
@@ -106,10 +116,13 @@ const CLASS_SLOTS: Array[StringName] = [&"main_class", &"multi_class"]
 @export var skill_points := 0
 ## Health lost in battle and not yet healed. Kept as what is missing rather
 ## than what is left, so a character is whole by default and stays as hurt if
-## [member max_health] ever grows. Written by the squad as its unit is hit
-## (see [PlayerSquad]), and mended once the battle is over
-## ([method Campaign.settle_battle]).
+## [member max_health] ever grows. Written as the battle says so
+## ([code]Campaign._record()[/code]), and partly mended once it is over ([method heal_after_battle]).
 @export var wounds := 0
+## How near they are to dying for good: one more each time they go down in battle, and each turn they lie there
+## ([member Combatant.dying]). Dead past [constant DYING_LIMIT]. It stays with them from battle to battle, and whoever goes
+## into one with any is the worse for it there ([constant Combatant.WEAKENED]), until they are at full health again.
+@export var dying := 0
 
 ## What is left of the most health they can have ([member max_health] in
 ## [method total]): the health the character's unit starts a battle with.
@@ -127,6 +140,10 @@ var armor_value: int:
 ## saved with them: how a [Battle], perhaps on another machine, says which of the
 ## roster's something has happened to. Empty on the unit types themselves.
 var uid := ""
+
+## What the player has written about them, as many paragraphs as they like. Changed
+## only through [method Campaign.write_lore]. Empty on the unit types themselves.
+var lore := ""
 
 @export_group("Hiring")
 ## On a unit type for hire, the gold one costs. Nothing once they are on a
@@ -162,6 +179,25 @@ func hire(as_name: String) -> Character:
 	hired.display_name = as_name
 	hired.uid = new_uid()
 	return hired
+
+
+## Mends them after a battle, whether they fought in it or not: gives back [constant HEALED_AFTER_BATTLE] of their most
+## health, and has them dying no more if that makes them whole.
+func heal_after_battle() -> void:
+	var most := total(&"max_health")
+	wounds = most - healed(health, most)
+	if wounds == 0:
+		dying = 0
+
+
+## What somebody with [param left] of [param most] health has once a battle is behind them.
+static func healed(left: int, most: int) -> int:
+	return mini(left + ceili(most * HEALED_AFTER_BATTLE), most)
+
+
+## Whether they are the worse for the last battle still.
+func is_hurt() -> bool:
+	return wounds > 0 or dying > 0
 
 
 ## An id for a character that no other has.

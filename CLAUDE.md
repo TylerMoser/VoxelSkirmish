@@ -20,10 +20,12 @@ crate, ground, trees and props (the axes and hammers made by its `make_melee_wea
 `SimpleTruss1`, `SimpleRoof1`, drawn by hand, and `SimpleWindow1`, made from the wall by its
 `make_windows.py`: `Docs/LEVELS.md` has their offset and turn); `Lamps/` the street lamp,
 drawn whole and cut into the game's three pieces by its `make_street_lamp.py` (`Lamps/README.md`);
-`Characters/` the figure every unit wears, `Character_Bigger.vox`, and the first one it
+`CharacterInspiration/` references, the plain figure, `Character_Bigger.vox`, and the first one it
 replaced, `BaseCharacter.vox`, no longer in the game. The fence, the stone wall and the tall grass have
 their only copies in `vcom/Blocks/`. `Icons/` holds placeholder icons for the UI; those in the game are copied to `vcom/UI/Icons/`.
 `todo.txt` is the user's own plan for the game.
+`characters/`, beside it, is where the twelve unit types' models are made: read its `README.md`, `GUIDE.md`,
+`RIG.md` and `PALETTE.md` first; `python characters/_tools/build.py DwarfGuardian` redraws one and puts it in the game.
 
 The look is style 05 of VCOM's visual styles, Colour Bounce: in every combat map's Environment, sky and
 sun (sun from the camera's left, blue procedural sky, SSAO and SSIL), plus 4x MSAA in `project.godot`.
@@ -36,7 +38,8 @@ subsystem a file, each with how it works in full, how to probe it and its known 
 camera over a shoulder as an attack is lined up, and close on attacks as they play out; slow motion), `AMMO.md` (a
 gun's magazine and reloading), `BLOOD.md`, `CAMERA.md` (how the tactical camera moves), `CUTAWAY.md` (seeing inside
 buildings: the floor selector, cutting the level away from the view), `DESTRUCTION.md` (adding a
-breakable block, voxel wear, loose models, the physics of debris), `FACTIONS.md` (the three factions, their unit types
+breakable block, voxel wear, loose models, the physics of debris), `DYING.md` (going down, being brought up, dying for good, wounds
+kept between battles), `FACTIONS.md` (the three factions, their unit types
 and every skill and action of theirs), `FOG.md` (the fog of war: who is revealed
 to whom, how it is shown, turning it off), `GAMEPAD.md` (its on-screen keyboard too), `GLASS.md` (glass
 in voxel models and windows: how it is drawn, what a window is to the rules, shattering and its
@@ -71,14 +74,15 @@ vcom/Scripts/
                        while it leans); step_out() / step_back() (its figure alone, beside its cover while a shot
                        taken from there is lined up); head() (where its figure has it); set_see_through();
                        hurt (every hit that takes health, where it landed and how: for Blood); hit_from,
-                       hit_blasted, hit_at, hit_sweep (the last hit: the way the figure breaks apart if it kills);
+                       hit_blasted, hit_at, hit_sweep (the last hit: the way the figure falls or breaks apart);
+                       is_up(), is_down(); go_down(), get_up(), rise(), die() (Docs/DYING.md);
                        hunkered (HunkerDownAction; until a move, a fall or its next start_turn()) -> hunker_changed;
                        rounds (its gun's magazine; one off in shoot_at()) -> rounds_changed,
                        magazine_size(), has_magazine(), can_fire(), can_reload(), reload_cost(), reload() (full at
                        the clip's seat); is_wounded(), use_medkit()
                        (the heal seen at the clip's apply; itself too),
                        attend() (turned to an ally a medkit is lined up on; at itself, looking down);
-                       point_out(), be_marked() (Mark; marks -> mark_changed);
+                       point_out(), be_marked() (Mark; marks -> mark_changed); devote() (a Devotion);
                        set_cut_away(), set_fogged(): not drawn nor clicked on while either hides it
   PlayerSquad.gd       puts a unit on the map for each the battle tells of, another player's under an EnemyMarker;
                        members + selection; drops the dead
@@ -113,12 +117,12 @@ vcom/Scripts/
                        keys: arrows, use_arrows()); static menu_up (a menu over a battle still running)
   Campaign.gd          autoload: state that outlives a scene; rosters, roster (the open one) and its inventory and
                        gold; create_roster(), open_roster(), delete_roster(), save(); dismiss(), equip() / unequip(), learn(), take_class(), hire(), buy(),
-                       sell() (each refused in battle, and saved); in_mission; client (the match being played) and the
+                       sell() (each refused in battle, and saved); write_lore() (saved within 2 s); in_mission; client (the match being played) and the
                        server of one run here; FACTIONS, enemy_faction (a probe's); start_battle(map, chosen, fog), host_match(), join_match(), rejoin_match(),
                        leave_match(), battle_on() (a map's own battle); squad(count) (who fights: those chosen),
                        SQUAD_SIZE; _record() (what the battle says happened, on to the roster): lose() (killed in
                        battle); forfeit_battle(),
-                       end_battle(), leave_battle() (forfeits one undecided), settle_battle() (mends and saves),
+                       end_battle(), leave_battle() (forfeits one undecided), settle_battle() (heals everyone by half and saves),
                        claim_battle() (won because the server never came back)
   Audio/               everything heard (Docs/SOUND.md)
     Sounds.gd          static calls, no autoload: play(cue), play_at(cue, point), play_music(), surround(), voice_of(),
@@ -251,6 +255,7 @@ vcom/Scripts/
                            glass (shatter(), shatter_along(), shatter_near(), shatter_passing(): Docs/GLASS.md)
     VoxelBody.gd           a loose model as a body (a crate's piece, dropped gear)
     VoxelDebris.gd         every voxel broken off: lumps as PhysicsServer bodies with no nodes, drawn by MultiMeshes
+    KnockedOff.gd          the chunks knocked off a figure that went down, and their flight back to it (Docs/DYING.md)
     GlassShards.gd         every shard of broken glass: MultiMesh instances, no bodies, falling and lying for good
                            (Docs/GLASS.md); VoxelGlass / VoxelGlassShine.gdshader a pane's two passes, GlassShard /
                            GlassShardShine.gdshader a shard's, Voxels.gdshaderinc what the voxel shaders share;
@@ -273,11 +278,13 @@ vcom/Scripts/
     Medkit.gd          BattleItem: heal (4); never used up, each usable once a battle (Combatant.medkits_used)
     ItemStack.gd       an item and how many
     Inventory.gd       stacks in display order; stacks_of(kind), count_of, take, add; emits changed
-  Characters/          the rigged figure every unit wears, and how it is baked (Docs/ANIMATIONS.md; its scripts in full in 18)
+  Characters/          the rigged figures units wear, and how it is baked (Docs/ANIMATIONS.md; its scripts in full in 18)
     CharacterModel.gd  the figure's runtime (Character_Bigger.tscn's root): its AnimationTree, facing, hops, gear in its
                        sockets, leaning out, the calls that only show things; break_apart(); tint / paint()
     FigureVoxels.gd    a figure's voxels, read from its .vox at run time: body, posed bones, pick_wound(), crumble()
-    AimModifier.gd     SkeletonModifier3D: bends spine + chest to aim up or down, turns the head to look
+    AimModifier.gd     SkeletonModifier3D: bends spine + chest to aim up or down, turns the head to look;
+                       HangModifier.gd, after it: a beard or horsehair, hanging and swaying; StirModifier.gd: the Chosen's
+                       stalk, tentacle and claw
     Postures.gd        map node: idle figures kneel behind low cover / brace at high, facing their nearest foe
     BakeCharacter.gd   tool: a .vox -> Scenes/<model>.tscn (skeleton, skinned body, sockets, animations)
     VoxelRig.gd        the humanoid skeleton, each model's layout (LAYOUTS by .vox), per-bone mesher
@@ -296,7 +303,7 @@ vcom/Scripts/
     SkillLevel.gd      Resource: one level of a skill: its words and its effects
     SkillEffect.gd     Resource base: one thing a level gives; bonus_to(stat), gold_after_combat(), gives_ability(), when_taken()
     StatBonus.gd       SkillEffect: amount added to one stat
-    CombatGold.gd      SkillEffect: amount of gold for the party after a combat fought in and survived
+    CombatGold.gd      SkillEffect: amount of gold for the party after a combat, if up at its end
     AbilityGrant.gd    SkillEffect: an ability by its name, for the rules and actions to ask for (ability_level());
                        AbilityBonus.gd one in amounts (ability_amount()); Abilities.gd their names, a constant each
     SkillPointGrant.gd SkillEffect: amount of skill points handed over as the level is taken
@@ -313,7 +320,8 @@ vcom/Scripts/
                        Strike (melee, at an adjacent enemy, or with Charge one it can get next to), ThrowGrenade (at a tile in reach),
                        HunkerDown (in cover only, one action; hunkered until a move or the player's next turn),
                        Reload (a gun with a magazine; dimmed while full; the gun's reload in actions),
-                       UseMedkit (a wounded ally next to the unit, or itself, lined up as Strike; once a battle per
+                       Stabilize (an ally down beside the unit; no button else; Docs/DYING.md),
+                       UseMedkit (a wounded or downed ally next to the unit, or itself, lined up as Strike; once a battle per
                        medkit; supplier(): its own first, then a squad member's beside it, _sources()),
                        Mark (an enemy it could shoot at; Docs/HUD.md, "Marking"),
                        Aim (its shots likelier to hit until it moves; AimBadge.gd on its card),
@@ -327,11 +335,12 @@ vcom/Scripts/
       MainMenu.gd      TabbedMenu, the main scene: the trail of pages, Back / Esc / B
       NamePage, HomePage, RosterListPage, FactionPage, SquadPage, HostPage, JoinPage, RejoinPage, SettingsPage.gd
       FogSwitch.gd     the button on the host's page (and the join page of whoever leads) turning the fog of war off
-      CharactersTab, HireTab, ShopTab.gd   the open roster's tabs
+      CharactersTab, HireTab, ShopTab, LoreTab.gd   the open roster's tabs
     MenuStyle.gd       the menus' colours, boxes and buttons; MenuDialog.gd (a question over a TabbedMenu:
                        show_dialog()); LoadingWheel.gd
-    TextEntry.gd       a line typed in, by a real keyboard or the gamepad's: the only kind of text box to use
-    OnScreenKeyboard.gd the gamepad's keyboard, a TextEntry's child, given every pad event while up (Docs/GAMEPAD.md)
+    TextEntry.gd       a line typed in, by a real keyboard or the gamepad's: the only kind of one-line box to use;
+                       TextArea.gd, the same for paragraphs; LoreBox.gd, one for a roster's or a character's lore
+    OnScreenKeyboard.gd the gamepad's keyboard, a TextEntry's or a TextArea's child, given every pad event while up (Docs/GAMEPAD.md)
     HoldButton.gd      a button held for 2 seconds; PurchaseBar.gd (a message, the gold and one, for Hire and Shop)
     BattleHud.gd       the HUD layer itself: what of it shows in which view (PUT_AWAY: gone while filming) (Docs/HUD.md)
     AttackPanel.gd     an attack lined up: odds and their terms, damage, the button that makes it; owned by ShotOverlay.gd,
@@ -342,7 +351,7 @@ vcom/Scripts/
     TargetRow.gd       HUD node: a TargetHead.gd with its odds for each enemy the unit selected could attack
     SoldierPanel.gd    HUD node: whoever is lining an attack up, in place of the squad's cards
     HealthBars.gd      HUD node: health over the hurt, the stunned and whoever is pointed at (HealthPips.gd draws a row,
-                       StunBadge.gd the gold star and MarkBadge.gd the violet ring, on a card too); FreeMoveBadge.gd (a card's green arrowheads, and
+                       StunBadge.gd the gold star and MarkBadge.gd the violet ring, on a card too; DyingPips.gd and WeakenedBadge.gd, Docs/DYING.md); FreeMoveBadge.gd (a card's green arrowheads, and
                        the COLOR of every tile reached for nothing)
     EndTurnButton.gd   HUD node: End Turn, held, for the mouse
     ActionBar.gd       HUD node: an ActionButton (icon, number) an action; ActionCaption.gd, over it: name, words, why
@@ -366,7 +375,7 @@ vcom/Scripts/
     CampaignTab.gd     the tab it opens on: a placeholder line, the party's gold bottom-right
     CharacterBrowser.gd strip of CharacterButtons across the top; under it SubTabs of CharacterPages
     RosterTab.gd       the pause menu's CharacterBrowser of Campaign.roster
-    CharacterPage.gd   base for Details / Equipment / Skills: show_character() -> _refresh()
+    CharacterPage.gd   base for Details / Equipment / Skills / LorePage: show_character() -> _refresh()
     DetailsPage.gd     the character's stats as one name / value list (HP as left / most); experience bar
                        bottom-right
     EquipmentPage.gd   SlotButtons along the top; an ItemBrowser under them to equip into the selected slot
@@ -389,7 +398,7 @@ vcom/Scripts/
 ```
 
 Art beside the scripts: `vcom/Characters/` holds the figure's `.vox` (`Character_Bigger.vox`, a copy
-of `MagicaVoxel/Characters/`'s) and what `BakeCharacter.gd` makes of it (`Character_BiggerBody.res`,
+of `MagicaVoxel/CharacterInspiration/`'s) and what `BakeCharacter.gd` makes of it (`Character_BiggerBody.res`,
 the skinned mesh; `Character_BiggerAnimations.res`, the animation library), `vcom/Items/` the props'
 `.vox` (copies of `MagicaVoxel/`'s), and `vcom/Scenes/Props/` a scene
 for each prop: its mesh, placed so the grip is on the scene's origin, with markers where it fires from
@@ -477,7 +486,7 @@ own magazine (`Combatant.loads`), and changing costs nothing. A new weapon needs
 once (`HitChance.for_shot()`: a chance for each round the gun fires); Enter / Space, a click on the target or its head in the row, or the panel's button
 takes the shot, a click on another target only lines that one up, so nothing is ever taken at odds the
 player has not been shown, and a right-click, Esc or B goes back. `StrikeAction` is laid out the same way at arm's length: its targets are the
-living enemies next to the unit, as `Tactics.is_next_to()` has it, its odds `HitChance.for_strike()`, what
+enemies next to the unit who are up, as `Tactics.is_next_to()` has it, its odds `HitChance.for_strike()`, what
 it does the weapon's rules' to say (next), seen to land at the swing's `impact`, touching no
 terrain. The order carries the odds shown. `Battle._fire()` finds the shot again, spends a round, and for each round
 the gun fires (five for a machine gun) rolls and asks `Ballistics` for its `Path` (the sight line for a hit; for a miss, XCOM 2's placement round the
@@ -507,7 +516,7 @@ with `goes_on` says another is to come: the order is answered at the last.
 
 **Attacks are seen from close to by a second camera, and only for show** (`Docs/ACTION_CAMERA.md`: read it before
 touching what an attack looks like, or anything that waits on one). `CameraDirector`, a node in each combat map, has
-the view over the shoulder of whoever lines up a shot or a strike, and on every kill and a quarter of the other
+the view over the shoulder of whoever lines up a shot or a strike, and on every kill (anybody downed) and a quarter of the other
 attacks as they play out (`often`, a setting), told of each as it goes by whoever plays it (`roll()`, `open_...()`,
 `before_trigger()`, `landing()`, `wrap()`). `CameraRig` goes on out of sight meanwhile, deaf to the player (`held`), so
 the view comes back to where it should be. `CameraScout` finds every view, checking it against the level's voxels and
@@ -534,15 +543,23 @@ it arrives. `Docs/GRENADES.md` has the rest.
 and the squad members beside its carrier can draw on its uses** (more HP, more uses and a longer reach with a Support's
 skills, its carrier's or those of whoever is healed: `Combatant.medkit_skill()`). `Medkit.tres` is a `Medkit`
 (`BattleItem`, tagged `medkit`, `heal` 4), so it goes in an item slot and gives `UseMedkitAction`,
-laid out as `StrikeAction`: its targets are the wounded allies next to the unit, nearest first, then
+laid out as `StrikeAction`: its targets are the wounded and downed allies next to the unit, nearest first, then
 the unit itself if it is wounded, and it costs `Battle.MEDKIT_COST` (1). It is never used up, as no
 grenade is: what a battle spends is counted in `Combatant.medkits_used`. Whose use is spent is
 `UseMedkitAction.supplier(unit, target)`: the unit's own first, else a squad
-member's standing next to it (`_sources()`), which is why `is_granted()` overrides the tag test.
+member's next to it, up or down (`_sources()`), which is why `is_granted()` overrides the tag test.
 `Battle._order_medkit()` is the single place one is used (`Combatant.heal()`, never above `max_health`),
 the heal seen to land at the clip's `apply`. Its targets being squad members, the action takes a left
 click on one it offers (`UnitAction.takes_click_on()`), which would otherwise select them.
 `Docs/MEDKIT.md` has the rest: read it before touching the medkit.
+
+**Somebody with no health left goes down, and is dead only once their dying value is over `Character.DYING_LIMIT` (5)**
+(`Docs/DYING.md`: read it before touching anything that asks whether a unit is there, can act or can be hit). A `Combatant` is
+`is_up()`, `is_down()` or `is_dead()`, and new code nearly always wants `is_up()`: `board.combatants` and the unit groups keep the
+downed. `Battle._bring_down()` puts them down and `_bring_up()` gets them up, by `StabilizeAction` (1 action, 1 health) or a medkit.
+`TurnManager` plays the deaths a turn's start brings. A figure going down has chunks knocked off it
+(`FigureVoxels.knock_off()`), leaving holes; as it is brought up they fly back (`KnockedOff`) and it is whole. After every battle
+everyone on the roster gets half their health back (`Character.heal_after_battle()`), and `wounds` and `dying` go into the next.
 
 **Hunkering down is a state on the unit that one term of the hit chance reads.** `HunkerDownAction`
 (every unit's, for `Battle.HUNKER_COST`, 1, and available only in cover:
@@ -630,7 +647,7 @@ again, so it starts from the new pointer, but for one with somebody lined up, wh
 a shoulder there is no cursor. The prompts are `ControlHints` panels of `ButtonGlyph`s and
 words, shown only with the gamepad: A's words come from the active action's `confirm_hint()` in
 combat, and from the focused control's `gamepad_hint(focused)`, or the first ancestor's that says
-something, in a menu. Text is typed on an `OnScreenKeyboard`, which every `TextEntry` opens for itself
+something, in a menu. Text is typed on an `OnScreenKeyboard`, which every `TextEntry` and `TextArea` opens for itself
 and which has every button while it is up. `Docs/GAMEPAD.md` has the rest: read it before touching input.
 
 **The game opens on the main menu, and battles are fought from it.** `Scenes/MainMenu.tscn`
@@ -647,7 +664,7 @@ says it has begun; once `TurnManager` has announced the result, it shows the bat
 (`BattleReportScreen`, from the `BattleReport` the battle kept: any new way a battle pays gold has to be
 put in it), and once that is closed `Campaign.end_battle()` goes back to the menu. **Forfeit Match** stops
 the battle at once, unpaid, and shows the report too. However a battle's map goes,
-`Campaign.settle_battle()` mends the living and saves, so losses always stay. A map opened on its own is
+`Campaign.settle_battle()` heals everyone on the roster by half and saves, so losses always stay. A map opened on its own is
 fought by `StartingRoster.tres`, never saved, and stays open. The `Settings` autoload saves the player's
 name, window, **Targeting Camera**, **Action Cameras** (these two on the System tab too), **Blood** and **Lamp
 Lights**. Adding a page, a unit type or something to sell, and the
@@ -664,11 +681,11 @@ the battle puts a `Combatant` on each of a side's `SquadStart` markers for the c
 takes its character's name, colour and stats once, as the battle begins, each through
 `Character.total(stat)` (their own, plus what their skills add and what their armor does to Move; its Armor is a stat apart): the
 rules read it, never the character. What happens in battle goes back as each message arrives, before it
-is seen, in `Campaign._record()`: health to `Character.wounds`, a death off the roster (`Campaign.lose()`, their gear back to the inventory),
+is seen, in `Campaign._record()`: health to `Character.wounds`, `dying`, a death off the roster (`Campaign.lose()`, their gear back to the inventory),
 gold into the roster's; in a battle with another player it is saved then too, so closing the game undoes
 nothing. Experience only goes up through `Character.gain_experience()`, every 100 a skill point. A battle
-gives it through `Battle._earn()`, at once: 1 for a hit, 10 for a kill, its hit included, 1 for an item
-used, 50 for surviving (every way there is, `Docs/ROSTER.md`, "Experience": keep its table and `README.md`'s whole).
+gives it through `Battle._earn()`, at once: 1 for a hit, 10 for a kill, its hit included and once a battle for each enemy, 1 for an item
+used, 50 for being up at the end (every way there is, `Docs/ROSTER.md`, "Experience": keep its table and `README.md`'s whole).
 `Battle._end()` also pays the gold the survivors' skills find. An `Item` (`Weapon`, `Armor`, `BattleItem`) is a stateless `.tres`, the same
 `Rifle.tres` for every unit and the inventory, whose `tags` say what sort of thing it is; how many the
 party holds is `Campaign.inventory`, the open roster's. Every item is in the inventory or in one of a character's six
@@ -678,8 +695,9 @@ to add one, wounds and deaths, experience and the gold a battle pays, the slots 
 uses, items and the inventory, the Roster tab, how to probe them and their gaps. Read it before
 touching characters, equipment or items.
 
-**Every unit wears the one rigged voxel figure for now, and it is only for show.** A unit's `Model`
-child, squad or enemy, is an instance of `Scenes/Character_Bigger.tscn`, which
+**Every unit wears a rigged voxel figure, only for show**: its unit type's (`Character.figure`, put on by `Unit.wear()`; each of the
+twelve has one, in colours of its own, `characters/RIG.md`), or with none this one. A unit's `Model` child is an instance of
+`Scenes/Character_Bigger.tscn`, which
 `Scripts/Characters/BakeCharacter.gd` makes from `Characters/Character_Bigger.vox`, with its skinned
 mesh and its animation library (the two `.res` beside the model). The user drew it to stand out in a
 busy battle and had it replace the first figure (`BaseCharacter.vox`) on 2026-11-04: a 9x8x8 head on
@@ -688,7 +706,7 @@ whatever a pose keeps clear of the head is placed by the head's box (`HumanoidAn
 and a hunkered figure kneels at the back of its tile and keeps its head down, so nothing of it
 enters the cover in front. After editing the `.vox`, the rig
 (`VoxelRig`: rigid, one bone per voxel, a layout per model in `VoxelRig.LAYOUTS`) or the animations
-(`HumanoidAnimations`: all 235 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
+(`HumanoidAnimations`: all 252 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
 melee weapon's), bake again (Verification has the command),
 and never edit the scene or its `.res` by hand or in the editor. `CharacterModel` plays the clips
 through one `AnimationTree`, whose tree resource every figure shares, so it sets only
@@ -701,7 +719,7 @@ hangs in the figure's sockets (`CharacterModel.equip()`): each item's `Item.mode
 origin is where the hand grips it, a gun's `Muzzle` and `Foregrip` markers on it. Each unit paints its
 figure one flat colour (`CharacterModel.tint`), its character's `color` or the computer's enemies' slate
 grey: keep every unit's colour off red, on which blood barely shows. Another player's units keep their
-own colours and stand under a red `EnemyMarker`. As a unit dies
+own colours and stand under a red `EnemyMarker`. As a unit dies, not as it goes down,
 `TerrainDestruction.break_figure()` breaks its figure into lumps of `VoxelDebris`, knocked the way the
 killing blow went, and drops its gear whole as pieces that wear; both stay for the battle, debris like
 any other (decided with the user, in place of the ragdolls the dead were). `Docs/ANIMATIONS.md` has all of
@@ -913,39 +931,25 @@ has it all: the drawing and why, the rules, shattering and the shards, the windo
 its gaps and what was decided without asking. Read it before touching glass, a window or the voxel
 shaders.
 
-**Lamps light battles at dusk and at night, and only for show** (the user's, 2026-10-27). Every
-battle rolls its time of day (`Battle.hour`), which its maps' `TimeOfDay` show: by
-day half the time, at dusk and at night a quarter each (`TimeOfDay.forced` pins it, for probes and
-harnesses). By day the map is as it was made; at dusk and at night `apply()` gives copies of its
-environment and sky a low orange sun or a faint blue moon, a darker sky and a glow, and sets the
-global shader uniform `voxel_glow` (`project.godot`'s `[shader_globals]`, which only it sets) to 1. A
-colour MagicaVoxel draws with the Emit material then glows (its Emission in the flags' top bits, a
-glass colour's clarity's place: `VoxelShape.glow_flags()`; `EMISSION` in `Voxels.gdshader`), and
-`Lamps` gives every level piece whose glowing voxels have a Power (`VoxelShape.powers`) one light at
-their middle, in their colour, of brightness 2 to the Power reaching 3.5 cells times 2 to one less,
-unless the kind's `PieceKind.lamp` (a `LampLight`) overrides them. The light is an `OmniLight3D`
-casting hard shadows or, with `Lamps.area_lights` (static, the Settings page's **Lamp Lights**, which
-like **Blood** only changes between battles, read once as a map loads), an `AreaLight3D` under the
-glowing voxels facing down, whose shadows come from copies of the level cut fine round it
-(`LevelRenderer.use_fine_shadows()`: a paraboloid's shadow map puts big faces in the wrong place near
-the light; the copies are on visual layer 20, and the sections on 19 while they exist). Glowing
-voxels, and those of the colours a kind lists in `PieceKind.shadowless_colors` (the street lamp's
-lantern posts), are meshed apart (`ChunkMesher.faces()`' third set, the `shadowless` surface) and left
-out of every lamp's shadow map by the shader (`is_lamp_pass()`), never the sun's or the moon's. A
-light dims with the glowing voxels its piece has left (`VoxelVolume.glow_counts`: wear, blood) and
-goes out with the last, or as its piece leaves the rules; a piece falling whole falls dark. The
-street lamp (`MagicaVoxel/Lamps/`, three stacked corner pieces and a brush) stands twice in TestMap.
-`Docs/LIGHTS.md` has it all: the user's decisions, making a lamp in MagicaVoxel and what every number
-does, the overrides, the two lights, the frame's shadows, the fine copies, going dark, what it costs,
-how to probe it, its gaps and what was decided without asking. Read it before touching lights, the
-time of day or the voxel shader's glow.
+**Lamps light battles at dusk and at night, and only for show** (the user's, 2026-10-27; `Docs/LIGHTS.md`: read it before
+touching lights, the time of day or the voxel shader's glow). Every battle rolls its time of day (`Battle.hour`), which its maps'
+`TimeOfDay` show: by day half the time, as the map was made, at dusk and at night a quarter each (`TimeOfDay.forced` pins it, for
+probes and harnesses), on copies of its environment and sky, with the global shader uniform `voxel_glow` at 1, which only it sets. A
+colour MagicaVoxel draws with the Emit material then glows (`VoxelShape.glow_flags()`), and `Lamps` gives every level piece
+whose glowing voxels have a Power (`VoxelShape.powers`) one light at their middle, in their colour, unless the kind's `PieceKind.lamp`
+(a `LampLight`) overrides it: an `OmniLight3D` or, with `Lamps.area_lights` (static, the Settings page's **Lamp Lights**, which
+like **Blood** only changes between battles), an `AreaLight3D`, whose shadows come from copies of the level cut fine round
+it (`LevelRenderer.use_fine_shadows()`). Glowing voxels, and those of the colours in `PieceKind.shadowless_colors` (the street
+lamp's lantern posts), are meshed apart and left out of every lamp's shadow map, never the sun's or the moon's. A light dims with the
+glowing voxels its piece has left (`VoxelVolume.glow_counts`) and goes out as it leaves the rules. The street lamp
+(`MagicaVoxel/Lamps/`, three stacked corner pieces and a brush) stands twice in TestMap.
 
 **Blood recolours voxels, and is only for show.**
 `Unit.take_hit()` emits `hurt(taken, from, at, blasted, sweep)` for every hit that takes health
-(none for one armor stops), before the unit can die of it. `Blood`, a node in each combat map
+(none for one armor stops), before the unit can go down or die of it. `Blood`, a node in each combat map
 after `Coins`, connects to every unit as it readies and does the rest: it wounds the figure and
 sprays drops, each a voxel under gravity in one MultiMesh, which stain the first voxel they meet and
-run from there (`BloodFlow`), and a pool spreads where each of the dead stood. A stain is the voxel's
+run from there (`BloodFlow`), and a pool spreads where anyone goes down or dies. A stain is the voxel's
 colour (`VoxelVolume.recolor(voxel, BLOOD)` on the level, `VoxelModel.recolor()` on any other model:
 the user's choice of texture writes over overlays), a unit of blood for each face it turns red, and
 goes wherever the voxel goes, handed on only when a model becomes others (a crate's pieces,
@@ -998,34 +1002,15 @@ framing distance, pitch, FOV, window, `pan_margin`) needs it deepened, which is 
 shadows, a `MultiMesh` a kind a region, coarser copies further out by `SceneryRenderer`'s constants, a
 ground plane, trunks only near the battlefield) and how 75 was found are `Docs/LEVELS.md`'s ("Scenery").
 
-**The view can be cut away to see inside buildings, and only the view.** A kind marked
-`PieceKind.cutaway` (the walls, windows, gables and roofs) is a building piece, and a map's `Level`
-lists the heights it can be cut away from (`VoxelLevel.cutaway_heights`, cell y). Each is a floor on the
-`FloorSelector`, a HUD node halfway down the left edge drawn as a stack of sheets (`UI/floor_top.svg`
-on top, which shows everything, `UI/floor_level.svg` for each floor, highest first): a click on one,
-`PageUp` / `PageDown` (`floor_up` / `floor_down`) or the d-pad's up / down calls
-`VoxelLevel.cut_away(height)`. That makes a `LevelCutaway` (every building piece at that height or
-above, and every piece resting on one by column, edge or corner) and has `LevelRenderer.cut()` mesh the
-chunks they are in, and those beside them, again without their voxels, each such section's whole mesh
-kept under it `SHADOWS_ONLY`, so every shadow falls as before; the collision stays whole. The map's
-`Cutaway` node hides whatever stands over a piece cut away (units, which take no clicks then, loose
-pieces, falling blocks, coins, debris through `VoxelDebris.hides` and shards of glass through
-`GlassShards.hides`); `CombatGrid.pick_tile()` and
-the camera's drag pass the cut pieces by (`cast_seen()`), and the tile highlights and the gamepad's
-cursor skip tiles over them. While the view is down among the units nothing is cut (`show_whole()`) and the selector
-hides. The d-pad's up / down are the selector's alone: nothing zooms on them. Every combat map has both nodes, hidden without heights. The game changes
-the floor as it gives a unit its focus, through `CombatGrid.show_floor_of(feet)` (the selector
-follows): it cuts away less for one hidden with the cut (`VoxelLevel.reveal()`, the lowest listed
-height above the cut that shows it), and down to their floor for one inside a house the camera's view
-cannot reach (`is_under_building()`, `_is_seen()`), never hiding another unit given with it.
-`TurnManager` calls it before an enemy acts, for every tile it will walk or step out to, and the one
-selected as the player's turn starts; `ActionController` for the squad member selected, however;
-Shoot, Strike and Use Medkit for the target they line up and the unit acting; `Reactions` for the
-enemy walking and everyone the reaction view frames; and every shot as it is fired, for both its ends
-(`CombatGrid.show_shot()`, from `ShotPlayback.play()`), a strike as it lands likewise.
-`Docs/CUTAWAY.md` has the rest: the user's decisions, how a cut is worked out and drawn, the art and
-the constants tied to it, why meshes and not the shader, how to probe it, its gaps and what was
-decided without asking. Read it before touching the floor selector or anything a cut hides.
+**The view can be cut away to see inside buildings, and only the view** (`Docs/CUTAWAY.md`: read it before touching the
+floor selector or anything a cut hides). A kind marked `PieceKind.cutaway` (the walls, windows, gables and roofs) is a building
+piece, and a map's `Level` lists the heights it can be cut away from (`VoxelLevel.cutaway_heights`, cell y), each a floor on the
+`FloorSelector`: a click on one, `PageUp` / `PageDown` or the d-pad's up / down, which do nothing else, calls
+`VoxelLevel.cut_away(height)`. The building pieces from there up, and whatever rests on them, are then drawn only as shadows
+(`LevelCutaway`, `LevelRenderer.cut()`), the collision staying whole; the map's `Cutaway` node hides whatever stands over them, and
+the pointer passes them (`cast_seen()`). While the view is down among the units nothing is cut (`show_whole()`). Every combat
+map has both nodes. **The game changes the floor as it gives a unit its focus**, so that it is seen, through
+`CombatGrid.show_floor_of(feet)`, or `show_shot()` for both ends of a shot: whatever brings the view to a unit has to call it.
 
 ## Conventions
 
@@ -1041,7 +1026,7 @@ decided without asking. Read it before touching the floor selector or anything a
   there and in the pause menu's `ControlsTab`, and a gamepad binding: the game must stay playable with the pad alone,
   and a battle with the mouse alone or the keyboard alone too, with what each button
   does on screen (a `confirm_hint()`, a `gamepad_hint()`, or a row in the prompts that list the rest).
-- A line the player types is a `TextEntry`, never a plain `LineEdit`, so the gamepad can type it; what
+- A line the player types is a `TextEntry`, never a plain `LineEdit`, and paragraphs a `TextArea`, never a plain `TextEdit`, so the gamepad can type it; what
   cannot be undone asks first, with a `MenuDialog` (`TabbedMenu.show_dialog()`).
 
 ## Combat rules that must not drift
@@ -1112,6 +1097,14 @@ decided without asking. Read it before touching the floor selector or anything a
 - **Hit chance is computed once**, when the shot is lined up (`ShootAction._estimate`), and that is
   what gets rolled. Do not recompute at fire time. A reaction's shot is lined up each time the enemy
   reaches a new tile (`Reactions._find_offers`); its prompt shows that estimate and firing rolls it.
+- **Going down is a kill, to every rule and skill** (the user's, 2026-12-31): Clean Kill and Hit and Run work each time, but its experience and gold are paid
+  once a battle for each enemy (`Battle._paid_for`). A side with nobody up has lost.
+- **Nothing is aimed at anybody down, nor hurts them**; no hit takes more health than there is. They see nothing, have no aura, help nobody and block
+  nothing; a unit may walk over them and not stop there (`Reach.can_stop()`). Next to them, their medkits can be used.
+- **`dying` goes up by 1 on going down and at each start of their side's turn while down, and to 0 only at full health.** Whoever is brought up has 1 action,
+  and no reactions till their next turn. All of it is the same for the computer's units.
+- **Weakened is for whoever goes into a battle dying, and for all of it**, healed or not: 15 off Aim, Melee Accuracy and Evasion (`Combatant.weakened_by()`).
+- **Nobody who is up has a hole in their figure**, and no figure shows that its character came in dying (the user's).
 - **Armor and Defense both come off every hit, down to 0**, in `Combatant.take_damage(blow)`, which every hit goes
   through and which returns what was taken; the called result (`Ballistics.Outcome.damage()`, all its rounds') is that,
   not the weapon's damage. Neither touches the hit chance. Anything added to a hit's damage,
@@ -1138,7 +1131,7 @@ decided without asking. Read it before touching the floor selector or anything a
 - **"Enemies they can see", to a skill, is by that character's own eyes** (`LineOfSight.enemies_seen()`), never their side's,
   from where they are as the attack is made; and the Scout's middle path is for guns alone (the user's, 2026-12-30).
 - **A mark is on the enemy, for a side** (`Combatant.marks`; the user's, 2026-12-30): all of that side's shots and strikes gain by it,
-  to hit and critical, until its own next turn begins, whether or not whoever placed it lives. One that a shot places (Tracer Rounds)
+  to hit and critical, until its own next turn begins, whether or not whoever placed it is up. One that a shot places (Tracer Rounds)
   is there before the shot, and in the odds shown for it.
 - **Two who could give the same help give the better of the two, never both** (the user's): marks, and what
   `LineOfSight.help_near()` finds within 4 tiles for overwatch shots, whoever shoots counting as near themself.
@@ -1156,7 +1149,7 @@ decided without asking. Read it before touching the floor selector or anything a
 - `Battle._fire()` is the single place a shot is resolved.
   The player's shots, the enemy AI's and reaction fire all go through it; keep it that way so they cannot
   diverge. `Battle._order_strike()` (`_swing()`, `_land_swing()`) is the same for a melee strike,
-  `_order_throw()` for a grenade, and `_order_medkit()` for a medkit. `Unit`'s methods of like names
+  `_order_throw()` for a grenade, `_order_medkit()` for a medkit and `_order_stabilize()` for that. `Unit`'s methods of like names
   only show what came of it.
 - **A medkit is never rolled, never used up, and heals only its user or an ally in reach** (`LineOfSight.can_treat()`: next to it
   or, with Long Toss, as far as the skill says and seen by its own eyes), to at most
@@ -1165,7 +1158,7 @@ decided without asking. Read it before touching the floor selector or anything a
   each medkit it carries, or as many as Well Stocked says for that target (`Combatant.medkits_used`, all unused as the battle begins). Its user is its carrier, or a squad member standing next to the carrier, as
   `Tactics.is_next_to()` has it, drawing on the carrier's uses once it has none of its own: a use is
   spent from whoever's medkit it is, and the user's action pays. It is offered
-  (`UseMedkitAction.is_available()`) only with a use to draw on, an action left and someone wounded to
+  (`UseMedkitAction.is_available()`) only with a use to draw on, an action left and someone wounded or down to
   treat: the user itself, or an ally in the user's reach.
 - **A throw is never rolled, and a blocked arc is never thrown.** Only its damage is. Unlike XCOM 2, where a grenade goes
   off wherever its arc meets something, an arc that meets anything solid before its target cannot be
@@ -1230,7 +1223,7 @@ decided without asking. Read it before touching the floor selector or anything a
   starts with every magazine full.
 - **A raised shield is defense, for the rest of the turn it is raised in**, whosever turn, the hit it was raised against
   included (the user's, 2026-12-29). It takes one of the unit's reactions, is only ever the player's call, against a hit that
-  lands and is not sure to kill all the same, and is worked out nowhere but in `Combatant`.
+  lands and is not sure to down them all the same, and is worked out nowhere but in `Combatant`.
 - **An assist is an overwatch shot nobody is on overwatch for**, after the asker's, in the order picked, by the asker's skills, and its reaction and
   round are spent though the target be down (the user's). So a shot may have nobody for a target when it is played.
 - **Whoever misses with Second Barrel is asked whether to shoot again**, at full odds, for a reaction and a round; never by itself (the user's).
@@ -1250,7 +1243,7 @@ decided without asking. Read it before touching the floor selector or anything a
   its `HitChance` estimate, and `Battle` rolls that one; it never recomputes.
 - **Reactions are the player's call, never automatic**, against the computer and another player alike.
   Only an enemy *walking* in sight, or next to someone with Bladestorm, opens a window (not leaning out to shoot), on either player's turn;
-  and, for whoever has Hair Trigger, one about to do what `Combatant.TRIGGERS` lists, a reaction of theirs included, and **before** it is done: kill them
+  and, for whoever has Hair Trigger, one about to do what `Combatant.TRIGGERS` lists, a reaction of theirs included, and **before** it is done: down them
   and it never is (the user's, 2026-12-30).
 - **A kill gives back an action or a reaction only through `Battle._reward_kill()`** (Clean Kill), never past what a turn starts with, and
   a reaction with the overwatch it was spent from.
@@ -1282,6 +1275,7 @@ decided without asking. Read it before touching the floor selector or anything a
   reads a light, a glow, which voxels cast a lamp's shadow, or the time of day: sight, cover, paths,
   rolls and throws are the same lit or dark, by day or at night, and both players see the same hour;
   a lamp is a corner piece, decoration to the fight.
+- **Lore is the player's own** (`Roster.lore`, `Character.lore`; `Docs/MENUS.md`): nothing in the rules reads it, and no opponent is sent it.
 - **Sound is only for show, and tells nothing the player is not shown** (`Docs/SOUND.md`). Nothing in the
   rules reads it, it draws on its own generator, and nobody hidden by the fog of war is heard.
 - **Blood is only for show.** Nothing in the rules reads it: wounds, drops, stains and pools change no
@@ -1415,7 +1409,7 @@ sets `custom_minimum_size` from them, again on their `minimum_size_changed`: in 
 no font yet and measures nothing.
 
 **A unit's tween dies with it, without finishing.** `create_tween()` binds to the node, so a unit
-freed mid-walk leaves `await tween.finished` hanging forever. Anything that can kill a walker on the
+freed mid-walk leaves `await tween.finished` hanging forever. Anything that can down or kill a walker on the
 way (a reaction) must poll instead, as `Reactions.walk()` does. A tween is still
 `is_valid()` on the frame it finishes, so `is_running()` is the test for "still going".
 
@@ -1634,7 +1628,7 @@ loose models' among them, and the figure's are `Docs/ANIMATIONS.md`'s (section 1
 - Enemies never strike, throw, hunker down or go on overwatch, so Parry and Lightning Reflexes do nothing against the
   computer yet (the user's, to leave for now): their AI only shoots, so no enemy figure draws a melee weapon,
   readies a grenade or ducks, though the same figure can. Nor do they carry medkits, and their AI never
-  heals.
+  heals or stabilizes anybody (the user's, for now).
 - Only crates leave coins, each worth 1 gold; enemies drop nothing. A coin in a cell with no ground
   anywhere below it, or under a block that cannot break, floats there out of reach until a win
   sweeps it up. A collapsed stack's coins can sit half buried in its boards. Combat has no gold

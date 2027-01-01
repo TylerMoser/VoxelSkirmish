@@ -11,7 +11,7 @@ ability = &"clean_kill"
 
 [sub_resource type="Resource" id="Resource_rlcc6"]
 script = ExtResource("1_wjlxp")
-description = "Every kill on your own turn gives this character back 1 action"
+description = "Every enemy downed on your own turn gives this character back 1 action"
 effects = Array[ExtResource("2_fxvi3")]([SubResource("Resource_lprpu")])
 
 [sub_resource type="Resource" id="Resource_wa2fn"]
@@ -20,7 +20,7 @@ ability = &"clean_kill"
 
 [sub_resource type="Resource" id="Resource_mqcre"]
 script = ExtResource("1_wjlxp")
-description = "A kill made with a reaction gives that reaction back, and overwatch goes on"
+description = "Downing an enemy with a reaction gives that reaction back, and overwatch goes on"
 effects = Array[ExtResource("2_fxvi3")]([SubResource("Resource_wa2fn")])
 
 [resource]

@@ -13,9 +13,9 @@
 ##
 ## The main menu starts a battle with [method start_battle], fought by those of
 ## the roster chosen for it, up to [constant SQUAD_SIZE] of them, and what
-## happens to them there stays with them: they are as hurt as it leaves them, and one who dies is taken off the roster
-## ([method lose]). However the battle ends, won, lost, forfeited or the game
-## closed, [method settle_battle] mends the living and saves what is left.
+## happens to them there stays with them: they are as hurt, and as near to dying, as it leaves them, and one who dies is
+## taken off the roster ([method lose]). However the battle ends, won, lost, forfeited or the game
+## closed, [method settle_battle] mends the living some of the way and saves what is left.
 ##
 ## Until a roster is opened it is [constant STARTING_ROSTER]'s, which is never
 ## saved: who fights on a combat map opened on its own, as from the editor.
@@ -48,6 +48,8 @@ const MOST_DELTA := 0.25
 ## be closed in the middle of it, and how long it is worth trying, in seconds.
 const TICKET := "user://match.cfg"
 const TICKET_SECONDS := 900.0
+## How long, in seconds, what is written as lore may go unsaved ([method write_lore]).
+const LORE_SAVE_DELAY := 2.0
 ## What characters are told apart by until they have looks of their own: a new
 ## hire takes one nobody on the roster has, while there is one ([method hire]).
 ## None is near red, on which blood barely shows, or the enemies' slate grey.
@@ -109,10 +111,14 @@ var _whose := {}
 ## What each has been given of the experience the battle has earned it, by the unit's
 ## id.
 var _earned := {}
+## Seconds until lore written since the last save is saved, or 0 with none.
+var _save_in := 0.0
 
 
 func _ready() -> void:
 	rosters = RosterStore.load_all()
+	for each in rosters:
+		_settle_unfinished(each)
 
 
 ## Moves the match on. While a battle against the computer is paused this is too,
@@ -121,6 +127,10 @@ func _process(delta: float) -> void:
 	if _leaving:
 		_leaving = false
 		get_tree().change_scene_to_file(MAIN_MENU)
+	if _save_in > 0.0:
+		_save_in -= delta
+		if _save_in <= 0.0:
+			save()
 	Lingering.poll()
 	# In real seconds, however slowly what is on the screen is shown: whoever else is
 	# playing, and their time, are not slowed with it.
@@ -133,6 +143,7 @@ func _process(delta: float) -> void:
 
 ## The game is closing: whatever was sent last has to get there.
 func _exit_tree() -> void:
+	_save_lore()
 	leave_match()
 	Lingering.finish()
 
@@ -162,7 +173,9 @@ func create_roster(faction: Faction, display_name: String) -> Roster:
 ## Not during a battle, which is being fought with the one open.
 func open_roster(which: Roster) -> void:
 	if not in_mission and which != null:
+		_save_lore()
 		roster = which
+		_settle_unfinished(which)
 
 
 ## Deletes [param which] for good, with its save. The open one is then the one
@@ -187,10 +200,30 @@ func rename_character(character: Character, to: String) -> void:
 	save()
 
 
+## Has [param text] be the lore of [param of], the open roster or somebody on it. It
+## comes a letter at a time, so it is saved a moment later, with whatever else has
+## been written by then. False, changing nothing, during a battle, which saves the
+## roster only as it ends, or for anyone else.
+func write_lore(of: Resource, text: String) -> bool:
+	if in_mission or not (of == roster or (of is Character and roster.characters.has(of))):
+		return false
+	of.set(&"lore", text)
+	if _save_in <= 0.0:
+		_save_in = LORE_SAVE_DELAY
+	return true
+
+
 ## Saves the open roster, unless it is the one never saved.
 func save() -> void:
+	_save_in = 0.0
 	if not roster.id.is_empty():
 		RosterStore.save(roster)
+
+
+## Saves whatever lore is still to be.
+func _save_lore() -> void:
+	if _save_in > 0.0:
+		save()
 
 
 ## Takes one [param item] out of the inventory and puts it in [param slot]
@@ -329,6 +362,7 @@ func squad(count := SQUAD_SIZE) -> Array[Character]:
 func start_battle(map: String, chosen: Array[Character], fog := true) -> bool:
 	if not _can_field(chosen):
 		return false
+	_give_up_unfinished()
 	leave_match()
 	if get_tree().change_scene_to_file(map) != OK:
 		return false
@@ -344,6 +378,7 @@ func start_battle(map: String, chosen: Array[Character], fog := true) -> bool:
 func host_match(chosen: Array[Character]) -> bool:
 	if not _can_field(chosen):
 		return false
+	_give_up_unfinished()
 	leave_match()
 	var server := MatchServer.new()
 	port = Transport.listen(server)
@@ -364,6 +399,7 @@ func join_match(address: String, chosen: Array[Character]) -> bool:
 	var at := Transport.parse(address)
 	if at.is_empty() or not _can_field(chosen):
 		return false
+	_give_up_unfinished()
 	leave_match()
 	_take_up(MatchClient.new(), chosen)
 	_ticket = {"address": at[0], "port": at[1]}
@@ -488,7 +524,8 @@ func leave_battle() -> void:
 	_leaving = true
 
 
-## Closes the books on a battle: everyone left on the roster is mended, and the
+## Closes the books on a battle, however it went: everyone left on the roster, those who were not in it too, is mended some
+## of the way ([method Character.heal_after_battle]), and the
 ## roster saved as the battle left it. The [TurnManager] calls it as its map
 ## goes, whatever the reason, so closing the game mid-battle keeps the losses
 ## as forfeiting does. Not when the map is only being opened again, back in a
@@ -499,9 +536,34 @@ func settle_battle() -> void:
 		return
 	leave_match()
 	forget_ticket()
-	for character in roster.characters:
-		character.wounds = 0
+	_mend(roster)
 	save()
+
+
+## Has the battle [param which] was in behind it.
+func _mend(which: Roster) -> void:
+	for character in which.characters:
+		character.heal_after_battle()
+	which.fighting = false
+
+
+## Settles the battle [param which] was in the middle of as the game went down, if it was, once there is no going back to
+## it ([method rejoin_match]): it has been given up, as one left in any other way has. Whoever was still down in it would
+## otherwise be so for good.
+func _settle_unfinished(which: Roster) -> void:
+	if in_mission or _read_ticket().get("roster", "") == which.id:
+		return
+	if which.fighting or which.characters.any(func(who: Character) -> bool: return who.health <= 0):
+		_mend(which)
+		if not which.id.is_empty():
+			RosterStore.save(which)
+
+
+## Gives up the match the open roster was in the middle of, if any, for the one it is about to go into.
+func _give_up_unfinished() -> void:
+	if roster.fighting:
+		forget_ticket()
+		_settle_unfinished(roster)
 
 
 ## What a battle whose server has gone comes to, for whoever is left of it: a win,
@@ -514,6 +576,7 @@ func claim_battle(coins: Array) -> Dictionary:
 	for unit: Dictionary in client.units.values():
 		if unit.side != client.side:
 			report.enemies += 1
+			# Down or dead: neither was standing any more.
 			report.enemies_killed += 1 if client.known[unit.id].health <= 0 else 0
 			continue
 		var last: Dictionary = client.known[unit.id]
@@ -523,7 +586,8 @@ func claim_battle(coins: Array) -> Dictionary:
 		fighter.color = unit.color
 		fighter.max_health = unit.max_health
 		fighter.health = last.health
-		fighter.killed = last.health <= 0
+		fighter.dying = last.dying
+		fighter.killed = last.dying > Character.DYING_LIMIT
 		fighter.damage_taken = last.tally[0]
 		fighter.damage_dealt = last.tally[1]
 		fighter.kills = last.tally[2]
@@ -531,7 +595,7 @@ func claim_battle(coins: Array) -> Dictionary:
 		fighter.take_character(who, _earned.get(unit.id, 0))
 		if who != null:
 			report.kill_gold += fighter.kills * Combatant.gold_for_kill(who.ability_level(Abilities.UNMATCHED_GREED))
-		if who != null and not fighter.killed:
+		if who != null and fighter.health > 0:
 			fighter.earn(Battle.SURVIVAL_EXPERIENCE)
 			changed[unit.id] = last.merged({"experience": fighter.experience}, true)
 			var gold := who.combat_gold()
@@ -569,7 +633,8 @@ func _take_up(match_client: MatchClient, chosen: Array[Character]) -> void:
 	client.begun.connect(_on_begun)
 	client.turned_away.connect(func(_why: String) -> void:
 		if client != null and client.was_refused:
-			forget_ticket())
+			forget_ticket()
+			_settle_unfinished(roster))
 
 
 ## The battle has begun, or is told anew: opens its map, which puts what there is on
@@ -590,13 +655,14 @@ func _on_begun() -> void:
 
 
 ## Puts on the roster what the battle says has come of it, as soon as it says so,
-## though it may not have been seen yet: wounds, deaths, gold and
+## though it may not have been seen yet: wounds, how near to dying they are, deaths, gold and
 ## experience. All of it as it stands rather than what changed, so being told twice,
 ## or told only what is left after a dropped line, comes out the same.
 func _record(message: Dictionary) -> void:
 	var lasting := false
 	var changed: Dictionary = message.get("changed", {})
 	if message.kind == "start":
+		roster.fighting = true
 		for unit: Dictionary in message.units:
 			changed[unit.id] = unit
 	for id: int in changed:
@@ -608,15 +674,18 @@ func _record(message: Dictionary) -> void:
 		if who == null:
 			continue
 		_whose[id] = who
+		var before := [who.wounds, who.dying]
 		who.wounds = maxi(who.total(&"max_health") - int(facts.health), 0)
+		who.dying = facts.dying
+		if [who.wounds, who.dying] != before:
+			lasting = true
 		var earned: int = facts.experience - _earned.get(id, 0)
 		if earned > 0:
 			who.gain_experience(earned)
 			_earned[id] = facts.experience
 			lasting = true
-		if facts.health <= 0:
+		if who.dying > Character.DYING_LIMIT:
 			lose(who)
-			lasting = true
 	for uid: String in message.get("fallen", []):
 		var who := roster.find(uid)
 		if who != null:

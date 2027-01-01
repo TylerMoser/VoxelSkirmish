@@ -349,9 +349,10 @@ func _reach_of(unit: Unit) -> Board.Reach:
 	if not unit.state.can_charge():
 		return null
 	var grid := controller.grid
+	var line_of_sight := LineOfSight.new(grid.board)
 	return grid.find_reachable(
 		grid.tile_at(unit.global_position), unit.state.move_tiles(),
-		LineOfSight.new(grid.board).known_obstacles(unit.state))
+		line_of_sight.known_obstacles(unit.state), line_of_sight.known_bodies(unit.state))
 
 
 ## The odds of [param unit]'s strike at [param target] from [param spot], or from where it stands if that is null.
@@ -386,7 +387,8 @@ func _enemies_in_reach(unit: Unit, reach: Board.Reach = _reach_of(unit), spots :
 		var at := grid.tile_at(enemy.global_position)
 		var from_here := Tactics.is_next_to(tile, at)
 		if reach != null:
-			var from: Array = reach.steps.keys().filter(func(step: Vector3i) -> bool: return Tactics.is_next_to(step, at))
+			var from: Array = reach.steps.keys().filter(func(step: Vector3i) -> bool:
+				return reach.can_stop(step) and Tactics.is_next_to(step, at))
 			from_here = not from.is_empty()
 			# As many steps off, the one straight across from them before one at a corner.
 			from.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:

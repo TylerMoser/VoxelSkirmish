@@ -28,6 +28,7 @@ const TITLE := "Fire first?"
 ## What is called over somebody who does not do it after all, by what it was.
 const CALLED_OFF := {
 	"shot": "Shot Called Off", "strike": "Strike Called Off", "throw": "Throw Called Off", "heal": "Medkit Not Used",
+	"stabilize": "Not Stabilized",
 }
 const CALLED_OFF_COLOR := Color(0.9, 0.91, 0.95)
 ## Seconds somebody shown in the fog of war only by such a shot is there to be looked at after.
@@ -196,7 +197,7 @@ func _get_ready(event: Dictionary, walker: Unit) -> void:
 				_doer.ready_strike(target.global_position)
 		"throw":
 			_doer.ready_throw(_grid.tile_position(event.tile))
-		"heal":
+		"heal", "stabilize":
 			if target != null:
 				_doer.attend(target)
 
@@ -212,6 +213,8 @@ func _words_for(event: Dictionary) -> String:
 			return "strike" + whom
 		"throw":
 			return "throw a grenade"
+		"stabilize":
+			return "stabilize" + (whom if not whom.is_empty() else " an ally")
 	return "heal" + whom if not whom.is_empty() else "use a medkit"
 
 

@@ -60,6 +60,10 @@ const BANNERS := {
 	Battle.Outcome.FORFEITED: "Forfeited",
 }
 
+## Seconds those who die where they lie are looked at, going to pieces, and the color of how near to that the rest are.
+const DEATH_SECONDS := 1.1
+const DYING_COLOR := Color(1.0, 0.42, 0.36)
+
 @export var enemy_group := &"enemies"
 @export var end_turn_hold_time := 1.0
 
@@ -248,6 +252,7 @@ func _play_next() -> void:
 			var unit := _grid.unit(id)
 			if unit != null:
 				unit.take_actions(changed[id], regained.get(id, Vector2i.ZERO))
+		Playback.foretell(event, _grid)
 	_controller.on_begun(answers)
 	if not FirstFire.is_for(event) and not ShootAgain.is_for(event):
 		_reactions.first.release_view(side == Side.PLAYER)
@@ -441,7 +446,7 @@ func _play_deed(event: Dictionary) -> void:
 ## Whoever the player is shown that [param event], done by somebody in the fog of war, is done to; or null.
 func _seen_of(event: Dictionary) -> Unit:
 	var done_to: Array = []
-	if event.kind in ["heal", "mark", "lend", "debt"]:
+	if event.kind in ["heal", "stabilize", "mark", "lend", "debt"]:
 		done_to.append(event.target)
 	elif event.kind == "inspire":
 		done_to = event.reached.map(func(entry: Array) -> int: return entry[0])
@@ -495,7 +500,12 @@ func _play_turn(event: Dictionary) -> void:
 		if unit.stunned and _grid.shows(unit):
 			_call_over(unit, "Stunned: %d Action" % -Battle.STUN_ACTIONS)
 		unit.start_turn()
+	await _play_deaths(event.died)
+	# Those still lying there are each a turn nearer to it.
+	var lying := _units_of(event.side, false).filter(func(unit: Unit) -> bool: return _grid.shows(unit))
 	await _playback.settle(event)
+	for unit: Unit in lying:
+		_call_over(unit, unit.state.dying_words(), DYING_COLOR)
 	for id: int in event.dug_in:
 		var unit := _grid.unit(id)
 		if unit != null and _grid.shows(unit):
@@ -544,21 +554,49 @@ func _take_up_turn() -> void:
 		_banner.announce("%s's Turn" % _match.start.sides[_match.start.turn].name)
 
 
-## Every unit on the map of side [param of].
-func _units_of(of: int) -> Array[Unit]:
+## Shows those of [param died], by id, dying where they lie, having lain there too long: all at once, with the camera on them
+## first and a while after, as many of them as the player is shown.
+func _play_deaths(died: Array) -> void:
+	var units: Array[Unit] = []
+	var feet: Array[Vector3] = []
+	var points: Array[Vector3] = []
+	for id: int in died:
+		var unit := _grid.unit(id)
+		if unit == null:
+			continue
+		units.append(unit)
+		if _grid.shows(unit):
+			feet.append(unit.global_position)
+			points.append_array(CameraRig.standing(unit.global_position))
+	var framed := false
+	if not feet.is_empty():
+		_grid.show_floor_of(feet)
+		framed = await _camera_rig.bring_all_into_view(points)
+		await get_tree().create_timer(enemy_action_pause, false).timeout
+	for unit in units:
+		if is_instance_valid(unit):
+			unit.bleed_out()
+	if not feet.is_empty():
+		await get_tree().create_timer(DEATH_SECONDS, false).timeout
+	if framed:
+		_camera_rig.release_frame(false)
+
+
+## Every unit on the map of side [param of], those who are up or, with [param up] false, those who are down.
+func _units_of(of: int, up := true) -> Array[Unit]:
 	var units: Array[Unit] = []
 	for each in _grid.board.combatants:
 		var unit := Unit.of(each)
-		if unit != null and each.side == of and each.is_alive():
+		if unit != null and each.side == of and (each.is_up() if up else each.is_down()):
 			units.append(unit)
 	return units
 
 
-## Calls [param words] over the head of [param unit], in gold, whatever else is being called.
-func _call_over(unit: Unit, words: String) -> void:
+## Calls [param words] over the head of [param unit], in gold unless [param color] says otherwise, whatever else is being called.
+func _call_over(unit: Unit, words: String, color := ShotOverlay.GOLD_COLOR) -> void:
 	if _overlay != null:
 		_overlay.flash_pickup(
-			_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), words)
+			_grid.cell_center(LineOfSight.eye_cell(_grid.tile_at(unit.global_position))), words, color)
 
 
 ## The pause after the camera arrives on an enemy and after each thing it does,
@@ -616,7 +654,8 @@ func _play_over(event: Dictionary) -> void:
 		_coins.sweep()
 	if outcome == Battle.Outcome.WON or outcome == Battle.Outcome.LOST:
 		for node in get_tree().get_nodes_in_group(&"players" if outcome == Battle.Outcome.WON else enemy_group):
-			(node as Unit).celebrate()
+			if (node as Unit).is_up():
+				(node as Unit).celebrate()
 	_match.played(event.get("seq", 0))
 	await _banner.announce(BANNERS[outcome])
 	if _reported:

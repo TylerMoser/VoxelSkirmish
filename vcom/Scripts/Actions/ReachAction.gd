@@ -212,7 +212,7 @@ func _within_reach(unit: Unit) -> Array[Unit]:
 	var found: Array[Unit] = []
 	for each in controller.grid.board.combatants:
 		var other := Unit.of(each)
-		if other == null or other == unit or not each.is_alive() or not _is_for(unit, other):
+		if other == null or other == unit or not each.is_up() or not _is_for(unit, other):
 			continue
 		if line_of_sight.makes_out(unit.state, each, _reach(unit)):
 			found.append(other)

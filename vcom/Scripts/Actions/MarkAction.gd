@@ -194,7 +194,7 @@ func _enemies(unit: Unit) -> Array[Unit]:
 	var enemies: Array[Unit] = []
 	for node in get_tree().get_nodes_in_group(enemy_group):
 		var enemy := node as Unit
-		if enemy == null or not enemy.state.is_alive() or not enemy.state.would_gain_from(unit.state):
+		if enemy == null or not enemy.state.is_up() or not enemy.state.would_gain_from(unit.state):
 			continue
 		if line_of_sight.could_shoot(unit.state, enemy.state):
 			enemies.append(enemy)

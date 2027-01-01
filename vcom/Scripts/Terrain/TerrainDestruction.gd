@@ -94,15 +94,27 @@ const TIDY_SECONDS := 1.0
 ## [constant FIGURE_SPREAD], scatters by up to [constant FIGURE_SCATTER] and
 ## tumbles by up to [constant FIGURE_SPIN] radians a second, so the figure
 ## comes apart rather than toppling whole.
-const FIGURE_KNOCK := 2.0
-const FIGURE_BLAST_KNOCK := 1.0
-const FIGURE_LIFT := 0.3
-const FIGURE_FEET_SHARE := 0.15
-const FIGURE_WOUND_PUSH := 2.0
-const FIGURE_WOUND_REACH := 0.4
-const FIGURE_SPREAD := 0.7
-const FIGURE_SCATTER := 0.5
-const FIGURE_SPIN := 8.0
+const FIGURE_KNOCK := 2.5
+const FIGURE_BLAST_KNOCK := 1.4
+const FIGURE_LIFT := 0.4
+const FIGURE_FEET_SHARE := 0.2
+const FIGURE_WOUND_PUSH := 3.0
+const FIGURE_WOUND_REACH := 0.45
+const FIGURE_SPREAD := 1.1
+const FIGURE_SCATTER := 0.8
+const FIGURE_SPIN := 11.0
+## How one that dies where it lies, with no blow to send it anywhere, goes to pieces: every lump out from the ground under
+## its middle, at a speed between these, in cells a second, and up by as much more.
+const LYING_BURST := Vector2(1.6, 3.6)
+const LYING_LIFT := Vector2(0.6, 2.4)
+## How the chunks knocked off a figure going down ([method knock_off]) fly, in cells a second: the way the blow went, the
+## least of them a little back out of the wound; out from its middle; to either side; and up. They tumble by up to [constant CHUNK_SPIN]
+## radians a second.
+const CHUNK_ALONG := Vector2(-0.6, 1.9)
+const CHUNK_OUT := Vector2(0.6, 1.8)
+const CHUNK_ASIDE := 1.5
+const CHUNK_UP := Vector2(1.2, 3.4)
+const CHUNK_SPIN := 16.0
 
 @export_group("Nodes")
 @export var grid_path: NodePath = ^"../CombatGrid"
@@ -124,6 +136,8 @@ var _show := RandomNumberGenerator.new()
 ## instance id: whatever passes a window between two frames shatters it.
 var _unit_tiles := {}
 var _grenades_at := {}
+## The chunks lying about that came off somebody who is down, by the instance id of its figure ([KnockedOff]).
+var _knocked_off := {}
 
 
 ## One broken piece and everything it brings down: the debris left so far, by
@@ -238,7 +252,8 @@ func _break_one(piece: int, hit: Board.RayHit, seed: int) -> bool:
 ## Everything is knocked the way the blow that killed it went: it came from
 ## [param from], a blast if [param blasted], landed on the body at [param at]
 ## (infinite if unknown) and, from a blade, swept along [param sweep]. Unknown
-## (infinite), it falls backward. Only for show: nothing in the rules reads
+## (infinite), it falls backward, or bursts where it lies if it is down already, without what was knocked off it as it went
+## down ([method knock_off]). Only for show: nothing in the rules reads
 ## what a figure breaks into. Returns the lumps' bodies.
 func break_figure(model: CharacterModel, from: Vector3, blasted := false, at := Vector3.INF, sweep := Vector3.ZERO) -> Array[RID]:
 	var lumps: Array[RID] = []
@@ -263,6 +278,48 @@ func break_figure(model: CharacterModel, from: Vector3, blasted := false, at := 
 		_drop_gear(model, knock, pieces, lumps)
 	model.break_apart()
 	return lumps
+
+
+## Knocks chunks off [param model], the figure of a unit going down, as it stands now ([method FigureVoxels.knock_off]): lumps of
+## [VoxelDebris], thrown the way the hit went and out of the wound, that lie about until they are given back
+## ([method give_back]). Where the hit came from and landed is as for [method break_figure]. Only for show.
+func knock_off(model: CharacterModel, from: Vector3, blasted := false, at := Vector3.INF, sweep := Vector3.ZERO) -> void:
+	var figure := model.voxels()
+	if model.dead or figure == null or voxel_debris == null or model.crumbles_as == null:
+		return
+	if _level != null:
+		_level.ensure_collision(AABB(model.global_position - Vector3.ONE * 2.0, Vector3.ONE * 4.0))
+	give_back(model)
+	var middle := model.global_position + Vector3.UP * model.body_box().size.y * 0.5
+	var source := from if from.is_finite() else middle + model.global_basis.z
+	var way := (at if at.is_finite() else middle) - source
+	if not sweep.is_zero_approx():
+		way = sweep + way.normalized() * 0.5
+	way = Vector3(way.x, 0.0, way.z).normalized()
+	var chunks := figure.knock_off(source, at, _show)
+	var pieces: Array[VoxelDebris.Piece] = []
+	for chunk in chunks:
+		var piece := chunk.piece
+		var out := (piece.transform.origin - middle) * Vector3(1.0, 0.4, 1.0)
+		piece.velocity = way * _show.randf_range(CHUNK_ALONG.x, CHUNK_ALONG.y) * (0.5 if blasted else 1.0) \
+			+ out.normalized() * _show.randf_range(CHUNK_OUT.x, CHUNK_OUT.y) \
+			+ way.cross(Vector3.UP) * _show.randf_range(-CHUNK_ASIDE, CHUNK_ASIDE) \
+			+ Vector3.UP * _show.randf_range(CHUNK_UP.x, CHUNK_UP.y)
+		piece.spin = _random_in_ball() * CHUNK_SPIN
+		pieces.append(piece)
+	if pieces.is_empty():
+		return
+	var knocked := KnockedOff.new(figure, chunks, voxel_debris, voxel_debris.add(pieces, model.crumbles_as), _show)
+	add_child(knocked)
+	_knocked_off[model.get_instance_id()] = knocked
+
+
+## Has what was knocked off [param model] ([method knock_off]) fly back to it, as its unit is brought up. Nothing, if there is none of it.
+func give_back(model: CharacterModel) -> void:
+	var knocked: Variant = _knocked_off.get(model.get_instance_id())
+	_knocked_off.erase(model.get_instance_id())
+	if is_instance_valid(knocked):
+		(knocked as KnockedOff).call_back()
 
 
 ## The box, in world space, around everything [param body] collides with. Not
@@ -596,7 +653,7 @@ func _drop_stranded_units(collapse: Collapse) -> void:
 func _drop_if_stranded(unit: Unit, collapse: Collapse) -> void:
 	while is_instance_valid(unit) and unit.is_moving():
 		await get_tree().process_frame
-	if not is_instance_valid(unit) or unit.health <= 0:
+	if not is_instance_valid(unit) or unit.state.is_dead():
 		return
 	var tile := _grid.tile_at(unit.global_position)
 	if _grid.is_solid(tile + Vector3i.DOWN):
@@ -607,19 +664,37 @@ func _drop_if_stranded(unit: Unit, collapse: Collapse) -> void:
 		collapse.fallers.append(unit)
 
 
-## Watches every unit on the map, to break its figure apart as it dies.
+## Watches every unit on the map, to break its figure apart as it dies, and to knock some of it off as it goes down and give
+## that back as it is brought up.
 func _watch_units() -> void:
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
 		var unit := node as Unit
 		if unit != null and not unit.died.is_connected(_on_unit_died):
 			unit.died.connect(_on_unit_died.bind(unit))
+			unit.downed.connect(_on_unit_downed.bind(unit))
+			unit.got_up.connect(_on_unit_got_up.bind(unit))
 
 
 ## Breaks [param unit]'s figure apart as the unit dies, the way the hit that
 ## killed it went.
 func _on_unit_died(unit: Unit) -> void:
 	if unit.model != null:
+		# What was knocked off it before stays where it lies.
+		var knocked: Variant = _knocked_off.get(unit.model.get_instance_id())
+		_knocked_off.erase(unit.model.get_instance_id())
+		if is_instance_valid(knocked):
+			(knocked as Node).queue_free()
 		break_figure(unit.model, unit.hit_from, unit.hit_blasted, unit.hit_at, unit.hit_sweep)
+
+
+func _on_unit_downed(unit: Unit) -> void:
+	if unit.model != null:
+		knock_off(unit.model, unit.hit_from, unit.hit_blasted, unit.hit_at, unit.hit_sweep)
+
+
+func _on_unit_got_up(unit: Unit) -> void:
+	if unit.model != null:
+		give_back(unit.model)
 
 
 ## How fast each part of [param model], breaking apart, is knocked by the blow
@@ -628,6 +703,10 @@ func _on_unit_died(unit: Unit) -> void:
 ## [constant FIGURE_KNOCK]).
 func _figure_knock(model: CharacterModel, from: Vector3, blasted: bool, at: Vector3, sweep: Vector3) -> Callable:
 	var feet := model.global_position
+	if model.down and not from.is_finite():
+		return func(center: Vector3) -> Vector3:
+			return (center - feet + Vector3.UP * 0.15).normalized() * _show.randf_range(LYING_BURST.x, LYING_BURST.y) \
+				+ Vector3.UP * _show.randf_range(LYING_LIFT.x, LYING_LIFT.y) + _random_in_ball() * FIGURE_SCATTER
 	var tall := maxf(model.body_box().size.y, 0.5)
 	var middle := feet + Vector3.UP * tall * 0.5
 	var source := from if from.is_finite() else middle + model.global_basis.z

@@ -218,6 +218,7 @@ static func evasion_parts(sight: LineOfSight, target: Combatant) -> Array:
 		return []
 	var parts := [
 		["Evasion", target.evasion],
+		["Weakened Target", -target.weakened_by(target.evasion)],
 		["Elusive", _for_each_seen(sight, target, Abilities.ELUSIVE)],
 		["Shoulder to Shoulder", _in_company(sight, target, Abilities.SHOULDER_TO_SHOULDER)],
 		["Inspired Target", target.inspired.x],
@@ -235,11 +236,12 @@ static func evasion_of(target: Combatant) -> int:
 
 
 ## Each thing besides its own Aim or Melee Accuracy that a unit's chance to hit gains or loses by, a shot or, with
-## [param melee], a strike, whoever it is at and as a [code][name, amount][/code] pair: what inspires it, what it is devoted
-## to, and whom it fears.
+## [param melee], a strike, whoever it is at and as a [code][name, amount][/code] pair: what being dying as the battle began takes off it,
+## what inspires it, what it is devoted to, and whom it fears.
 static func accuracy_parts(sight: LineOfSight, unit: Combatant, melee := false) -> Array:
 	var perfect := Abilities.DEVOTION_TO_PERFECTION
 	return Combatant.worth_naming([
+		["Weakened", -unit.weakened_by(unit.melee_accuracy if melee else unit.aim)],
 		["Inspired", unit.inspired.x],
 		["Devotion to Perfection", unit.devoted_amount(perfect, perfect)],
 		[

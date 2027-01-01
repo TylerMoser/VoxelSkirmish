@@ -432,6 +432,8 @@ func _pass_glass(from: Vector3i, to: Vector3i, heard: bool) -> void:
 func _hear() -> void:
 	while _match.has_event() and not _decided:
 		var event := _match.next_event()
+		if event.has("along"):
+			Playback.foretell(event, _grid)
 		if FirstFire.is_for(event) and event.has("along"):
 			_match.take_event()
 			await _play_first(event if event.kind != "landed" else _playback.whole(event))
@@ -584,7 +586,7 @@ func _play_again(event: Dictionary) -> void:
 func _go_on_after_attack() -> void:
 	_firing = false
 	_asked = 0
-	# A mover the shot felled is gone: the window closes now, not when the walk
+	# A mover the shot felled goes no further: the window closes now, not when the walk
 	# next looks, so nothing is fired at it in between.
 	if not is_instance_valid(_mover) or _mover.health <= 0:
 		_set_open(false)

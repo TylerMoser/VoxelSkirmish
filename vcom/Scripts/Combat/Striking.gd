@@ -12,7 +12,7 @@ func _init(board: Board) -> void:
 
 
 ## Everyone else [param striker] hits with a weapon that cleaves ([member Weapon.cleave])
-## as it lands on [param target]: every living enemy next to them both, corner to corner
+## as it lands on [param target]: every enemy still up next to them both, corner to corner
 ## included, whom the striker could have struck instead, being revealed to its side.
 func cleaved(striker: Combatant, target: Combatant) -> Array[Combatant]:
 	var caught: Array[Combatant] = []
@@ -20,7 +20,7 @@ func cleaved(striker: Combatant, target: Combatant) -> Array[Combatant]:
 	var from := _board.tile_at(striker.position)
 	var at := _board.tile_at(target.position)
 	for other in _board.combatants:
-		if other == target or other.side == striker.side or not other.is_alive():
+		if other == target or other.side == striker.side or not other.is_up():
 			continue
 		var tile := _board.tile_at(other.position)
 		if (

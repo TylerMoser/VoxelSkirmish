@@ -187,6 +187,7 @@ what it needs to be seen doing:
 | `StrikeAction` / `Unit.strike()` | a guard, a swing whose impact the blow lands on, drawing and stowing a weapon a rifleman carries; later, reeling when stunned and being knocked back | `ready_sword`, `strike_shortsword`, `draw_sword`, `stow_sword` and the rest (section 10, "The melee weapons"), `stagger`, `shove` |
 | `ThrowGrenadeAction` / `Unit.throw_at()` | holding a grenade ready, a throw whose release the grenade leaves at | `ready_throw_*`, `throw_*` |
 | `Unit.take_hit()` | a flinch on a hit, a duck on a miss | `hit_front`, `hit_back`, `dodge` |
+| `Unit.go_down()`, `get_up()`, `StabilizeAction` | losing all health, being brought up, and doing it for somebody | `fall_back_*`, `fall_forward_*`, `fall_low_*`, `down_*`, `get_up_*`, `stabilize` |
 | `Unit.die()` | a death | breaking apart into voxel debris, not an animation (section 9.8; a ragdoll at first) |
 | `Unit.drop_to()` (the floor broke) | a fall and a landing | `fall` (pose), `land` |
 | `TurnManager` deciding the battle | the winners cheering | `cheer_*` |
@@ -196,6 +197,7 @@ what it needs to be seen doing:
 | `ReloadAction` / `Unit.reload()` (added later) | loading a fresh magazine, kneeling or hunkered as well as standing | `reload_rifle` |
 | `UseMedkitAction` / `Unit.use_medkit()` (added later) | holding a medkit out to an ally, or to itself, in any stance; tossing it to one out of reach | `use_medkit`, `use_medkit_self`, `toss_medkit` |
 | `MarkAction` / `Unit.point_out()` (added later) | pointing an enemy out to the squad, in any stance | `point_out` |
+| `DevotionAction` / `Unit.devote()` (added later) | giving oneself over to a god, in any stance | `devote` |
 | Standing about | an idle | `stand_*` |
 
 Items decide the three versions of most of these: a unit with a gun is in the **rifle** stance, one
@@ -272,6 +274,10 @@ Section 14 has how to repeat that.
   unit dies.
 - **AimModifier** (`Scripts/Characters/AimModifier.gd`) is a `SkeletonModifier3D` that bends the
   upper body to aim up or down and turns the head.
+- **HangModifier** (`Scripts/Characters/HangModifier.gd`) is another, after it, only on a figure with something hanging from
+  its head: a dwarf's beard, or the horsehair down the back of the Freemen's Raider's helmet.
+- **StirModifier** (`Scripts/Characters/StirModifier.gd`) is the last, only on a figure with something alive on it by itself: the
+  Dark Ones' Chosen, whose eyestalk and tentacle writhe and whose claw snaps.
 - **Postures** (`Scripts/Characters/Postures.gd`) is a node in each combat map that settles idle
   figures into cover or turns them to the nearest enemy.
 - **PreviewAnimations** (`Scripts/Characters/PreviewAnimations.gd`) renders clips to images.
@@ -438,6 +444,13 @@ where the legs, torso, arms and head are. The bigger figure has the first one's 
 deeper only front to back, so the first one's regions (which take every y) take its voxels as they
 are.
 
+**A layout can say more**, all of it optional and none of it used by this figure: another layout it is made `"from"`, bones of
+the model's own and how they move, what its hands keep clear of, whether it stands back from its cover (`stands_back`) and
+whether it is drawn in its own colours (`own_colors`). The four dwarves (`DWARF_GUARDIAN`
+and the others, `Characters/Dwarf<Unit>.vox`), the four Freemen (`FREEKNIGHT` and the others, `Characters/Freeman<Unit>.vox` and
+`Freeknight.vox`) and the four Dark Ones (`DARK_LORD` and the others, `Characters/Dark<Unit>.vox`) use them, and `characters/RIG.md` describes them.
+Whatever is changed here, bake both: this figure must come out the same to the byte unless the change is meant for it.
+
 ### The mesh
 
 `VoxelRig.make_mesh()` writes one `ArrayMesh`, one surface (two, for a figure with glass: below):
@@ -460,7 +473,8 @@ are.
   `VoxelModel` draws it (`FigureVoxels.body`, `material_override`), in its unit's colour
   (`CharacterModel.tint`, section 9): its character's `color` for a squad member, and for the
   enemies (set in each combat map) slate grey, `Color(0.32, 0.35, 0.4)`. They were red until blood,
-  which barely showed on them: keep every unit's colour off red.
+  which barely showed on them: keep every unit's colour off red. A model whose layout has `own_colors` is not painted at
+  all; its unit's colour is still kept in `tint`, for the screen.
 - **Glass**, a colour the `.vox` paints with MagicaVoxel's Glass material (a visor, say), is a
   second surface, the last, named `glass` (`VoxelModel.GLASS_SURFACE`): `VoxelRig.load_vox()` reads
   each colour's material into the rig's `flags`, `make_shape()` hands them to the figure's shape
@@ -725,6 +739,10 @@ Moments the game waits on are stored on the clips (`Animation.set_meta`) and rea
 | | `sweep` | a direction, in the figure's own space | the way blood is thrown and the dead are knocked (`swing()`) |
 | | `guard`, `stance` | names | the way it is swung, whose `ready_`, `draw_` and `stow_` it takes; `melee` or `great` |
 | `throw_<stance>` | `release` | 0.36 s | the grenade leaves the hand then |
+| `fall_back_*`, `fall_forward_*`, `fall_low_*` | `lands` | 0.42 s (0.3 for `fall_low`) | the body is heard to reach the ground then |
+| `down_*` | `lies` | points round it, in cells | how far it reaches over the ground each way, to turn it clear of what is next to it (`_clear_way()`) |
+| `get_up_*` | `kneels` | 0.6 s | it is on one knee, and stops there if its pose is a kneeling one |
+| `stabilize` | `apply` | 0.86 s | whoever is tended comes round then |
 | `draw_<way>` | `swap` | 0.17 s | the weapon comes into the hand, the gun goes on the back |
 | `stow_<way>` | `swap` | 0.2 s | the reverse |
 | `wall_lean_*`, `crouch_lean_*` | `reach` | 0.780 / 0.782 (wall, left / right), 0.750 / 0.754 (crouch), in cells (the first figure's 0.759 and 0.728 / 0.731) | how far out of the middle of its tile the lean puts the middle of the head: `CharacterModel.lean_reach()`, and through it where a shooter aims at a leaning target (`Unit.lean()`) |
@@ -779,7 +797,9 @@ holds the rifle should be checked from the side and the front for this.
    `voxel_model` set to the model's path, which blood reads the figure's voxels by (section 9.12).
 5. `make_skeleton()`, then the `Body` `MeshInstance3D` with `make_mesh()`, saved as
    **`<model>Body.res`** beside the model, with its skin.
-6. Adds `Aim`, a `SkeletonModifier3D` with `AimModifier.gd`.
+6. Adds `Aim`, a `SkeletonModifier3D` with `AimModifier.gd`, and after it a `Hang<Bone>` with `HangModifier.gd` for each bone
+   the layout has hanging (`"hang"`), and one `Stir` with `StirModifier.gd` if it has anything stirring by itself (`"writhes"`, `"snaps"`): none
+   for this figure.
 7. Builds `HumanoidAnimations` for the rig, reads every gun's foregrip from its prop scene (`read_guns()`), and adds the sockets (section 5), each slot's depth measured
    back from the back of its bone's voxels (`rig.bone_box()`).
 8. `make_library()`, saved as **`<model>Animations.res`** beside the model, put on an
@@ -870,7 +890,7 @@ with every gun, shield and melee weapon since, `stance` has 132 inputs (`base_po
 | `upper` | `AnimationNodeOneShot` | `MIX_MODE_BLEND`, fade in 0.15, out 0.25; **filter on**: the six arm bones, `Neck` and `Head` (`ARMS_AND_HEAD`) | an act played over the arms and head alone, the rest straight from below |
 | `shield_pick` | `AnimationNodeTransition` | 10 inputs, xfade 0.14, reset off | how the shield is held (`HumanoidAnimations.shield_poses()`) |
 | `shield` | `AnimationNodeBlend2` | **filter on**: `LEFT_ARM` | the arm the shield is on, over whatever is below; its `blend_amount` eases to 1 while it is on the arm |
-| `<left act>_clip` (8) | `AnimationNodeAnimation` | — | the left-arm acts (`LEFT_ACTS`): the medkit's three, `point_out`, `pump_shotgun`, and the shield's three |
+| `<left act>_clip` (10) | `AnimationNodeAnimation` | — | the left-arm acts (`LEFT_ACTS`): the medkit's three, `stabilize`, `point_out`, `devote`, `pump_shotgun`, and the shield's three |
 | `left_pick` | `AnimationNodeTransition` | 8 inputs, xfade 0, reset on | which left-arm act |
 | `left` | `AnimationNodeOneShot` | `MIX_MODE_BLEND`, fade in 0.15, out 0.25; **filter on**: `LeftUpperArm`, `LeftLowerArm`, `LeftHand` (`LEFT_ARM`) | an act played over the left arm alone, the right hand keeping its weapon and the head left to the aim modifier |
 | `<react>_clip` (5) | `AnimationNodeAnimation` | — | the reactions |
@@ -1035,16 +1055,21 @@ without one.
 | `use_medkit(point)` (coroutine) | inside `Unit.use_medkit()` | `Playback._heal()` | attends the ally, waits out any act, plays `use_medkit` over the left arm, the medkit from the belt into the left hand at `take` and back at `stow`; returns at `apply`. Given null (the unit itself), attends to itself and plays `use_medkit_self`. `use_medkit(point, borrowed)`: a medkit drawn from a squad member beside it; with none on its own belt, a prop of it is made in the left hand at `take` and freed at `stow` (`_borrowed`) |
 | `toss_medkit(point, borrowed) -> Vector3` (coroutine) | inside `Unit.use_medkit()` | `Playback._heal()`, for an ally out of reach | as `use_medkit()`, with the clip `toss_medkit`; returns at `release` with where the hand is, and hides the medkit in it, which is back on the belt once the arm is down |
 | `point_out(point)` (coroutine) | inside `Unit.point_out()` | `Playback._mark()` | turns to the enemy, waits out any act, plays `point_out` over the left arm; returns at `up`, as they are marked |
+| `devote()` (coroutine) | inside `Unit.devote()` | `Playback._devote()` | keeps its facing, looks down (`attend(null)`), waits out any act, plays `devote` over the left arm, and from `rises` turns its eyes up after the hand (`SKY_LOOK`); returns at `raised` |
 | `recover()` (coroutine) | `Unit.recover()` | `StrikeAction._strike()`, `ReloadAction`, `UseMedkitAction`, `TurnManager` after a reload | waits for the act (or arms-and-head or left-arm act) playing to end |
-| `flinch(from)` | inside `Unit.take_hit()` (non-lethal hits) | every hit that does not kill | `hit_front` if `from` is in front of it, else `hit_back` |
+| `flinch(from)` | inside `Unit.take_hit()` | every hit that leaves them up | `hit_front` if `from` is in front of it, else `hit_back` |
 | `raise_shield(from)` (coroutine) | inside `Unit.raise_shield()` | `ShieldReactions` | turns to the attack and brings the shield up, off its arm (`raise_shield`) or its back (`take_shield`); returns at `up` |
 | `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, in place of `flinch()` |
 | `go_at(share)` | `Playback` | a blow held for a shield | has this figure alone go at a share of its speed |
 | `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` and `Unit.strike()` on a miss | plays `dodge` on the target |
 | `equip(guns, melee, grenades, kits)` | `Unit._dress()` | `Unit._ready()`, `Unit.throw_at()` | shows the gear (9.6) |
 | `hold(gun, blade, at_once)` | `Unit.show_gun()`, `show_blade()` | an attack lined up or put away, `draw_gun()`, `draw_blade()` | changes to another gun or melee weapon it carries (9.6) |
+| `go_down(from, at)` (coroutine) | inside `Unit.go_down()` | health gone, and not dead | drops everything it was about, turns to where it has room to lie, plays the fall for where the hit was from; says `collapse` at `lands` |
+| `lie_down()` (coroutine) | `Unit.take_facts()` | a map opened with its unit down | lies there at once |
+| `get_up()`, `is_rising()` | inside `Unit.get_up()`, `rise()` | being stabilized or healed | waits `CHUNKS_FIRST` (0.3 s) for the chunks to be on their way back, then rises, turning the way it faced |
+| `stabilize(point)` (coroutine) | inside `Unit.stabilize()` | `Playback._stabilize()` | kneels to the ally, presses its left hand on them; returns at `apply` |
 | `break_apart()` | `TerrainDestruction.break_figure()`, and `Unit.die()` | every death, once its voxels and gear are taken | marks it `dead`, hides it, stops its tree and aim (9.8) |
-| `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit.take_facts()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`) |
+| `paint(color)` / `tint` | `Unit._paint()` / `Unit.color` | `Unit.take_facts()` / UI | the flat body colour, every voxel but blood's (`VoxelModel.paint()`); kept but not painted with `own_colors` |
 | `body_box()` | — | `Unit._add_bodies()` | the rest box |
 
 **Standing easy waits for the end of the frame.** An action that ends and begins again at once (as Shoot
@@ -1082,6 +1107,8 @@ Where the rules wait for the figure:
   `use_medkit_self` plays to the same moments. For an ally out of reach (Long Toss) it awaits `toss_medkit()`, which returns at
   `release` (0.6 s in), then the medkit's flight, and they mend as it arrives.
 - **A mark**: `Unit.point_out()` awaits `CharacterModel.point_out()`, which returns at `up` (0.32 s in), and the enemy is marked.
+- **A Devotion**: `Unit.devote()` awaits `CharacterModel.devote()`, which returns at `raised` (1.02 s in). The badge, the sound and the words come then; the
+  arm is waited for after them (`recover()`).
 
 Everything else (flinches, ducks, landings, cheers, runs) never makes the rules wait.
 
@@ -1134,9 +1161,15 @@ the animations each frame (it changes the pose they leave and never builds up):
   ally. Eased at 3 a second. The head is turned from the chest's own frame, so it keeps whatever tilt
   the chest has: in a lean it tips with the body.
 
+**What hangs from the head comes after it.** A dwarf's beard is a bone of his own, and `HangModifier.gd` (the skeleton's
+`HangBeard`) places it once the head has been turned: straight down from the chin, clear of the chest and of a shield on the
+left arm, and swaying behind his movements. The Raider's horsehair (`HangTail`) hangs behind his head, and is kept out of
+that and off his back instead. `characters/RIG.md`, "What hangs, while the game runs", has how. What stirs by itself comes last of all (`Stir`: the same file, "What stirs by itself"). To read a pose
+after them all, connect to the skeleton's `skeleton_updated`: read at any other time, it is the one before them.
+
 ### 9.8 Death: breaking apart
 
-As a unit dies, its figure breaks apart where it stands, as a block that wears away crumbles: into
+**Since 2026-12-31 losing all its health only knocks chunks off a figure, and it goes down** (`Docs/DYING.md`, "How it looks"); this is for whoever is dead for good. As a unit dies, its figure breaks apart where it stands, or lies, as a block that wears away crumbles: into
 lumps of voxel debris in the unit's colour, knocked the way the killing blow went, with its gear
 dropping whole beside them. Nothing is animated: the pose it died in is what breaks.
 
@@ -1360,9 +1393,9 @@ camera's scout looks for somebody idle.
 
 ## 10. Catalogue of every animation
 
-235 clips. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
+252 clips. The 16 for going down are under "Going down, lying there, getting up and tending" at the end of this section. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
 of the eight stances, ten ways of holding a shield, and `raise_shield`, `take_shield`, `stow_shield` and `block`. The
-six `parry_<way>` are under "The melee weapons" too. The other 160: the 58 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
+six `parry_<way>` are under "The melee weapons" too. The other 161: the 59 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
 weapon: `HumanoidAnimations._change()`), and 101 for the other guns ("The other guns", below), which are
 the rifle's by the same functions. "Rot tracks" is how many bones are keyed (18 means all); "pos" the position tracks; "keys"
 the total after `optimize()`. Coordinates are rig voxels. "Chest" and "hip" positions are in that
@@ -1425,6 +1458,7 @@ bone's own space (section 6.3).
 | `use_medkit_self` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 64 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
 | `toss_medkit` | act (left arm) | 1.05 | once | LeftUpperArm, LeftLowerArm, LeftHand | 49 | `take` 0.24, `release` 0.6 |
 | `point_out` | act (left arm) | 1.15 | once | LeftUpperArm, LeftLowerArm, LeftHand | 73 | `up` 0.32 |
+| `devote` | act (left arm) | 1.75 | once | LeftUpperArm, LeftLowerArm, LeftHand | 81 | `rises` 0.72, `raised` 1.02 |
 | `fire_rifle` | react (additive) | 0.30 | once | Spine, Chest, Neck, Head | 40 | |
 | `hit_front` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
 | `hit_back` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
@@ -1883,6 +1917,17 @@ with the same pole for the elbow (2026-12-30, for the Support's skills).
   and jabbed out once more (0.46, 0.58), held until 0.86. At y 1.2 it pointed at the enemy's feet. It keeps under the head standing and
   kneeling.
 
+### Taking up a Devotion (`devote`)
+
+The Dark Ones' own (2026-12-31), over the left arm alone like those, so the right hand keeps its gun and any stance will do. Every figure has it, since
+all share one tree. `_devote(time)`, 1.75 s:
+
+- **Given:** the hand laid on the heart (0.34), pressed there (0.5) and kept (0.72, `rises`), the head bowed over it by `attend(null)`.
+- **Raised:** out past the head, then straight up beside it, open to the sky (1.02, `raised`), reaching a little further yet (1.38), and down. The
+  eyes go up with it: `CharacterModel.devote()` draws the look from the feet to the sky between the two moments, or it would jerk.
+- **Where:** the heart by the front of the chest's voxels, the raised hand by the head's box, as the cheer's is, so a wide helm or a beard
+  is cleared. It was first held at y 9 to 10, the elbow bent, and read as a hand on the ear; at 12 to 13 the arm is all but straight.
+
 ### Fire (`fire_rifle`)
 
 - **Function:** `_fire(time)`, 0.3 s, once; additive on `UPPER_BODY`.
@@ -1923,6 +1968,16 @@ with the same pole for the elbow (2026-12-30, for the Support's skills).
   - Thighs -48° (forward), shins +80° (knees bent), feet -38°.
 - **Note:** made for landing in a standing pose.
 
+### Going down, lying there, getting up and tending
+
+For whoever has no health left (`Docs/DYING.md`): `_add_down()` makes five clips for each of `DOWN_WITH`, what is still in the right hand (`gun`, `blade`, `unarmed`), whole-body poses like any act:
+
+- **`fall_back_*`, `fall_forward_*`:** 0.42 s to the knees, thrown back or forward by the hit, and over; **`fall_low_*`** for somebody kneeling already.
+- **`down_*`:** the base pose while it lies there: slumped on the knees, folded over, the head to the ground, breathing (a loop of 3.4 s). Lying flat was no good: a figure is longer than a tile. The user chose it of four (`characters/Down/`).
+- **`get_up_*`:** 1.15 s, up on one knee and then the feet.
+
+`_off_the_ground()` lifts each sampled pose until nothing of it but cloth and beards (`SOFT`) is under the ground, whatever the figure's build, so none of the twelve unit types' needed clips of their own. **`stabilize`** (1.35 s, the left arm alone, over a kneeling pose) presses a hand on to them.
+
 ---
 
 ## 11. Props
@@ -1958,7 +2013,7 @@ with the same pole for the elbow (2026-12-30, for the Support's skills).
   The importer's default is 0.1. Write the `.import` with those params before the first import, or
   fix it after, and Godot fills in the rest.
 - **The source `.vox` lives in `MagicaVoxel/`** with a copy in `vcom/Items/`, as the character's does
-  (`MagicaVoxel/Characters/Character_Bigger.vox` and `vcom/Characters/Character_Bigger.vox`).
+  (`MagicaVoxel/CharacterInspiration/Character_Bigger.vox` and `vcom/Characters/Character_Bigger.vox`).
 
 ### The guns' props
 
@@ -2253,8 +2308,8 @@ Every significant choice, why it was made, and what it costs.
     - *Pros:* units stand out in a busy battle, the enemies' grey most of all.
     - *Cons:* 944 voxels to the first's 536, so a death makes some 110 lumps (about 1 ms more on its
       frame) and the rig takes 13 ms to read; the head comes closer to everything, so the poses
-      below were re-placed. The first figure's files left `vcom/` (its source stays in
-      `MagicaVoxel/Characters/`, and git has all of it); its layout, `BASE_CHARACTER`, went from
+      below were re-placed. The first figure's files left `vcom/` (its source is in
+      `MagicaVoxel/CharacterInspiration/`, and git has all of it); its layout, `BASE_CHARACTER`, went from
       `VoxelRig.gd`.
 36. **Every joint at z -0.5**, the middle of the 3-deep limbs, rather than at z 0 as on the first
     figure, which would have kept every placement in the chest's space where it was against the
@@ -2518,9 +2573,12 @@ Example: `pistol`, held one-handed.
 
 ### 13.8 Add a character model
 
+**For a unit type's own model, follow `characters/GUIDE.md` instead**: it has the style, the scripts that draw, build and check
+one, and how another dwarf is made. What follows is the same by hand.
+
 1. **Draw it in MagicaVoxel**, one model (the reader takes the first model in the file), standing
    upright, facing -y, in a T-pose with straight arms. The figure's own model
-   (`MagicaVoxel/Characters/Character_Bigger.vox`), or the 32-cubed template the first one came from
+   (`MagicaVoxel/CharacterInspiration/Character_Bigger.vox`), or the 32-cubed template the first one came from
    (`Ex_Boy.vox`), is a good start.
 2. **Copy it** to `vcom/Characters/<Name>.vox`, and before its first import write its `.vox.import`
    with the props' params (section 11): the importer's default is a scene at 0.1.
@@ -2553,8 +2611,8 @@ Example: `pistol`, held one-handed.
    - hip heights (`_crouch` puts the hips at y 5, written for these legs).
    Measure the overlaps and the cover as 14.6 has it, against the figure's numbers before the
    change.
-7. **Use it:** make it a unit's `Model` child (instance the new scene, set its `tint`), or point
-   `Scenes/SquadUnit.tscn` at it. The animations were made for its proportions; the tree, the props
+7. **Use it:** set its scene as the **Figure** of a unit type (`Character.figure`), which `Unit.wear()` puts on everyone of that
+   type; or, for whoever has none, point `Scenes/SquadUnit.tscn` at it. The animations were made for its proportions; the tree, the props
    and `CharacterModel` are shared.
 
 ### 13.9 Hand-keyed animations (editor, Blender), and what is missing
@@ -2791,8 +2849,8 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 
 - **Enemies never strike or throw.** Their AI only shoots, so no enemy figure draws a sword or
   readies a grenade, though the same figure can.
-- **One figure for every unit.** Only `Character_Bigger.vox` has a layout; armor does not show; a
-  character's colour is the only thing that tells the squad apart.
+- **Armor does not show**, and two units of one type look alike: each of the twelve types has a figure of its own
+  (`characters/README.md`), and this one is left for whoever has none.
 - **No wounded idle**, no idle fidgets beyond breathing and drift, no
   turn-in-place steps, no start or stop transitions on the run, no walk gait.
 - **No idle peeks.** XCOM 2's units in cover lean out for a look every one to five seconds while
@@ -2979,7 +3037,7 @@ each):
                        head() (where its head is, as posed);
                        reload() (over the arms and head, _act_upper()); use_medkit() (over the left arm,
                        _act_left(); the medkit from the belt to the hand, or a borrowed one made in it, _borrowed;
-                       given null, pressed to its own middle), toss_medkit() and point_out() (the same way), attend() (faces and looks at an ally, not idle, until
+                       given null, pressed to its own middle), toss_medkit(), point_out() and devote() (the same way), attend() (faces and looks at an ally, not idle, until
                        stand_easy(); given null, keeps its facing and looks down at itself); stagger() and shove() (stunned, pushed);
                        swing_heard_after(); break_apart() (hides
                        it once broken apart on death), crumbles_as / gear_wears_as (Figure.tres, Gear.tres); tint /
@@ -2990,6 +3048,8 @@ each):
                        hit_near(), exit(), bleed(); crumble() (the lumps it breaks into, its glass left out);
                        glass_points() (its glass, to shatter)
     AimModifier.gd     SkeletonModifier3D: bends spine + chest to aim up or down, turns the head to look
+    HangModifier.gd    SkeletonModifier3D after it: a beard or horsehair, hanging, clear of the body and a shield, swaying
+    StirModifier.gd    SkeletonModifier3D, last: what writhes or snaps by itself, the Chosen's stalk, tentacle and claw
     Postures.gd        map node: idle figures kneel behind low cover / brace at high, facing their nearest foe
     BakeCharacter.gd   tool: a .vox -> Scenes/<model>.tscn (skeleton, skinned body, sockets, animations)
     VoxelRig.gd        the humanoid skeleton, each model's layout (joints, voxel regions; LAYOUTS by .vox), per-bone
@@ -3009,6 +3069,8 @@ each):
 | `vcom/Scripts/Characters/BakeCharacter.gd` | the bake (section 7) |
 | `vcom/Scripts/Characters/CharacterModel.gd` | the figure's runtime (`class_name CharacterModel`) |
 | `vcom/Scripts/Characters/AimModifier.gd` | aim pitch and head look (`SkeletonModifier3D`) |
+| `vcom/Scripts/Characters/HangModifier.gd` | what hangs from a head, a beard or horsehair (`SkeletonModifier3D`) |
+| `vcom/Scripts/Characters/StirModifier.gd` | what stirs by itself (`SkeletonModifier3D`) |
 | `vcom/Scripts/Characters/Postures.gd` | the cover and facing map node (`class_name Postures`) |
 | `vcom/Scripts/Characters/PreviewAnimations.gd` | the preview tool |
 | `vcom/Scripts/Characters/FigureVoxels.gd` | the figure's voxels at run time, which draw its body and which blood and breaking apart read (sections 9.12, 9.8) |
@@ -3047,7 +3109,7 @@ each):
 ### Unchanged but related
 
 - `vcom/Characters/BaseCharacter.vox`: the model, unchanged (gone from `vcom/` since 2026-11-04,
-  when `Character_Bigger.vox` replaced it; both sources are in `MagicaVoxel/Characters/`).
+  when `Character_Bigger.vox` replaced it; both sources are in `MagicaVoxel/CharacterInspiration/`).
 - `vcom/Characters/BaseCharacter.vox.import`: the plain import, unused (`Character_Bigger.vox.import`
   likewise).
 - `vcom/addons/MagicaVoxel_Importer_with_Extensions/`: its reader is reused by `VoxelRig`.
@@ -3057,7 +3119,7 @@ each):
 
 | File | Change |
 |---|---|
-| `vcom/Characters/Character_Bigger.vox` (+ `.import`) | the model every unit wears, a copy of `MagicaVoxel/Characters/Character_Bigger.vox`; imported at the props' params |
+| `vcom/Characters/Character_Bigger.vox` (+ `.import`) | the model every unit wears, a copy of `MagicaVoxel/CharacterInspiration/Character_Bigger.vox`; imported at the props' params |
 | `vcom/Characters/Character_BiggerBody.res`, `Character_BiggerAnimations.res`, `vcom/Scenes/Character_Bigger.tscn` | **generated** by the bake, in place of the `BaseCharacter` ones, which were removed with `vcom/Characters/BaseCharacter.vox` (+ `.import`) |
 | `vcom/Scripts/Characters/VoxelRig.gd` | `CHARACTER_BIGGER` (every joint at z -0.5, the first figure's regions), the only entry in `LAYOUTS`; `BASE_CHARACTER` gone |
 | `vcom/Scripts/Characters/HumanoidAnimations.gd` | `_head_box`, and the poses re-placed by it: the cheer, the fall, the throw, the strike's guard, wind-up and a new recovery key, the draw's reach; the hunker re-made; the wall's sword beside the head; the kneeling rifle, the step-out's feet, the medkit's belt, its held-out height and `SELF_MEDKIT` |
@@ -3316,7 +3378,7 @@ game, updating all animations and documentation accordingly."* The model is the 
    same shots, reactions and survivors for both figures, and no script errors; headless loads of
    every map and the main scene.
 5. **Switched:** every scene with units instances `Scenes/Character_Bigger.tscn`; the first figure's
-   files left `vcom/` and its layout `VoxelRig.gd`; its source stays in `MagicaVoxel/Characters/`.
+   files left `vcom/` and its layout `VoxelRig.gd`; its source is in `MagicaVoxel/CharacterInspiration/`.
 
 ### Later: stepping out as a shot is lined up (2026-12-28)
 
@@ -3337,6 +3399,17 @@ unchanged. Files: `HumanoidAnimations.gd`, `BakeCharacter.gd`, `CharacterModel.g
 The Scout's Parry: the six `parry_<way>` clips and `parry()`. Its strikes in the middle of a walk, its own and those at it, came with
 `halted` (`Unit.halt()`): a figure whose unit is on its way somewhere stands where it is while they play, where a shot at it only freezes
 it mid-stride. Files: `HumanoidAnimations.gd`, `CharacterModel.gd`, `PreviewAnimations.gd`, `Unit.gd`.
+
+### Later: going down (2026-12-31)
+
+Losing all health no longer breaks a figure apart: sixteen clips, holes in a figure's voxels and chunks that fly back to it, in place of the break-up, which is for the dead alone. Settled by a prototype of four poses in the game's own map (`characters/Down/`).
+All of it but the clips is in `Docs/DYING.md`. Files: those, and `FigureVoxels.gd`, `VoxelRig.gd`, `KnockedOff.gd`, `TerrainDestruction.gd`.
+
+### Later: the Dark Ones (2026-12-31)
+
+`devote`, in place of the look down at a medkit that taking up a Devotion had borrowed, and `StirModifier.gd` for what is alive on the Chosen. Every
+figure was baked again for the clip, and each compared with what it was, key by key: nothing else changed. Files: `HumanoidAnimations.gd`,
+`CharacterModel.gd`, `StirModifier.gd`, `BakeCharacter.gd`, `VoxelRig.gd` (`"writhes"`, `"snaps"`, `"palms"`), `Unit.gd`, `Playback.gd`.
 
 ---
 

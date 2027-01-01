@@ -179,7 +179,7 @@ func _hovered_card() -> UnitCard:
 
 
 static func _living(unit: Unit) -> Unit:
-	return unit if unit != null and unit.health > 0 else null
+	return unit
 
 
 func _place_by_card(card: UnitCard) -> Vector2:

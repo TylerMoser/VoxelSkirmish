@@ -57,7 +57,7 @@ Everything below goes by these, all of them `LineOfSight`'s:
 
 | | Skill | Levels | What it gives |
 |---|---|---|---|
-| Faction | **Unmatched Greed** | 3 | Coins they walk on to are worth 2 gold; then 2 gold for every kill; then 5 gold after a combat survived |
+| Faction | **Unmatched Greed** | 3 | Coins they walk on to are worth 2 gold; then 2 gold for every enemy they down, once a battle each; then 5 gold after a combat they are up at the end of |
 | | **Assist** | 3 | An ally they see within 4 tiles shoots at their target after them, as an overwatch shot; then without the -15; then sure to hit |
 | | **Carrying Voice** | 4 | Assists from 8 / 12 / 16 tiles, then any distance |
 | | **Concentrated Fire** | 4 | Assists do +1 / 2 / 3 / 4 damage |
@@ -79,7 +79,7 @@ Everything below goes by these, all of them `LineOfSight`'s:
 | | **Second Wind** | 4 | Inspire heals 1 / 2 / 3 / 5 HP |
 
 **Unmatched Greed.** `Combatant.coin_gold()` is what each coin somebody walks on to pays, for `Battle._take_coins()` and `Coins` alike; those a
-win sweeps up pay 1, nobody having picked them up. A kill is paid in `Battle._loot()`, there and then and by whatever means, a
+win sweeps up pay 1, nobody having picked them up. A kill, which is anybody downed (`Docs/DYING.md`), is paid in `Battle._loot()`, once a battle for each enemy, there and then and by whatever means, a
 reaction too, into the purse and `BattleReport.kill_gold`; the message after it says so (`looted`, gold by the killer's id), which
 `Playback` calls over them. The last level is a `CombatGold`, as any is.
 
@@ -177,7 +177,7 @@ takes it away, until their next turn starts. **Master Fitting** is in `Character
 | Lord | **Fearsome** | 3 | Devoted: enemies they see within 4 tiles have -2 / 5 / 10 Evasion, Aim and Melee Accuracy |
 | | **Long Shadow** | 4 | Fearsome from 8 / 12 / 16 tiles, then any distance |
 | | **Fed by Pain** | 1 | Devoted: +1 Strength for each attack that takes any of their health |
-| | **Refuse to Die** | 1 | Devoted: the first time they would die, they are left on 1 HP |
+| | **Refuse to Die** | 1 | Devoted: the first time they would go down, they are left on 1 HP |
 
 **A Devotion** (`DevotionAction`, order `devote`) is one of `Combatant.DEVOTIONS`, taken up once a battle, for nothing, on the character's own turn, and had till
 the battle ends (`Combatant.devotion`). It is one button however many are learned, which goes once one is: the choice is in the caption over
@@ -190,7 +190,7 @@ Evasion under 0, nor Dragging Presence a move under a tile. Sapping Presence tak
 (`Blow.strength_of()`). `Unit.auras` is only for show, brought up to date after everything played (`Playback.look_about()`).
 
 **What counts once an attack** is `Combatant.lose()`'s and `take_damage()`'s, and is reset as the next begins (`attack_over()`): Fed by Pain's 1, however many rounds
-hurt, and being left on 1 HP through all the rest of what would have killed them. Each shot of an Unleash is an attack. A grenade of their own side's feeds them too.
+hurt, and being left on 1 HP through all the rest of what would have downed them. Each shot of an Unleash is an attack. A grenade of their own side's feeds them too.
 
 ## On screen
 
@@ -207,8 +207,8 @@ hurt, and being left on 1 HP through all the rest of what would have killed them
 attacker's, says so: "Inspired Target", "Fearful Target". The controls are in `README.md` and the Controls tab: `R` / `X` for assists, Tab / `LB` `RB` for Devotions, `\` for
 a fourteenth action.
 
-The four new actions wear the figure's existing clips: pointing (Lend a Hand, Name the Debt), cheering (Inspire), bowing the head over a medkit's look (Devotion),
-and sounds there were (`mark`, `all_out`, `medkit_heal`). They earn no experience, and Hair Trigger does not come before them, as with Mark.
+Devotion has a clip of its own, `devote`: the hand on the heart, then thrown up to the sky, when the Devotion is theirs. The other three new actions wear the figure's existing ones: pointing (Lend a Hand, Name the Debt) and cheering (Inspire). All four have
+sounds there were (`mark`, `all_out`, `medkit_heal`). They earn no experience, and Hair Trigger does not come before them, as with Mark.
 
 ## Orders and messages
 
@@ -267,7 +267,7 @@ Beyond the lines marked `[mine]` in `Skills.txt`:
 
 ## Known gaps
 
-- **Everybody wears the one figure**, whatever they are, and the new actions borrow clips and sounds: voxel models, animations and portraits are to come (the user's).
+- **Nobody has a portrait yet** (the user's, to come), and the new actions borrow sounds, and but for Devotion clips. Every unit type has a voxel model of its own (`characters/README.md`).
 - **The computer's units have no skills**, so against it nobody is inspired, devoted or in an aura but the player's own side, and its attacks are what Grudge Marks come from.
 - **A Cultist cannot fire a Heavy Machine Gun** until Frenzied: it takes 3 actions and they have 2.
 - A new roster's 100 gold buys fewer than one of each type (110 to 120), while the computer always has all four. A Lord has 25 HP and 2 Defense: about 13 hits of a Rifle.

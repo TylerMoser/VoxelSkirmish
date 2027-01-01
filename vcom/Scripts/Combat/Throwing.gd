@@ -202,7 +202,7 @@ static func is_caught(tile: Vector3i, target: Vector3i, size: int) -> bool:
 func caught(target: Vector3i, size: int) -> Array[Combatant]:
 	var units: Array[Combatant] = []
 	for unit in _board.combatants:
-		if unit.is_alive() and is_caught(_board.tile_at(unit.position), target, size):
+		if unit.is_up() and is_caught(_board.tile_at(unit.position), target, size):
 			units.append(unit)
 	return units
 

@@ -9,6 +9,7 @@
 script = ExtResource("3_kdc0e")
 display_name = "Initiate"
 color = Color(0.55, 0.4, 0.25, 1)
+figure = "res://Scenes/DwarfInitiate.tscn"
 faction_tree = ExtResource("1_nljqm")
 unit_tree = ExtResource("4_slnsr")
 max_health = 12

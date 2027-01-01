@@ -4,6 +4,9 @@
 ## A toggle button in the strip's group, so one character is selected at a
 ## time; focusing it (arrow keys or a click) selects it too.
 ##
+## Anybody not yet over their last battle has their health under the portrait ([HealthPips]) and, if they are dying, how near
+## to it over the top of it ([DyingPips]).
+##
 ## Separately from that, it can be [member ticked], a tick in the portrait's
 ## bottom-left corner: chosen to fight, on the [SquadPage]. A double-click, or
 ## Enter or Space while it has the keyboard, emits [signal activated] for
@@ -21,6 +24,8 @@ const TICK_SIZE := Vector2(18, 18)
 ## Between the tick and the portrait's edges.
 const TICK_INSET := 3.0
 const PORTRAIT_SIZE := Vector2(52, 52)
+const HEALTH_HEIGHT := 5.0
+const DYING_HEIGHT := 6.0
 ## Between the button's edge and the portrait and name.
 const MARGIN := 6
 
@@ -37,6 +42,8 @@ var ticked := false:
 
 var _box: VBoxContainer
 var _name_label: Label
+var _health: HealthPips
+var _dying: DyingPips
 var _tick: TextureRect
 
 
@@ -91,12 +98,21 @@ func _init(for_character: Character, group: ButtonGroup) -> void:
 	_tick.visible = false
 	portrait.add_child(_tick)
 
+	_dying = DyingPips.new(Vector2(PORTRAIT_SIZE.x, DYING_HEIGHT))
+	_dying.position.y = 4.0
+	portrait.add_child(_dying)
+	# There for everybody, to be drawn on only for the hurt, so all the names are on one line.
+	_health = HealthPips.new(Vector2(PORTRAIT_SIZE.x, HEALTH_HEIGHT))
+	_health.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_box.add_child(_health)
+
 	_name_label = Label.new()
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.add_theme_font_size_override(&"font_size", 14)
 	_name_label.mouse_filter = MOUSE_FILTER_IGNORE
 	_box.add_child(_name_label)
 	show_name()
+	show_condition()
 	_fit_box()
 
 	_on_toggled(false)
@@ -116,6 +132,15 @@ func _gui_input(event: InputEvent) -> void:
 func show_name() -> void:
 	_name_label.text = character.display_name
 	tooltip_text = character.display_name
+
+
+## Shows how hurt the character is, if they are, and how near to dying.
+func show_condition() -> void:
+	_health.most = character.total(&"max_health")
+	_health.health = character.health
+	_health.modulate.a = 1.0 if character.is_hurt() else 0.0
+	_dying.dying = character.dying
+	_dying.visible = character.dying > 0
 
 
 ## Sizes the button round its box. Again whenever the box's size changes,

@@ -6,6 +6,8 @@
 ## ([GrudgeBadge]), and whoever is in an enemy's aura with its sign, since the computer's units have
 ## nothing else over them to say so.
 ##
+## Anybody who is down has how near they are to dying over them instead, both sides' alike ([DyingPips]).
+##
 ## Whoever is lined up has theirs over them already ([ShotOverlay]), and the view down
 ## among the units has none.
 ##
@@ -24,6 +26,9 @@ const LIFT := 7.0
 const STAR_REACH := 8.0
 const STAR_AFTER := 9.0
 const STAR_STEP := 17.0
+## The same over somebody down: how high over the ground, clear of them as they lie, and how large each of the drops is.
+const LYING_HEIGHT := 1.0
+const DROP := 9.0
 
 @export var controller_path: NodePath = ^"../../ActionController"
 @export var overlay_path: NodePath = ^"../ShotOverlay"
@@ -68,7 +73,10 @@ func _draw() -> void:
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
 		var unit := node as Unit
 		# Hidden by the fog of war, or with what is cut away from the view.
-		if unit == null or not unit.visible or unit.health <= 0 or unit == lined_up:
+		if unit == null or not unit.visible or unit == lined_up:
+			continue
+		if unit.is_down():
+			_draw_dying(camera, unit)
 			continue
 		var grudges := FactionBadges.grudges_on(unit)
 		if (
@@ -99,3 +107,12 @@ func _draw() -> void:
 			var sign := Rect2(beside - Vector2(0.0, STAR_REACH), Vector2.ONE * STAR_REACH * 2.0)
 			draw_texture_rect(FactionBadges.AURA_ICON, sign.grow(1.5), false, GrudgeBadge.RIM_COLOR)
 			draw_texture_rect(FactionBadges.AURA_ICON, sign, false, FactionBadges.AURA_COLOR)
+
+
+## Draws how near [param unit], who is down, is to dying.
+func _draw_dying(camera: Camera3D, unit: Unit) -> void:
+	var over := unit.global_position + Vector3.UP * LYING_HEIGHT
+	if camera.is_position_behind(over):
+		return
+	var row := Vector2(DyingPips.width(DROP), DROP)
+	DyingPips.draw_row(self, Rect2((camera.unproject_position(over) - row * 0.5).round(), row), unit.state.dying)

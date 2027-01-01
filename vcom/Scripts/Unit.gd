@@ -20,7 +20,8 @@
 ## It is seen as its [member model], a rigged figure that plays out what it
 ## does: it turns and runs as the unit walks, raises its gun to shoot, swings
 ## and throws, flinches, leans out of its cover while a shot has caught it
-## doing so ([method lean_out]), and breaks apart when it dies
+## doing so ([method lean_out]), collapses when it goes down and gets to its feet when it is brought up again
+## ([method go_down], [method get_up]), and breaks apart when it dies
 ## ([method TerrainDestruction.break_figure]). Each moment that matters is shown
 ## where the figure has got to it: a shot goes off once the gun is up, a blow
 ## lands when the swing does, and a grenade leaves the hand at the top of the
@@ -47,6 +48,13 @@ signal rounds_changed(rounds: int, magazine: int)
 ## Something of it that comes of factions' skills has changed: what it is inspired with, its Devotion, the Grudge Marks held
 ## against it, or the enemies near it whose presence tells on it ([method look_about]).
 signal faction_changed
+## Emitted as the unit goes down ([method go_down]), still standing as the hit found it: it stays on the map, lying where it fell,
+## until it is brought up again or dies.
+signal downed
+## Emitted as it is brought up again ([method get_up]), still lying there.
+signal got_up
+## How near it is to dying has changed ([member Combatant.dying]).
+signal dying_changed(dying: int)
 ## Emitted as the unit leaves the map, while it is still whole enough to be
 ## read from. Whoever was holding on to it should let go.
 signal died
@@ -69,6 +77,8 @@ const BODY_LAYER := 1 << 3
 const BODY_CLEARANCE := 0.15
 ## Every unit, whichever side it is on.
 const GROUP := &"units"
+## Where the scenes of figures are ([method wear]): nothing else is loaded for one.
+const FIGURES := "res://Scenes/"
 ## How fast a unit gathers speed when the ground under it gives way, in cells
 ## per second per second.
 const FALL_ACCELERATION := 9.8
@@ -77,6 +87,13 @@ const FALL_ACCELERATION := 9.8
 const PICK_RADIUS := 0.3
 ## How high off its feet a unit's blow comes from, in cells: about its chest.
 const STRIKE_HEIGHT := 1.1
+## The same of one lying on the ground, and what of it a click finds and debris bumps off, in cells: how far round the
+## middle of its tile, and how high.
+const LYING_HEIGHT := 0.45
+const LYING_RADIUS := 0.5
+const LYING_TOP := 0.85
+## Seconds one struck down between two tiles slides on to the one it lies on.
+const COLLAPSE_SECONDS := 0.3
 ## How many more times a hit on a target caught leaning out of its cover picks
 ## where it is seen to land, while the cover hides the place picked from the
 ## gun; and how far short of that place, in cells, the cover is looked for.
@@ -403,6 +420,9 @@ var _stood_at := Vector3.INF
 var _strode := STRIDE * 0.5
 ## Whether it has been called over it that it has refused to die ([member Combatant.refused]).
 var _refusal_called := false
+## Where it comes to lie if what is being played out has it go down, as the battle says ([method Playback.foretell]): on the tile
+## it was walking off or on to. Null while nothing is told of that.
+var falls_to: Variant = null
 ## The last hit, as [method take_hit] was given it: where it came from
 ## (unknown, infinite, until the unit is first hit), whether it was a blast,
 ## where on the body it landed (infinite if no one chose) and the way a blade
@@ -452,6 +472,7 @@ func _ready() -> void:
 ## map, or a map opened again part way through a battle.
 func take_facts(facts: Dictionary) -> void:
 	state.take_facts(facts)
+	wear(state.figure)
 	# Whose skills its abilities come from, here as in the battle ([method ability_level]).
 	state.who = character
 	# One its map places has its colour from its scene.
@@ -459,15 +480,23 @@ func take_facts(facts: Dictionary) -> void:
 		_paint(state.color)
 	if is_inside_tree():
 		global_position = facts.position
+	_show_stance()
+	_dress()
+	if model != null:
+		model.hold(state.drawn, state.drawn_blade, true)
+		if is_down():
+			model.lie_down()
+	_shape_bodies()
+	_refusal_called = state.refused
+	_say_everything()
+
+
+## Has its figure know what it is doing between its actions, as its state has it.
+func _show_stance() -> void:
 	if model != null:
 		model.overwatching = overwatching
 		model.hunkered = hunkered
 		model.shield_raised = shield_raised
-	_dress()
-	if model != null:
-		model.hold(state.drawn, state.drawn_blade, true)
-	_refusal_called = state.refused
-	_say_everything()
 
 
 ## Puts right whatever of the unit is not as the battle says it now stands, once
@@ -477,11 +506,19 @@ func settle(told: Dictionary) -> Array[String]:
 	var news: Array[String] = []
 	state.position = told.position
 	state.attack_over()
-	if told.health != health:
+	falls_to = null
+	if told.dying > Character.DYING_LIMIT:
+		die()
+		return news
+	if told.health <= 0 and is_up():
+		# Which is a step nearer to dying, as told.
+		state.dying = told.dying - 1
+		go_down()
+	elif told.health > 0 and is_down():
+		get_up(told.health)
+	elif told.health != health:
 		health = told.health
-		if health <= 0:
-			die()
-			return news
+	come_nearer_to_dying(told.dying)
 	hunkered = told.hunkered
 	aiming = told.aiming
 	all_out = told.all_out
@@ -551,6 +588,9 @@ func look_about(sight: LineOfSight) -> void:
 ## back, [param regained] as actions and reactions, which would tell of the kill before it is seen:
 ## those are left out, until [method settle].
 func take_actions(told: Dictionary, regained := Vector2i.ZERO) -> void:
+	# Having none left would tell that it is about to go down.
+	if told.health <= 0 and health > 0:
+		return
 	# First: whoever hears of the actions may ask how far they would take it, or how many
 	# attacks they are good for.
 	state.moves = told.moves
@@ -583,6 +623,8 @@ func _have_free_moves(count: int) -> void:
 ## it. One out of its cover with another shot to come is left there ([ShotPlayback]).
 func stand_in_place() -> void:
 	var told := state.told_position()
+	if not is_up():
+		state.pinned = null
 	if state.pinned != null:
 		if told.is_equal_approx(state.pinned):
 			return
@@ -675,6 +717,8 @@ func _on_began(what: StringName) -> void:
 			_sound(_armor_sound("_move"))
 		&"medkit":
 			_sound(&"medkit_open")
+		&"collapse":
+			_sound(&"body_fall")
 		&"shield":
 			_sound(&"shield_raise")
 
@@ -850,10 +894,89 @@ func reload() -> void:
 	rounds = magazine_size()
 
 
-## Whether the unit has lost health and still stands, so a medkit would do
+## Whether the unit has lost health, up or down, so a medkit would do
 ## something for it.
 func is_wounded() -> bool:
 	return state.is_wounded()
+
+
+## Whether it is on its feet ([method Combatant.is_up]).
+func is_up() -> bool:
+	return state.is_up()
+
+
+## Whether it lies where it fell, not dead ([method Combatant.is_down]).
+func is_down() -> bool:
+	return state.is_down()
+
+
+## Is as near to dying as [param dying] ([member Combatant.dying]).
+func come_nearer_to_dying(dying: int) -> void:
+	if state.dying != dying:
+		state.dying = dying
+		dying_changed.emit(dying)
+
+
+## Goes down, its health gone ([method Combatant.go_down]), or dies there and then if it was as near to that as anybody gets
+## ([method die]). It is out of the fight, but stays on the map, on its tile: its figure collapses
+## ([method CharacterModel.go_down]) with chunks knocked off it ([method TerrainDestruction.knock_off]) and a great deal of blood
+## ([Blood]), the way the last hit went ([member hit_from]). Struck between two tiles, it slides on to the one the battle has
+## it lie on ([member falls_to]).
+func go_down() -> void:
+	state.go_down()
+	if state.is_dead():
+		die()
+		return
+	_sound(_voice("_hurt"))
+	downed.emit()
+	var at := lies_at()
+	var walking := is_moving()
+	if _motion != null:
+		_motion.kill()
+	state.pinned = null
+	if walking and not at.is_equal_approx(global_position):
+		_motion = create_tween()
+		_motion.tween_property(self, ^"global_position", at, COLLAPSE_SECONDS) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_show_stance()
+	_shape_bodies()
+	if model != null:
+		model.go_down(hit_from, at)
+	_say_everything()
+
+
+## Where it lies, or comes to if it goes down now ([member falls_to]).
+func lies_at() -> Vector3:
+	return falls_to if falls_to != null else global_position
+
+
+## Is brought up again, with [param with] health ([method Combatant.get_up]): what was knocked off it flies back, and its figure gets
+## to its feet ([method CharacterModel.get_up]). [method rise] waits for that.
+func get_up(with: int) -> void:
+	state.get_up(with)
+	_show_stance()
+	got_up.emit()
+	if model != null:
+		_sound(&"put_together")
+		model.get_up()
+	_shape_bodies()
+	_say_everything()
+
+
+## Waits until the unit's figure is on its feet again, if it is getting to them.
+func rise() -> void:
+	while model != null and model.is_rising():
+		await get_tree().process_frame
+
+
+## Stabilizes [param target], an ally lying next to it, who comes round with [param gained] health as its hand presses on them
+## ([method CharacterModel.stabilize]), when this returns; [method recover] waits out the rest. At once for a unit with no figure.
+func stabilize(target: Unit, gained: int) -> void:
+	if model != null:
+		await model.stabilize(_chest_of(target))
+	if is_instance_valid(target):
+		target._sound(&"stabilize")
+		target.get_up(gained)
 
 
 ## Uses [param kit], one of [param from]'s [method Combatant.medkits], on [param target], an
@@ -863,7 +986,7 @@ func is_wounded() -> bool:
 ## The medkit is spent for the battle at once, from whoever's it is, but kept.
 ## The unit's figure turns to the target, takes the medkit off its belt (a
 ## borrowed one into its hand) and holds it out, or on itself presses it to its
-## own middle, and the target mends as it does
+## own middle, and the target mends as it does, or is brought up if it was down ([method get_up]),
 ## ([method CharacterModel.use_medkit]), when this returns; [method recover]
 ## waits out the rest. At once for a unit with no figure. For a target out of its reach the
 ## medkit leaves its hand instead: [param toss], if given, is called then with where from and where to,
@@ -879,10 +1002,13 @@ func use_medkit(target: Unit, from: Unit, kit: Medkit, gained: int, toss := Call
 		_sound(&"grenade_throw")
 		await toss.call(hand, chest)
 	elif model != null:
-		await model.use_medkit(_chest_of(target), borrowed)
+		await model.use_medkit(_chest_of(target), borrowed, target.is_down())
 	if is_instance_valid(target):
 		target._sound(&"medkit_heal")
-		target.health += gained
+		if target.is_down():
+			target.get_up(gained)
+		else:
+			target.health += gained
 
 
 ## Has the unit point [param target] out to its side, who is marked with [param told] from the moment its
@@ -900,6 +1026,13 @@ func point_at(target: Unit) -> void:
 	if model != null:
 		var chest: Vector3 = _chest_of(target)
 		await model.point_out(chest)
+
+
+## Has the unit's figure give itself over to a Devotion ([method CharacterModel.devote]), returning the moment its hand is
+## up; [method recover] waits out the rest. At once for a unit with no figure.
+func devote() -> void:
+	if model != null:
+		await model.devote()
 
 
 ## The unit is seen to be marked, with [param told] ([member marks]). It is heard by its own side, and by
@@ -920,14 +1053,14 @@ func raise_shield(from: Vector3) -> void:
 
 
 ## Takes [param taken] off the unit's health, a hit's worth with its armor and defense
-## already off it, and takes the unit off the map if that finishes it: every hit is
+## already off it, and has it go down if that is the last of it ([method go_down]): every hit is
 ## seen to land through here.
 ##
 ## [param from] is where the hit came from, in the world, and [param blasted]
 ## says it was a blast. [param at] is where on the body it landed, if known
 ## ([method CharacterModel.pick_wound]), and [param sweep] the way a slash was
 ## moving across the body as it landed: its body flinches away from the hit, or
-## breaks apart the way it went, and bleeds where it was hit ([signal hurt]).
+## collapses, or breaks apart the way it went, and bleeds where it was hit ([signal hurt]).
 func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.INF, sweep := Vector3.ZERO) -> void:
 	hit_from = from
 	hit_blasted = blasted
@@ -945,7 +1078,7 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 	state.lose(taken)
 	health = state.health
 	if health <= 0:
-		die()
+		go_down()
 		return
 	if taken > 0:
 		_sound(_voice("_hurt"))
@@ -1168,7 +1301,7 @@ func strike(
 	for entry: Array in others:
 		if is_instance_valid(entry[0]):
 			_land_blow(entry[0], entry[1])
-			if entry[2]:
+			if entry[2] and entry[0].is_up():
 				entry[0].stunned = true
 				entry[0].reel()
 	if not is_instance_valid(target) or target.health <= 0 or not event.hit or turned_aside:
@@ -1237,14 +1370,26 @@ func throw_at(throw: Throwing.Throw, thrown: Grenade, grid: CombatGrid, show_fli
 	return landed
 
 
-## Removes the unit from play. It leaves its groups at once rather than when
+## Dies where it lies, of having lain there too long: nothing strikes it, so it goes to pieces no way in particular.
+func bleed_out() -> void:
+	hit_from = Vector3.INF
+	hit_blasted = false
+	hit_at = Vector3.INF
+	hit_sweep = Vector3.ZERO
+	die()
+
+
+## Removes the unit from play, dead for good. It leaves its groups at once rather than when
 ## the node is freed, so nothing shoots at it or walks around it in the
 ## meantime. Its figure breaks apart as [signal died] goes out, the way the hit
 ## that killed it went ([method TerrainDestruction.break_figure]), leaving
 ## its lumps and its gear on the map; with nothing on the map to break it, it
 ## just goes.
 func die() -> void:
+	if is_queued_for_deletion():
+		return
 	state.health = 0
+	state.dying = Character.DYING_LIMIT + 1
 	_sound(_voice("_death"))
 	_sound(&"body_fall")
 	died.emit()
@@ -1522,13 +1667,13 @@ func take_aim(point: Variant = null) -> void:
 ## unit itself, the figure looks down at its own middle.
 func attend(target: Unit) -> void:
 	if model != null:
-		model.attend(_chest_of(target))
+		model.attend(_chest_of(target), target.is_down())
 
 
 ## Where the figure turns to treat [param target]: the middle of its chest, or
 ## null for the unit itself, which [CharacterModel] takes as its own.
 func _chest_of(target: Unit) -> Variant:
-	return null if target == self else target.global_position + Vector3.UP * STRIKE_HEIGHT
+	return null if target == self else target.global_position + Vector3.UP * (LYING_HEIGHT if target.is_down() else STRIKE_HEIGHT)
 
 
 ## Has the unit's figure take a grenade in hand, turned to [param point] in
@@ -1573,6 +1718,42 @@ func set_see_through(on: bool) -> void:
 		(node as GeometryInstance3D).transparency = SEE_THROUGH if on else 0.0
 
 
+## Has it wear the figure of the scene at [param path] ([member Character.figure]) in place of
+## the one it has, standing as that stands; the one its own scene gave it for an empty path.
+## Meant for a unit new to the map, with nothing yet on or about its figure.
+func wear(path: String) -> void:
+	var old := get_node_or_null(^"Model") as CharacterModel
+	if path.is_empty() or old == null or old.scene_file_path == path:
+		return
+	var fresh: CharacterModel = null
+	if path.begins_with(FIGURES) and ResourceLoader.exists(path):
+		var scene := load(path) as PackedScene
+		fresh = scene.instantiate() as CharacterModel if scene != null else null
+	if fresh == null:
+		push_error("Unit: no figure to wear at '%s'." % path)
+		return
+	fresh.transform = old.transform
+	fresh.tint = old.tint
+	var place := old.get_index()
+	remove_child(old)
+	old.queue_free()
+	fresh.name = &"Model"
+	add_child(fresh)
+	move_child(fresh, place)
+	if model == null:
+		return
+	# Already on the map, so what was made for the old one is made again.
+	model = fresh
+	model.began.connect(_on_began)
+	for body: Node in [_pick, _body]:
+		if body != null:
+			remove_child(body)
+			body.queue_free()
+	_pick = null
+	_body = null
+	_add_bodies()
+
+
 ## Paints the Model child's body [param tint].
 func _paint(tint: Color) -> void:
 	if model != null:
@@ -1611,7 +1792,7 @@ func _dress() -> void:
 ## [constant BODY_CLEARANCE]. Both move with the unit however it is moved, and
 ## neither turns with the figure. The click body also goes where the figure
 ## leans out to ([method lean]), so the target of a shot that sees it there is
-## clicked where it is seen.
+## clicked where it is seen. Both are cut down to the size of it while it is down ([method _shape_bodies]).
 func _add_bodies() -> void:
 	if model == null:
 		return
@@ -1619,12 +1800,8 @@ func _add_bodies() -> void:
 	if not box.has_volume():
 		return
 
-	var cylinder := CylinderShape3D.new()
-	cylinder.radius = PICK_RADIUS
-	cylinder.height = box.end.y
 	var pick_shape := CollisionShape3D.new()
-	pick_shape.shape = cylinder
-	pick_shape.position = Vector3(0.0, box.end.y * 0.5, 0.0)
+	pick_shape.shape = CylinderShape3D.new()
 	_pick = StaticBody3D.new()
 	_pick.name = &"PickBody"
 	_pick.collision_layer = PICK_LAYER
@@ -1632,12 +1809,8 @@ func _add_bodies() -> void:
 	_pick.add_child(pick_shape)
 	add_child(_pick)
 
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = minf(box.size.x, box.size.z) * 0.5
-	capsule.height = maxf(box.end.y - BODY_CLEARANCE, capsule.radius * 2.0)
 	var shape := CollisionShape3D.new()
-	shape.shape = capsule
-	shape.position = Vector3(box.get_center().x, BODY_CLEARANCE + capsule.height * 0.5, box.get_center().z)
+	shape.shape = CapsuleShape3D.new()
 	_body = AnimatableBody3D.new()
 	_body.name = &"Body"
 	_body.collision_layer = BODY_LAYER
@@ -1654,3 +1827,22 @@ func _add_bodies() -> void:
 	_body.sync_to_physics = false
 	_body.add_child(shape)
 	add_child(_body)
+	_shape_bodies()
+
+
+## Makes the unit's bodies ([method _add_bodies]) as tall as its figure stands, or as low and wide as it lies.
+func _shape_bodies() -> void:
+	if model == null or _pick == null or _body == null:
+		return
+	var box := model.transform * model.body_box()
+	var top := LYING_TOP if is_down() else box.end.y
+	var pick_shape := _pick.get_child(0) as CollisionShape3D
+	var cylinder := pick_shape.shape as CylinderShape3D
+	cylinder.radius = LYING_RADIUS if is_down() else PICK_RADIUS
+	cylinder.height = top
+	pick_shape.position = Vector3(0.0, top * 0.5, 0.0)
+	var shape := _body.get_child(0) as CollisionShape3D
+	var capsule := shape.shape as CapsuleShape3D
+	capsule.radius = minf(box.size.x, box.size.z) * 0.5
+	capsule.height = maxf(top - BODY_CLEARANCE, capsule.radius * 2.0)
+	shape.position = Vector3(box.get_center().x, BODY_CLEARANCE + capsule.height * 0.5, box.get_center().z)

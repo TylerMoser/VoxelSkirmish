@@ -28,6 +28,8 @@ const VoxelRig := preload("res://Scripts/Characters/VoxelRig.gd")
 const HumanoidAnimations := preload("res://Scripts/Characters/HumanoidAnimations.gd")
 const MODEL_SCRIPT := preload("res://Scripts/Characters/CharacterModel.gd")
 const AIM_SCRIPT := preload("res://Scripts/Characters/AimModifier.gd")
+const HANG_SCRIPT := preload("res://Scripts/Characters/HangModifier.gd")
+const STIR_SCRIPT := preload("res://Scripts/Characters/StirModifier.gd")
 
 const DEFAULT_VOX := "res://Characters/Character_Bigger.vox"
 const DEFAULT_SCENE := "res://Scenes/Character_Bigger.tscn"
@@ -79,6 +81,7 @@ func _bake(vox_path: String, scene_path: String) -> int:
 	root.name = vox_path.get_file().get_basename()
 	root.set_script(MODEL_SCRIPT)
 	root.set(&"voxel_model", vox_path)
+	root.set(&"own_colors", rig.layout.get("own_colors", false))
 
 	var skeleton := rig.make_skeleton()
 	_add(root, skeleton, root)
@@ -97,6 +100,8 @@ func _bake(vox_path: String, scene_path: String) -> int:
 	aim.name = &"Aim"
 	aim.set_script(AIM_SCRIPT)
 	_add(skeleton, aim, root)
+	_hang(skeleton, root, rig)
+	_stir(skeleton, root, rig)
 
 	var animations := HumanoidAnimations.new(rig)
 	animations.read_guns()
@@ -134,6 +139,45 @@ func _bake(vox_path: String, scene_path: String) -> int:
 		mesh.surface_get_array_len(0), library.get_animation_list().size(),
 	])
 	return 0
+
+
+## What keeps each bone the layout has hanging (a beard) hanging as it should once [code]Aim[/code]
+## has turned the head: a modifier each, after it.
+func _hang(skeleton: Skeleton3D, root: Node, rig: VoxelRig) -> void:
+	var hanging: Dictionary = rig.layout.get("hang", {})
+	for bone: StringName in hanging:
+		var hang := SkeletonModifier3D.new()
+		hang.name = StringName("Hang" + bone)
+		hang.set_script(HANG_SCRIPT)
+		hang.set(&"bone", bone)
+		hang.set(&"plumb", hanging[bone])
+		# All of it, with what hangs from it, at rest.
+		var box := rig.bone_box(bone)
+		for entry: Array in rig.bones:
+			if entry[1] == bone and rig.voxel_count(entry[0]) > 0:
+				var more := rig.bone_box(entry[0])
+				more.position += rig.joint(entry[0]) - rig.joint(bone)
+				box = box.merge(more) if box.has_volume() else more
+		hang.set(&"box", box)
+		var body := rig.bone_box(&"Chest")
+		var belly := rig.bone_box(&"Spine")
+		belly.position += rig.joint(&"Spine") - rig.joint(&"Chest")
+		hang.set(&"body_box", body.merge(belly))
+		_add(skeleton, hang, root)
+
+
+## What has whatever the layout says stirs by itself (an eyestalk, a claw) do so: one modifier for all of it, or none.
+func _stir(skeleton: Skeleton3D, root: Node, rig: VoxelRig) -> void:
+	var writhes: Dictionary = rig.layout.get("writhes", {})
+	var snaps: Dictionary = rig.layout.get("snaps", {})
+	if writhes.is_empty() and snaps.is_empty():
+		return
+	var stir := SkeletonModifier3D.new()
+	stir.name = &"Stir"
+	stir.set_script(STIR_SCRIPT)
+	stir.set(&"writhes", writhes)
+	stir.set(&"snaps", snaps)
+	_add(skeleton, stir, root)
 
 
 ## The sockets the gear is put in: one in each hand, at the palm, turned as

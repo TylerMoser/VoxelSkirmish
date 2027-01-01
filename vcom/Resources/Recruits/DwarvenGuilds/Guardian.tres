@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("3_8vlit")
 display_name = "Guardian"
+figure = "res://Scenes/DwarfGuardian.tscn"
 faction_tree = ExtResource("1_tg1c2")
 unit_tree = ExtResource("4_d3wqn")
 max_health = 24

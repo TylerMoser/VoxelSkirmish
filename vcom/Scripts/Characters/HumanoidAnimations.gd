@@ -146,6 +146,10 @@ const SHIELDS := {
 		"plant": Vector3(0.6, 11.6, 4.2),
 	},
 }
+## How far across and up from its middle the larger of them reaches, in voxels.
+const SHIELD_REACH := Vector2(6.0, 9.0)
+## How far out the mannequin's shoulder is, which those places are for ([method _shield_at]).
+const SHOULDER := 3.5
 const SHIELD_POSES: Array[StringName] = [&"carry", &"carry_low", &"guard", &"guard_low", &"plant"]
 ## The ways a melee weapon is swung, each a guard it is held in while a strike is lined up
 ## ([code]ready_axe[/code] and the rest), a draw from the back and a stow into that guard, and
@@ -356,8 +360,22 @@ const UPPER_ACTS: Array[StringName] = [
 ## tree. These key only [constant LEFT_ARM].
 const LEFT_ACTS: Array[StringName] = [
 	&"use_medkit", &"use_medkit_self", &"pump_shotgun", &"raise_shield", &"take_shield", &"stow_shield",
-	&"toss_medkit", &"point_out",
+	&"toss_medkit", &"point_out", &"stabilize", &"devote",
 ]
+## What somebody who is down may have hold of still, lying flat under their right hand. A clip each is enough for all the
+## guns and all the melee weapons: the left hand is off them.
+const DOWN_WITH: Array[StringName] = [&"gun", &"blade", &"unarmed"]
+## The ways of getting there, each a clip for each of [constant DOWN_WITH]: thrown back by a hit from the front, or
+## forward by one from behind, on to the knees and over; or straight over from the knees, for somebody crouched already.
+const FALLS: Array[StringName] = [&"fall_back", &"fall_forward", &"fall_low"]
+## Seconds from lying there to standing again, and when it is on one knee on the way.
+const RISE_FOR := 1.15
+const KNEELS := 0.6
+## What may sink a little into the ground as somebody lies on it: cloth and beards.
+const SOFT: Array[String] = ["Flap", "Hem", "Beard", "Tail"]
+## How far from the middle of its tile, in cells, whatever of a figure that is down matters to where it can lie
+## ([method _lies]): nothing nearer ever leaves the tile, however it is turned.
+const LIES_WITHIN := 0.45
 ## Added to whatever the base pose is doing, as a change to it:
 ## [code]react[/code] in the tree. These key only the bones they move.
 const REACTS: Array[StringName] = [
@@ -382,6 +400,19 @@ const LEFT_ARM: Array[StringName] = [&"LeftUpperArm", &"LeftLowerArm", &"LeftHan
 ## from the chest joint, but for its z, which is out from the front of the
 ## chest: the [code]use_medkit_self[/code] clip.
 const SELF_MEDKIT := Vector3(0.4, -2.6, 2.2)
+## How far a palm's middle is kept from the bones a layout keeps hands clear of,
+## in voxels: half a fist, and a little.
+const HAND_ROOM := 1.5
+## The cover a pose is taken up behind, in the level's voxels ([constant LEVEL_VOXEL]),
+## ahead of the middle of the tile: the nearest face of low cover, a stone wall's or a
+## fence's on the tile's edge, and its top; and of high cover, a building's wall, however
+## high. A block in the next tile is further off than either.
+const LOW_FACE := 6.0
+const LOW_TOP := 16.0
+const HIGH_FACE := 7.0
+const LEVEL_VOXEL := 0.0625
+## How many moments of a clip it is looked at to see how far into its cover it reaches.
+const COVER_LOOKS := 5
 const LEGS: Array[StringName] = [
 	&"Hips", &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot",
 ]
@@ -401,6 +432,26 @@ var foregrips := {}
 ## Bone -> its parent, and its joint's offset from its parent's at rest.
 var _parent := {}
 var _rest := {}
+## The layout's own bones ([member VoxelRig.bones] past [constant VoxelRig.BONES]):
+## bone -> the turn it is held at from its parent in every pose; bone ->
+## [code][leg, way, least, most][/code] for one swung on with a leg (or with
+## whichever of several legs swings furthest); bone -> [code][bone, share][/code]
+## for one turned by a share of another's turn; bone -> the bone it hangs
+## as, for one that hangs plumb; and bone -> the bone it hangs down as, for one that still
+## turns with its parent. See [method _dress].
+var _own: Array[StringName] = []
+var _turns := {}
+var _follow := {}
+var _share := {}
+var _plumb := {}
+var _hang := {}
+## Bone -> the box of its voxels in its own space, in voxels, grown by
+## [constant HAND_ROOM]: what a hand is kept out of ([method _clear]). Empty
+## unless the layout names its [code]keep_clear[/code] bones.
+var _keep_clear := {}
+## Bone -> the middles of its voxels in its own space, in voxels, worked out as they are
+## first asked for ([method _into_cover]).
+var _middles := {}
 ## Each hand's palm: the middle of its voxels, in its own space.
 var _palm := {}
 ## The box the head's voxels fill, in its own space, in voxels: what hands and
@@ -413,12 +464,24 @@ var _head := Vector3.ZERO
 func _init(voxel_rig: VoxelRig) -> void:
 	rig = voxel_rig
 	scale = rig.scale
-	for entry: Array in VoxelRig.BONES:
+	for entry: Array in rig.bones:
 		_parent[entry[0]] = entry[1]
 		_rest[entry[0]] = rig.joints[entry[0]] - (rig.joints[entry[1]] if entry[1] != &"" else Vector3.ZERO)
+	for entry: Array in rig.layout.get("extra_bones", []):
+		_own.append(entry[0])
+	var turns: Dictionary = rig.layout.get("turns", {})
+	for bone: StringName in turns:
+		_turns[bone] = Quaternion.from_euler((turns[bone] as Vector3) * (PI / 180.0))
+	_follow = rig.layout.get("follow", {})
+	_share = rig.layout.get("share", {})
+	_plumb = rig.layout.get("plumb", {})
+	_hang = rig.layout.get("hang", {})
+	for bone: StringName in rig.layout.get("keep_clear", []):
+		var box := rig.bone_box(bone)
+		_keep_clear[bone] = AABB(box.position / scale, box.size / scale).grow(HAND_ROOM)
 	for side: StringName in [&"Left", &"Right"]:
 		var hand := StringName(side + "Hand")
-		_palm[side] = rig.bone_box(hand).get_center() / scale
+		_palm[side] = rig.layout.get("palms", {}).get(hand, rig.bone_box(hand).get_center() / scale)
 	var head := rig.bone_box(&"Head")
 	_head_box = AABB(head.position / scale, head.size / scale)
 	_head = _head_box.get_center()
@@ -430,9 +493,12 @@ func _init(voxel_rig: VoxelRig) -> void:
 	sword_grip = Transform3D(Basis.IDENTITY, _palm[&"Right"])
 	grenade_grip = Transform3D(Basis.IDENTITY, _palm[&"Left"])
 	# Strapped along the outside of the forearm, which is up with the arm held out: level
-	# across the body, or ahead of it at its side, the forearm has the shield upright.
+	# across the body, or ahead of it at its side, the forearm has the shield upright. Far
+	# enough out for the thickest of the arm, a wide sleeve's cuff, to stay behind it. Snapped,
+	# as a box's size in Godot units is a hair off a whole number of voxels.
+	var thick := snappedf(maxf(rig.bone_box(&"LeftLowerArm").end.y, rig.bone_box(&"LeftUpperArm").end.y) / scale, 0.25)
 	shield_grip = Transform3D(
-		Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), (_palm[&"Left"] as Vector3) + Vector3(-1.0, 1.4, 0.0))
+		Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), (_palm[&"Left"] as Vector3) + Vector3(-1.0, thick + 0.4, 0.0))
 
 
 ## Reads where the left hand holds each gun from its scene, its
@@ -455,12 +521,12 @@ func make_library() -> AnimationLibrary:
 	var library := AnimationLibrary.new()
 	for stance in STANCES:
 		library.add_animation(StringName("stand_%s" % stance), _loop(2.4, _stand.bind(stance)))
-		library.add_animation(StringName("crouch_%s" % stance), _loop(2.8, _crouch.bind(stance, false)))
-		library.add_animation(StringName("wall_%s" % stance), _loop(2.6, _wall.bind(stance)))
-		library.add_animation(StringName("hunker_%s" % stance), _loop(3.2, _hunker.bind(stance)))
+		library.add_animation(StringName("crouch_%s" % stance), _loop(2.8, _behind(2.8, _crouch.bind(stance, false), true, false)))
+		library.add_animation(StringName("wall_%s" % stance), _loop(2.6, _behind(2.6, _wall.bind(stance), false, true)))
+		library.add_animation(StringName("hunker_%s" % stance), _loop(3.2, _behind(3.2, _hunker.bind(stance), true, true)))
 		for lean: Array in LEANS:
-			library.add_animation(StringName("wall_lean_%s_%s" % [lean[0], stance]), _lean(2.6, _wall.bind(stance, lean[1])))
-			library.add_animation(StringName("crouch_lean_%s_%s" % [lean[0], stance]), _lean(2.8, _crouch.bind(stance, false, lean[1])))
+			library.add_animation(StringName("wall_lean_%s_%s" % [lean[0], stance]), _lean(2.6, _behind(2.6, _wall.bind(stance, lean[1]), false, true)))
+			library.add_animation(StringName("crouch_lean_%s_%s" % [lean[0], stance]), _lean(2.8, _behind(2.8, _crouch.bind(stance, false, lean[1]), true, false)))
 		library.add_animation(StringName("ready_throw_%s" % stance), _loop(2.0, _throw.bind(stance, -1.0)))
 		library.add_animation(StringName("cheer_%s" % stance), _loop(1.0, _cheer.bind(stance)))
 		library.add_animation(StringName("guard_%s" % stance), _loop(2.4, _guard.bind(stance)))
@@ -474,7 +540,7 @@ func make_library() -> AnimationLibrary:
 	for gun: StringName in GUNS:
 		library.add_animation(StringName("aim_%s" % gun), _loop(3.0, _aim.bind(gun, 0.0)))
 		library.add_animation(StringName("overwatch_%s" % gun), _loop(4.0, _aim.bind(gun, 1.0)))
-		library.add_animation(StringName("overwatch_crouch_%s" % gun), _loop(4.0, _crouch.bind(gun, true)))
+		library.add_animation(StringName("overwatch_crouch_%s" % gun), _loop(4.0, _behind(4.0, _crouch.bind(gun, true), true, false)))
 		library.add_animation(StringName("back_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(0, -1))))
 		library.add_animation(StringName("strafe_left_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(1, 0))))
 		library.add_animation(StringName("strafe_right_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(-1, 0))))
@@ -518,6 +584,15 @@ func make_library() -> AnimationLibrary:
 	var point := _once(1.15, _point_out, LEFT_ARM)
 	point.set_meta(&"up", 0.32)
 	library.add_animation(&"point_out", point)
+	var tend := _once(1.35, _stabilize, LEFT_ARM)
+	tend.set_meta(&"apply", 0.86)
+	library.add_animation(&"stabilize", tend)
+	var vow := _once(1.75, _devote, LEFT_ARM)
+	vow.set_meta(&"rises", 0.72)
+	vow.set_meta(&"raised", 1.02)
+	library.add_animation(&"devote", vow)
+	for with in DOWN_WITH:
+		_add_down(library, with)
 	for shield: StringName in SHIELDS:
 		for pose in SHIELD_POSES:
 			library.add_animation(StringName("%s_%s" % [pose, shield]), _loop_of(2.4, _hold_shield.bind(shield, pose), LEFT_ARM))
@@ -539,6 +614,25 @@ func make_library() -> AnimationLibrary:
 	library.add_animation(&"stagger", _once(1.1, _stagger, UPPER_BODY + LEGS))
 	library.add_animation(&"shove", _once(0.55, _shove, UPPER_BODY + LEGS))
 	return library
+
+
+## Everything of being down with [param with] still in hand ([constant DOWN_WITH]): lying there, each way of falling to
+## it, which says when it is heard to land ([code]lands[/code]), and getting up. Lying there says how far it reaches
+## over the ground as well ([code]lies[/code], [method _lies]), for it to be turned clear of what is next to it.
+func _add_down(library: AnimationLibrary, with: StringName) -> void:
+	var lying := _down(with)
+	var down := _loop(3.4, _breathing.bind(lying))
+	down.set_meta(&"lies", _lies(lying))
+	library.add_animation(StringName("down_%s" % with), down)
+	for fall in FALLS:
+		var keys := _fall_keys(fall, lying)
+		var clip := _once(keys[-1][0] + 0.06, func(time: float) -> Pose: return _off_the_ground(_between(keys, time)))
+		clip.set_meta(&"lands", 0.3 if fall == &"fall_low" else 0.42)
+		library.add_animation(StringName("%s_%s" % [fall, with]), clip)
+	var rising := _rise_keys(with, lying)
+	var rise := _once(RISE_FOR, func(time: float) -> Pose: return _off_the_ground(_between(rising, time)))
+	rise.set_meta(&"kneels", KNEELS)
+	library.add_animation(StringName("get_up_%s" % with), rise)
 
 
 ## The blow of the melee weapon held as [param blade], with what [code]CharacterModel[/code]
@@ -627,7 +721,9 @@ func make_tree() -> AnimationNodeBlendTree:
 
 	var hop := AnimationNodeBlend2.new()
 	hop.filter_enabled = true
-	for bone in LEGS:
+	# The model's own bones swung on with a leg go with the legs as they tuck
+	# up, and what hangs from them.
+	for bone in _with_own(LEGS):
 		hop.set_filter_path(NodePath("Skeleton3D:" + bone), true)
 	tree.add_node(&"hop_pose", _animation(&"hop"), Vector2(700.0, 400.0))
 	tree.add_node(&"hop", hop, Vector2(900.0, 200.0))
@@ -655,7 +751,7 @@ func make_tree() -> AnimationNodeBlendTree:
 	upper.fadein_time = 0.15
 	upper.fadeout_time = 0.25
 	upper.filter_enabled = true
-	for bone in ARMS_AND_HEAD:
+	for bone in _with_own(ARMS_AND_HEAD):
 		upper.set_filter_path(NodePath("Skeleton3D:" + bone), true)
 	tree.add_node(&"upper", upper, Vector2(1700.0, 200.0))
 	tree.connect_node(&"upper", 0, &"act")
@@ -686,7 +782,7 @@ func make_tree() -> AnimationNodeBlendTree:
 	left.fadein_time = 0.15
 	left.fadeout_time = 0.25
 	left.filter_enabled = true
-	for bone in LEFT_ARM:
+	for bone in _with_own(LEFT_ARM):
 		left.set_filter_path(NodePath("Skeleton3D:" + bone), true)
 	tree.add_node(&"left", left, Vector2(1950.0, 200.0))
 	tree.connect_node(&"left", 0, &"shield")
@@ -717,6 +813,8 @@ static func base_poses() -> Array[StringName]:
 			poses.append(StringName("%s_%s" % [pose, gun]))
 	for way: StringName in SWINGS:
 		poses.append(StringName("ready_%s" % way))
+	for with in DOWN_WITH:
+		poses.append(StringName("down_%s" % with))
 	return poses
 
 
@@ -729,6 +827,10 @@ static func acts() -> Array[StringName]:
 		clips.append(StringName("parry_%s" % way))
 	for blade: StringName in BLADES:
 		clips.append(StringName("strike_%s" % blade))
+	for with in DOWN_WITH:
+		for fall in FALLS:
+			clips.append(StringName("%s_%s" % [fall, with]))
+		clips.append(StringName("get_up_%s" % with))
 	return clips
 
 
@@ -804,7 +906,9 @@ func _sample(length: float, pose_at: Callable, only: Array[StringName]) -> Anima
 	var animation := Animation.new()
 	animation.length = length
 	var bones: Array[StringName] = []
-	for entry: Array in VoxelRig.BONES:
+	if not only.is_empty():
+		only = _with_own(only)
+	for entry: Array in rig.bones:
 		if only.is_empty() or entry[0] in only:
 			bones.append(entry[0])
 	var tracks := {}
@@ -823,6 +927,8 @@ func _sample(length: float, pose_at: Callable, only: Array[StringName]) -> Anima
 	for frame in frames + 1:
 		var time := length * frame / frames
 		var pose: Pose = pose_at.call(time)
+		if not pose.dressed:
+			_dress(pose)
 		for bone in bones:
 			var turn: Quaternion = pose.rotations[bone]
 			# Keep each key on the same side as the one before, so a key
@@ -862,6 +968,8 @@ class Pose:
 	var rotations := {}
 	var root := Vector3.ZERO
 	var hips := Vector3.ZERO
+	## Whether the layout's own bones are in place already ([method _dress]).
+	var dressed := false
 	var _parent: Dictionary
 	var _rest: Dictionary
 	var _globals := {}
@@ -878,6 +986,11 @@ class Pose:
 		rotations[bone] = Quaternion.from_euler(degrees * (PI / 180.0))
 		_globals.clear()
 		return self
+
+	## Sets [param bone]'s rotation from its parent to [param rotation].
+	func hold(bone: StringName, rotation: Quaternion) -> void:
+		rotations[bone] = rotation
+		_globals.clear()
 
 	func move(root_offset: Vector3, hips_offset: Vector3) -> Pose:
 		root = root_offset
@@ -965,6 +1078,149 @@ func _pose() -> Pose:
 	return Pose.new(_parent, _rest)
 
 
+## Turns the layout's own bones in [param pose], once everything else in it is
+## placed. Each is held at its turn from its parent. One that hangs (a beard) is turned
+## to either side as its parent is, but straight down as the bone it hangs down as stands.
+## One swung on with a leg is swung forward (or back) about its joint by a share of how far forward (or
+## back) the thigh has swung from hanging under the bone's parent, as a flap of
+## cloth in front of the knee is pushed out of its way: the share runs from the
+## follow's least, the thigh hanging, to its most, the thigh level, by the
+## square of the swing. One swung on with either leg goes with whichever has
+## swung further. Its turn is in its own frame and the swing after it, so a
+## flap turned outward stays turned outward as it swings. One turned by a share
+## of another bone's turn from its parent (an arm's, for the plate over the
+## shoulder) is turned that share of the way, as a slerp, and by less of it, down
+## to a third number, the further up the other points. Last, one that hangs
+## plumb is turned as the bone it hangs as is, whatever its parent is doing. A
+## model with none of its own bones is left as it is.
+func _dress(pose: Pose) -> void:
+	for bone: StringName in _turns:
+		pose.hold(bone, _turns[bone])
+	for bone: StringName in _hang:
+		var parent := pose.at(_parent[bone]).basis.orthonormalized()
+		var up := pose.at(_hang[bone]).basis.orthonormalized().y
+		var level := Basis(Quaternion(parent.y, up)) * parent
+		var hangs := (parent.inverse() * level).orthonormalized()
+		# One behind its head hangs off that, or lies on it as it bows, but never goes into it.
+		if rig.joints[bone].z < rig.joints[_parent[bone]].z and hangs.y.z < 0.0:
+			hangs = Basis(Quaternion(hangs.y, Vector3(hangs.y.x, hangs.y.y, 0.0).normalized())) * hangs
+		pose.hold(bone, hangs.get_rotation_quaternion())
+	for bone: StringName in _follow:
+		var follow: Array = _follow[bone]
+		# Measured in the frame the parent will hang in, if it is plumbed
+		# below, as a beard's or a cape's lower half would be, hung from an upper
+		# one that hangs as the hips do.
+		var parent := pose.at(_plumb.get(_parent[bone], _parent[bone])).basis
+		var legs: Array = follow[0] if follow[0] is Array else [follow[0]]
+		var way: float = follow[1]
+		var swing := 0.0
+		for leg: StringName in legs:
+			# The thigh's way in the parent's frame: forward is +z, hanging -y.
+			var along := (parent.inverse() * pose.at(leg).basis) * Vector3.DOWN
+			swing = maxf(atan2(along.z, -along.y) * way, swing)
+		var share := lerpf(follow[2], follow[3], minf(swing / (PI / 2.0), 1.0) ** 2)
+		# A hanging bone swings forward about -x.
+		pose.hold(bone, Quaternion(Vector3.RIGHT, -swing * share * way) * _turns.get(bone, Quaternion.IDENTITY))
+	for bone: StringName in _share:
+		var by: Array = _share[bone]
+		var parent := pose.at(_parent[bone]).basis
+		var turned := (parent.inverse() * pose.at(by[0]).basis).orthonormalized().get_rotation_quaternion()
+		var share: float = by[1]
+		if by.size() > 2:
+			# Less of it the further up from level the other points, which at rest is out to its side.
+			var out := turned * Vector3(signf(rig.joints[by[0]].x), 0, 0)
+			share = lerpf(share, by[2], maxf(asin(clampf(out.y, -1.0, 1.0)), 0.0) / (PI / 2.0))
+		pose.hold(bone, Quaternion.IDENTITY.slerp(turned, share) * _turns.get(bone, Quaternion.IDENTITY))
+	for bone: StringName in _plumb:
+		var parent := pose.at(_parent[bone]).basis
+		var hang := pose.at(_plumb[bone]).basis
+		pose.hold(bone, (parent.inverse() * hang).orthonormalized().get_rotation_quaternion())
+
+
+## [param at], a point a hand is put at (or what it holds is gripped at), moved
+## out of the bones the layout keeps hands clear of: out of each box it is in,
+## the shortest way out through a side, the front or the back, never up or
+## down. The clips were written for the mannequin, whose narrow body leaves
+## room at its hips and in front of its chest; a broader body is in the way
+## there. A point already clear is not moved, so moving one twice moves it
+## once, and a rifle moved as a whole keeps the left hand on it.
+func _clear(pose: Pose, at: Vector3) -> Vector3:
+	for bone: StringName in _keep_clear:
+		var box: AABB = _keep_clear[bone]
+		var frame := pose.at(bone)
+		var local := frame.affine_inverse() * at
+		if not box.has_point(local):
+			continue
+		var out := Vector3(box.end.x - local.x, 0, 0)
+		for way: Vector3 in [Vector3(box.position.x - local.x, 0, 0),
+				Vector3(0, 0, box.end.z - local.z), Vector3(0, 0, box.position.z - local.z)]:
+			if way.length() < out.length():
+				out = way
+		at = frame * (local + out)
+	return at
+
+
+## [param pose_at], a pose of a clip [param length] seconds long taken up behind [param low]
+## cover, [param high] cover or either, drawn back from it by as far as the body would be in it
+## at any moment, for a layout that [code]stands_back[/code]. The poses were written for the
+## mannequin, whose thin body and short arms stop at the cover's face; a deep body does not, and
+## its hands are pushed further forward still ([method _clear]). The whole figure goes back
+## together, so nothing else about the pose changes. What it holds is not counted: a gun's
+## barrel lies over its cover, the mannequin's too.
+func _behind(length: float, pose_at: Callable, low: bool, high: bool) -> Callable:
+	if not rig.layout.get("stands_back", false):
+		return pose_at
+	var back := 0.0
+	for look in COVER_LOOKS:
+		var pose: Pose = pose_at.call(length * look / (COVER_LOOKS - 1))
+		_dress(pose)
+		back = maxf(back, _into_cover(pose, low, high))
+	return _drawn_back.bind(pose_at, back)
+
+
+func _drawn_back(time: float, pose_at: Callable, back: float) -> Pose:
+	var pose: Pose = pose_at.call(time)
+	return pose.move(pose.root - Vector3(0, 0, back), pose.hips)
+
+
+## How far [param pose]'s voxels reach into the cover ahead of them, in the rig's voxels; 0 or
+## less short of it. Past the ends of the tile, where one leans out, there is no cover.
+func _into_cover(pose: Pose, low: bool, high: bool) -> float:
+	var grown := LEVEL_VOXEL / scale
+	var into := -INF
+	for bone: StringName in rig.cells:
+		var places := pose.at(bone) * _middles_of(bone)
+		for at in places:
+			if absf(at.x) > 8.0 * grown:
+				continue
+			if low and at.y < LOW_TOP * grown:
+				into = maxf(into, at.z + 0.5 - LOW_FACE * grown)
+			if high:
+				into = maxf(into, at.z + 0.5 - HIGH_FACE * grown)
+	return into
+
+
+## [param bones], and the model's own bones that move with them: one swung or
+## turned by one of them, or hanging from one, or from one of its own bones
+## that does. A clip that keys only some bones keys these too, and a blend
+## filtered to some bones takes these with them, so a flap goes with the leg
+## that swings it, and a plate with the arm that turns it.
+func _with_own(bones: Array[StringName]) -> Array[StringName]:
+	var all := bones.duplicate()
+	for bone in _own:
+		var by: Array = [_parent[bone]]
+		if _follow.has(bone):
+			var legs: Variant = _follow[bone][0]
+			by.append_array(legs if legs is Array else [legs])
+		if _share.has(bone):
+			by.append(_share[bone][0])
+		for other: StringName in by:
+			if other in all:
+				all.append(bone)
+				break
+	return all
+
+
 ## The way each limb's middle joint bends at rest: an elbow brings the forearm
 ## forward, a knee the shin back. See [method Pose.reach].
 const ELBOW_LEFT := Vector3.DOWN
@@ -992,6 +1248,7 @@ func _ankle(on_floor: Vector3) -> Vector3:
 ## the hand turned [param basis] in the model's space if given, else carrying
 ## straight on from the forearm.
 func _hand(pose: Pose, side: StringName, palm: Vector3, pole: Vector3, basis: Variant = null) -> void:
+	palm = _clear(pose, palm)
 	pose.reach(StringName(side + "UpperArm"), StringName(side + "LowerArm"), StringName(side + "Hand"),
 		palm, pole, ELBOW_LEFT if side == &"Left" else ELBOW_RIGHT, _palm[side], basis)
 
@@ -999,6 +1256,7 @@ func _hand(pose: Pose, side: StringName, palm: Vector3, pole: Vector3, basis: Va
 ## Puts a prop held by [param side]'s hand at [param item] (its grip, turned as
 ## it stands) in the model's space, through [param grip].
 func _hold(pose: Pose, side: StringName, item: Transform3D, grip: Transform3D, pole: Vector3) -> void:
+	item.origin = _clear(pose, item.origin)
 	var hand := item * grip.affine_inverse()
 	pose.reach(StringName(side + "UpperArm"), StringName(side + "LowerArm"), StringName(side + "Hand"),
 		hand.origin, pole, ELBOW_LEFT if side == &"Left" else ELBOW_RIGHT, Vector3.ZERO, hand.basis)
@@ -1014,6 +1272,8 @@ static func _item(grip: Vector3, forward: Vector3, up := Vector3.UP) -> Transfor
 ## chest, so it rides the body.
 func _gun(pose: Pose, gun: StringName, in_chest: Transform3D, right_pole := Vector3(-1, -1, -0.3)) -> void:
 	var held := pose.at(&"Chest") * in_chest
+	# Out of the body's way as a whole, both hands with it.
+	held.origin = _clear(pose, held.origin)
 	_hold(pose, &"Right", held, rifle_grip, right_pole)
 	_hand(pose, &"Left", held * (foregrips[gun] as Vector3), _of(gun, "left_pole"))
 
@@ -1040,6 +1300,8 @@ func _shouldered(gun: StringName, kneeling := false) -> Transform3D:
 ## is free for something else.
 func _great(pose: Pose, in_chest: Transform3D, one_handed := false) -> void:
 	var held := pose.at(&"Chest") * in_chest
+	# Out of the body's way as a whole, both hands with it.
+	held.origin = _clear(pose, held.origin)
 	_hold(pose, &"Right", held, sword_grip, Vector3(-1, -0.6, -0.4))
 	if not one_handed:
 		_hand(pose, &"Left", held * Vector3(0, 0, -HANDS_APART), Vector3(1, -1, -0.2))
@@ -1769,6 +2031,289 @@ func _point_out(time: float) -> Pose:
 	return pose
 
 
+## Stabilizing somebody who is down, over the left arm alone, on one knee beside them: the hand goes down on to the
+## wound and presses, and again, harder, which has them come round ([code]apply[/code], 0.86 s), then lets go.
+func _stabilize(time: float) -> Pose:
+	var pose := _pose()
+	pose.move(Vector3.ZERO, Vector3(0.0, -0.5, 0.0))
+	_torso(pose, 4.0, 8.0, 0.0, 0.5)
+	var on := Vector3(0.8, -4.6, 7.4)
+	var keys := [
+		[0.00, Vector3(4.6, -5.6, 1.0)],
+		[0.26, on + Vector3(0.4, 2.6, -0.4)],
+		[0.40, on],
+		[0.58, on + Vector3(0.0, 0.9, 0.0)],
+		[0.74, on + Vector3(0.0, -0.5, 0.2)],
+		[0.94, on + Vector3(0.0, -0.5, 0.2)],
+		[1.35, Vector3(4.6, -5.6, 1.0)],
+	]
+	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	return pose
+
+
+## Giving itself over to something, over the left arm alone: the hand is laid on the heart and pressed
+## there, the head bowed over it ([code]CharacterModel[/code] has that), then goes up and out past the head
+## ([code]rises[/code], 0.72 s) to be held open to the sky ([code]raised[/code], 1.02 s), reaching a little
+## further yet, and drops. The right hand keeps whatever it held.
+func _devote(time: float) -> Pose:
+	var pose := _pose()
+	pose.move(Vector3.ZERO, Vector3(0.0, -0.5, 0.0))
+	_torso(pose, 4.0, 8.0, 0.0, 0.5)
+	var heart := Vector3(1.0, 0.4, rig.bone_box(&"Chest").end.z / scale + 1.7)
+	# Clear of the head, which is wider than the shoulders, on its way and there.
+	var out := _head_box.end.x + 3.0
+	var keys := [
+		[0.00, Vector3(4.6, -5.6, 1.0)],
+		[0.34, heart],
+		[0.50, heart + Vector3(0.0, -0.1, -0.5)],
+		[0.72, heart + Vector3(0.0, -0.1, -0.5)],
+		[0.86, Vector3(out + 1.0, 5.0, 6.4)],
+		[1.02, Vector3(out + 1.5, 12.0, 2.2)],
+		[1.38, Vector3(out + 1.2, 13.0, 1.2)],
+		[1.75, Vector3(4.6, -5.6, 1.0)],
+	]
+	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	return pose
+
+
+# --- Down --------------------------------------------------------------------
+
+## Down and out of the fight: slumped forward on the knees, turned half to its left, folded over as far as it takes for
+## the head to come down on the ground, one arm trailing back and the other flung out ahead with whatever it has,
+## [param with], lying flat under the hand. Worked out from the figure's own joints and voxels, so it fits any of them,
+## and over the middle of the tile, which nobody 28 voxels tall would lie flat inside.
+func _down(with: StringName) -> Pose:
+	var pose := _pose()
+	var ahead := _way(38.0)
+	var left := _way(38.0 + 90.0)
+	var least := 0.4
+	var most := 1.5
+	for turn in 14:
+		var fold := (least + most) * 0.5
+		_fold_over(pose, ahead, left, fold)
+		_legs_under(pose, ahead, left)
+		if _extent(pose, [&"Head", &"Hat", &"LeftOrnament", &"RightOrnament"]).position.y > 0.0:
+			least = fold
+		else:
+			most = fold
+	var chest := pose.at(&"Chest").origin
+	var wide: float = rig.joints[&"LeftUpperArm"].x + 4.0
+	_hand(pose, &"Left", _on_ground(chest + left * wide - ahead * 4.5), Vector3.UP + left * 0.6)
+	var at := _on_ground(chest - left * wide + ahead * 3.0)
+	var forward := ahead + left * 0.25
+	var pole := Vector3.UP - left
+	if with == &"unarmed":
+		_hand(pose, &"Right", at, pole)
+	else:
+		_hold(pose, &"Right", _item(at, forward, Vector3.UP.cross(forward)), rifle_grip if with == &"gun" else sword_grip, pole)
+	_dress(pose)
+	# What hangs lies along the chest rather than plumb, as on somebody upright; what hangs behind the head, along that.
+	for bone: StringName in _hang:
+		if rig.joints[bone].z < rig.joints[_parent[bone]].z:
+			pose.hold(bone, Quaternion.IDENTITY)
+			continue
+		var along := (pose.at(_parent[bone]).basis.inverse() * pose.at(&"Chest").basis).orthonormalized()
+		pose.hold(bone, Quaternion.IDENTITY.slerp(along.get_rotation_quaternion(), 0.8))
+	pose.dressed = true
+	var middle := _extent(pose, [], ["Arm", "Hand"]).get_center()
+	return pose.move(pose.root - Vector3(middle.x, 0, middle.z), pose.hips)
+
+
+## The body leaning over [param ahead], more of it the further up, [param fold] of the way to lying on its own knees, the
+## face turned out from under it.
+func _fold_over(pose: Pose, ahead: Vector3, left: Vector3, fold: float) -> void:
+	pose.move(Vector3.ZERO, Vector3.ZERO)
+	for bend: Array in [[&"Hips", 42.0, 0.04], [&"Spine", 62.0, 0.1], [&"Chest", 80.0, 0.16], [&"Neck", 96.0, 0.16]]:
+		var lean := deg_to_rad(float(bend[1]) * fold)
+		var up: Vector3 = Vector3.UP * cos(lean) + ahead * sin(lean) + left * float(bend[2])
+		_point(pose, bend[0], up, ahead * cos(lean) - Vector3.UP * sin(lean))
+	var bow := deg_to_rad(108.0 * fold)
+	_point(pose, &"Head", Vector3.UP * cos(bow) + ahead * sin(bow) + left * 0.3,
+		left * 0.75 + ahead * cos(bow) - Vector3.UP * sin(bow))
+
+
+## On its knees, sitting back over its heels, the lowest of its legs on the ground.
+func _legs_under(pose: Pose, ahead: Vector3, left: Vector3) -> void:
+	for side: Array in [[&"Left", 1.0], [&"Right", -1.0]]:
+		var out: Vector3 = left * float(side[1])
+		var thigh: Vector3 = ahead + out * 0.28 - Vector3.UP * 0.45
+		var shin: Vector3 = -ahead - out * 0.12 - Vector3.UP * 0.02
+		var front := thigh.normalized() - shin.normalized()
+		_point(pose, StringName(side[0] + "UpperLeg"), -thigh, front)
+		_point(pose, StringName(side[0] + "LowerLeg"), -shin, front)
+		_point(pose, StringName(side[0] + "Foot"), Vector3.UP, -ahead)
+	var low := _extent(pose, [&"LeftLowerLeg", &"RightLowerLeg", &"LeftUpperLeg", &"RightUpperLeg"], SOFT).position.y
+	pose.move(pose.root - Vector3.UP * low, pose.hips)
+
+
+## [param lying], breathing: hardly, but it does.
+func _breathing(time: float, lying: Pose) -> Pose:
+	var pose := _between([[0.0, lying, 1.0]], 0.0)
+	var breath := 0.5 - 0.5 * cos(TAU * time / 3.4)
+	pose.hold(&"Chest", (pose.rotations[&"Chest"] as Quaternion) * Quaternion(Vector3.RIGHT, deg_to_rad(-1.8) * breath))
+	pose.hold(&"Neck", (pose.rotations[&"Neck"] as Quaternion) * Quaternion(Vector3.RIGHT, deg_to_rad(1.4) * breath))
+	return pose
+
+
+## How far [param pose] reaches over the ground from the middle of its tile, in Godot units: a point for every voxel's
+## width of it further out than [constant LIES_WITHIN], seen from above. Its arms are not counted.
+func _lies(pose: Pose) -> PackedVector2Array:
+	var found := {}
+	for bone: StringName in rig.cells:
+		if String(bone).contains("Arm") or String(bone).contains("Hand"):
+			continue
+		for at in pose.at(bone) * _middles_of(bone):
+			if Vector2(at.x, at.z).length() * scale > LIES_WITHIN:
+				found[Vector2i(roundi(at.x), roundi(at.z))] = true
+	var points := PackedVector2Array()
+	for at: Vector2i in found:
+		points.append(Vector2(at) * scale)
+	return points
+
+
+## The poses [param fall] goes through on its way to [param lying], each [code][when, pose, how it is come to][/code]: over 1
+## speeding up, as something falling does, under 1 slowing down, and 0 easing in and out. A one-shot's fade brings it
+## there from whatever it was doing.
+func _fall_keys(fall: StringName, lying: Pose) -> Array:
+	var over := _on_knees(0.25)
+	if fall == &"fall_low":
+		return [
+			[0.0, _on_knees(-0.12), 1.0], [0.12, _on_knees(-0.42), 0.6], [0.4, over, 1.2],
+			[0.72, lying, 2.0], [0.8, _between([[0.0, over, 1.0], [1.0, lying, 1.0]], 0.94), 0.6], [0.92, lying, 1.6],
+		]
+	var hard := 0.7 if fall == &"fall_back" else -0.7
+	return [
+		[0.0, _struck(hard * 0.4), 1.0], [0.13, _struck(hard), 0.6], [0.42, _on_knees(-0.35 if hard > 0.0 else 0.1), 1.7],
+		[0.72, over, 1.0], [1.05, lying, 2.0], [1.13, _between([[0.0, over, 1.0], [1.0, lying, 1.0]], 0.94), 0.6],
+		[1.24, lying, 1.6],
+	]
+
+
+## The way back up from [param lying], on to one knee and then its feet, as [method _fall_keys] has it.
+func _rise_keys(with: StringName, lying: Pose) -> Array:
+	var stance := &"rifle" if with == &"gun" else &"melee" if with == &"blade" else &"unarmed"
+	var knee := _crouch(0.0, stance, false)
+	knee.move(knee.root + Vector3(0, 0, 2.0), knee.hips)
+	_dress(knee)
+	var up := _stand(0.0, stance)
+	_dress(up)
+	return [[0.0, lying, 1.0], [KNEELS, knee, 0.0], [RISE_FOR, up, 0.0]]
+
+
+## Where [param keys] are at [param time], as [method _fall_keys] gives them: a pose of its own, between two of theirs.
+func _between(keys: Array, time: float) -> Pose:
+	var from: Array = keys[-1]
+	var to: Array = keys[-1]
+	var share := 1.0
+	for index in range(1, keys.size()):
+		if time <= keys[index][0]:
+			from = keys[index - 1]
+			to = keys[index]
+			var along := clampf((time - float(from[0])) / (float(to[0]) - float(from[0])), 0.0, 1.0)
+			var how: float = to[2]
+			if how == 0.0:
+				share = smoothstep(0.0, 1.0, along)
+			elif how >= 1.0:
+				share = pow(along, how)
+			else:
+				share = 1.0 - pow(1.0 - along, 1.0 / how)
+			break
+	var one: Pose = from[1]
+	var other: Pose = to[1]
+	var pose := _pose()
+	for bone: StringName in _parent:
+		pose.rotations[bone] = (one.rotations[bone] as Quaternion).slerp(other.rotations[bone], share).normalized()
+	pose.dressed = true
+	return pose.move(one.root.lerp(other.root, share), one.hips.lerp(other.hips, share))
+
+
+## [param pose], lifted if any of the body has gone into the ground on its way between two poses.
+func _off_the_ground(pose: Pose) -> Pose:
+	var low := minf(_extent(pose, [], SOFT).position.y + 0.3, 0.0)
+	return pose.move(pose.root - Vector3.UP * low, pose.hips)
+
+
+## Struck hard enough to go down, by a hit from the front, or from behind for less than none of [param hard]: the chest
+## and the head thrown the way it went, the arms left behind, the knees going.
+func _struck(hard: float) -> Pose:
+	var pose := _pose()
+	var much := absf(hard)
+	pose.move(Vector3(0, 0, -1.2 * hard), Vector3(0, -1.4 * much, -1.0 * hard))
+	_point(pose, &"Hips", Vector3(0.05, 1, -0.12 * hard), Vector3(0.1, 0, 1))
+	_point(pose, &"Spine", Vector3(0.1, 1, -0.32 * hard), Vector3(0.2, 0, 1))
+	_point(pose, &"Chest", Vector3(0.16, 1, -0.5 * hard), Vector3(0.34 * much, 0, 1))
+	_point(pose, &"Neck", Vector3(0.1, 1, -0.4 * hard), Vector3(0.3 * much, 0, 1))
+	_point(pose, &"Head", Vector3(0.2, 1, -0.75 * hard), Vector3(0.4 * much, 0.2, 1))
+	_foot(pose, &"Left", _ankle(Vector3(2.2, 0, 1.6)), 8.0, -12.0 * maxf(hard, 0.0))
+	_foot(pose, &"Right", _ankle(Vector3(-2.2, 0, -2.6)), -16.0)
+	_arms_out(pose, 3.5, 1.0, 4.5 if hard > 0.0 else -3.0)
+	_dress(pose)
+	return pose
+
+
+## Dropped to its knees, the body upright for a moment and swaying [param ahead].
+func _on_knees(ahead: float) -> Pose:
+	var pose := _pose()
+	var front := _way(38.0 if ahead > 0.0 else 24.0)
+	var left := Vector3.UP.cross(front)
+	_point(pose, &"Hips", Vector3.UP + front * ahead * 0.3, front)
+	_point(pose, &"Spine", Vector3.UP + front * ahead * 0.8 + left * 0.1, front)
+	_point(pose, &"Chest", Vector3.UP + front * ahead * 1.3 + left * 0.16, front)
+	_point(pose, &"Neck", Vector3.UP + front * ahead * 1.6 + left * 0.2, front)
+	_point(pose, &"Head", Vector3.UP + front * ahead * 2.4 + left * 0.35, front)
+	_legs_under(pose, front, left)
+	_arms_out(pose, 1.5, -7.0, 1.0 + ahead * 6.0, front)
+	_dress(pose)
+	return pose
+
+
+## Both hands [param out] past the shoulders to either side, [param up] and [param ahead] of the chest.
+func _arms_out(pose: Pose, out: float, up: float, ahead: float, front := Vector3.BACK) -> void:
+	var chest := pose.at(&"Chest").origin
+	var left := Vector3.UP.cross(front)
+	for side: Array in [[&"Left", 1.0], [&"Right", -1.0]]:
+		_hand(pose, side[0],
+			chest + left * float(side[1]) * (rig.joints[&"LeftUpperArm"].x + out) + Vector3.UP * up + front * ahead,
+			left * float(side[1]) - Vector3.UP * 0.6 - front * 0.4)
+
+
+## The way [param degrees] round to the left from straight ahead, over the ground.
+static func _way(degrees: float) -> Vector3:
+	return Vector3(sin(deg_to_rad(degrees)), 0, cos(deg_to_rad(degrees)))
+
+
+## A palm's place on the ground at [param at].
+static func _on_ground(at: Vector3) -> Vector3:
+	return Vector3(at.x, 1.1, at.z)
+
+
+## Turns [param bone] so its top points [param up] and its front as near [param front] as it can.
+func _point(pose: Pose, bone: StringName, up: Vector3, front: Vector3) -> void:
+	var y := up.normalized()
+	var z := (front - y * y.dot(front)).normalized()
+	pose.face(bone, Basis(y.cross(z), y, z))
+
+
+## The box the voxels of [param of] fill in [param pose], in the rig's voxels: of every bone with none given, but those
+## with any of [param without] in their names.
+func _extent(pose: Pose, of: Array, without: Array = []) -> AABB:
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for bone: StringName in rig.cells:
+		if (not of.is_empty() and not bone in of) \
+				or without.any(func(part: String) -> bool: return String(bone).contains(part)):
+			continue
+		var middles := _middles_of(bone)
+		if middles.is_empty():
+			continue
+		var frame := pose.at(bone)
+		var half := (frame.basis.x.abs() + frame.basis.y.abs() + frame.basis.z.abs()) * 0.5
+		for at in frame * middles:
+			low = low.min(at - half)
+			high = high.max(at + half)
+	return AABB(low, high - low)
+
+
 # --- Shields -----------------------------------------------------------------
 
 ## Braced behind a raised shield: sunk at the knees, its left side to the front, and what
@@ -1825,8 +2370,39 @@ func _guard_low(time: float, stance: StringName) -> Pose:
 func _hold_shield(time: float, shield: StringName, what: StringName) -> Pose:
 	var pose := _under_shield(what)
 	var lift := Vector3(0, 0.15 * sin(TAU * time / 2.4), 0)
-	_shield(pose, _shield_at((SHIELDS[shield][what] as Vector3) + lift, what))
+	var at := _shield_at((SHIELDS[shield][what] as Vector3) + lift, what)
+	_dress(pose)
+	at.origin += at.basis.z * _into_shield(pose, at)
+	_shield(pose, at)
 	return pose
+
+
+## How far what the model has of its own on its head, its horns and beard, comes through the back
+## of a shield held at [param at], in the rig's voxels: how much further out it has to be held.
+## The mannequin has nothing there.
+func _into_shield(pose: Pose, at: Transform3D) -> float:
+	var into := 0.0
+	var back := at.affine_inverse()
+	for bone in _own:
+		var on: StringName = _parent[bone]
+		while on != &"" and on != &"Head":
+			on = _parent[on]
+		if on != &"Head":
+			continue
+		for place in (back * pose.at(bone)) * _middles_of(bone):
+			if absf(place.x) < SHIELD_REACH.x and absf(place.y) < SHIELD_REACH.y:
+				into = maxf(into, place.z + 0.5)
+	return into
+
+
+## The middle of each of [param bone]'s voxels, in its own space, in the rig's voxels.
+func _middles_of(bone: StringName) -> PackedVector3Array:
+	if not _middles.has(bone):
+		var middles := PackedVector3Array()
+		for cell: Vector3i in rig.cells.get(bone, []):
+			middles.append(rig.voxel_corner(cell) / scale + Vector3.ONE * 0.5 - rig.joints[bone])
+		_middles[bone] = middles
+	return _middles[bone]
 
 
 ## The body a shield is held by, for each way of holding it.
@@ -1847,6 +2423,8 @@ func _under_shield(what: StringName) -> Pose:
 ## [param what]: out to the left at the side, a little to the front, or straight ahead.
 func _shield_at(middle: Vector3, what: StringName) -> Transform3D:
 	if String(what).begins_with("carry"):
+		# As much further out as its shoulders are wider than the mannequin's.
+		middle.x += maxf(rig.joints[&"LeftUpperArm"].x - SHOULDER, 0.0)
 		return _item(middle, Vector3(0.94, 0.05, 0.34))
 	return _item(middle, Vector3(0.05, 0.03, 1.0))
 

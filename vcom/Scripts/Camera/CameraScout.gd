@@ -276,7 +276,7 @@ func on_blast(from: Vector3, at: Vector3, side := 0.0) -> Found:
 	var near: Array[Unit] = []
 	for each in _board.combatants:
 		var unit := Unit.of(each)
-		if unit != null and unit.global_position.distance_to(at) < BLAST_REACH:
+		if unit != null and unit.is_up() and unit.global_position.distance_to(at) < BLAST_REACH:
 			near.append(unit)
 	var best: Found = null
 	for on: float in _sides(side):

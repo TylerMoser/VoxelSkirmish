@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("3_7jv87")
 display_name = "Legionnaire"
+figure = "res://Scenes/DarkLegionnaire.tscn"
 color = Color(0.15, 0.25, 0.55, 1)
 faction_tree = ExtResource("1_8rmyi")
 unit_tree = ExtResource("4_pyfwv")

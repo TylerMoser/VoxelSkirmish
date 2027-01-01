@@ -650,6 +650,11 @@ func _set_texture() -> void:
 	_apply_materials()
 
 
+## Has whatever mesh it is drawn as now colored as it is: one made elsewhere, of the same voxels or some of them.
+func redress() -> void:
+	_apply_materials()
+
+
 ## Gives what draws it its materials: [member _material] over the whole of it,
 ## as [member MeshInstance3D.material_override], for a mesh with no glass; for
 ## one with, a material for each surface, the glass's

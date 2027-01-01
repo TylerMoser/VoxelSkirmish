@@ -4,7 +4,7 @@ Everything the player hears: the rules audio keeps to, how it is played, every c
 to add or change one, and where every file came from. `CLAUDE.md` keeps a summary. Read this before adding a
 sound file, a cue, or anything that makes a noise.
 
-All 303 files in `vcom/Audio/` are public domain (CC0, or for the music the Public Domain Mark): free, fit
+All 307 files in `vcom/Audio/` are public domain (CC0, or for the music the Public Domain Mark): free, fit
 to redistribute in a public repository, fit to sell, and with no credit owed to anyone. They were chosen by
 what their makers called them and by measuring them (length, loudness, pitch, where the sound starts), **not by
 ear**, so expect to want some changed.
@@ -94,10 +94,11 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | `stun` | Someone is stunned |
 | `body_hit` | A round or blast hurts someone |
 | `<armor>_hit`, `_move` | A hit meets armor, whether or not it gets through; its wearer hunkers down, takes up overwatch or changes weapons. `Armor.sound`: Light Armor's is `armor_light`, and Chainmail's, Half-Plate's and Full-Plate's `armor_heavy` |
-| `<voice>_hurt`, `_death`, `_effort` | A unit is hurt and lives; dies; swings a weapon |
-| `body_fall` | A unit dies, or is pushed by a hammer with nowhere to go |
+| `<voice>_hurt`, `_death`, `_effort` | A unit is hurt, or goes down; dies; swings a weapon |
+| `body_fall` | A unit going down reaches the ground (its clip's `lands`), or dies, or is pushed by a hammer with nowhere to go |
 | `grenade_pin`, `grenade_throw`, `explosion` | A grenade is readied, leaves the hand, goes off |
 | `medkit_open`, `medkit_heal` | A medkit is taken out, and heals. The second for an ally healed by Inspire too. One tossed is heard leaving the hand as a grenade is |
+| `stabilize`, `put_together` | Hands are laid on somebody who is down; the chunks knocked off somebody fly back to them as they get up (`Docs/DYING.md`) |
 | `mark` | An enemy is marked, by the action or by a shot that does it; an ally is lent an action; a debt is named |
 | `aim` | A unit takes aim |
 | `all_out` | A unit makes an All Out Attack, inspires its allies, or takes up a Devotion |
@@ -107,7 +108,7 @@ them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
 | `<material>_hit`, `_break` | A round chips a piece; a piece breaks. `Destruction.sound`: `wood`, `stone`, `dirt` or `grass` |
 | `glass_break` | A window or lamp shatters |
 | `block_land` | A block that lost its support lands |
-| `coin_appear`, `coin_pickup` | A coin comes out of a broken block; the squad takes one, or is paid for a kill |
+| `coin_appear`, `coin_pickup` | A coin comes out of a broken block; the squad takes one, or is paid for downing an enemy |
 | `match_start`, `turn_yours`, `turn_enemy` | The battle's first turn; every turn after it |
 | `reaction_open`, `reaction_tick` | A reaction window, a shield to raise, or an enemy to fire at before they act, is the player's to answer; each second of it going |
 | `timer_warning`, `timer_tick` | The player's own turn has 30 seconds left; each of its last 10 |
@@ -166,7 +167,8 @@ end, and levelled so that its loudest 50 milliseconds average -14 dBFS. Many are
 each other, or one at another pitch, which is why some rows below name more than one source. `critical` and `stun`
 are made of files already here (`body_hit`, `shield_metal_block`, `hammer_heavy_hit`), lower, with those files' sources, and
 `mark` of two of the interface's (`select_unit_1`, `reaction_tick`), two notes rising; `all_out` is armor shifting, two low bashes and a swing
-(`armor_heavy_move`, `shield_bash`, `sword_heavy_swing`). Ambience loops are
+(`armor_heavy_move`, `shield_bash`, `sword_heavy_swing`); `stabilize` is a medkit's cloth over two low heartbeats (`medkit_open`, `body_hit`); and `put_together`
+is earth and wood breaking, backwards, up to a last blow (`dirt_break`, `wood_break`, `body_hit`). Ambience loops are
 stereo, crossfaded into themselves so the join is not heard. Music is stereo, about -18 LUFS, with the quiet
 passages brought up so they are not lost under a battle.
 
@@ -272,7 +274,7 @@ one say which files each was used in.
 | [Tick and Tock](https://opengameart.org/content/tick-and-tock) | cemkalyoncu | CC0 | 2026-12-28 |
 | [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 | 2026-12-28 |
 
-### `Audio/Effects/` (198 files)
+### `Audio/Effects/` (202 files)
 
 | File | Length | Made from |
 |---|---|---|
@@ -383,6 +385,8 @@ one say which files each was used in.
 | `pistol_shot_2.ogg` | 0.5 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Walther PPQ/X_31P.wav` |
 | `pistol_shot_3.ogg` | 0.7 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Bersa/F_41P.wav` |
 | `pistol_shot_4.ogg` | 0.7 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Bersa/F_41P.wav` |
+| `put_together_1.ogg` | 1.0 s | [Cave In](https://opengameart.org/content/cave-in), StarNinjas: `cave_in_-_starninjas.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg`, `hit_02.ogg`; [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions), qubodup: `wood_impact/crack07.mp3.flac`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat02.flac` |
+| `put_together_2.ogg` | 1.0 s | [Cave In](https://opengameart.org/content/cave-in), StarNinjas: `cave_in_-_starninjas.ogg`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg`, `hit_04.ogg`; [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions), qubodup: `wood_impact/crack09.mp3.flac`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat02.flac` |
 | `rifle_reload_1.ogg` | 1.2 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `assaultriflereload1_0.wav`; [equipment clicks III](https://opengameart.org/content/equipment-clicks-iii), LFA: `equipment_clicks3.wav` |
 | `rifle_reload_2.ogg` | 1.1 s | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), SpringySpringo: `assaultriflereload1_0.wav`, `gunreload1.wav`; [equipment clicks III](https://opengameart.org/content/equipment-clicks-iii), LFA: `equipment_clicks3.wav` |
 | `rifle_shot_1.ogg` | 0.9 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/AR-15/D_24P.wav` |
@@ -420,6 +424,8 @@ one say which files each was used in.
 | `sniper_shot_1.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Mosin Nagant/M_26P.wav` |
 | `sniper_shot_2.ogg` | 1.1 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Mosin Nagant/M_26P.wav` |
 | `sniper_shot_3.ogg` | 1.2 s | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), bart: `Prepared SFX Library/Mosin Nagant/M_26P.wav` |
+| `stabilize_1.ogg` | 0.8 s | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/clothBelt.ogg`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_01.ogg` |
+| `stabilize_2.ogg` | 0.8 s | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), Kenney: `OGG/clothBelt2.ogg`, `OGG/beltHandle1.ogg`; [Impact](https://opengameart.org/content/impact), qubodup: `qubodupImpact/qubodupImpactMeat01.flac`; [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck: `hit_03.ogg` |
 | `step_dirt_1.ogg` | 0.4 s | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandL1.flac` |
 | `step_dirt_2.ogg` | 0.4 s | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandR1.flac` |
 | `step_dirt_3.ogg` | 0.3 s | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), qubodup: `Fantozzi-footsteps/flac/Fantozzi-SandL2.flac` |

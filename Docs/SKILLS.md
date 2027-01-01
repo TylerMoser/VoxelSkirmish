@@ -187,7 +187,7 @@ in `Abilities`:
 | Base | **Mobility** | 4 | +1 / +2 / +3 Move on the first move of a turn; then +1 Move, and +2 on the first move |
 | Left | **Elusive** | 2 | +2 / +5 Evasion for each enemy its character sees |
 | | **Lightning Reflexes** | 1 | The first overwatch shot at them each turn misses |
-| | **Hit and Run** | 1 | A free move for every kill on their own turn |
+| | **Hit and Run** | 1 | A free move for every enemy downed on their own turn |
 | Middle | **Flanker** | 4 | +1 / +2 / +5 / +10 damage with a gun against flanked targets |
 | | **Target Rich** | 2 | +2 / +5 Aim for each enemy they see |
 | | **Opportunist** | 2 | +2 / +5% chance of a critical hit with a gun for each enemy they see |
@@ -199,7 +199,7 @@ in `Abilities`:
   every reach, price and preview has it. The last level's -1 of the ability and +1 `move_range` make +1 always and +2 on the
   first out of the +3 before it. A move is an action spent walking, so only the first action's worth of a long walk has it
   (`Docs/ROSTER.md`, "Armor"), and the Details page writes it "6, then 4".
-- **Enemies seen** are those the character sees with their own eyes (the user's): alive, within `sight_range` and with a
+- **Enemies seen** are those the character sees with their own eyes (the user's): up, within `sight_range` and with a
   clear line, `LineOfSight.enemies_seen()`, fog of war or not. What the rest of the squad sees counts for nothing. The odds
   have a term of the skill's name, worked out from where the character is as the attack is made: at the tile a
   Charge ends on, or a walker has got to.
@@ -211,6 +211,7 @@ in `Abilities`:
 - **Lightning Reflexes**: the prompt of whoever holds overwatch says 0% and names it (the user's), by
   `Estimate.rule_out()`, for every round of a machine gun's burst, `BURST_LEAST` or not. One shot a turn, whosever turn: `Combatant.slipped`
   is set as the first is fired, and cleared as any turn begins. A Bladestorm is no shot.
+- **A kill**, in any skill, is an enemy going down as well as dying, every time they do (`Docs/DYING.md`).
 - **Hit and Run**: `Combatant.free_moves`, one for every kill on their own turn by whatever means, a grenade's two being
   two, but not by a reaction (a riposte on their own turn). They go before actions as a walk is paid for (`spend_moves()`),
   so `moves_left()` says whether there is any walking left, not `actions`, and are lost as the turn ends. The tiles they
@@ -262,7 +263,7 @@ The second class filled, in the user's words (2026-12-30), in the same shape and
   (`HitChance.for_shot()` asks `Combatant.marks_by_shooting()`); the attack panel says "Marks them as it is fired". The first of
   a turn goes by `has_shot`, which any shot sets and every turn's start clears, whoever's it is, so a reaction can be
   the first shot of the enemy's turn. A strike marks nobody.
-- **Covering Fire and Crossfire** go by `LineOfSight.help_near()`: the best that anyone living on the shooter's side
+- **Covering Fire and Crossfire** go by `LineOfSight.help_near()`: the best that anyone up on the shooter's side
   within `NEAR` (4) tiles has, themself among them (the user's), measured across the ground as sight range is, with whatever
   is in between. Two never add up (the user's). It is worked out where the shooter stands as the shot is taken, and only for a shot
   on overwatch: Bladestorm and Parry have no penalty to take off. Crossfire's damage goes on every round that hits, as Flanker's does, so
@@ -292,7 +293,7 @@ The third class filled, in the user's words (2026-12-30), in the same shape and 
 | | **Plunging Fire** | 4 | With a sniper rifle, shots do +1 damage for every 2 levels above / 1 a level / 3 for every 2 / 2 a level |
 | | **Keen Eye** | 4 | Shots ignore 5 / 10 / 20 / 30 of what cover and hunkering down take off |
 | Middle | **Hair Trigger** | 4 | Overwatch is also for an enemy about to shoot / throw a grenade / use a medkit / strike |
-| | **Clean Kill** | 2 | A kill on their own turn gives back an action; then one by a reaction gives that back, and overwatch goes on |
+| | **Clean Kill** | 2 | Downing an enemy on their own turn gives back an action; then doing so by a reaction gives that back, and overwatch goes on |
 | | **Quickdraw** | 2 | The first shot each turn costs 1 action less; then none |
 | Right | **Low Profile** | 1 | Half cover is full cover to them |
 | | **Go to Ground** | 1 | Hunkers down for nothing at the end of a turn they attacked nobody in, if in cover |
@@ -322,7 +323,7 @@ The third class filled, in the user's words (2026-12-30), in the same shape and 
   tells (`dug_in`). It takes what Hunker Down would, cover or a Tower Shield, and no actions. `Combatant.attacked` is set by a shot, a strike or a throw,
   and cleared as every turn starts, anyone's, so a reaction in the enemy's turn is no attack in the unit's own.
 
-**Decided with the user** (2026-12-30): firing before the enemy acts, whose action never happens if they die; enemies' reactions setting
+**Decided with the user** (2026-12-30): firing before the enemy acts, whose action never happens if they go down; enemies' reactions setting
 it off too, on anyone's turn, so two Sharpshooters may go on until one side has no reactions; Keen Eye in points; and a free shot needing no
 action, holding the turn open, and given up by overwatch.
 
@@ -485,7 +486,7 @@ Skills page's.
                        while the level is had), when_taken(character) (done once, as it is learned); nothing
                        unless a kind says
     StatBonus.gd       SkillEffect: amount added to one stat (max_health, defense, move_range, aim, ...)
-    CombatGold.gd      SkillEffect: amount of gold for the party after a combat fought in and survived
+    CombatGold.gd      SkillEffect: amount of gold for the party after a combat for whoever is up at the end of it
     AbilityGrant.gd    SkillEffect: an ability, by its name; gives_ability()
     AbilityBonus.gd    AbilityGrant: one that comes in amounts, added up over the levels; ability_amount()
     Abilities.gd       the abilities' names, a constant each

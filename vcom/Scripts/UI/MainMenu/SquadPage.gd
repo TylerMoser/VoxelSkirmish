@@ -1,5 +1,5 @@
 ## Chooses who of the open roster goes into a match, when there are more of them
-## than can: the roster, as the pause menu's Roster tab shows it, whoever fought
+## than can, or any of them is not over the last one ([method Character.is_hurt]): the roster, as the pause menu's Roster tab shows it, whoever fought
 ## last ticked already ([method Campaign.squad]), and along the bottom a footer.
 ##
 ## A double-click on a character (or Enter, Space or A on one) ticks them, or
@@ -7,7 +7,8 @@
 ## another is refused until one is unticked. The footer says so and counts
 ## them, and its button carries on with them, greyed out while nobody is ticked.
 ## Single clicks still pick whose pages show, and their
-## equipment can still be changed: the battle has not begun. The footer's note
+## equipment can still be changed: the battle has not begun. Anybody ticked who is dying is named in the footer, with what
+## that means for them. The footer's note
 ## names the gamepad's A while the gamepad is in use.
 class_name SquadPage
 extends VBoxContainer
@@ -86,6 +87,12 @@ func _toggle(character: Character) -> void:
 func _refresh() -> void:
 	_browser.show_ticks(_chosen)
 	_note.text = (GAMEPAD_HINT if InputDevice.gamepad else HINT) % [_chosen.size(), Campaign.SQUAD_SIZE]
+	var dying := _chosen.filter(func(who: Character) -> bool: return who.dying > 0)
+	if not dying.is_empty():
+		_note.text += "\n%s: -%d Aim, Melee Accuracy and Evasion in this battle." % [
+			", ".join(dying.map(func(who: Character) -> String:
+				return "%s is dying (%d / %d)" % [who.display_name, who.dying, Character.DYING_LIMIT])),
+			Combatant.WEAKENED]
 	_continue.disabled = _chosen.is_empty()
 
 

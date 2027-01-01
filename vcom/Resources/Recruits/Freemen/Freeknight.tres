@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("3_5l5eb")
 display_name = "Freeknight"
+figure = "res://Scenes/Freeknight.tscn"
 faction_tree = ExtResource("1_qlbkn")
 unit_tree = ExtResource("4_t0pdv")
 max_health = 20

@@ -26,7 +26,7 @@ side's grenade included. Never for a miss, but for a sword's that grazes.
 Whoever raises has the shield's defense against that hit and every later one until the turn ends, whosever turn it is
 (`Combatant.damage_from()`; `Battle._begin_turn()` lowers everyone's). It is Defense and not Armor, so Armor Piercing
 does nothing to it, and a raised shield is what turns a hammer's **Blunt** off (`Docs/MELEE.md`). The later rounds of a machine gun's burst are
-later hits. It is not offered when it is raised already, when no reaction is left, or when the hit would kill even
+later hits. It is not offered when it is raised already, when no reaction is left, or when the hit would down them even
 so, whatever its damage is rolled at (`Battle._may_raise()`); it is offered when it changes nothing about that hit, since there may be others. Nor to
 anyone who has made an **All Out Attack**, till their next turn starts: a shield gives them nothing, raised or planted, and one they had up comes down
 (the user's: `Docs/SKILLS.md`, "The Heavy"). Each shot of an **Unleash** is an attack of its own, so one not raised for the first is offered again for the next.
@@ -104,7 +104,8 @@ says how it is held and `_update_shield()` moves it there.
 
 - **Over the left arm alone**, by a filtered blend, `shield`, between `upper` and `left` in the tree:
   `carry`, `carry_low`, `guard`, `guard_low` and `plant`, each `_steel` and `_tower`. Where each is held is the table
-  `HumanoidAnimations.SHIELDS`.
+  `HumanoidAnimations.SHIELDS`. A model with horns or a beard has it held further out by as much as they would come through
+  it (`_into_shield()`, at the bake), and its beard kept behind it as it moves (`HangModifier.gd`).
 - **The body under a raised one**: `guard_<stance>` and `guard_low_<stance>`, a gun stood up at the right side.
 - **Acts of the left arm**: `raise_shield` (`up` 0.18), `take_shield` off the back (`swap` 0.15, `up` 0.34),
   `stow_shield` (`swap` 0.26). **A reaction**: `block`, in place of a flinch.
@@ -141,5 +142,5 @@ Shields take a weapon slot and go with any weapon.
 ## Decided without asking
 
 Prices. That raising spends a reaction and, with the last, ends overwatch. That it lasts until the end of whosever turn it is.
-That it is not offered against a hit that is sure to kill anyway. That one's own side's grenades may be met with it. That
+That it is not offered against a hit that is sure to down them anyway. That one's own side's grenades may be met with it. That
 the computer always raises. That behind the planted Tower Shield nobody is flanked.

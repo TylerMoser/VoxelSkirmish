@@ -8,7 +8,7 @@ script = ExtResource("1_medkit")
 heal = 4
 model = ExtResource("2_model")
 display_name = "Medkit"
-description = "Bandages, splints and salves for patching up a comrade under fire, or yourself. While equipped it gives the Use Medkit action: for 1 action, heal yourself or a wounded ally standing next to you by 4 HP, never above the maximum. A Support's skills can heal more, more often and from further away.
+description = "Bandages, splints and salves for patching up a comrade under fire, or yourself. While equipped it gives the Use Medkit action: for 1 action, heal yourself or a wounded ally standing next to you by 4 HP, never above the maximum. An ally who is down gets back up with that much. A Support's skills can heal more, more often and from further away.
 
 Allies standing next to you can use it too, even without a Medkit of their own: each use they make is one of yours.
 

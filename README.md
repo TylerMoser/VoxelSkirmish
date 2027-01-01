@@ -100,16 +100,17 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Go back a page | In the main menu, `Esc` or **Back**. On the first page `Esc` asks whether to exit |
 | Answer a question | `←` / `→` between its buttons, and `Enter` / `Space`, or click one. `Esc` cancels |
 | Type a name or a host's address | Click its box, or move the keyboard to it. `Enter` accepts a name, or joins the match at an address; `Esc` leaves it |
+| Write lore | On a roster's Lore tab, or a character's Lore page: click the box, or press `↓` from the tabs, and write, as in any text box (`Ctrl+C` / `Ctrl+V`, `Ctrl+Z` and the rest). It is saved as you write. `Esc`, or `↑` from its very beginning, goes back to the tabs, and `Tab` moves on. During a battle a character's can only be read, on the pause menu's Roster tab: `↑` / `↓`, `PageUp` / `PageDown`, `Home` / `End` or the mouse wheel scroll it |
 | Start a match another player has joined, or turn them away | **Start Battle** and **Turn Them Away** on the host's page, or, on a server nobody plays on, the page of whoever joined first. **Back** calls the match off |
 | Rename or dismiss a character, rename or delete a roster | The buttons along the bottom of the roster's Characters tab. Dismissing and deleting ask first, and cannot be undone |
-| Choose who fights | Before a match, with more than four on the roster: double-click a character, or press `Enter` / `Space` on one, to tick or untick them |
+| Choose who fights | Before a match, with more than four on the roster or anybody on it hurt: double-click a character, or press `Enter` / `Space` on one, to tick or untick them |
 | Hire, buy or sell | On a roster's Hire and Shop tabs, select who or what, then hold the button at the bottom for 2 seconds, with the mouse or `Enter` / `Space`. A double-click, or `Enter` / `Space`, on an item or a character moves the keyboard to that button |
 | Learn a skill | On the Roster's Skills page, hold an available skill (its edge lit) for 2 seconds, with the mouse or `Enter` / `Space`: it fills round like a clock face, from the top. It costs a skill point, and cannot be done during a battle. One per press. A skill with rings round it can be taken again, once for each ring: hold it again and the next ring out fills round the same way, for another skill point |
 | Choose a class | On the Roster's Skills page, under Main Class or Multi-Class, click one, or move the keyboard to it and press `Enter` / `Space`. **Change**, beside the name of a class no skill of which has been learned yet, brings the classes back to choose another, and **Cancel** keeps it. Not during a battle |
 | Equip | On the Roster's Equipment page, pick a slot, then double-click an item under it, press `Enter` / `Space` on one, or press **Equip**. **Unequip** puts back what the slot holds. Neither can be done during a battle. A second two-handed weapon cannot be equipped until the first is taken off, but by a [Heavy](#the-heavy) with Giant's Grip; the page says which it is |
 | Look up the controls | The pause menu's Controls tab: **Keyboard & Mouse** and **Controller**, opening on whichever is in use. `↓` from the sub-tabs scrolls a page too tall for the window |
 | Change how loud anything is | **Settings** on the main menu, or the pause menu's **Sound** tab, during a battle too: drag a slider, or select it and press `←` / `→`. Music, effects, the interface, ambience and voices each have one, under a master volume |
-| Turn the close cameras off, or down | **Settings** on the main menu, or the pause menu's System tab, during a battle too. **Targeting Camera** is the view over a squad member's shoulder as they line up an attack, on or off. **Action Cameras** is how many attacks are shown from close to as they happen: **Off**, **Kills Only**, every kill and a share of the other attacks (**Kills + 25%** or **Kills + 50%**), or **100%** |
+| Turn the close cameras off, or down | **Settings** on the main menu, or the pause menu's System tab, during a battle too. **Targeting Camera** is the view over a squad member's shoulder as they line up an attack, on or off. **Action Cameras** is how many attacks are shown from close to as they happen: **Off**, **Downs Only** (those that down or kill somebody), all of those and a share of the other attacks (**Downs + 25%** or **Downs + 50%**), or **100%** |
 | Close the pause menu | `Esc`, or **Return to Game** on the System tab |
 | Show or hide the tile grid | **Tile Grid** on the pause menu's System tab. The lines show in combat, and stay as set until the game closes |
 | Give up a battle | **Forfeit Match** on the pause menu's System tab. It counts as a loss, and whatever happened to the roster stays |
@@ -141,7 +142,8 @@ battles, as the table says, is changed from the main menu's Roster Management.
 | Lend a Hand / Name the Debt | As **Mark**: `Tab` / `Shift+Tab` go from one they could be used on to the next, or click one, and `Enter` / `Space`, a click on the one lined up or on the tick goes ahead. The tiles in reach are tinted. Lend a Hand is an [Infantry's](#the-freemen), and picks an ally; Name the Debt is a [dwarf's](#the-dwarven-guilds), and picks an enemy |
 | Inspire | With a [Freeknight's](#the-freemen) **Inspire**: `Enter` / `Space`, or the button over the action bar. The allies it would reach are marked |
 | Devotion | With a [Dark One's](#the-dark-ones) **Devotion**: those they have learned are listed over the action bar. `Tab` / `Shift+Tab` go from one to the next, or click one, and `Enter` / `Space`, the button or a second click takes it up |
-| Use Medkit | `Tab` / `Shift+Tab` cycle the wounded allies next to the squad member (or in reach, with a Support's **Long Toss**), then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
+| Stabilize | Only on the action bar while an ally who is [down](#going-down-and-dying) lies next to the squad member. `Tab` / `Shift+Tab` cycle them, or click one (left or right button) to line them up. Get them up with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside them |
+| Use Medkit | `Tab` / `Shift+Tab` cycle the wounded and downed allies next to the squad member (or in reach, with a Support's **Long Toss**), then the squad member themselves if wounded, or click another (left or right button) to line them up. Heal with `Enter` / `Space`, by clicking the one lined up, or by clicking the tick beside what they would gain. A left click on one of them heals or lines them up rather than selecting them. The cursor turns to a hand over them. The button's corner counts the uses the squad member can draw on where they stand: their own, and those of the squad members beside them with a Medkit |
 | See Additional Info on anyone | Point at a squad member, on the map or on their card, or at an enemy, and press `F`: their stats, equipment and skills. `F`, `Esc` or **Close** closes it (see [Additional Info](#additional-info)) |
 | React | During a reaction window, `1`–`4`, or a click on their odds, fires the squad member with that number beside them (their place on the squad panel), or has them strike, and `0`, or a click on **Continue**, lets the move carry on. There are 5 seconds to choose, counted down at the top of the screen. When a hit is about to land on someone with a [shield](#shields), or who can [parry](#the-scout), the same keys raise it, or parry, and `0` takes the hit. When an enemy is about to act in sight of a [Sharpshooter](#the-sharpshooter) with **Hair Trigger** on overwatch, they fire first, and `0`, or a click on **Hold fire**, lets the enemy go ahead. Someone who could do either of two things has a second number, `5`–`8`, for the second. A [Guildgunner](#the-dwarven-guilds) with **Second Barrel** is asked the same way whether to shoot again after a miss |
 | End the turn early | Hold `Shift` for a second, or hold **End Turn** in the top-right corner. Letting go calls it off, and with `Shift` so does pressing any other key |
@@ -178,6 +180,7 @@ closes it again.
 | Choose a class, or change it | `A` on the class, or on **Change** |
 | Learn a skill, hire, buy or sell | Hold `A` on it, or on its button, for 2 seconds |
 | Type a name or a host's address | `A` on its box opens a keyboard on the screen, which opens by itself when a name is asked for. D-pad or left stick moves over the keys and `A` types; `X` deletes, `Y` is a space, `L3` is Shift, `LB` / `RB` move the caret. `Menu` is Done, and accepts what was typed; `B` closes the keyboard |
+| Write lore | `A` on its box opens the same keyboard, with a key for a new line, `RT`. The right stick moves the caret too, up and down as well, and with Shift the row of digits has `! ? " : ; ( ) & / *`. `Menu` or `B` closes it, what was written kept. Without the keyboard, up / down scroll the text |
 | Go back a page, or cancel | `B` |
 | Close the pause menu | `B` or `Menu` |
 | Leave the battle report | `A`, `B` or `Menu` |
@@ -199,7 +202,8 @@ closes it again.
 | Devotion | `LB` / `RB` go from one to the next, and `A` takes it up |
 | Throw Grenade | The arc and the blast follow the cursor; `A` throws |
 | Mark / Name the Debt / Lend a Hand | `LB` / `RB` go from one they could be used on to the next, the cursor going with them, or put the cursor on one. `A` goes ahead |
-| Use Medkit | `LB` / `RB` cycle the wounded allies next to the squad member (or in reach, with a Support's **Long Toss**), and the squad member themselves if wounded, the cursor going with them, or put the cursor on one. `A` heals |
+| Stabilize | `LB` / `RB` cycle the allies who are [down](#going-down-and-dying) next to the squad member, or put the cursor on one. `A` gets them up |
+| Use Medkit | `LB` / `RB` cycle the wounded and downed allies next to the squad member (or in reach, with a Support's **Long Toss**), and the squad member themselves if wounded, the cursor going with them, or put the cursor on one. `A` heals |
 | See Additional Info on anyone | `Y`, with the cursor on them. `LB` / `RB` change tab, d-pad down scrolls or goes into the skill trees, and `Y`, `B` or `Menu` closes it |
 | React | In a reaction window, one squad member's odds have an `A` beside them: `LB` / `RB` pick another, `A` fires or strikes, or raises their shield or parries, `B` lets the move or the enemy's action carry on, or takes the hit. There are 5 seconds to choose |
 | End the turn early | Hold `View` for a second. Letting go, or pressing any other button, calls it off |
@@ -236,7 +240,7 @@ The first launch asks for your name. After that the game opens on the main menu:
 
 - **Rejoin Match**: only there after a crash in the middle of a match you had joined: goes back to it, with
   all the ground your squad had explored.
-- **Host Match**: choose a roster, and who goes if it has more than four. The page shows this computer's
+- **Host Match**: choose a roster, and who goes if it has more than four, or anybody on it is hurt. The page shows this computer's
   address for another player to join at, and once they have, their name and **Start Battle**. Until
   then **Start vs Enemy AI** begins a battle against the computer. **Fog of War**, on the same page, turns
   the [fog](#fog-of-war) off or on for either; it starts out on.
@@ -248,12 +252,14 @@ The first launch asks for your name. After that the game opens on the main menu:
   is, which the pause menu's Sound tab changes too. In full screen the
   resolution is how finely battles are drawn, scaled up to fill the screen.
 
-A roster opens on three tabs. **Characters** shows everyone on it, their details, equipment and
+A roster opens on four tabs. **Characters** shows everyone on it, their details, equipment and
 skills. There you can rename or dismiss a character, and rename or delete the roster; someone
 dismissed leaves their gear behind, but what they cost is not paid back. **Hire** takes on any of the faction's four [unit types](#factions),
 each at its own price, as often as you like. **Shop** sells every item without
 running out, and buys yours for half its price. A new hire carries nothing, so buy them a gun and
-equip it. Everything is saved as you do it.
+equip it. **Lore** is for the roster's story: a box to write as much of it as you like. Each character has
+one of their own, the last of their pages on the Characters tab. A character's lore goes with them when they die or are
+dismissed, and nobody you play against is sent any of it. Everything is saved as you do it.
 
 ### Playing another player
 
@@ -262,7 +268,7 @@ is all there is to it, though Windows may ask the host whether to let the game t
 Across the internet the host has a little to set up first: see
 [Playing over the internet](#playing-over-the-internet).
 
-- **Both squads fight for keeps**, any size against any other: deaths, thrown grenades, coins, experience
+- **Both squads fight for keeps**, any size against any other: deaths, wounds, coins, experience
   and a win's gold all stay with the roster, and each loss is saved as it happens.
 - **Who starts, and at which end, is drawn by lot.** A turn lasts two minutes, its last 30 seconds
   counted down at the top of the screen, and ends when they are up. The clock stops while anything
@@ -296,15 +302,17 @@ godot --headless --path vcom res://Scenes/DedicatedServer.tscn -- --port=27333
 
 The battle is `vcom/Scenes/TestMap.tscn`, a field with a house on it, walled in by forest. Against the
 computer your squad is at one end and four enemies about the rest, one of each unit type of a faction drawn at random; against another player the two squads
-start at either end. It ends when either side is wiped out, **Victory**
-or **Defeat**, and then a battle report before the main menu: what each character took, dealt, killed
-and earned, who died, and the gold it brought in. Forfeiting it, or closing the game, counts as a loss.
+start at either end. It ends when nobody on one side is left standing, **Victory**
+or **Defeat**, and then a battle report before the main menu: what each character took, dealt, downed
+and earned, who died and who is dying, and the gold it brought in. Forfeiting it, or closing the game, counts as a loss.
 
-What happens to a character in battle stays with them: a death takes
+What happens to a character in battle stays with them. Losing all their health puts them [down](#going-down-and-dying), and only somebody
+left dying too long is dead: a death takes
 them off the roster and puts their gear back in the inventory (what they are seen to drop on the
-battlefield is only for show). Wounds heal once the battle is over, and grenades and Medkits are never lost by being used. A victory earns the roster 10 gold, plus a gold for every coin still lying on
-the field (see [Coins](#coins)), plus whatever gold the survivors' skills find, called over each one's
-head as "+5 Gold". Forfeiting earns none of these. [Freemen](#the-freemen) can earn gold for kills too, there and then.
+battlefield is only for show). After every battle, won, lost or forfeited, everyone on the roster gets back half their HP (rounded up), whether they fought in it or not:
+the rest of their wounds go with them into the next. Grenades and Medkits are never lost by being used. A victory earns the roster 10 gold, plus a gold for every coin still lying on
+the field (see [Coins](#coins)), plus whatever gold the skills of those still standing find, called over each one's
+head as "+5 Gold". Forfeiting earns none of these. [Freemen](#the-freemen) can earn gold for enemies they down too, there and then.
 
 Characters earn experience, and every 100 becomes a skill point (the rest carries over), shown on the
 Skills tab as "Skills (1)". These are all the ways to earn it:
@@ -312,13 +320,13 @@ Skills tab as "Skills (1)". These are all the ways to earn it:
 | | Experience |
 |---|---|
 | Hitting an enemy with a shot, a reaction or a strike, even one their armor stops | 1 |
-| Killing an enemy, with a shot, a strike or a grenade, for each one killed | 10, the hit's 1 included |
+| Downing an enemy, or killing one outright, with a shot, a strike or a grenade, for each one | 10, the hit's 1 included. Once a battle for each enemy: downed again, they are worth the 1 of any hit |
 | Using an item: throwing a grenade, or healing with a Medkit, whoever's Medkit it was | 1 |
 | Still standing at the end of a battle, won, lost or drawn, but not forfeited | 50 |
 
-So a shot that kills earns 10, and a grenade that kills two enemies earns 21: 1 for the throw and 10 for each. A grenade's blast is no hit
-of its own: one that only hurts earns the 1 for being thrown. Killing one's own side earns nothing. It is
-earned there and then, and kept however the battle goes, by whoever lives to the end of it.
+So a shot that downs an enemy earns 10, and a grenade that downs two earns 21: 1 for the throw and 10 for each. A grenade's blast is no hit
+of its own: one that only hurts earns the 1 for being thrown. Downing one's own side earns nothing, nor does stabilizing. It is
+earned there and then, and kept however the battle goes, by whoever is not dead by the end of it.
 
 That tab lays out a skill tree for the character's [faction](#factions), their unit type, their Main Class and
 their Multi-Class, each headed by its name. A skill point learns any skill once every skill linked above it is
@@ -337,6 +345,30 @@ of that. What each can learn is below: the [Scout](#the-scout), the [Support](#t
 the [Heavy](#the-heavy).
 
 Their faction's tree and their unit type's come with them, and are a single path each: see [Factions](#factions), next.
+
+### Going down and dying
+
+**Nobody dies of losing all their health.** They go **down**: chunks are knocked off them, and they collapse on their tile. Someone has to get
+to them before it is too late. The same goes for both sides, and for the computer's units.
+
+- **Dying** is how near somebody is to dead, out of 5: one more each time they go down, and one more each time their side's turn starts with them
+  down. Past 5 they die, for good, and break apart where they lie. So whoever goes down for the first time has four of their side's turns to be reached in.
+  Whoever is at 5 and goes down again dies there and then.
+- **While down** they do nothing, see nothing and cannot be hurt any more: no shot, strike or blast touches them. Anyone can walk over them, but not
+  stop on their tile. If the ground goes from under them, they fall with it.
+- **Stabilize** is every unit's action, there on the action bar only while an ally who is down lies next to them (as a strike reaches). For one action it gets them
+  up with **1 HP**. Nothing is rolled.
+- **[Medkits](#medkits)** get them up as well, with as much health as they heal: from further off with **Long Toss**. An ally next to them can use the Medkits they are
+  lying on, too.
+- **Back up**, with every chunk in place again, they have one action that turn if it is their side's, and no reactions until their next. What
+  they were doing as they fell (overwatch, taking aim, a raised shield) is over, and so are marks on them and being stunned. Grudge Marks and their Devotion stay.
+- **Dying stays with them**, through that battle and into the next ones, until they have all their HP back: from a Medkit, or from the half everyone gets back
+  after a battle. A row of red pips shows it, over them while they are down, on their card and by their name on the roster.
+- **Weakened** is anybody who goes *into* a battle dying: -15 Aim, Melee Accuracy and Evasion (none of them under 0) until it is over, even if they are healed. So leave
+  them at home for one, if you can: whoever stays there heals as well.
+- **Downing an enemy counts as killing them** for everything that asks: experience, gold and skills.
+
+The computer's units go down by the same rules, but do not help each other up yet.
 
 ### Factions
 
@@ -374,7 +406,7 @@ None of them is much alone. They shoot together, stand together and get paid for
 
 | | Skill | Times | What it gives |
 |---|---|---|---|
-| Everyone | **Unmatched Greed** | 3 | Coins the character walks on are worth 2 gold; then every kill pays 2 gold; then 5 gold after every battle they live through |
+| Everyone | **Unmatched Greed** | 3 | Coins the character walks on are worth 2 gold; then every enemy they down pays 2 gold, once each a battle; then 5 gold after every battle they are still standing at the end of |
 | | **Assist** | 3 | When the character shoots, an ally they can see within 4 tiles can shoot the same target too, for a reaction, at −15 to hit; then without the −15; then sure to hit |
 | | **Carrying Voice** | 4 | Allies can assist from 8 tiles; then 12; then 16; then any distance |
 | | **Concentrated Fire** | 4 | Allies who assist do +1 damage; then +2; then +3; then +4 |
@@ -434,7 +466,7 @@ many they have. They do nothing by themselves: the dwarves' skills count them.
 | | **Never Lowered** | 1 | Their shield is always raised, for no reaction |
 
 - **An attack gives its marks once it is over**, however many rounds or people it hit each dwarf with: 1 for a hit, 2 for a critical one to a dwarf with both skills. Grenades, grazes and
-  hits that armor stops count, and so does one that kills.
+  hits that armor stops count, and so does one that downs them. They stay on an enemy who goes down.
 - **Second Barrel** asks, with the odds of the second shot and 5 seconds to choose. It is at full odds, and costs a reaction and a round. A machine gun
   has to miss with all five.
 - **Never Lowered** gives way only to a Heavy's **All Out Attack**, until the next turn.
@@ -466,11 +498,11 @@ Each may give themself to something once a battle, and is the better for it. Tho
 | Lord | **Fearsome** | 3 | With any Devotion, enemies they can see within 4 tiles have −2 Aim, Melee Accuracy and Evasion; then −5; then −10 |
 | | **Long Shadow** | 4 | Fearsome reaches 8 tiles; then 12; then 16; then any distance |
 | | **Fed by Pain** | 1 | With any Devotion, +1 Strength for the rest of the battle each time an attack hurts them |
-| | **Refuse to Die** | 1 | With any Devotion, the first attack that would kill them leaves them on 1 HP |
+| | **Refuse to Die** | 1 | With any Devotion, the first attack that would down them leaves them on 1 HP |
 
 - **What a Lord or a Chosen does to those near them goes by where everyone is at that moment**: step out of reach or out of sight and it stops. A skull marks whoever is in it, and pointing at the
   Lord or the Chosen shows how far it goes. It never takes Evasion below 0, nor a move below 1 tile.
-- **Refuse to Die** holds through the whole of the attack that would have killed them, all five rounds of a machine gun's too. The next can kill them.
+- **Refuse to Die** holds through the whole of the attack that would have downed them, all five rounds of a machine gun's too. The next can down them.
 - A Cultist cannot fire the Heavy Machine Gun, which takes 3 actions, until they are **Frenzied**.
 
 ### The Scout
@@ -482,7 +514,7 @@ One skill to start with, **Mobility**, and three paths of three from there, each
 | Start | **Mobility** | 4 | +1 Move on the first move of each turn; then +2; then +3; then +1 Move on every move, and +2 more on the first |
 | Left | **Elusive** | 2 | +2 Evasion for each enemy the character can see; then +5 |
 | | **Lightning Reflexes** | 1 | The first overwatch shot at the character each turn misses. Whoever would fire it is shown 0%, and why |
-| | **Hit and Run** | 1 | Every kill on the character's own turn gives a free move |
+| | **Hit and Run** | 1 | Every enemy downed on the character's own turn gives a free move |
 | Middle | **Flanker** | 4 | +1 damage with guns against flanked targets; then +2; then +5; then +10 |
 | | **Target Rich** | 2 | +2 Aim for each enemy the character can see; then +5 |
 | | **Opportunist** | 2 | +2% chance of a critical hit with guns for each enemy the character can see; then +5% |
@@ -494,8 +526,8 @@ One skill to start with, **Mobility**, and three paths of three from there, each
 - **Enemies the character can see** are those with a clear line to them within 20 tiles, by the character's own eyes: what the
   rest of the squad sees does not count.
 - **Free moves** show as green arrowheads on the squad member's card. Each is one action's worth of walking, for nothing.
-  They are used before actions, and are gone when the turn ends. The tiles they reach are green. A grenade that kills two gives two; a kill
-  by a reaction gives none.
+  They are used before actions, and are gone when the turn ends. The tiles they reach are green. A grenade that downs two gives two; one
+  downed by a reaction gives none.
 - **Bladestorm** needs a melee weapon and an unspent reaction, and nothing else: it is always ready. When an enemy starts from,
   passes or stops on a tile next to the character, a [reaction window](#reactions-and-overwatch) opens with the odds of the strike. A hammer
   that pushes them ends their move.
@@ -551,8 +583,8 @@ One skill to start with, **Aim**, and three paths of three from there: high grou
 | Left | **High Ground** | 4 | Sniper Rifle only: +1 more to hit for every level the character is above their target; then +2; then +3; then +4 |
 | | **Plunging Fire** | 4 | Sniper Rifle only: shots do +1 damage for every 2 levels above the target; then 1 for every level; then 3 for every 2; then 2 for every level |
 | | **Keen Eye** | 4 | Shots ignore 5 of the Aim that cover and hunkering down take off; then 10; then 20; then 30 |
-| Middle | **Hair Trigger** | 4 | Overwatch can also fire at an enemy about to shoot; then to throw a grenade; then to use a Medkit; then to strike |
-| | **Clean Kill** | 2 | Every kill on the character's own turn gives back an action; then a kill made with a reaction gives that reaction back too |
+| Middle | **Hair Trigger** | 4 | Overwatch can also fire at an enemy about to shoot; then to throw a grenade; then to use a Medkit or stabilize somebody; then to strike |
+| | **Clean Kill** | 2 | Every enemy downed on the character's own turn gives back an action; then downing one with a reaction gives that reaction back too |
 | | **Quickdraw** | 2 | The first shot each turn costs 1 action less; then none |
 | Right | **Low Profile** | 1 | Half cover counts as full cover for the character |
 | | **Go to Ground** | 1 | The character hunkers down for free at the end of your turn, if they are in cover and did not attack in it |
@@ -566,10 +598,10 @@ One skill to start with, **Aim**, and three paths of three from there: high grou
 - **Keen Eye** takes at most what the cover is worth, the 20 for hunkering down behind it included: at 30, half cover does nothing
   and full cover takes off 10, or 10 and 30 with the target hunkered down.
 - **Hair Trigger** stops an enemy the character can see and shoot just before they act, and asks whether to
-  [fire first](#reactions-and-overwatch). If that kills them, or leaves them unable to go on, their action never happens. It works on
+  [fire first](#reactions-and-overwatch). If that downs them, or leaves them unable to go on, their action never happens. It works on
   enemies' reactions as well, on anyone's turn, so two Sharpshooters can answer each other until one side is out of reactions.
-- **Clean Kill** works with any kill, by gun, blade or grenade. A character still on overwatch after a kill given back can go on firing for as long as each
-  shot kills and there are rounds left.
+- **Clean Kill** works by gun, blade or grenade, and every time an enemy is downed, one who was helped up again too. A character still on overwatch after a reaction
+  given back can go on firing for as long as each shot downs somebody and there are rounds left.
 - **Quickdraw** counts the first shot with any gun. One that costs nothing can be taken with no actions left, and your turn does not end by itself
   while somebody has one to take. Going on overwatch gives it up.
 - **Go to Ground** and **Dug In** count a shot, a strike or a thrown grenade as attacking.
@@ -597,8 +629,8 @@ One skill to start with, **Strong Arm**, and three paths of three from there: st
   Pistol, the one gun for one hand, gets nothing.
 - **Unleash** costs 3 actions whatever the gun, and needs at least a round in it. All its shots are at the odds you are shown: five from a full Rifle, seven from a Pistol,
   three bursts of five from a Heavy Machine Gun. **Each shot is an attack of its own**: each may be critical, stun, be met with a [shield](#shields), or be
-  [fired first at](#reactions-and-overwatch) by an enemy Sharpshooter. If the target dies, the rest of the magazine goes past where they stood all the same. Only when the target
-  is still alive and can no longer be seen does the character stop, and keep the rounds left.
+  [fired first at](#reactions-and-overwatch) by an enemy Sharpshooter. If the target goes down, the rest of the magazine goes past where they stood all the same. Only when the target
+  is still up and can no longer be seen does the character stop, and keep the rounds left.
 - **All Out Attack** costs one action and needs a melee weapon. Until your turn ends the character's strikes do twice the damage, Strength and the weapon's rules included, before
   the target's Armor and Defense. Until your next turn starts they have no Armor, Defense or Evasion, every shot finds them in the open whatever they stand behind, and they can neither raise a
   shield nor hunker down, with a Tower Shield either. If they were hunkered down they get up. A red badge on their card shows it. The double damage is for your own turn, so a
@@ -611,13 +643,13 @@ One skill to start with, **Strong Arm**, and three paths of three from there: st
 As in XCOM 2, lining up a **Shoot** or a **Strike** takes the view over the squad member's shoulder. If the shot has
 to be taken from beside their cover, they step out to it as you aim. At the bottom are the chance to hit and
 everything it is made of, the damage, what adds to it and what the target's Armor and Defense take off it, what a
-critical hit would do, and how much health a plain one would leave, or that it kills. The target's name and health are over their head. At the bottom right is a head for each
+critical hit would do, and how much health a plain one would leave, or that it downs them (or kills, for one who is at 5 of dying already). The target's name and health are over their head. At the bottom right is a head for each
 enemy you could attack, with the odds on it, there while you are only looking about as well.
 
-**Every kill, and 25% of the other attacks, is shown from close to as it happens**: shots, strikes, grenades,
-reaction shots, and what the enemy does to you. Kills and reaction shots are shown in slow motion. Any key skips it.
+**Every attack that downs or kills somebody, and 25% of the others, is shown from close to as it happens**: shots, strikes, grenades,
+reaction shots, and what the enemy does to you. Those and reaction shots are shown in slow motion. Any key skips it.
 Whether an attack is shown so from the start says nothing of how it will go. Both cameras can be turned off, and
-the second turned down to kills only, or up to 50% or 100% (see [Menus](#menus)).
+the second turned down to the first sort only, or up to 50% or 100% (see [Menus](#menus)).
 
 Where a wall, a roof or somebody would be in the way, the view takes another angle, and with none that shows it
 clearly stays above. Squad mates close by are faded. In the fog of war, the distance is lost in haze from close to.
@@ -627,14 +659,14 @@ this changes the rules, or gives anyone more time.
 
 ### Actions and gear
 
-Which actions a squad member has depends on what they have equipped. Everyone can **Move** and
-**Hunker Down**, and some skills bring an action of their own. **Shoot**, **Overwatch** and **Reload** need a gun (see [Guns](#guns)) in a weapon slot. **Strike**
+Which actions a squad member has depends on what they have equipped. Everyone can **Move**,
+**Hunker Down** and **Stabilize** an ally who is [down](#going-down-and-dying) beside them, and some skills bring an action of their own. **Shoot**, **Overwatch** and **Reload** need a gun (see [Guns](#guns)) in a weapon slot. **Strike**
 needs a [melee weapon](#melee-weapons) in a weapon slot, and is greyed out until an enemy stands next
 to the squad member. A [shield](#shields) goes in a weapon slot too, and gives a reaction, Raise Shield. Every gun but the Pistol, and the Greatsword, the Great Axe and the Great Hammer, are **two-handed**: a squad member
-can carry only one two-handed weapon, with a one-handed weapon or a shield beside it, unless they are a [Heavy](#the-heavy) with **Giant's Grip**. A squad member with neither gun nor melee weapon can only move and hunker down. **Throw Grenade**
+can carry only one two-handed weapon, with a one-handed weapon or a shield beside it, unless they are a [Heavy](#the-heavy) with **Giant's Grip**. A squad member with neither gun nor melee weapon can only move, hunker down and stabilize. **Throw Grenade**
 needs a grenade (the Frag Grenade) in an item slot. Each can be thrown once a battle, and is back for the next. **Use Medkit** needs a Medkit in an item slot, or
 a squad member with a Medkit use left standing next to them (it comes and goes as they move). It is
-greyed out until the squad member is wounded or a wounded ally stands next to them, and once there is
+greyed out until the squad member is wounded or a wounded or downed ally is next to them, and once there is
 no Medkit use left to draw on, theirs or a neighbour's (see [Medkits](#medkits)).
 
 What a squad member carries shows on them: the gun in their hands, a sword, axe or hammer slung across their back
@@ -644,8 +676,9 @@ shot they turn to the target with their gun raised, and they run, hop up and dow
 half cover and press up to full cover, facing the nearest enemy. A unit that a shot can only see
 where it leans out of its cover (see [Line of sight and cover](#line-of-sight-and-cover)) is seen
 doing it: it steps to the end of its cover and leans out round it, looking at whoever is aiming,
-from the moment it is targeted until the shot is over. Whoever dies, squad member or enemy,
-breaks apart where they stand into a heap of chunks in their colour, knocked the way the killing blow
+from the moment it is targeted until the shot is over. Whoever goes [down](#going-down-and-dying) loses a tenth of
+themselves in chunks and slumps on their tile, and the chunks fly back as they are helped up. Whoever dies, squad member or enemy,
+breaks apart where they stand or lie into a heap of chunks in their colour, knocked the way the killing blow
 went: back from a shot, along a weapon's swing, outward from a grenade. What they carried drops whole
 beside them, and later shots and grenades wear it away like a crate's boards. It all stays for the
 rest of the fight, and a grenade throws it about. None of it changes the rules: a shot, strike or throw
@@ -706,8 +739,8 @@ against your moves.
 A [Scout](#the-scout) with **Bladestorm** may strike an enemy moving next to them in the same window, on overwatch or not.
 
 A [Sharpshooter](#the-sharpshooter) with **Hair Trigger** may also fire at an enemy who is about to shoot, and with more of
-it about to throw a grenade, use a Medkit or strike. Everything slows down before the enemy acts, the top of the screen says who is about to do
-what, and the same keys fire, or hold fire with `0`. There are 5 seconds, as for a move. The shot comes first: if it kills the
+it about to throw a grenade, use a Medkit, stabilize somebody or strike. Everything slows down before the enemy acts, the top of the screen says who is about to do
+what, and the same keys fire, or hold fire with `0`. There are 5 seconds, as for a move. The shot comes first: if it downs the
 enemy, they never act, and nothing is spent for what they did not do.
 
 A reaction shot costs **15 aim** (the **Reaction** term below), for being snapped off at a moving
@@ -834,7 +867,7 @@ A shield goes in a weapon slot, beside any weapon, and gives its bearer a reacti
 strike or a blast is about to hit them, on anyone's turn, the fight slows to a crawl and you have **5 seconds** to
 raise it or take the hit; the prompt says the least and the most you would take either way. A raised shield's Defense comes off that hit and every
 other until the end of the turn. It uses up the squad member's reaction, so whoever raises a shield is no longer on
-overwatch, and whoever has fired theirs cannot raise one. You are not asked when the hit is sure to kill them all the same.
+overwatch, and whoever has fired theirs cannot raise one. You are not asked when the hit is sure to down them all the same.
 
 With a **Tower Shield** a squad member can **Hunker Down** anywhere, even out in the open. Behind the planted shield
 they are in full cover from every side, hunkered, and cannot be flanked, until they move or their next turn starts.
@@ -1053,7 +1086,7 @@ in Full-Plate.
 **How much damage a hit does is rolled**, as in XCOM 2. Every weapon has a **Spread**, for now 1 for all of them, grenades
 too: a hit does any number from that much under the weapon's damage to that much over it, each as likely. Everyone hit
 gets a roll of their own, and so does each round of a machine gun. While you aim you see the least and the most it would
-do, whether that kills, may kill or how much health it leaves, and over the target's head the health it would take pulses,
+do, whether that downs them, may down them or how much health it leaves, and over the target's head the health it would take pulses,
 faintly where only a high roll takes it. Some [guns](#guns) lose damage with distance as well.
 
 **A hit may be a critical one**, which does **half as much damage again** (rounded down) before Armor and Defense come
@@ -1116,13 +1149,13 @@ The throw range is the same for every grenade (`Throwing.RANGE` in
 ### Medkits
 
 A **Medkit** is bought in a roster's Shop (see [Rosters and matches](#rosters-and-matches)). Equipped in an item slot, it gives the
-squad member **Use Medkit**: for one action, heal themselves, or a wounded ally standing on one of the
+squad member **Use Medkit**: for one action, heal themselves, or a wounded or [downed](#going-down-and-dying) ally on one of the
 eight tiles around them, up to a level above or below (a strike's reach), by **4 HP**, never above
 the most. It is lined up from above, with a green line and reticle to the ally, and the panel over
 them shows their health now and after, and the HP they would gain.
 Nothing is rolled: it always works. The squad member takes the medkit off their belt and holds it
 out, and **+4 HP** (or less, for an ally nearly whole) is called over the ally in green as they mend.
-Healing mends the character too, so it lasts after the battle as any wound does.
+Healing mends the character too, so it lasts after the battle as any wound does. **An ally who is down gets up** with as much health as it heals.
 
 - **Themselves too.** A wounded squad member is on offer to their own medkit, after the allies
   beside them: the reticle and panel sit over them, with no line, and they press the medkit to their
@@ -1134,7 +1167,7 @@ Healing mends the character too, so it lasts after the battle as any wound does.
 - **A [Support](#the-support) does all of it better**, with the Medkits they carry and any used on them: they heal more, can each be used up to
   5 times a battle, and be thrown up to 16 tiles.
 - **Shared with those beside them.** A squad member standing next to someone whose Medkits have a
-  use left gets **Use Medkit** too, even with no Medkit of their own, for as long as they stand there.
+  use left, up or down, gets **Use Medkit** too, even with no Medkit of their own, for as long as they stand there.
   They heal as the carrier would (themselves, or a wounded ally next to *them*), for one of their own
   actions, but the use is the carrier's: once a neighbour has spent a carrier's last use, the carrier
   has none left either. A squad member with Medkits of their own uses theirs first, and only then a
@@ -1252,13 +1285,14 @@ of it.
   stains it.
 - **Pools.** Blood runs where it lands, voxel by voxel: it pools on flat ground, runs over an edge
   and down the wall below, and fills the bottom of a crater. Blood landing in a pool makes it bigger.
-- **The dead bleed out.** A second after someone dies, once their chunks have mostly landed, a pool
-  about two tiles across spreads out over a few seconds where they stood.
+- **The downed bleed out.** A second after someone goes down, a pool about two tiles across spreads out over a few seconds under them, or where they
+  stood if they died there and then.
 - **Blood goes with what it is on.** A bloody crate breaks into bloody boards, a bloody block falling
   takes its blood with it, earth shot out of a pool flies off as red lumps, a bloodied soldier breaks
   into chunks red where they bled, and their dropped gear keeps its blood.
 
-Enemies are slate grey, so their wounds show.
+Every unit type has a model and colours of its own, on either side, and the computer's have a red marker over them. A unit with no
+model of its own is plain grey as an enemy, so its wounds show.
 
 ### Time of day and lamps
 
@@ -1313,7 +1347,7 @@ the shot is lined up, and kept until the trigger goes.
 further, and each is checked against the voxels as they are drawn: nothing in the way, nothing touching it, the head
 of whoever it is about in sight and on the screen, and nobody face on, as they have no faces. The best is taken, and
 if none will do the battle is seen from above. What comes of an attack never decides how it opens, so the camera
-cannot give a kill away before it lands.
+cannot give away that somebody goes down before it lands.
 
 **Where a miss goes is settled when it is fired, XCOM 2's way.** XCOM: Enemy Unknown flew a real
 projectile and damaged whatever it bumped into on the way; XCOM 2 works the whole path out first and
@@ -1434,10 +1468,10 @@ vcom/                     the Godot project
                           among them)
     Blood/                blood: wounds, the spray, and the pools it runs into
     Actions/              the action bar's actions: Move, Shoot, Strike, Overwatch, Reload, Hunker
-                          Down, Throw Grenade, Use Medkit, and the skills': Mark, Aim, Unleash, All Out Attack,
+                          Down, Throw Grenade, Use Medkit, Stabilize, and the skills': Mark, Aim, Unleash, All Out Attack,
                           Lend a Hand, Inspire, Name the Debt and Devotion
     Audio/                every sound and piece of music: what there is, how loud, and playing it
-    Characters/           the rigged voxel figure every unit wears: its rig, animations and how it is baked
+    Characters/           the rigged voxel figures units wear: their rig, animations and how they are baked
     Items/                items: weapons, armor, grenades, and the inventory
     Roster/               characters, factions and what they teach, rosters and saving them
     UI/                   HUD and menus, built in code rather than scenes, and the gamepad's prompts
@@ -1454,7 +1488,9 @@ vcom/                     the Godot project
     TestMap.tscn          the battle: a field and a house in a ring of forest
     DedicatedServer.tscn  a server with nobody playing on it
     LineOfSightTest.tscn  harness for the sight and shot rules
-    Character_Bigger.tscn the figure every unit wears, baked from Characters/Character_Bigger.vox
+    Character_Bigger.tscn the plain figure, baked from Characters/Character_Bigger.vox
+    Dwarf*.tscn, Freeman*.tscn, Freeknight.tscn, Dark*.tscn
+                          each unit type's own, made in characters/
     Destruct_*.tscn       the pieces a breakable block breaks into
 MagicaVoxel/              source .vox art
   Blocks/, Plants/, Items/
@@ -1464,12 +1500,12 @@ MagicaVoxel/              source .vox art
                           made from the wall by make_windows.py
   Lamps/                  the street lamp, drawn whole, and the script that cuts it into the game's
                           three pieces
-  Characters/             the figure every unit wears, Character_Bigger.vox, and the first one,
+  CharacterInspiration/   reference pictures, the plain figure, Character_Bigger.vox, and the first one,
                           BaseCharacter.vox, which it replaced
 Icons/                    placeholder icons, black and white, for the UI to draw on; those it uses are
                           copied to vcom/UI/Icons/
 Docs/                     each subsystem in full, split out of CLAUDE.md: ammo, blood, the two
-                          cameras, destruction, the factions, the fog of war, the gamepad, glass and windows, grenades, the HUD,
+                          cameras, destruction, going down and dying, the factions, the fog of war, the gamepad, glass and windows, grenades, the HUD,
                           hunkering down, levels, the level editor, lights and the time of day, medkits, melee weapons, menus,
                           multiplayer, the roster, seeing inside buildings, shooting, skills, sound and voxel
                           models

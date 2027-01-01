@@ -18,7 +18,7 @@ as the battle begins (one use each, so two give two) and one more in `spend_medk
 in `Unit.equipment`, on the figure's belt and on the character, and the next battle starts the count
 again. Nothing is kept on the character (the user's: "only once per mission, per Medkit given to a
 character"). The action is laid out as `StrikeAction` (the user's: "similarly to how a character with a
-melee weapon chooses the target"): its targets are the living allies in `ally_group` (`players`) that
+melee weapon chooses the target"): its targets are the allies, up or down (`Docs/DYING.md`), in `ally_group` (`players`) that
 `Unit.is_wounded()` (health short of `max_health`), next to the unit as `Tactics.is_next_to()` has it,
 nearest first, then the unit itself if it is wounded (`UseMedkitAction._patients()`; the user's "let the
 Medkit heal the character holding it as well"; last, so an ally beside comes up first, as my call); Tab /
@@ -52,7 +52,7 @@ A use can be borrowed (the user's: "allow allies next to a character holding a M
 Medkit' action, even if they are not equipped with one"; their own uses first; "it should still use 1
 usage ... for the unit equipped with the Medkit", so a carrier whose last use a neighbour spent has none
 left). Whose use the action spends is `UseMedkitAction.supplier(unit, target)`: the first of `_sources(unit)` with a use
-left for that target and in reach of them, the unit itself first if it carries any, then the living squad members in `ally_group`
+left for that target and in reach of them, the unit itself first if it carries any, then the squad members, up or down, in `ally_group`
 next to it (`Tactics.is_next_to()`) who do, in the group's order, which is the squad's. So the
 action is granted (`is_granted()`, overriding the tag test) to a carrier always and to anyone else only
 while somebody beside them has a use to lend, and available only with somebody to treat; its targets are the unit's own, as
@@ -67,6 +67,9 @@ the player not choosing; the count on the button including the neighbours'; the 
 appearing in the borrower's hand while the lender's figure does nothing and keeps its own on its belt;
 and a carrier's spent use being taken before a neighbour's whenever it has one left, as "use their
 usages first" reads.
+
+**An ally who is down gets up** with as much health as it would heal (the user's: `Docs/DYING.md`), at any reach it has, and the message says `revived`. Kneeling to them the figure uses it low; the panel says
+"Down → 4 HP" and its button **Revive**. Somebody down goes on lending their own medkits to whoever is next to them, for anybody in reach, themselves included; the dead lend nothing.
 
 ## With a Support's skills
 
@@ -123,7 +126,7 @@ the hand between the clip's `take` and `stow` as the game does; which one a figu
 
 ## Known gaps
 
-- A medkit heals its user or an ally in reach, and only in battle: everyone is mended for nothing once one is over.
+- A medkit heals its user or an ally in reach, and only in battle: everyone gets half their health back for nothing once one is over.
   Tossed, it flies straight through whatever leaning out saw past, since it goes from tile to tile.
   A borrower cannot choose whose medkit to draw on (the first in the squad's order whose will do lends), the
   lender's figure takes no part, and the borrower's hand reaches to its own belt for a kit that is not

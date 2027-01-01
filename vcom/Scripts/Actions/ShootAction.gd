@@ -178,7 +178,7 @@ func why_not(unit: Unit) -> String:
 		return "Out of rounds: reload first."
 	var line_of_sight := LineOfSight.new(controller.grid.board)
 	if _enemies().any(func(enemy: Combatant) -> bool:
-			return enemy.is_alive() and line_of_sight.is_only_too_far(unit.state, enemy, which)):
+			return enemy.is_up() and line_of_sight.is_only_too_far(unit.state, enemy, which)):
 		return "Out of range: the %s only does damage under %d tiles away." % [
 			unit.guns[which].display_name, int(unit.guns[which].reach())]
 	return "No clear shot at any enemy your squad can see."

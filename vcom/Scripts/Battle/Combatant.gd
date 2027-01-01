@@ -37,9 +37,16 @@ const FACTION_REACH := 4
 ## What Uncanny Survival adds to Evasion, and Beyond Perfection to the chance to hit.
 const UNCANNY_EVASION := 20
 const BEYOND_PERFECTION := 5
-## The gold a coin is worth to somebody with Unmatched Greed, and an enemy killed.
+## The gold a coin is worth to somebody with Unmatched Greed, and an enemy downed.
 const GREEDY_COIN := 2
 const GREEDY_KILL := 2
+## What somebody who went into the battle still dying loses of their Aim, their Melee Accuracy and their Evasion, none of
+## them going below 0, until it is over ([member weakened]).
+const WEAKENED := 15
+## The health somebody downed is brought up with by being stabilized, and the actions whoever is brought up, in whatever
+## way, has for the rest of the turn it happens in.
+const STABILIZED_HEALTH := 1
+const ACTIONS_ON_RISING := 1
 ## What a map gives a unit it places itself ([method placed]).
 const PLACED_STATS: Array[StringName] = [
 	&"max_health", &"defense", &"actions_per_turn", &"move_range", &"sight_range", &"weapon", &"ai", &"aim",
@@ -70,6 +77,9 @@ var who: Character:
 		_amounts.clear()
 var display_name := "Unit"
 var color := Color.WHITE
+## The scene of the figure it is seen as ([member Character.figure]). Nothing in the rules
+## reads it.
+var figure := ""
 
 var max_health := 10
 var defense := 0
@@ -96,6 +106,13 @@ var height_bonus := 5
 var health := 0:
 	set(value):
 		health = clampi(value, 0, max_health)
+## How near it is to dying for good: one more each time it goes down ([method go_down]) and each time a turn of its side's
+## starts with it down, and dead once it is past [constant Character.DYING_LIMIT]. Nothing takes it back but being at full
+## health again ([method heal]), in this battle or between two.
+var dying := 0
+## Whether it was dying as the battle began: it is the worse for that until the battle is over, whatever becomes of its
+## health ([constant WEAKENED]).
+var weakened := false
 var actions := 0:
 	set(value):
 		actions = clampi(value, 0, actions_per_turn)
@@ -104,7 +121,7 @@ var actions := 0:
 ## the first ([method move_tiles]).
 var moves := 0
 ## The moves it has to make for nothing, before it spends any action on one: one for every enemy it
-## has killed this turn, with the skill for it ([constant Abilities.HIT_AND_RUN]). They are
+## has downed this turn, with the skill for it ([constant Abilities.HIT_AND_RUN]). They are
 ## good for walking alone, and gone with the turn.
 var free_moves := 0
 ## How many shots it has taken this turn with each of its [member guns], and strikes with each
@@ -162,7 +179,7 @@ var has_inspired := false
 var devotion := &""
 ## The Strength being hurt has given it so far ([constant Abilities.FED_BY_PAIN]), for the rest of the battle.
 var fed := 0
-## Whether it has lived through what would have killed it ([constant Abilities.REFUSE_TO_DIE]): it may once a battle.
+## Whether it has stayed up through what would have downed it ([constant Abilities.REFUSE_TO_DIE]): it may once a battle.
 var refused := false
 ## The Grudge Marks on it, by the side that holds them against it: there for the battle, however many.
 var grudges := {}
@@ -245,14 +262,22 @@ var _hurt_already := false
 
 
 ## Someone of a roster's, as they enter a battle: their name, colour, stats with
-## their skills counted, and what they wear and carry. They come as hurt as
-## they left the last one, but alive.
+## their skills counted, and what they wear and carry. They come as hurt, and as near to dying,
+## as they are on it ([method take_wounds]).
 static func of(whose: Character) -> Combatant:
 	var made := Combatant.new()
 	made.take_character(whose)
 	made.ready_up()
-	made.health = maxi(whose.health, 1)
+	made.take_wounds(whose)
 	return made
+
+
+## Is as hurt as [param whose] roster has them, though up, and dying as they are: the worse for it all through the battle
+## if they are at all.
+func take_wounds(whose: Character) -> void:
+	health = maxi(whose.health, 1)
+	dying = whose.dying
+	weakened = dying > 0
 
 
 ## Takes on [param whose] name, colour, stats and equipment: it begins with the first gun
@@ -262,6 +287,7 @@ func take_character(whose: Character) -> void:
 	character = whose.uid
 	display_name = whose.display_name
 	color = whose.color
+	figure = whose.figure
 	for stat in TYPE_STATS:
 		set(stat, whose.total(stat))
 	equipment = []
@@ -272,10 +298,11 @@ func take_character(whose: Character) -> void:
 	take_in_hand()
 
 
-## Becomes one of [param type], a unit type for hire, by name and stats, keeping its weapon, and is ready to fight as that:
+## Becomes one of [param type], a unit type for hire, by name, looks and stats, keeping its weapon, and is ready to fight as that:
 ## one of the computer's, who is nobody's character and has no skills.
 func take_type(type: Character) -> void:
 	display_name = type.display_name
+	figure = type.figure
 	for stat in TYPE_STATS:
 		set(stat, type.total(stat))
 	ready_up()
@@ -313,7 +340,7 @@ static func placed(unit: Unit, path: String, at: Vector3) -> Combatant:
 		made.carry_only_weapon()
 	made.ready_up()
 	if unit.character != null:
-		made.health = maxi(unit.character.health, 1)
+		made.take_wounds(unit.character)
 	made.position = at
 	return made
 
@@ -513,8 +540,65 @@ func told_position() -> Vector3:
 	return _position
 
 
-func is_alive() -> bool:
+## Whether it is on its feet: it can act, see and be attacked. One that is not is down ([method is_down]) or dead
+## ([method is_dead]), and nearly everything there is to ask of a unit is only for those who are up.
+func is_up() -> bool:
 	return health > 0
+
+
+## Whether it is dead, and gone for good.
+func is_dead() -> bool:
+	return dying > Character.DYING_LIMIT
+
+
+## Whether it lies where it fell, out of the fight but not dead: others may walk over it, though not stop on it, and bring
+## it up again ([method get_up]).
+func is_down() -> bool:
+	return health <= 0 and not is_dead()
+
+
+## What it loses of [param stat], one of those it is the worse for having gone into the battle dying
+## ([member weakened]): never more than there is.
+func weakened_by(stat: int) -> int:
+	return clampi(stat, 0, WEAKENED) if weakened else 0
+
+
+## Goes down, its health gone, a step nearer to dying, which may be the last. With it goes whatever it was doing, and
+## whatever others had done to it that is for somebody on their feet. What it has spent this battle, the rounds it has left,
+## its Devotion and the grudges held against it stay.
+func go_down() -> void:
+	health = 0
+	dying += 1
+	actions = 0
+	reactions = 0
+	free_moves = 0
+	overwatching = false
+	stunned = false
+	all_out = false
+	doubling = false
+	inspired = Vector3i.ZERO
+	marks = {}
+	_may_regain = false
+	lose_footing()
+	lower_shield()
+
+
+## Is brought up again with [param with] health, and has [constant ACTIONS_ON_RISING] to act with this turn, but no
+## reactions before its next. Returns the health it has.
+func get_up(with: int) -> int:
+	heal(maxi(with, 1))
+	actions = ACTIONS_ON_RISING
+	reactions = 0
+	lower_shield()
+	return health
+
+
+## A turn of its side's has begun with it down: it is a step nearer to dying, which may be the last.
+func lie_through_turn() -> void:
+	dying += 1
+	moves = 0
+	forget_attacks()
+	has_inspired = false
 
 
 func carries(tag: StringName) -> bool:
@@ -561,7 +645,7 @@ func can_parry() -> bool:
 
 
 func _can_strike_out_of_turn() -> bool:
-	return is_alive() and reactions > 0 and blade() != null
+	return is_up() and reactions > 0 and blade() != null
 
 
 ## Whether it may move as part of a strike, and strike whoever it gets to.
@@ -585,10 +669,10 @@ func spend_reaction() -> void:
 
 
 ## Gives back the last reaction it spent, once at the most, and has it on overwatch again if it was as it spent
-## it and still has a round to fire: one that killed somebody, with the skill for that
+## it and still has a round to fire: one that downed somebody, with the skill for that
 ## ([constant Abilities.CLEAN_KILL]), or that came to nothing before it could be made.
 func regain_reaction() -> void:
-	if not _may_regain or not is_alive():
+	if not _may_regain or not is_up():
 		return
 	_may_regain = false
 	reactions = mini(reactions + 1, reactions_per_turn())
@@ -598,7 +682,8 @@ func regain_reaction() -> void:
 ## Whether its overwatch is for whoever is about to do [param deed] as well, by the kind of message that tells of
 ## it, and not only for whoever walks ([constant Abilities.HAIR_TRIGGER]).
 func reacts_to(deed: String) -> bool:
-	var level := TRIGGERS.find(deed)
+	# Bringing somebody up is all one, with a medkit or without.
+	var level := TRIGGERS.find("heal" if deed == "stabilize" else deed)
 	return level >= 0 and ability_level(Abilities.HAIR_TRIGGER) > level
 
 
@@ -735,7 +820,7 @@ func debt_reach() -> int:
 ## ([constant Abilities.SECOND_BARREL]).
 func can_shoot_again(target: Combatant) -> bool:
 	return (
-		is_alive() and target.is_alive() and reactions > 0 and can_fire() and target.grudge_of(side) > 0
+		is_up() and target.is_up() and reactions > 0 and can_fire() and target.grudge_of(side) > 0
 		and ability_level(Abilities.SECOND_BARREL) > 0)
 
 
@@ -830,7 +915,7 @@ func lend_reach() -> int:
 
 ## Whether it has room for an action more: never above what it has for a turn.
 func wants_action() -> bool:
-	return is_alive() and actions < actions_per_turn
+	return is_up() and actions < actions_per_turn
 
 
 ## Whether it may inspire others, having done so this turn or not, how far off, and what with, as [member inspired] has
@@ -856,7 +941,7 @@ func be_inspired(with: Vector3i) -> int:
 	return heal(more)
 
 
-## The gold each coin it walks on to is worth to its side, and each enemy it kills
+## The gold each coin it walks on to is worth to its side, and each enemy it downs, the first time in a battle
 ## ([constant Abilities.UNMATCHED_GREED]).
 func coin_gold() -> int:
 	return GREEDY_COIN if ability_level(Abilities.UNMATCHED_GREED) > 0 else Battle.COIN_GOLD
@@ -866,7 +951,7 @@ func kill_gold() -> int:
 	return gold_for_kill(ability_level(Abilities.UNMATCHED_GREED))
 
 
-## What a kill is worth to somebody with [param greed] levels of that.
+## What downing an enemy is worth to somebody with [param greed] levels of that.
 static func gold_for_kill(greed: int) -> int:
 	return GREEDY_KILL if greed > 1 else 0
 
@@ -952,7 +1037,7 @@ func shield() -> Shield:
 ## Whether it may raise its shield against a hit: it has one, not raised already, and a
 ## reaction to spend on it. On overwatch it is one of those it holds.
 func can_raise_shield() -> bool:
-	return is_alive() and not all_out and reactions > 0 and not shield_raised and shield() != null
+	return is_up() and not all_out and reactions > 0 and not shield_raised and shield() != null
 
 
 ## Raises its shield for the rest of the turn, spending a reaction.
@@ -969,7 +1054,7 @@ func lower_shield() -> void:
 
 ## Whether its shield is up without being raised, and stays so.
 func keeps_shield_up() -> bool:
-	return shield() != null and not all_out and ability_level(Abilities.NEVER_LOWERED) > 0
+	return is_up() and shield() != null and not all_out and ability_level(Abilities.NEVER_LOWERED) > 0
 
 
 ## What its shield adds to its [member defense] while it is raised, against [param blow] if one is given; 0 while it is
@@ -1149,9 +1234,9 @@ func reload_cost(which := IN_HAND) -> int:
 	return gun(which).reload if gun(which) != null else 1
 
 
-## Whether it has lost health and still stands, so a medkit would do something.
+## Whether it has lost health, up or down, so a medkit would do something.
 func is_wounded() -> bool:
-	return health > 0 and health < max_health
+	return health < max_health and not is_dead()
 
 
 ## Spends [param cost] actions. False, spending nothing, without enough left.
@@ -1224,9 +1309,9 @@ func lose(amount: int) -> void:
 		health -= amount
 
 
-## Whether what would kill it now would leave it on 1 instead.
+## Whether what would down it now would leave it on 1 instead.
 func refuses_to_die() -> bool:
-	return is_alive() and is_devoted() and not refused and ability_level(Abilities.REFUSE_TO_DIE) > 0
+	return is_up() and is_devoted() and not refused and ability_level(Abilities.REFUSE_TO_DIE) > 0
 
 
 ## The attack that was being made is over, or another has begun: what counts once an attack may count again.
@@ -1236,10 +1321,12 @@ func attack_over() -> void:
 
 
 ## Gives back [param amount] health, never above its most, and returns what it
-## gained.
+## gained. At its most, it is not dying any more.
 func heal(amount: int) -> int:
 	var before := health
 	health += maxi(amount, 0)
+	if health >= max_health:
+		dying = 0
 	return health - before
 
 
@@ -1252,9 +1339,10 @@ func facts(own: bool) -> Dictionary:
 		sheet = RosterStore.write_character(who)
 		sheet["uid"] = ""
 	return {
-		"id": id, "side": side, "node": node, "name": display_name, "color": color,
+		"id": id, "side": side, "node": node, "name": display_name, "color": color, "figure": figure,
 		"character": character if own else "", "sheet": sheet,
-		"position": position, "health": health, "max_health": max_health, "defense": defense,
+		"position": position, "health": health, "max_health": max_health, "dying": dying, "weakened": weakened,
+		"defense": defense,
 		"evasion": evasion, "aim": aim, "melee_accuracy": melee_accuracy, "strength": strength,
 		"move_range": move_range, "sight_range": sight_range, "height_bonus": height_bonus,
 		"actions_per_turn": actions_per_turn, "actions": actions, "moves": moves, "free_moves": free_moves,
@@ -1279,6 +1367,7 @@ func take_facts(told: Dictionary) -> void:
 	character = told.character
 	display_name = told.name
 	color = told.color
+	figure = told.figure
 	max_health = told.max_health
 	defense = told.defense
 	evasion = told.evasion
@@ -1298,6 +1387,8 @@ func take_facts(told: Dictionary) -> void:
 				equipment.append(item)
 		take_in_hand()
 	health = told.health
+	dying = told.dying
+	weakened = told.weakened
 	actions = told.actions
 	moves = told.moves
 	free_moves = told.free_moves
@@ -1343,3 +1434,8 @@ static func path_of(item: Item) -> String:
 ## The item at [param path], or null.
 static func item_at(path: String) -> Item:
 	return load(path) as Item if path.begins_with("res://Resources/") and ResourceLoader.exists(path) else null
+
+
+## How near it is to dying, in words, for one who is down.
+func dying_words() -> String:
+	return "Dying %d / %d" % [dying, Character.DYING_LIMIT]

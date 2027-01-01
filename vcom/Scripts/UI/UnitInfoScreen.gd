@@ -74,9 +74,11 @@ func _init(unit: Unit, squad: PlayerSquad) -> void:
 		changing.connect(_on_changed.unbind(2))
 	for changing: Signal in [
 		unit.overwatch_changed, unit.hunker_changed, unit.shield_changed, unit.stun_changed, unit.mark_changed,
-		unit.aim_changed, unit.all_out_changed,
+		unit.aim_changed, unit.all_out_changed, unit.dying_changed,
 	]:
 		changing.connect(_on_changed.unbind(1))
+	unit.downed.connect(_on_changed)
+	unit.got_up.connect(_on_changed)
 	unit.died.connect(close)
 
 
@@ -124,6 +126,8 @@ func _refresh() -> void:
 	_health_bar.max_value = _unit.max_health
 	_health_bar.value = _unit.health
 	var stances: Array[String] = []
+	if _unit.is_down():
+		stances.append("Down, %s" % _unit.state.dying_words())
 	if _unit.hunkered or _unit.overwatching:
 		stances.append("Hunkered Down" if _unit.hunkered else "On Overwatch")
 	if _unit.aiming:

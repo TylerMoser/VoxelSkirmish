@@ -394,11 +394,11 @@ func _on_start(message: Dictionary) -> void:
 		if not units.has(unit.id):
 			units[unit.id] = unit
 		known[unit.id] = unit
-	# Only the living are told of again: whoever is not died while this player was
+	# The dead are not told of again, though the downed are: whoever is left out died while this player was
 	# away.
 	for id: int in units:
 		if not here.has(id):
-			known[id] = (known[id] as Dictionary).merged({"health": 0}, true)
+			known[id] = (known[id] as Dictionary).merged({"health": 0, "dying": Character.DYING_LIMIT + 1}, true)
 	# Turns go round, so this side has begun half of them, and the odd one if it is
 	# the one being taken.
 	turns_begun = message.number / 2 + (message.number % 2 if message.turn == side else 0)

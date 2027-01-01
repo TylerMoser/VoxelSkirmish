@@ -28,6 +28,7 @@ imported at 128 px with mipmaps (both set in their `.import`), or they shimmer a
 | `overwatch` | `8-ui/visible` |
 | `reload` | `3-gear/bullet` |
 | `hunker_down` | `3-gear/shield` |
+| `stabilize` | none: a heart with a beat cut through it, drawn by `Icons/make_stabilize_icon.py` |
 | `throw_grenade` | `3-gear/bomb` |
 | `use_medkit` | `2-items/medical-kit` |
 | `mark` | `9-media/location` |
@@ -97,12 +98,12 @@ action and has all of it but the corners:
   every term it is the sum of, always there; on the right the damage and what makes it up, a row each (Flanker, Spread, Strength,
   Puncture, Blunt, Nowhere to Go, the target's Armor with the AP, their Defense, a Raised Shield, and what a critical hit
   would do, with its chance), and
-  "Leaves 5–7 health", that it kills, or that it may, by the least and the most a hit that is not critical does (every
+  "Leaves 5–7 health", that it downs them (kills, only for somebody at the limit of dying: `Docs/DYING.md`), or that it may, by the least and the most a hit that is not critical does (every
   figure of damage is such a range: `Docs/MELEE.md`, "Spread"); under it, in words,
   what else a strike does (grazes, shreds, pushes, stuns); in the middle what
   it is, whom it is on, their cover, and the **button that makes it**, a `ConfirmButton` (Enter's cap, or A).
   A machine gun's odds are its first round's, called so, with the later rounds' under the terms ("Rounds 3 to 5"),
-  and its damage a round's "x 5", with how many hits would kill; what distance takes off the damage has a line of its own.
+  and its damage a round's "x 5", with how many hits would down them; what distance takes off the damage has a line of its own.
   **Unleash** says the same of every shot in the magazine: "to hit, each", "x 5" or, of three bursts, "x 15", and how many rounds or bursts there are. **Firepower**
   is a row of its own, and so is an **All Out Attack**'s x2 on a strike.
 - **The reticle** round the target's head, wherever its figure has it (`Unit.head()`), with **its name and health**
@@ -161,9 +162,14 @@ the card's tooltip. An `EnemyMarker` has the words, and Additional Info both. Th
 `HealthBars` draws a square a health point (`HealthPips.draw_row()`, shrinking for those with many) over **whoever
 has lost some, and whoever is pointed at** (the user's, 2026-12-28), with the mouse, the tile cursor, a card or a
 head in the row; over whoever has Grudge Marks, with a ledger and how many (`GrudgeBadge.draw_count()`), over whoever is in an enemy's aura, with a skull;
+over somebody who is down, whoever's they are, always and with nothing else, how near they are to dying (`DyingPips`, round and red so as not to be read as health: `Docs/DYING.md`);
 and over whoever is stunned, with a gold star beside it (`StunBadge.draw_star()`), as the computer's
 units have no marker to say so. Nobody else has any. None show from close to, and whoever is lined up has theirs from
 `ShotOverlay`.
+
+**On a card** the portrait of somebody down goes grey under "Down", with `DyingPips` where the health bar was. Up again, or in from the last battle, while they are dying a small
+row of them stays along the portrait's top, and under it the two chevrons of `WeakenedBadge` for whoever went into the battle so. The card's tooltip and Additional Info say both in words. Another player's units and the
+computer's have "Down 2 / 5" by their `EnemyMarker`, if they have one, which comes down over them.
 
 ## What shows when
 
@@ -172,6 +178,9 @@ cards. While one is filmed everything there is to press fades out (`PUT_AWAY`, 0
 of it is left, with the banner and what is said of the match. It fades them by `modulate`, so a widget goes on
 showing and hiding itself as it did; **a new widget that should go away while filming needs its path in
 `PUT_AWAY`.** The floor selector and the End Turn button hide themselves whenever the view is close.
+
+**A panel with a button on it is never hidden and shown again in one frame.** The button lets go of the mouse as it hides, so a click held for longer than a frame, which is every real one, came to nothing: the target panel's tick was so until
+2026-12-31, for a medkit, a mark, a debt and a hand lent, with nobody any the wiser since a click on the target does the same (`ShotOverlay._draw()`).
 
 **Whatever is held down lets go as a menu opens.** What the menu stops never hears the mouse let go in it, and would
 go on by itself once it closed: the End Turn button filled and ended the turn. So it, Move's path and the camera's

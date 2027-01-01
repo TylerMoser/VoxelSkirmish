@@ -72,6 +72,7 @@ red. `Blood` must not name `Campaign` or `Settings`, or no probe could name `Blo
   from block to block, and on to a fence or a wall; any other model is its own (`ModelSurface`, over
   its `VoxelModel`: a board, a prop), and so is a figure, standing as drawn with down taken from each
   voxel's bone (`FigureVoxels.FigureSurface`, a `ModelSurface` of its body).
+- **Whoever goes down bleeds more than for any wound, and out** (`Unit.downed`, `Docs/DYING.md`): `DOWN_DROPS` from the wound, and a pool under them as below. Dying where they lie sprays again and pools no more.
 - **The dead bleed out.** `died` hands `Blood` where the unit stood; `POOL_DELAY` (1 s) later, once
   the lumps its figure broke into have mostly landed, a flow of `DEATH_FACES` (800, about two tiles
   across on flat ground) starts on the ground under its feet, or below them if it died falling, and

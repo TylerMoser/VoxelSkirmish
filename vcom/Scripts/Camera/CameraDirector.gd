@@ -15,7 +15,7 @@
 ## [b]An attack[/b], anyone's, may be filmed, as [member often] says: it opens close on
 ## whoever makes it and cuts to whoever it was made on as it lands. Whether it opens so is
 ## rolled before anything is seen, and never by what comes of it, which it would give away.
-## A kill is always shown close, at the moment it lands, and slowly. A reaction's shot is
+## A kill, which is anybody going down as well as dying, is always shown close, at the moment it lands, and slowly. A reaction's shot is
 ## slow too, wherever it is seen from. What it is all found by is the [CameraScout]: with
 ## no place to see it from, an attack is seen from above as it always was.
 ##
@@ -50,9 +50,9 @@ enum State {
 ## The chance an attack is filmed from the start, for each [enum Often], and what each is
 ## called where the player chooses: by that number, so there is nothing to guess at.
 const CHANCES: Array[float] = [0.0, 0.0, 0.25, 0.5, 1.0]
-const OFTEN_NAMES: Array[String] = ["Off", "Kills Only", "Kills + 25%", "Kills + 50%", "100%"]
+const OFTEN_NAMES: Array[String] = ["Off", "Downs Only", "Downs + 25%", "Downs + 50%", "100%"]
 const OFTEN_TIP := (
-	"How many attacks the camera shows from close to: none, only those that kill, every kill and 25% or 50%"
+	"How many attacks the camera shows from close to: none, only those that down somebody, all of those and 25% or 50%"
 	+ " of the other attacks, or all of them. Any key skips one.")
 const TARGETING_TIP := (
 	"Shots and strikes are lined up from over the shoulder of whoever makes them. Off, they are lined up"

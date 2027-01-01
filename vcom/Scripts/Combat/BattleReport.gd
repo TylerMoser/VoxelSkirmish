@@ -22,12 +22,16 @@ class Fighter:
 	var health := 0
 	var max_health := 0
 	## Health lost to every hit, whoever's it was. Healing does not take it back
-	## off, and a hit that kills counts only the health there was to lose.
+	## off, and a hit that downs them counts only the health there was to lose.
 	var damage_taken := 0
 	## Health taken off enemies, counted the same way; hurting their own side
 	## earns nothing here.
 	var damage_dealt := 0
+	## Enemies downed, each counted once however often they were brought up again.
 	var kills := 0
+	## How near they are to dying as the battle ended ([member Combatant.dying]), and whether they are dead. One who is not,
+	## with no health left, was still down.
+	var dying := 0
 	var killed := false
 	## Whether they fell with anything equipped, which went back to the inventory.
 	var left_gear := false
@@ -60,11 +64,15 @@ class Fighter:
 		skill_points = floori(float(total) / Character.EXPERIENCE_TO_LEVEL)
 		toward_next = total % Character.EXPERIENCE_TO_LEVEL
 
+	## Whether they were still down as the battle ended.
+	func is_down() -> bool:
+		return health <= 0 and not killed
+
 	func facts() -> Dictionary:
 		return {
 			"name": display_name, "color": color, "is_character": is_character, "type": type_name,
 			"portrait": portrait.resource_path if portrait != null else "", "health": health,
-			"max_health": max_health, "taken": damage_taken, "dealt": damage_dealt, "kills": kills,
+			"max_health": max_health, "dying": dying, "taken": damage_taken, "dealt": damage_dealt, "kills": kills,
 			"killed": killed, "left_gear": left_gear,
 			"experience": experience, "skill_points": skill_points, "toward_next": toward_next,
 		}
@@ -83,6 +91,7 @@ class Fighter:
 		fighter.damage_taken = of.taken
 		fighter.damage_dealt = of.dealt
 		fighter.kills = of.kills
+		fighter.dying = of.dying
 		fighter.killed = of.killed
 		fighter.left_gear = of.left_gear
 		fighter.experience = of.experience
@@ -99,7 +108,7 @@ var enemies_killed := 0
 var turns := 0
 ## Gold from coins, those swept up by a win included, and what each was worth to whoever took it.
 var coin_gold := 0
-## Gold enemies killed were worth to whoever killed them ([method Combatant.kill_gold]).
+## Gold enemies downed were worth to whoever downed them ([method Combatant.kill_gold]).
 var kill_gold := 0
 var victory_gold := 0
 ## Gold the survivors' skills found.

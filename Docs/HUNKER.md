@@ -21,7 +21,7 @@ unit carries on with its turn; shooting, striking, throwing and overwatch leave 
 ends it, also the user's call: `Battle._move()` clears it as the walk is ordered, and on the map
 `Unit.start_walk()` clears it for every walk but one that keeps its
 facing, which is only ever a step out of cover to shoot and back (`ShootAction`, `ShotPlayback`), and
-`Unit.drop_to()` clears it too, since falling when the ground goes is moving (assumed, not asked). So
+`Unit.drop_to()` clears it too, since falling when the ground goes is moving (assumed, not asked). Going down ends it as well (`Docs/DYING.md`). So
 the rule is in `Battle`, and shown by `Unit`, where every move goes through, not in `MoveAction`, and a
 new kind of walk that should not stand a unit up has to keep its facing or say so there.
 `Combatant.start_turn()` clears it as

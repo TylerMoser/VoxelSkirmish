@@ -9,6 +9,7 @@
 script = ExtResource("3_8fpgc")
 display_name = "Raider"
 color = Color(0.9, 0.8, 0.25, 1)
+figure = "res://Scenes/FreemanRaider.tscn"
 faction_tree = ExtResource("1_wtea8")
 unit_tree = ExtResource("4_7cb7m")
 max_health = 15

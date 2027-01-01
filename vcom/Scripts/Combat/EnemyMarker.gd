@@ -1,8 +1,10 @@
 ## The red marker floating over another player's unit, so the sides are never
 ## mistaken: their squad keeps its characters' own colours, which may be the same
-## as the player's. The computer's units are all slate grey and have none.
+## as the player's. The computer's have one only when they wear a figure in its own colours
+## ([member CharacterModel.own_colors]), which the player's may be wearing too: in the plain
+## figure they are all slate grey, and need none.
 ##
-## Under it is what the unit is seen to be doing: aiming, all out, on overwatch, hunkered down, or behind its
+## Under it is what the unit is seen to be doing: down, and how near to dying, with the marker down over it; or aiming, all out, on overwatch, hunkered down, or behind its
 ## raised shield; and over that what factions' skills have going on with it. The
 ## rest of it is a [UnitInfoScreen] away.
 ##
@@ -16,6 +18,7 @@ const COLOR := Color(1.0, 0.16, 0.12)
 ## How far over the unit's feet it floats, in cells, and how far it bobs and how
 ## long that takes.
 const HEIGHT := 2.4
+const LYING_HEIGHT := 1.45
 const BOB_HEIGHT := 0.06
 const BOB_SECONDS := 1.6
 ## As wide as a figure's shoulders: it has to be made out from across the map, where
@@ -77,6 +80,9 @@ func _ready() -> void:
 	unit.stun_changed.connect(_show_stance.unbind(1))
 	unit.mark_changed.connect(_show_stance.unbind(1))
 	unit.faction_changed.connect(_show_stance)
+	unit.dying_changed.connect(_show_stance.unbind(1))
+	unit.downed.connect(_show_stance)
+	unit.got_up.connect(_show_stance)
 	_show_stance()
 
 
@@ -87,6 +93,7 @@ func _process(delta: float) -> void:
 
 func _show_stance() -> void:
 	var unit := get_parent() as Unit
+	position.y = LYING_HEIGHT if unit.is_down() else HEIGHT
 	var lines := PackedStringArray()
 	for line: String in [", ".join(faction_words(unit)), stance_of(unit)]:
 		if not line.is_empty():
@@ -94,9 +101,11 @@ func _show_stance() -> void:
 	_words.text = "\n".join(lines)
 
 
-## What [param unit] is seen to be doing, and whether it is stunned or marked, in a few words; empty
+## What [param unit] is seen to be doing, and whether it is down, stunned or marked, in a few words; empty
 ## for nothing.
 static func stance_of(unit: Unit) -> String:
+	if unit.is_down():
+		return "Down %d / %d" % [unit.state.dying, Character.DYING_LIMIT]
 	var words: Array[String] = []
 	if not unit.marks.is_empty():
 		words.append("Marked")

@@ -59,7 +59,7 @@ func _init(board: Board) -> void:
 	var walked := {}
 	for unit in board.combatants:
 		var from := board.tile_at(unit.position)
-		if unit.is_alive() and not walked.has(from):
+		if unit.is_up() and not walked.has(from):
 			walked.merge(board.find_reachable(from, _size.x * _size.z).steps)
 	for tile in board.tiles():
 		if not walked.has(tile):

@@ -9,8 +9,8 @@
 ## said in the log, not the whole roster. JSON rather than a saved [Resource],
 ## which can carry scripts and would run them as it loads.
 ##
-## Wounds are not written: rosters are only saved between battles, when everyone
-## is mended ([method Campaign.settle_battle]).
+## A roster saved in the middle of a battle, as one with another player is, says so ([member Roster.fighting]): should the
+## game never come back to it, that battle has yet to be settled ([method Campaign.settle_battle]).
 class_name RosterStore
 
 const FOLDER := "user://rosters"
@@ -89,11 +89,22 @@ static func _write_roster(roster: Roster) -> Dictionary:
 		"version": VERSION,
 		"name": roster.display_name,
 		"created": roster.created,
+		"lore": roster.lore,
 		"faction": roster.faction.resource_path if roster.faction != null else "",
 		"gold": roster.gold,
+		"fighting": roster.fighting,
 		"inventory": stacks,
-		"characters": roster.characters.map(write_character),
+		"characters": roster.characters.map(_write_with_lore),
 	}
+
+
+## [param character] as [method write_character] has them, with their lore, which is
+## left out there: that goes to whoever they fight as well ([SquadWire]), who is
+## never shown it.
+static func _write_with_lore(character: Character) -> Dictionary:
+	var data := write_character(character)
+	data["lore"] = character.lore
+	return data
 
 
 static func write_character(character: Character) -> Dictionary:
@@ -112,6 +123,8 @@ static func write_character(character: Character) -> Dictionary:
 		"color": character.color.to_html(false),
 		"experience": character.experience,
 		"skill_points": character.skill_points,
+		"wounds": character.wounds,
+		"dying": character.dying,
 		"main_class": _path_of(character.main_class),
 		"multi_class": _path_of(character.multi_class),
 		"learned": learned,
@@ -128,8 +141,10 @@ static func _read_roster(data: Dictionary, id: String) -> Roster:
 	roster.id = id
 	roster.display_name = str(data.get("name", ""))
 	roster.created = int(data.get("created", 0))
+	roster.lore = str(data.get("lore", ""))
 	roster.faction = _find(data.get("faction", ""), Faction) as Faction
 	roster.gold = int(data.get("gold", 0))
+	roster.fighting = bool(data.get("fighting", false))
 	for stack in _entries(data.get("inventory")):
 		var item := _find(stack.get("item", ""), Item) as Item
 		if item != null:
@@ -163,6 +178,7 @@ static func read_character(data: Dictionary) -> Character:
 	character.uid = str(data.get("uid", ""))
 	if character.uid.is_empty():
 		character.uid = Character.new_uid()
+	character.lore = str(data.get("lore", ""))
 	character.color = Color.from_string(str(data.get("color", "")), character.color)
 	character.experience = int(data.get("experience", 0))
 	character.skill_points = int(data.get("skill_points", 0))
@@ -182,6 +198,10 @@ static func read_character(data: Dictionary) -> Character:
 	var equipment: Dictionary = data.get("equipment", {})
 	for slot in Character.slots:
 		character.set(slot[1], _find(equipment.get(String(slot[1]), ""), slot[2]))
+	# Once they have learned what they have, which may give them more health to lose. One saved before anybody stayed hurt
+	# is not.
+	character.wounds = clampi(int(data.get("wounds", 0)), 0, character.total(&"max_health"))
+	character.dying = clampi(int(data.get("dying", 0)), 0, Character.DYING_LIMIT) if character.wounds > 0 else 0
 	return character
 
 
