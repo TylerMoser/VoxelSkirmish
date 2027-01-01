@@ -67,7 +67,7 @@ side sees that the unit has a clear line to.
 which everything else asks through `CombatGrid.shows(unit)` (true with no fog). `PlayerSquad` tells it whose
 eyes to look through (`begin()`) before it is ready.
 
-**Units** it hides with `Unit.set_fogged()`: figure, gear, marker, shadow and the body clicks land on.
+**Units** it hides with `Unit.set_fogged()`: figure, gear, the words over it, shadow and the body clicks land on.
 `Cutaway` hides units too, so the unit keeps the two reasons apart and is seen once it has neither. It looks
 for enemies on the frame anyone goes from one tile to another, goes down, gets up, dies or loses something solid in front of them,
 so an enemy is there from the first frame a shot at them could be. They appear and vanish at once.

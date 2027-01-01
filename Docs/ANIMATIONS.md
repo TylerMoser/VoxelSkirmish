@@ -683,8 +683,13 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
   bounces. Every period divides the clip's length so the loop closes.
 - **One-shots** are keyframe tables: arrays of `[time, value, value…]` eased by `_keyed(keys, time)`.
   `_keyed` finds the two keys around the time and `lerp`s between them with `smoothstep`, so every
-  key is a gentle stop. Values may be floats or vectors. The strike and the throw are built this way
+  key is a gentle stop. Values may be floats or vectors. The throw, the reloads and the draws are built this way
   (section 10 has their tables).
+- **Swings and parries run through their keys** (`_flow(keys, part, time)`, and `_flow_turn()` for the way a weapon is
+  turned): a gentle stop at every key stopped a blow in the air just as it landed. A cubic goes from each key to the
+  next, and only a key where a value turns back, or stays, is a rest; one it passes on its way, as the blow's landing is,
+  it goes through at the pace of the quicker side of it, no faster than keeps the curve from overshooting
+  (Fritsch and Carlson's bound). So to make something hang, key it twice, or turn it back there.
 - **Reactions** are shaped by a rise and a decay: `smoothstep(0, rise, t) * (1 - smoothstep(a, b, t))`,
   a quick jolt that eases off.
 - **The run** is a gait formula, `_stride(phase, x)`, for each foot, half a cycle apart:
@@ -702,7 +707,7 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
 `_loop(length, fn)` and `_once(length, fn, only)` call `_sample()`:
 
 - **30 samples a second** (`FPS`), at `t = length × i / n` for `i` from 0 to `n` inclusive
-  (`n = ceil(length × 30)`).
+  (`n = ceil(length × 30)`); 60 (`SWING_FPS`) for swings and parries, in which a weapon goes a voxel or more between two.
 - A **rotation track** (`TYPE_ROTATION_3D`) per bone keyed, path `Skeleton3D:<Bone>`.
 - **Position tracks** (`TYPE_POSITION_3D`) for `Root` and `Hips` when they are keyed, valued
   `(rest offset + pose offset) × scale` in Godot units.
@@ -715,11 +720,12 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
 
 ### 6.7 Additive clips
 
-The reactions (`fire_rifle`, `hit_front`, `hit_back`, `dodge`, `land`) are **changes**, not poses.
+The reactions (`fire_rifle`, `hit_front`, `hit_back`, `rocked_*`, `dodge`, `sway`, `land` and the rest of `REACTS`) are
+**changes**, not poses.
 Their functions return rotations measured from **identity** (the rest), and they key only the bones
 they move:
 - `fire_rifle`, `hit_front`, `hit_back` and `dodge` key `UPPER_BODY` (`Spine`, `Chest`, `Neck`, `Head`);
-- `land` keys `UPPER_BODY + LEGS` (with the `Hips` position).
+- `land`, `stagger`, `shove`, `rocked_*` and `sway` key `UPPER_BODY + LEGS` (with the `Hips` position).
 
 The tree adds them on top of whatever the body is doing (a one-shot in **ADD** mode). Because every
 bone rests unrotated, a clip's rotation *is* its change. So the same flinch works standing, kneeling,
@@ -734,8 +740,8 @@ Moments the game waits on are stored on the clips (`Animation.set_meta`) and rea
 | Clip | Meta | Value | Read for |
 |---|---|---|---|
 | `run_rifle`, `run_melee`, `run_unarmed` | `speed` | 5.0 (tiles a second) | `run_scale` = actual speed / this |
-| `strike_<hold>` | `impact` | 0.27 to 0.6 s | `Unit.strike()` lands the blow then |
-| | `swing` | 0.13 to 0.4 s | the swing is heard then (`swing_heard_after()`) |
+| `strike_<hold>` | `impact` | 0.29 to 0.64 s | `Unit.strike()` lands the blow then |
+| | `swing` | 0.15 to 0.44 s | the swing is heard then (`swing_heard_after()`) |
 | | `sweep` | a direction, in the figure's own space | the way blood is thrown and the dead are knocked (`swing()`) |
 | | `guard`, `stance` | names | the way it is swung, whose `ready_`, `draw_` and `stow_` it takes; `melee` or `great` |
 | `throw_<stance>` | `release` | 0.36 s | the grenade leaves the hand then |
@@ -1048,6 +1054,7 @@ without one.
 | `muzzle_point()` | — | `fire()` | the `Muzzle` marker's position, or eye height without a gun |
 | `strike(point)` (coroutine) | inside `Unit.strike()` | every strike | squares up, waits out a draw, plays its weapon's `strike_<hold>`, returns at `impact` |
 | `parry(from)` (coroutine) | inside `Unit.parry()` | `ShieldReactions` | squares up to the blow, plays its weapon's `parry_<way>`, returns at `up` |
+| `bite()` (coroutine, not awaited) | inside `Unit.strike()` | a blow that lands on anybody, or is parried | its own weapon, and all of it with that, all but stops for `BITE_SECONDS` (0.06, real ones), by `go_at()`; not if something else is holding it by then |
 | `stagger()` | `Unit.reel()` | a critical hit in melee that does not kill | `stagger` |
 | `shove()` | inside `Unit.be_pushed()`, `be_slammed()` | a hammer's hit | `shove`; and it is carried along with its unit without running, or hopping, until that stands still (`_shoved`) |
 | `throw_toward(point) -> Vector3` (coroutine) | inside `Unit.throw_at()` | every throw | turns, plays `throw_<hands>`, returns at `release` with the hand's position; hides the grenade in hand |
@@ -1057,11 +1064,12 @@ without one.
 | `point_out(point)` (coroutine) | inside `Unit.point_out()` | `Playback._mark()` | turns to the enemy, waits out any act, plays `point_out` over the left arm; returns at `up`, as they are marked |
 | `devote()` (coroutine) | inside `Unit.devote()` | `Playback._devote()` | keeps its facing, looks down (`attend(null)`), waits out any act, plays `devote` over the left arm, and from `rises` turns its eyes up after the hand (`SKY_LOOK`); returns at `raised` |
 | `recover()` (coroutine) | `Unit.recover()` | `StrikeAction._strike()`, `ReloadAction`, `UseMedkitAction`, `TurnManager` after a reload | waits for the act (or arms-and-head or left-arm act) playing to end |
-| `flinch(from)` | inside `Unit.take_hit()` | every hit that leaves them up | `hit_front` if `from` is in front of it, else `hit_back` |
+| `flinch(from, sweep)` | inside `Unit.take_hit()` | every hit that leaves them up | `hit_front` if `from` is in front of it, else `hit_back`; for a melee hit that took health, `rocked_left`, `rocked_right` or `rocked_down`, the way its `sweep` goes as this figure stands |
 | `raise_shield(from)` (coroutine) | inside `Unit.raise_shield()` | `ShieldReactions` | turns to the attack and brings the shield up, off its arm (`raise_shield`) or its back (`take_shield`); returns at `up` |
 | `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, in place of `flinch()` |
-| `go_at(share)` | `Playback` | a blow held for a shield | has this figure alone go at a share of its speed |
-| `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` and `Unit.strike()` on a miss | plays `dodge` on the target |
+| `go_at(share)` | `Playback`, `bite()` | a blow held for a shield, or meeting something | has this figure alone go at a share of its speed, its tree's own `process_mode` off and `_process()` taking it along |
+| `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` on a miss | plays `dodge` on the target |
+| `sway(from)` | `Unit.sway()` | `Unit.strike()` on a miss | plays `sway` on the target, or `dodge` if the blow came from behind it, where swaying back would take it into that |
 | `carry(state)` | `Unit._dress()`, `FigurePreview` | entering the map, a throw, and the Details page | sorts out what a `Combatant` carries and calls `equip()` (9.6) |
 | `take_up_pose()` | `FigurePreview` | somebody shown on the Details page | stands it in its pose at once, with no easing in |
 | `gear_corners()` | `FigurePreview` | the same | the corners of all it carries, by its bones' pose, for the camera to have in view |
@@ -1094,7 +1102,7 @@ Where the rules wait for the figure:
   the kick and flash, the tracer, the landing.
 - **A strike**: `Unit.strike()` awaits `CharacterModel.strike()`, which squares up (up to 0.5 s),
   waits for any act still playing (the draw, 0.45 s), plays its weapon's `strike_<hold>` and returns at its impact
-  (0.27 s in for the Shortsword, 0.6 for the Great Hammer). Then all the blow does is seen (`Docs/MELEE.md`, "How it is
+  (0.29 s in for the Shortsword, 0.64 for the Great Hammer). Then all the blow does is seen (`Docs/MELEE.md`, "How it is
   seen"), and `Playback` calls the result and waits `Unit.recover()`, the rest of the clip, and until whoever was
   pushed stands still.
 - **A throw**: `Unit.throw_at()` awaits `throw_toward()`, which turns, waits for any act, plays the
@@ -1397,9 +1405,9 @@ camera's scout looks for somebody idle.
 
 ## 10. Catalogue of every animation
 
-252 clips. The 16 for going down are under "Going down, lying there, getting up and tending" at the end of this section. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
+256 clips. The 16 for going down are under "Going down, lying there, getting up and tending" at the end of this section. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
 of the eight stances, ten ways of holding a shield, and `raise_shield`, `take_shield`, `stow_shield` and `block`. The
-six `parry_<way>` are under "The melee weapons" too. The other 161: the 59 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
+six `parry_<way>` are under "The melee weapons" too, and so are the three `rocked_<way>` and `sway`. The other 161: the 59 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
 weapon: `HumanoidAnimations._change()`), and 101 for the other guns ("The other guns", below), which are
 the rifle's by the same functions. "Rot tracks" is how many bones are keyed (18 means all); "pos" the position tracks; "keys"
 the total after `optimize()`. Coordinates are rig voxels. "Chest" and "hip" positions are in that
@@ -1442,7 +1450,7 @@ bone's own space (section 6.3).
 | `aim_rifle` | base | 3.00 | loop | all + Root, Hips | 302 | |
 | `overwatch_rifle` | base | 4.00 | loop | all + Root, Hips | 1050 | |
 | `overwatch_crouch_rifle` | base | 4.00 | loop | all + Root, Hips | 702 | |
-| `ready_sword` | base | 2.00 | loop | all + Root, Hips | 491 | |
+| `ready_sword` | base | 2.00 | loop | all + Root, Hips | 668 | |
 | `run_rifle` | run | 0.40 | loop | all + Root, Hips | 221 | `speed` 5 |
 | `run_melee` | run | 0.40 | loop | all + Root, Hips | 215 | `speed` 5 |
 | `run_unarmed` | run | 0.40 | loop | all + Root, Hips | 206 | `speed` 5 |
@@ -1451,12 +1459,12 @@ bone's own space (section 6.3).
 | `strafe_right_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 92 | |
 | `hop` | blend pose (legs) | 0.50 | loop | all + Root, Hips | 106 | |
 | `fall` | blend pose | 0.60 | loop | all + Root, Hips | 251 | |
-| `strike_shortsword` | act | 0.75 | once | all + Root, Hips | 403 | `impact` 0.27, `swing` 0.13 |
+| `strike_shortsword` | act | 0.82 | once | all + Root, Hips | 863 | `impact` 0.285, `swing` 0.152 |
 | `throw_rifle` | act | 0.80 | once | all + Root, Hips | 428 | `release` 0.36 |
 | `throw_melee` | act | 0.80 | once | all + Root, Hips | 404 | `release` 0.36 |
 | `throw_unarmed` | act | 0.80 | once | all + Root, Hips | 403 | `release` 0.36 |
-| `draw_sword` | act | 0.45 | once | all + Root, Hips | 222 | `swap` 0.17 |
-| `stow_sword` | act | 0.45 | once | all + Root, Hips | 222 | `swap` 0.2 |
+| `draw_sword` | act | 0.45 | once | all + Root, Hips | 250 | `swap` 0.17 |
+| `stow_sword` | act | 0.45 | once | all + Root, Hips | 252 | `swap` 0.2 |
 | `reload_rifle` | act (arms and head) | 1.20 | once | both arms, Neck, Head | 167 | `seat` 0.78 |
 | `use_medkit` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 62 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
 | `use_medkit_self` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 64 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
@@ -1507,34 +1515,63 @@ the rifle, a branch in `_reload_keys()` (the last one, without a name, is the he
 Eight more melee weapons came in on 2026-12-29 (`Docs/MELEE.md`), each with a `hold` of its own as the guns have.
 **Two tables say how each is swung**, and nothing else in the code knows an axe from a sword:
 
-- **`SWINGS`**, six ways of swinging: the body's keys and the weapon's through the blow, its `impact`, `swing`,
-  `sweep` and `stance`. Each has a guard, a draw and a stow made from its first key.
-- **`BLADES`**, the nine weapons: which way it is swung, how far the body lunges into it, and its pace.
+- **`SWINGS`**, six ways of swinging: the keys of the body, the feet, the weapon and (with one hand) the other hand
+  through the blow, its `impact`, `swing`, `sweep` and `stance`. Each has a guard, a draw and a stow made from its first
+  key.
+- **`BLADES`**, the nine weapons: which way it is swung, how much further than that way does it steps into it, and its pace.
 
 | Way | Stance | The blow | Guard, draw and stow | Blows (length, `impact`) |
 |---|---|---|---|---|
-| `sword` | melee | down across the body from the right shoulder | `ready_sword`, `draw_sword`, `stow_sword` | `strike_shortsword` (0.75, 0.27), `strike_longsword` (0.90, 0.32) |
-| `axe` | melee | a flat sweep from the right round to the left | `ready_axe` ... | `strike_handaxe` (0.78, 0.30), `strike_battle_axe` (0.94, 0.37) |
-| `hammer` | melee | up over the shoulder and straight down | `ready_hammer` ... | `strike_light_hammer` (0.81, 0.34), `strike_warhammer` (0.99, 0.42) |
-| `greatsword` | great | a great cut down, the whole body behind it | `ready_greatsword` ... | `strike_greatsword` (1.15, 0.46) |
-| `great_axe` | great | the axe's sweep, wider and slower, the body turning with it | `ready_great_axe` ... | `strike_great_axe` (1.20, 0.50) |
-| `great_hammer` | great | heaved up past the head and brought down | `ready_great_hammer` ... | `strike_great_hammer` (1.35, 0.60) |
+| `sword` | melee | down across the body from the right shoulder | `ready_sword`, `draw_sword`, `stow_sword` | `strike_shortsword` (0.82, 0.29), `strike_longsword` (0.95, 0.33) |
+| `axe` | melee | a flat sweep from the right round to the left | `ready_axe` ... | `strike_handaxe` (0.83, 0.31), `strike_battle_axe` (0.99, 0.37) |
+| `hammer` | melee | up over the shoulder and straight down | `ready_hammer` ... | `strike_light_hammer` (0.86, 0.35), `strike_warhammer` (1.03, 0.42) |
+| `greatsword` | great | a great cut down, the whole body behind it | `ready_greatsword` ... | `strike_greatsword` (1.20, 0.50) |
+| `great_axe` | great | the axe's sweep, wider and slower, the body turning with it | `ready_great_axe` ... | `strike_great_axe` (1.26, 0.54) |
+| `great_hammer` | great | heaved up past the head and brought down | `ready_great_hammer` ... | `strike_great_hammer` (1.40, 0.64) |
 
 - **The `great` stance** is a weapon in both hands, sloped over the right shoulder: the fourteen clips every stance
   has (`STANCE_POSES`, `run_great`, `throw_great`). The hands are `HANDS_APART` (4 voxels) apart, as far as these arms
   allow; for a throw, a shield or a cheer the right alone holds it. A shield is on the back meanwhile.
-- **The longer the weapon, the shorter the lunge** (`BLADES`' `lunge`, negative for the greatest): at full lunge its
-  head would come down past whoever is struck.
+- **The longer the weapon, the shorter the step** (`BLADES`' `lunge`, on top of the way's own, negative for the longest):
+  with a full one its head would come down past whoever is struck.
+- **How a blow moves** (2027-01-01; "Strike", below, has one in full):
+  - it is wound up, **hangs** there a moment, and comes round **through** its `impact` at full speed (`_flow()`, 6.5),
+    follows through, hangs there, and comes back to the guard by another way;
+  - **the front foot steps** into it and is down just before the blow lands; the back heel comes up over its toes and
+    the foot turns on them as the hips come round (`_planted()`), and for the two-handed it steps back first. The hips go
+    down as far as the legs need (`_sink()`), so no foot hangs or sinks. Feet are on the ground where they are keyed,
+    whatever `Root` does;
+  - **the hips go `HIPS_LEAD` (0.03 s) before the shoulders**;
+  - the head stays on whoever is struck while the shoulders turn under it;
+  - with a weapon in one hand, the other is thrust out at them and pulled back as the blow goes in.
+- **What keeps it off the body**: the grip is keyed in the chest's space and the blade's way in the figure's own, so a blow goes
+  where it is aimed however the body is turned. `_in_front()` brings a hand that would be in the body out in front of
+  it, and never by a side, as `_clear()` does, which would have it leap from one side to the other halfway across;
+  `_elbow()` carries the elbow round with the arm, where a fixed pole had it flip as the hand went past; and with both hands
+  on it, `_within_reach()` brings the weapon in to where both arms reach, the left hand sliding up the haft to as
+  near as `HANDS_LEAST` (2.5) from the right.
+- **Reactions to a blow** (0.5 s each, added, hips and legs as well): **`rocked_left`**, **`rocked_right`** and
+  **`rocked_down`**, thrown the way the blade went with the head whipping after the shoulders, or beaten down by a
+  hammer; and **`sway`**, back out of the way of a miss. Their reach toward the striker is kept short: at a tile's distance
+  two of these heads have little room between them.
+- **Eyes up**: with its weapon ready or swinging, a figure looks `FACE_HEIGHT` (1.3) over the ground its foe stands on. It looked at
+  their feet, and bowed its head to the ground on every blow.
 - **Slung**, the one-handed go in `Back/SwordSlot` and the two-handed in `Back/GreatSlot`.
 - **`stagger`** (1.1 s) and **`shove`** (0.55 s) are reactions added to whatever the body is doing, hips and legs as well
   (`REACTS`): reeling round once with the knees gone, and folded over a blow with the hips driven back.
 - **`parry_<way>`** (0.75 s; `PARRIES`, 2026-12-30), one for each of the six ways, is keyed as a swing is, from the guard and back to
-  it: the weapon is up across the face by `up`, the blow meets it, it gives and throws it off to the side. There are two
-  sets of keys, for one hand (`melee`) and two (`great`).
-- **Checked:** the sword's clips came out as they were, key for key; each new one was rendered and looked at with a
-  figure on the next tile (`--target`), and all nine weapons on the back from the side and above.
+  it: the weapon is up across the face by `up` (0.14), the back foot braced behind it, the blow meets it at
+  `PARRY_MEETS` (0.24), it gives and beats it off to the side. There are two sets of keys, for one hand (`melee`) and two (`great`).
+- **Checked** (2026-12-29): each was rendered and looked at with a figure on the next tile (`--target`), and all nine weapons on
+  the back from the side and above.
+- **Measured** (2027-01-01) on all fourteen figures, each of the nine blows and six parries 120 times a second: how fast the
+  weapon's end goes as it lands (3 m/s on average before, 27 now, 17 at the slowest), how low it gets, how many of its
+  voxels are in the body, how far the left palm is off the haft, how far any joint turns in one step, and how far
+  forward the head comes. After changing a key, measure at least the last four: the dwarves and the Dark Ones are
+  built so unlike the grey figure that what is clear of one is in another.
 
-**Adding one:** a `hold` in `BLADES` with one of the six ways, and a bake; for a new way, an entry in `SWINGS` too. Its
+**Adding one:** a `hold` in `BLADES` with one of the six ways, and a bake; for a new way, an entry in `SWINGS` too, its
+first and last key of each table the guard. Its
 `Weapon.hold` names it. One swung just as another is needs only that one's name.
 
 ### Base poses: standing (`stand_rifle`, `stand_melee`, `stand_unarmed`)
@@ -1689,13 +1726,14 @@ Eight more melee weapons came in on 2026-12-29 (`Docs/MELEE.md`), each with a `h
 
 ### Base pose: sword guard (`ready_sword`)
 
-- **Function:** `_ready(time, &"sword")`, 2.0 s loop: the strike's first keys, held, with breathing.
+- **Function:** `_ready(time, &"sword")`, 2.0 s loop: the strike's first keys, held, with breathing and a light
+  bounce on the balls of its feet.
 - **When:** while a strike is lined up (readiness `MELEE`), and between strikes.
-- **Body:** hips (0, -1.6 + 0.12 breath, 0); twist 12° left (hips 35%, torso 65%); lean 6°.
+- **Body:** hips (0.25 breath, -1.6 + 0.15 bounce, 0); twist 12° to the right, its left shoulder to the foe (hips 40%,
+  torso the rest); lean 6°.
 - **Feet:** left forward (2.4, 0, 2.6) turned 8°; right back (-2.2, 0, -2.4) turned 24°.
-- **Sword:** grip at chest (-(head half-width + 0.7), 4, 2.5), -5.2 out, blade up and back
-  (-0.15, 0.85, -0.5), edge forward. The blade stands beside the right of the head, clear of it (the
-  first figure's grip was at -4.2, its head a voxel narrower each side).
+- **Sword:** grip at chest (-5.2, 4, 2.5), further out for broader shoulders, blade up and back
+  (-0.24, 0.90, -0.37), edge forward. The blade stands beside the right of the head, clear of it.
 - **Left hand:** a guard in front, chest (3, -0.5, 4.5).
 
 ### Base poses: grenade ready (`ready_throw_rifle`, `ready_throw_melee`, `ready_throw_unarmed`)
@@ -1780,40 +1818,29 @@ Eight more melee weapons came in on 2026-12-29 (`Docs/MELEE.md`), each with a `h
 
 The other eight are made the same way, by their own keys in `SWINGS`.
 
-- **Function:** `_strike(time, &"shortsword")`, 0.75 s, once; meta `impact` 0.27.
+- **Function:** `_strike(time, &"shortsword")`, 0.82 s, once; meta `impact` 0.285. The times below are those of its way,
+  `sword`, 0.86 s long; `BLADES`' `pace` (0.95 here) stretches them all.
 - **When:** `Unit.strike()`; the blow lands at the impact.
-- **Body keys** `[time, (lunge forward, twist left, lean)]` (in `SWINGS` the lunge is a share of the weapon's, here 5):
+- **Body keys** `[time, (forward, twist to the left, lean), (aside, down, tilt), share of the lunge]`, the lunge 2 here:
 
-  | Time | Lunge | Twist | Lean | |
-  |---|---|---|---|---|
-  | 0.00 | 0 | 12 | 6 | guard |
-  | 0.14 | -1.5 | 30 | 0 | wind-up: drawn back, twisted right |
-  | **0.27** | 5 | -28 | 20 | **impact**: lunge, twisted through |
-  | 0.42 | 5.5 | -38 | 24 | follow-through |
-  | 0.75 | 0 | 12 | 6 | back to the guard |
+  | Time | Forward | Twist | Lean | Aside | Down | Tilt | Lunge | |
+  |---|---|---|---|---|---|---|---|---|
+  | 0.00 | 0 | -12 | 6 | 0 | 0 | 0 | 0 | guard |
+  | 0.17 | -2.2 | -44 | -4 | -0.8 | 0.8 | 5 | 0 | wound up, back over the right foot |
+  | 0.21 | -2.5 | -48 | -5 | -0.9 | 0.9 | 6 | 0 | hangs there |
+  | **0.30** | 0.6 | 12 | 15 | 0.3 | 1 | -3 | 1 | **impact**, going through |
+  | 0.42 | 1.4 | 46 | 23 | 0.9 | 1.9 | -8 | 1 | follow-through, low over the front foot |
+  | 0.54 | 1.2 | 42 | 20 | 0.8 | 1.7 | -7 | 1 | hangs there |
+  | 0.86 | 0 | -12 | 6 | 0 | 0 | 0 | 0 | back to the guard |
 
-- **Sword keys** `[time, grip in chest space, blade direction, edge facing]`:
-
-  | Time | Grip | Blade | Edge |
-  |---|---|---|---|
-  | 0.00 | (-5.2, 4, 2.5) | (-0.15, 0.85, -0.5) | (0, 0.5, 1) |
-  | 0.14 | (-6.5, 7, -1.5) | (0.1, 0.4, -0.91) | (0, 1, 0.4) |
-  | 0.27 | (0, -0.5, 6) | (0.55, -0.45, 0.7) | (0.5, -0.8, -0.1) |
-  | 0.42 | (1, -2.5, 3.5) | (0.75, -0.6, 0.25) | (0.3, -0.6, -0.7) |
-  | 0.58 | (-6, 1, 4.5) | (-0.2, 0.3, 0.93) | (0, 1, -0.3) |
-  | 0.75 | as 0.00 | | |
-
-  The guard's and the wind-up's x are the head's half-width (4.5) plus 0.7 and 2 (-4.2 and -5.5 on
-  the first figure). The 0.58 key (2026-11-04) brings the blade back up in front, out to the right,
-  before it rises to the guard: straight from the follow-through to the guard the blade swept up
-  through the head, as it already did on the first figure.
-
-- **The lunge** moves `Root` forward (z), up to 5.5 voxels. The planted feet are placed at their spots
-  minus the root, so they stay put while the body goes over them. The front (left) foot steps in by
-  0.4 × the lunge. The hips drop 0.15 × the lunge. The left hand keeps a guard at chest
-  (3, -0.5, 4.5 - 0.05 × twist).
-- **Reach:** the sword tip at impact reaches about a tile ahead, enough for an adjacent target,
-  diagonals included.
+- **Feet**: the left comes up at 0.10 to 0.19 and is down 2.4 voxels (and the lunge) further on at 0.27; the right heel comes up to
+  34° behind it; the left steps back at 0.56 to 0.76.
+- **Sword keys** `[time, grip in chest space, the way the blade points, the way its edge faces]`, the last two in the
+  figure's own space: ten of them, the guard, back over the shoulder (0.17, 0.21), up and over (0.26), out at arm's
+  length in front at the impact (0.30), down across and round to the left (0.36, 0.44, 0.54), and back up in front (0.68),
+  since straight from there to the guard the blade would go through the head.
+- **Left hand**: thrust out at (7, 2.2, 4.4) as the sword is wound up, pulled back to (5.6, -1.4, -1.6) as it goes in.
+- **Reach:** the sword's tip reaches into the next tile at the impact, diagonals included.
 
 ### Throws (`throw_rifle`, `throw_melee`, `throw_unarmed`)
 
@@ -1950,12 +1977,24 @@ all share one tree. `_devote(time)`, 1.75 s:
   - Chest 22 × way (and 9° yaw).
   - Neck 12 × way.
   - Head 24 × way (-12° yaw, 9° roll).
-- **Note:** still subtle at the default zoom.
+- **Note:** still subtle at the default zoom. A melee hit that takes health plays `rocked_*` instead.
+
+### Rocked (`rocked_left`, `rocked_right`, `rocked_down`) and sway (`sway`)
+
+- **Functions:** `_rocked(time, way)`, way 1 to its left, -1 to its right, 0 down; `_sway(time)`. 0.5 s, once;
+  additive on `UPPER_BODY + LEGS` with the `Hips` position.
+- **When:** a melee hit that takes health and leaves them up (`CharacterModel.flinch()` picks the way by the weapon's
+  `sweep`); a strike that misses.
+- **Rocked to a side:** rising in 0.05 s, eased off by 0.5 s: hips back 1.2, aside 1.6, down 1; spine 11° and chest 13° of turn and 9°
+  of roll each; the head 15° and 13°, 0.05 s behind them.
+- **Rocked down:** hips down 2.2 and back 2.4, so that the head stays on its own side; spine 11° and chest 10° forward, head 16°
+  after them, knees 24°.
+- **Sway:** rising in 0.09 s, held to 0.17: hips back 2.4, down 1; spine and chest 13° back each, head 12° forward, chin in.
 
 ### Dodge (`dodge`)
 
 - **Function:** `_dodge(time)`, 0.4 s, once; additive on `UPPER_BODY`.
-- **When:** the target of a shot or strike that missed.
+- **When:** the target of a shot that missed, or of a strike from behind that did.
 - **Shape:** a duck rising in 0.08 s, easing off from 0.1 to 0.4 s.
   - Spine forward 10°, rolled -10°.
   - Chest forward 10°, yaw -6°, roll -6°.
@@ -2370,8 +2409,9 @@ Common tweaks:
 - **Longer stride:** `STRIDE_TILES` (and the run's `speed` follows `RUN_SPEED`).
 - **Lower the rifle at low ready:** `_low_ready()`'s direction, more negative y.
 - **A bigger flinch:** `_hit`'s degrees.
-- **A slower strike:** stretch the times in both key tables and the clip length (0.75), and move
-  `impact`.
+- **A slower strike:** its weapon's `pace` in `BLADES`, which stretches everything, `impact` and `swing` with it.
+- **A strike that hits harder:** more between the keys either side of the `impact`, or less time between them; what makes
+  it look fast is how far the weapon goes there, and that it was still just before.
 - **Lean further out of cover, or less:** `LEAN_STEP` (how far the feet go along the cover), and in
   `_wall` and `_crouch` the hips' `side * 1.8` / `side * 1.2` and the torso's `side * -18.0`. The
   clips' `reach` follows by itself; check from the front that the head clears the half-tile line.
@@ -2869,6 +2909,9 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
   gun is carried.
 - **No weapon drop:** a body keeps its gun in its dead hand.
 - **The shortsword's `Tip` marker** is unused (no trails or hit sparks).
+- **Some weapons brush the figure that swings them**, a voxel or two in for a few hundredths of a second: the Shortsword the bellies of the dwarves
+  (up to 8 voxels of it in the Guardian's), the Battle Axe here and there, and a Greatsword parrying the left forearm of
+  the Chosen (12) and the Dark Lord (6).
 - **No sound** (out of scope for the project).
 
 ### Rough edges
@@ -2970,6 +3013,7 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 | A new clip never plays | not in the tree (missing from `STANCE_POSES`, `GUN_POSES`, `THROWS`, `UPPER_ACTS`, `LEFT_ACTS` or `REACTS`), not baked, or never requested by `CharacterModel` | add it, bake, and request it (`_base_pose()`, `_act()`, `_act_upper()`, `_act_left()`, `_react()`) |
 | An arms-and-head clip stands a kneeling figure up, or its legs go to the T-pose | played through `act` rather than `upper`: `act` replaces every bone, and the tree's deterministic blend pulls the bones the clip leaves unkeyed toward their rest | add it to `UPPER_ACTS` and play it with `_act_upper()` |
 | A tree input plays nothing (the figure snaps to the rest pose) | a name in `base_poses()` with no clip of that name | add the clip in `make_library()` for every stance |
+| A figure's clip starts over as its speed is changed | setting an `AnimationTree`'s `callback_mode_process` restarts whatever it is playing | switch the tree's `process_mode` off and `advance()` it by hand, as `go_at()` does |
 | An arm twists 180° or bends backwards | the IK pole points to the wrong side | flip or rotate the pole (section 6.2's table) |
 | A kneeling knee points up | the leg's default pole is forward and up | pass `knee = Vector3(0, -1, 0.7)` (as `_crouch` does) |
 | Hands off the rifle in a new pose | out of reach (8-voxel arms) | bring the rifle closer to the shoulders, or check the foregrip; preview from the side and the front |
@@ -3412,6 +3456,15 @@ All of it but the clips is in `Docs/DYING.md`. Files: those, and `FigureVoxels.g
 `devote`, in place of the look down at a medkit that taking up a Devotion had borrowed, and `StirModifier.gd` for what is alive on the Chosen. Every
 figure was baked again for the clip, and each compared with what it was, key by key: nothing else changed. Files: `HumanoidAnimations.gd`,
 `CharacterModel.gd`, `StirModifier.gd`, `BakeCharacter.gd`, `VoxelRig.gd` (`"writhes"`, `"snaps"`, `"palms"`), `Unit.gd`, `Playback.gd`.
+
+### Later: livelier blows (2027-01-01)
+
+The user asked for the melee animations to be more dynamic and exciting, with nothing else the worse for it. The nine blows and six parries were keyed afresh,
+stepping, and run through their keys rather than resting at each (`_flow()`): every blow had come to a stop as it landed. New: `rocked_left`,
+`rocked_right`, `rocked_down`, `sway`, `bite()`, and eyes on a foe's face, not their feet. Put right on the way: `go_at()` changed the tree's callback
+mode, which starts whatever it is playing over, so a blow held for a shield had gone back to its guard and landed from there. Every figure was baked
+again and compared with what it was, key by key: the 33 clips of melee weapons changed, and no other. Files: `HumanoidAnimations.gd`,
+`CharacterModel.gd`, `Unit.gd`.
 
 ---
 

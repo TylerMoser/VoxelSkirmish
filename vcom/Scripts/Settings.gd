@@ -1,6 +1,6 @@
 ## What the player has set for themselves, whatever roster they play: their
-## name, the window, how battles look and how loud everything is. Kept in [constant FILE] from one
-## launch to the next, read back as the game starts and written as each changes.
+## name, the window, how battles look and how loud everything is. Kept in [constant FILE], in the
+## [SaveFolder], from one launch to the next, read back as the game starts and written as each changes.
 ##
 ## An autoload. Whether there is blood, how lamps are lit and what the camera does of
 ## itself stay where the battle reads them ([member Blood.enabled],
@@ -12,7 +12,7 @@
 ## is drawn instead, scaled up to fit; the HUD and menus stay sharp.
 extends Node
 
-const FILE := "user://settings.cfg"
+const FILE := "settings.cfg"
 const DEFAULT_RESOLUTION := Vector2i(1280, 720)
 ## Offered on the Settings page, those that fit the screen ([method resolutions]).
 const RESOLUTIONS: Array[Vector2i] = [
@@ -139,10 +139,10 @@ func _owns_window() -> bool:
 
 func _load() -> void:
 	var file := ConfigFile.new()
-	var error := file.load(FILE)
+	var error := file.load(SaveFolder.path_to(FILE))
 	if error != OK:
 		if error != ERR_FILE_NOT_FOUND:
-			push_error("Settings: cannot read '%s' (%s)." % [FILE, error_string(error)])
+			push_error("Settings: cannot read '%s' (%s)." % [SaveFolder.path_to(FILE), error_string(error)])
 		return
 	_loading = true
 	player_name = str(file.get_value("player", "name", player_name))
@@ -176,6 +176,6 @@ func _save() -> void:
 	file.set_value("battle", "action_cameras", action_cameras)
 	for bus: StringName in SoundBuses.DEFAULTS:
 		file.set_value("sound", bus.to_lower(), SoundBuses.volume(bus))
-	var error := file.save(FILE)
+	var error := file.save(SaveFolder.path_to(FILE))
 	if error != OK:
-		push_error("Settings: cannot write '%s' (%s)." % [FILE, error_string(error)])
+		push_error("Settings: cannot write '%s' (%s)." % [SaveFolder.path_to(FILE), error_string(error)])

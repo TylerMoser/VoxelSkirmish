@@ -55,7 +55,7 @@ can read what the server knows. Only a server on another machine settles that.)
 ```
 
 On the map: `Playback` (one message shown), `Reactions` (walks), `TurnManager` (the order things are
-shown in), `EnemyMarker` and `MatchStatus`. `Campaign` owns the client and any server run here, and
+shown in), `EnemyStance` and `MatchStatus`. `Campaign` owns the client and any server run here, and
 writes what the battle says happened on to the roster.
 
 ## How it works
@@ -277,7 +277,7 @@ over and over as each way back loads it again. The battle then stops for everyon
   same three minutes and takes the win itself (`Campaign.claim_battle()`). If only the line between two
   running games failed, both take it: the user chose that knowingly.
 
-**A game that crashed can come back too.** Whoever joined has a ticket, `user://match.cfg`: address,
+**A game that crashed can come back too.** Whoever joined has a ticket, `match.cfg` in the `SaveFolder`: address,
 token, roster, and the gold and experience already given. The main menu offers **Rejoin Match** first while it is less
 than 15 minutes old. The ground its squad had seen is there again too: the server keeps it for each seat. There
 is no ticket for the host, whose server went with the game.
@@ -338,7 +338,8 @@ will come back to this"). What waits for it:
 
 ## Probing it
 
-- **Two games on one PC** share `user://`, and so rosters: give each its own `APPDATA`. From one roster,
+- **Two games on one PC** run from Godot share `user://`, and so rosters: give each its own `APPDATA`. Exported
+  ones share only if they are the same copy, whose saves are beside it. From one roster,
   both would save over it.
 - **Two processes, headless:** call `Campaign.host_match(chosen)` in one and
   `Campaign.join_match("127.0.0.1", chosen)` in the other, then `Campaign.client.begin()` in the host's
@@ -401,7 +402,7 @@ player's name shown; who goes first drawn by lot; a plain two-minute turn, shown
 its clock stopped while things play out; reactions as they are, the walk slowed on both screens (and since
 2026-12-28 no more than 5 seconds to choose at each trigger, one clock for everyone with a shot, asked again
 only if the walk is seen again); everyone visible, until the fog of war (2026-12-28, `Docs/FOG.md`);
-opponents in their own colours with a red marker over them, showing only their stances (all the rest of them
+opponents in their own colours with a red marker over them (taken out 2027-01-01, the user's: the words under it stay), showing only their stances (all the rest of them
 is Additional Info's to show, and is sent, since 2026-12-28); the second squad's starts at the map's north
 edge, the ends drawn by lot; Windows only; joining by address until Epic; and no rematch, chat or pings for
 now.
@@ -414,6 +415,6 @@ someone else's shot opens the window anew; and the turn's clock standing still f
 
 Both squads can pick up coins, and a win sweeps up the rest; two squads that fall together draw; the
 three minutes are for the whole battle, so dropping again and again gains nothing; how the strip and the
-markers look; that the game says when the other player has left, so a sudden "Victory" is explained; the
+words over enemies look; that the game says when the other player has left, so a sudden "Victory" is explained; the
 camera starting behind one's own squad, looking down the map from either end; and the last address
 joined being remembered.

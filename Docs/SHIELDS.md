@@ -90,7 +90,7 @@ A `landed` that comes on its own, to a player back in the battle since, is playe
 (`Playback.whole()`).
 
 `Unit.shield_raised` follows `Combatant`'s and emits `shield_changed`: a steel shield with its defense on the unit's
-card, "Shield Raised" under an `EnemyMarker`, on an attack lined up at them and in Additional Info. `AttackPanel` also
+card, "Shield Raised" by an `EnemyStance`, on an attack lined up at them and in Additional Info. `AttackPanel` also
 says what a hit would do if a target who still may raises theirs.
 
 Sounds: `shield_raise` as it moves, `shield_metal_block` for a hit on it. The wooden blocks, `shield_bash` and the

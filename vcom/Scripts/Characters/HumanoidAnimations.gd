@@ -153,15 +153,24 @@ const SHOULDER := 3.5
 const SHIELD_POSES: Array[StringName] = [&"carry", &"carry_low", &"guard", &"guard_low", &"plant"]
 ## The ways a melee weapon is swung, each a guard it is held in while a strike is lined up
 ## ([code]ready_axe[/code] and the rest), a draw from the back and a stow into that guard, and
-## the blow itself, which [constant BLADES] fits to each weapon:
+## the blow itself, which [constant BLADES] fits to each weapon. Each is a few tables of keys, the
+## time first in every one, that [method _flow] runs through without stopping: a key where a
+## thing turns back is a moment it hangs at, and one it passes on its way, as the blow's landing
+## is, it goes through at full speed. The first key of each is the guard, and the last that again.
 ##
 ## - [code]stance[/code]: how it is carried the rest of the time, [code]melee[/code] in the one
 ##   hand or [code]great[/code] in both.
-## - [code]body[/code]: the body through the blow, a key each of [code][time, (forward, twist to
-##   the left, lean)][/code]; forward is a share of the weapon's own lunge.
-## - [code]weapon[/code]: the weapon, a key each of [code][time, its grip, the way it points, the
-##   way its striking side faces][/code], in the chest's space. The first is the guard, and
-##   the last is that again.
+## - [code]body[/code]: [code](forward, twist to the left, lean), (aside to the left, down, tilt to
+##   the right), share[/code]: the last how much of the weapon's own lunge is on top of the forward.
+##   A right-handed blow is wound up to the right, which is a twist less than none, and comes
+##   round to the left; the hips go [constant HIPS_LEAD] seconds before the shoulders.
+## - [code]feet[/code]: [code]left, right, (toes of each down, in degrees), share[/code]: where each is on
+##   the ground, and how high off it. They are where they are whatever the body does over them.
+## - [code]weapon[/code]: [code]its grip, the way it points, the way its striking side faces[/code]:
+##   the grip in the chest's space, so that it rides the body, and the other two in the
+##   figure's own, so that a blow goes where it is aimed however the body is turned.
+## - [code]off_hand[/code]: the left hand, in the chest's space, for a weapon held in the right alone:
+##   thrust out at whoever is to be struck, and pulled back as the blow goes in.
 ## - [code]impact[/code]: when the blow lands, and [code]swing[/code] when it is heard to come
 ##   round.
 ## - [code]sweep[/code]: which way the weapon is going as it lands, across the ground and up in
@@ -171,152 +180,317 @@ const SHIELD_POSES: Array[StringName] = [&"carry", &"carry_low", &"guard", &"gua
 ## so everything a weapon does it does out by the right side of the head or in front of the
 ## face, with the hands of a two-handed one close together ([constant HANDS_APART]).
 const SWINGS := {
-	# A cut down across the body from the right shoulder, stepping into it.
+	# A cut down across the body from the right shoulder, stamping into it.
 	&"sword": {
-		"stance": &"melee", "impact": 0.27, "swing": 0.13, "sweep": Vector3(0.75, -0.45, 0.3),
+		"stance": &"melee", "impact": 0.30, "swing": 0.16, "sweep": Vector3(0.75, -0.45, 0.3),
 		"body": [
-			[0.00, Vector3(0.0, 12.0, 6.0)], [0.14, Vector3(-0.3, 30.0, 0.0)], [0.27, Vector3(1.0, -28.0, 20.0)],
-			[0.42, Vector3(1.1, -38.0, 24.0)], [0.75, Vector3(0.0, 12.0, 6.0)],
+			[0.00, Vector3(0.0, -12.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.17, Vector3(-2.2, -44.0, -4.0), Vector3(-0.8, 0.8, 5.0), 0.0],
+			[0.21, Vector3(-2.5, -48.0, -5.0), Vector3(-0.9, 0.9, 6.0), 0.0],
+			[0.30, Vector3(0.6, 12.0, 15.0), Vector3(0.3, 1.0, -3.0), 1.0],
+			[0.42, Vector3(1.4, 46.0, 23.0), Vector3(0.9, 1.9, -8.0), 1.0],
+			[0.54, Vector3(1.2, 42.0, 20.0), Vector3(0.8, 1.7, -7.0), 1.0],
+			[0.86, Vector3(0.0, -12.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.10, Vector3(2.4, 0.0, 2.4), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.19, Vector3(2.4, 1.9, 2.8), Vector3(-2.2, 0.0, -2.4), Vector2(-16, 0), 0.3],
+			[0.27, Vector3(2.6, 0.0, 5.0), Vector3(-2.2, 0.0, -2.4), Vector2(0, 18), 1.0],
+			[0.42, Vector3(2.6, 0.0, 5.0), Vector3(-2.2, 0.0, -1.8), Vector2(0, 34), 1.0],
+			[0.56, Vector3(2.6, 0.0, 5.0), Vector3(-2.2, 0.0, -1.8), Vector2(0, 30), 1.0],
+			[0.67, Vector3(2.5, 1.0, 3.8), Vector3(-2.2, 0.0, -2.2), Vector2(-6, 8), 0.4],
+			[0.76, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-5.2, 4.0, 2.5), Vector3(-0.15, 0.85, -0.5), Vector3(0, 0.5, 1)],
-			[0.14, Vector3(-6.5, 7.0, -1.5), Vector3(0.1, 0.4, -0.91), Vector3(0, 1, 0.4)],
-			[0.27, Vector3(0.0, -0.5, 6.0), Vector3(0.55, -0.45, 0.7), Vector3(0.5, -0.8, -0.1)],
-			[0.42, Vector3(1.0, -2.5, 3.5), Vector3(0.75, -0.6, 0.25), Vector3(0.3, -0.6, -0.7)],
-			[0.58, Vector3(-6.0, 1.0, 4.5), Vector3(-0.2, 0.3, 0.93), Vector3(0, 1, -0.3)],
-			[0.75, Vector3(-5.2, 4.0, 2.5), Vector3(-0.15, 0.85, -0.5), Vector3(0, 0.5, 1)],
+			[0.00, Vector3(-5.2, 4.0, 2.5), Vector3(-0.24, 0.90, -0.37), Vector3(0.19, 0.35, 0.92)],
+			[0.17, Vector3(-6.4, 5.6, 1.0), Vector3(-0.38, 0.45, -0.81), Vector3(0.10, 0.87, 0.45)],
+			[0.21, Vector3(-6.6, 6.0, 0.6), Vector3(-0.35, 0.30, -0.89), Vector3(0.05, 0.95, 0.30)],
+			[0.26, Vector3(-5.4, 5.0, 4.5), Vector3(-0.50, 0.82, 0.28), Vector3(0.35, -0.10, 0.93)],
+			[0.30, Vector3(-1.8, 1.8, 7.0), Vector3(-0.06, 0.16, 0.98), Vector3(0.65, -0.75, 0.10)],
+			[0.36, Vector3(1.6, -1.2, 6.2), Vector3(0.78, -0.35, 0.50), Vector3(0.45, -0.35, -0.80)],
+			[0.44, Vector3(2.6, -2.4, 4.4), Vector3(0.90, -0.34, -0.25), Vector3(-0.20, -0.30, -0.93)],
+			[0.54, Vector3(2.5, -2.2, 4.6), Vector3(0.90, -0.28, -0.16), Vector3(-0.12, -0.28, -0.95)],
+			[0.68, Vector3(-2.2, 0.4, 6.2), Vector3(0.20, 0.38, 0.90), Vector3(0.45, -0.82, 0.25)],
+			[0.86, Vector3(-5.2, 4.0, 2.5), Vector3(-0.24, 0.90, -0.37), Vector3(0.19, 0.35, 0.92)],
+		],
+		"off_hand": [
+			[0.00, Vector3(3.0, -0.5, 4.5)], [0.19, Vector3(7.0, 2.2, 4.4)], [0.30, Vector3(6.0, 0.0, 2.6)],
+			[0.42, Vector3(5.6, -1.4, -1.6)], [0.56, Vector3(5.6, -1.4, -1.2)], [0.86, Vector3(3.0, -0.5, 4.5)],
 		],
 	},
-	# A flat sweep from the right side round to the left, through everyone in front.
+	# A flat sweep from the right side round to the left, through everyone in front, off the hips.
 	&"axe": {
-		"stance": &"melee", "impact": 0.32, "swing": 0.17, "sweep": Vector3(0.95, -0.1, 0.2),
+		"stance": &"melee", "impact": 0.34, "swing": 0.19, "sweep": Vector3(0.95, -0.1, 0.2),
 		"body": [
-			[0.00, Vector3(0.0, 16.0, 6.0)], [0.18, Vector3(-0.3, 42.0, 2.0)], [0.32, Vector3(1.0, -16.0, 14.0)],
-			[0.45, Vector3(1.1, -44.0, 16.0)], [0.82, Vector3(0.0, 16.0, 6.0)],
+			[0.00, Vector3(0.0, -14.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.19, Vector3(-1.9, -56.0, 4.0), Vector3(-1.1, 1.0, 4.0), 0.0],
+			[0.24, Vector3(-2.2, -61.0, 4.0), Vector3(-1.3, 1.1, 5.0), 0.0],
+			[0.34, Vector3(0.4, 6.0, 12.0), Vector3(0.3, 1.6, -2.0), 1.0],
+			[0.48, Vector3(1.0, 56.0, 14.0), Vector3(1.3, 2.2, -6.0), 1.0],
+			[0.60, Vector3(0.9, 52.0, 13.0), Vector3(1.2, 2.0, -5.0), 1.0],
+			[0.90, Vector3(0.0, -14.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.12, Vector3(2.4, 0.0, 2.4), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.22, Vector3(2.8, 1.8, 2.8), Vector3(-2.2, 0.0, -2.4), Vector2(-14, 0), 0.3],
+			[0.31, Vector3(3.4, 0.0, 4.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 16), 1.0],
+			[0.48, Vector3(3.4, 0.0, 4.6), Vector3(-2.2, 0.0, -1.8), Vector2(0, 36), 1.0],
+			[0.60, Vector3(3.4, 0.0, 4.6), Vector3(-2.2, 0.0, -1.8), Vector2(0, 32), 1.0],
+			[0.71, Vector3(2.9, 1.0, 3.6), Vector3(-2.2, 0.0, -2.2), Vector2(-6, 8), 0.4],
+			[0.80, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-6.2, 1.0, 4.0), Vector3(-0.4, 0.85, 0.25), Vector3(0.25, 0.0, 1)],
-			[0.18, Vector3(-8.0, 2.5, -1.0), Vector3(-0.8, 0.25, -0.5), Vector3(-0.55, 0.1, 0.85)],
-			[0.25, Vector3(-6.0, 1.4, 5.0), Vector3(-0.65, 0.05, 0.75), Vector3(0.75, 0, 0.65)],
-			[0.32, Vector3(-1.0, 1.6, 6.8), Vector3(0.25, 0.2, 0.95), Vector3(1, 0, -0.25)],
-			[0.45, Vector3(1.6, 0.6, 5.0), Vector3(0.97, 0.08, 0.1), Vector3(0.1, 0, -1)],
-			[0.64, Vector3(-4.5, -0.5, 5.8), Vector3(-0.1, 0.45, 0.88), Vector3(0.1, -0.9, 0.4)],
-			[0.82, Vector3(-6.2, 1.0, 4.0), Vector3(-0.4, 0.85, 0.25), Vector3(0.25, 0.0, 1)],
+			[0.00, Vector3(-6.2, 1.0, 4.0), Vector3(-0.30, 0.84, 0.45), Vector3(0.50, -0.10, 0.86)],
+			[0.19, Vector3(-7.0, 2.0, 2.4), Vector3(-0.78, 0.35, -0.52), Vector3(-0.50, 0.10, 0.85)],
+			[0.24, Vector3(-7.2, 2.0, 2.0), Vector3(-0.64, 0.26, -0.72), Vector3(-0.72, 0.10, 0.68)],
+			[0.29, Vector3(-6.0, 1.7, 5.2), Vector3(-0.94, 0.16, 0.30), Vector3(0.30, 0.00, 0.95)],
+			[0.34, Vector3(-2.2, 1.6, 6.8), Vector3(-0.12, 0.12, 0.99), Vector3(1.00, 0.00, 0.12)],
+			[0.41, Vector3(1.4, 1.0, 6.4), Vector3(0.84, 0.06, 0.52), Vector3(0.52, 0.00, -0.84)],
+			[0.48, Vector3(2.8, 0.5, 4.8), Vector3(0.93, 0.10, -0.35), Vector3(-0.35, 0.00, -0.93)],
+			[0.60, Vector3(2.7, 0.5, 5.0), Vector3(0.94, 0.16, -0.26), Vector3(-0.26, 0.00, -0.94)],
+			[0.74, Vector3(-2.8, 0.0, 6.2), Vector3(0.12, 0.52, 0.84), Vector3(0.40, -0.80, 0.45)],
+			[0.90, Vector3(-6.2, 1.0, 4.0), Vector3(-0.30, 0.84, 0.45), Vector3(0.50, -0.10, 0.86)],
+		],
+		"off_hand": [
+			[0.00, Vector3(3.0, -0.5, 4.5)], [0.22, Vector3(7.2, 1.4, 4.2)], [0.34, Vector3(6.4, 0.4, 2.4)],
+			[0.48, Vector3(5.8, -0.6, -2.0)], [0.60, Vector3(5.8, -0.6, -1.6)], [0.90, Vector3(3.0, -0.5, 4.5)],
 		],
 	},
-	# Up over the shoulder and straight down.
+	# Up over the shoulder on the toes, the front knee up, and straight down with a stamp.
 	&"hammer": {
-		"stance": &"melee", "impact": 0.38, "swing": 0.22, "sweep": Vector3(0.1, -0.75, 0.65),
+		"stance": &"melee", "impact": 0.40, "swing": 0.24, "sweep": Vector3(0.1, -0.75, 0.65),
 		"body": [
-			[0.00, Vector3(0.0, 14.0, 4.0)], [0.22, Vector3(-0.4, 24.0, -10.0)], [0.38, Vector3(1.0, -14.0, 24.0)],
-			[0.52, Vector3(1.0, -18.0, 28.0)], [0.9, Vector3(0.0, 14.0, 4.0)],
+			[0.00, Vector3(0.0, -12.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.10, Vector3(-0.6, -18.0, 4.0), Vector3(-0.3, 0.8, 1.0), 0.0],
+			[0.23, Vector3(-2.0, -36.0, -11.0), Vector3(-0.5, -0.7, 4.0), 0.0],
+			[0.28, Vector3(-2.2, -38.0, -13.0), Vector3(-0.5, -0.9, 4.0), 0.0],
+			[0.40, Vector3(0.4, 8.0, 18.0), Vector3(0.1, 1.9, -1.0), 1.0],
+			[0.50, Vector3(0.9, 18.0, 32.0), Vector3(0.2, 3.1, -2.0), 1.0],
+			[0.58, Vector3(0.8, 17.0, 27.0), Vector3(0.2, 2.6, -2.0), 1.0],
+			[0.68, Vector3(0.8, 16.0, 28.0), Vector3(0.2, 2.8, -2.0), 1.0],
+			[0.98, Vector3(0.0, -12.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.12, Vector3(2.4, 0.0, 2.4), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.27, Vector3(2.4, 2.8, 3.0), Vector3(-2.2, 0.0, -2.4), Vector2(10, 12), 0.3],
+			[0.37, Vector3(2.6, 0.0, 4.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 20), 1.0],
+			[0.50, Vector3(2.6, 0.0, 4.6), Vector3(-2.2, 0.0, -1.8), Vector2(0, 38), 1.0],
+			[0.70, Vector3(2.6, 0.0, 4.6), Vector3(-2.2, 0.0, -1.8), Vector2(0, 32), 1.0],
+			[0.81, Vector3(2.5, 1.0, 3.6), Vector3(-2.2, 0.0, -2.2), Vector2(-6, 8), 0.4],
+			[0.90, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-6.2, 4.2, 3.2), Vector3(-0.2, 0.9, -0.25), Vector3(0, 0.25, 1)],
-			[0.22, Vector3(-6.8, 8.0, -1.2), Vector3(-0.1, 0.3, -0.95), Vector3(0, 1, 0.3)],
-			[0.31, Vector3(-6.0, 7.0, 4.2), Vector3(0.0, 0.95, 0.3), Vector3(0, -0.3, 1)],
-			[0.38, Vector3(-2.4, 2.2, 6.8), Vector3(0.12, 0.45, 0.9), Vector3(0, -0.9, 0.45)],
-			[0.52, Vector3(-1.6, -1.6, 6.2), Vector3(0.15, -0.05, 0.98), Vector3(0, -1, -0.05)],
-			[0.72, Vector3(-6.0, 0.6, 5.0), Vector3(-0.1, 0.45, 0.88), Vector3(0, -0.88, 0.45)],
-			[0.90, Vector3(-6.2, 4.2, 3.2), Vector3(-0.2, 0.9, -0.25), Vector3(0, 0.25, 1)],
+			[0.00, Vector3(-6.2, 4.2, 3.2), Vector3(-0.25, 0.96, -0.14), Vector3(0.24, 0.17, 0.96)],
+			[0.10, Vector3(-6.5, 3.6, 3.0), Vector3(-0.28, 0.90, -0.30), Vector3(0.20, 0.35, 0.92)],
+			[0.23, Vector3(-6.8, 7.4, 1.0), Vector3(-0.22, 0.25, -0.94), Vector3(0.00, 0.96, 0.25)],
+			[0.28, Vector3(-6.8, 7.8, 0.8), Vector3(-0.20, 0.06, -0.98), Vector3(0.00, 1.00, 0.06)],
+			[0.35, Vector3(-6.0, 7.6, 4.6), Vector3(-0.14, 0.97, 0.15), Vector3(0.00, -0.15, 0.97)],
+			[0.40, Vector3(-3.0, 4.2, 7.0), Vector3(0.00, 0.57, 0.82), Vector3(0.00, -0.82, 0.57)],
+			[0.50, Vector3(-1.4, 0.2, 6.6), Vector3(0.06, -0.06, 0.99), Vector3(0.00, -0.99, -0.06)],
+			[0.58, Vector3(-1.6, 0.9, 6.6), Vector3(0.06, 0.12, 0.99), Vector3(0.00, -0.99, 0.12)],
+			[0.68, Vector3(-1.5, 0.6, 6.6), Vector3(0.06, 0.04, 1.00), Vector3(0.00, -1.00, 0.04)],
+			[0.82, Vector3(-5.0, 1.4, 5.8), Vector3(-0.10, 0.50, 0.86), Vector3(0.00, -0.86, 0.50)],
+			[0.98, Vector3(-6.2, 4.2, 3.2), Vector3(-0.25, 0.96, -0.14), Vector3(0.24, 0.17, 0.96)],
+		],
+		"off_hand": [
+			[0.00, Vector3(3.0, -0.5, 4.5)], [0.26, Vector3(6.6, 3.0, 4.8)], [0.40, Vector3(6.2, 0.4, 2.8)],
+			[0.50, Vector3(6.0, -0.6, -2.2)], [0.68, Vector3(6.0, -0.8, -1.6)], [0.98, Vector3(3.0, -0.5, 4.5)],
 		],
 	},
-	# A great cut down from the shoulder with the whole body behind it.
+	# A great cut down from the shoulder, wound up over the back foot, the whole body behind it.
 	&"greatsword": {
-		"stance": &"great", "impact": 0.46, "swing": 0.28, "sweep": Vector3(0.8, -0.35, 0.35),
+		"stance": &"great", "impact": 0.50, "swing": 0.32, "sweep": Vector3(0.8, -0.35, 0.35),
 		"body": [
-			[0.00, Vector3(0.0, 14.0, 4.0)], [0.26, Vector3(-0.4, 40.0, -6.0)], [0.46, Vector3(1.0, -18.0, 18.0)],
-			[0.62, Vector3(1.1, -46.0, 20.0)], [1.15, Vector3(0.0, 14.0, 4.0)],
+			[0.00, Vector3(0.0, -10.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.28, Vector3(-3.0, -50.0, -5.0), Vector3(-1.2, 1.2, 6.0), 0.0],
+			[0.36, Vector3(-3.3, -56.0, -7.0), Vector3(-1.4, 1.3, 7.0), 0.0],
+			[0.50, Vector3(0.2, 20.0, 15.0), Vector3(0.2, 1.4, -3.0), 1.0],
+			[0.66, Vector3(1.0, 50.0, 23.0), Vector3(1.2, 2.7, -9.0), 1.0],
+			[0.80, Vector3(0.9, 46.0, 21.0), Vector3(1.1, 2.4, -8.0), 1.0],
+			[1.20, Vector3(0.0, -10.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.10, Vector3(2.4, 0.0, 2.6), Vector3(-2.3, 0.8, -3.2), Vector2(0, 0), 0.0],
+			[0.20, Vector3(2.4, 0.0, 2.4), Vector3(-2.4, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.35, Vector3(2.5, 2.2, 2.6), Vector3(-2.4, 0.0, -4.0), Vector2(-16, 0), 0.3],
+			[0.46, Vector3(2.8, 0.0, 4.8), Vector3(-2.4, 0.0, -4.0), Vector2(0, 20), 1.0],
+			[0.66, Vector3(2.8, 0.0, 4.8), Vector3(-2.4, 0.0, -3.0), Vector2(0, 38), 1.0],
+			[0.82, Vector3(2.8, 0.0, 4.8), Vector3(-2.4, 0.0, -3.0), Vector2(0, 32), 1.0],
+			[0.95, Vector3(2.6, 1.0, 3.6), Vector3(-2.3, 0.0, -2.8), Vector2(-6, 8), 0.4],
+			[1.06, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-3.6, 1.8, 4.6), Vector3(-0.62, 0.74, -0.25), Vector3(0.3, 0.3, 1)],
-			[0.26, Vector3(-4.6, 2.8, 3.6), Vector3(-0.8, 0.45, -0.4), Vector3(0, 0.8, 0.6)],
-			[0.37, Vector3(-3.6, 2.4, 5.4), Vector3(-0.55, 0.6, 0.6), Vector3(0.6, -0.4, 0.8)],
-			[0.46, Vector3(-0.8, 0.8, 6.8), Vector3(0.3, 0.12, 0.95), Vector3(0.75, -0.65, -0.2)],
-			[0.62, Vector3(0.8, -1.0, 5.0), Vector3(0.93, -0.08, 0.3), Vector3(0.2, -0.4, -0.9)],
-			[0.88, Vector3(-2.0, 0.0, 6.0), Vector3(-0.1, 0.65, 0.75), Vector3(0.1, -0.75, 0.65)],
-			[1.15, Vector3(-3.6, 1.8, 4.6), Vector3(-0.62, 0.74, -0.25), Vector3(0.3, 0.3, 1)],
+			[0.00, Vector3(-3.6, 1.8, 4.6), Vector3(-0.65, 0.76, -0.04), Vector3(0.49, 0.21, 0.84)],
+			[0.28, Vector3(-4.4, 3.4, 4.0), Vector3(-0.62, 0.58, -0.53), Vector3(0.00, 0.68, 0.73)],
+			[0.36, Vector3(-4.6, 3.8, 3.8), Vector3(-0.58, 0.46, -0.67), Vector3(0.00, 0.82, 0.57)],
+			[0.44, Vector3(-3.8, 3.2, 5.4), Vector3(-0.66, 0.70, 0.27), Vector3(0.45, 0.05, 0.89)],
+			[0.50, Vector3(-1.2, 1.4, 6.8), Vector3(-0.04, 0.24, 0.97), Vector3(0.75, -0.65, 0.15)],
+			[0.57, Vector3(0.4, -0.2, 6.2), Vector3(0.70, -0.08, 0.71), Vector3(0.50, -0.45, -0.70)],
+			[0.66, Vector3(1.0, -0.8, 5.2), Vector3(0.96, -0.16, -0.20), Vector3(-0.20, -0.30, -0.93)],
+			[0.80, Vector3(1.0, -0.7, 5.3), Vector3(0.97, -0.12, -0.10), Vector3(-0.10, -0.30, -0.95)],
+			[0.98, Vector3(-1.6, 0.4, 6.0), Vector3(0.22, 0.60, 0.77), Vector3(0.60, -0.72, 0.38)],
+			[1.20, Vector3(-3.6, 1.8, 4.6), Vector3(-0.65, 0.76, -0.04), Vector3(0.49, 0.21, 0.84)],
 		],
 	},
 	# A sweep as flat as the axe's, wider and slower, the body turning right round with it.
 	&"great_axe": {
-		"stance": &"great", "impact": 0.5, "swing": 0.3, "sweep": Vector3(0.97, -0.05, 0.2),
+		"stance": &"great", "impact": 0.54, "swing": 0.34, "sweep": Vector3(0.97, -0.05, 0.2),
 		"body": [
-			[0.00, Vector3(0.0, 18.0, 6.0)], [0.30, Vector3(-0.5, 58.0, 2.0)], [0.50, Vector3(1.0, -6.0, 14.0)],
-			[0.66, Vector3(1.0, -54.0, 16.0)], [1.2, Vector3(0.0, 18.0, 6.0)],
+			[0.00, Vector3(0.0, -14.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.31, Vector3(-3.0, -60.0, 2.0), Vector3(-1.5, 1.4, 5.0), 0.0],
+			[0.39, Vector3(-3.3, -66.0, 2.0), Vector3(-1.7, 1.5, 6.0), 0.0],
+			[0.54, Vector3(-0.6, 20.0, 12.0), Vector3(0.2, 1.8, -2.0), 1.0],
+			[0.70, Vector3(0.2, 58.0, 16.0), Vector3(1.5, 2.8, -8.0), 1.0],
+			[0.85, Vector3(0.1, 54.0, 15.0), Vector3(1.4, 2.5, -7.0), 1.0],
+			[1.26, Vector3(0.0, -14.0, 6.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.11, Vector3(2.4, 0.0, 2.6), Vector3(-2.5, 0.8, -3.2), Vector2(0, 0), 0.0],
+			[0.22, Vector3(2.4, 0.0, 2.4), Vector3(-2.8, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.38, Vector3(2.8, 2.0, 2.6), Vector3(-2.8, 0.0, -4.0), Vector2(-14, 0), 0.3],
+			[0.50, Vector3(3.6, 0.0, 4.4), Vector3(-2.8, 0.0, -4.0), Vector2(0, 18), 1.0],
+			[0.70, Vector3(3.6, 0.0, 4.4), Vector3(-2.8, 0.0, -3.0), Vector2(0, 40), 1.0],
+			[0.86, Vector3(3.6, 0.0, 4.4), Vector3(-2.8, 0.0, -3.0), Vector2(0, 34), 1.0],
+			[1.00, Vector3(3.0, 1.0, 3.4), Vector3(-2.4, 0.0, -2.8), Vector2(-6, 8), 0.4],
+			[1.10, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-4.0, 1.2, 4.6), Vector3(-0.7, 0.68, -0.15), Vector3(0.2, 0.2, 1)],
-			[0.30, Vector3(-5.2, 1.4, 4.4), Vector3(-0.9, 0.12, -0.35), Vector3(-0.35, 0, 0.9)],
-			[0.40, Vector3(-4.0, 1.0, 5.8), Vector3(-0.75, 0.05, 0.65), Vector3(0.65, 0, 0.75)],
-			[0.50, Vector3(-0.8, 1.2, 6.8), Vector3(0.12, 0.16, 0.98), Vector3(1, 0, -0.12)],
-			[0.66, Vector3(0.9, 0.4, 5.2), Vector3(0.96, 0.08, 0.22), Vector3(0.2, 0, -1)],
-			[0.92, Vector3(-1.8, -0.4, 6.0), Vector3(-0.1, 0.6, 0.8), Vector3(0.1, -0.8, 0.6)],
-			[1.20, Vector3(-4.0, 1.2, 4.6), Vector3(-0.7, 0.68, -0.15), Vector3(0.2, 0.2, 1)],
+			[0.00, Vector3(-4.0, 1.2, 4.6), Vector3(-0.70, 0.70, 0.14), Vector3(0.48, 0.09, 0.87)],
+			[0.31, Vector3(-4.8, 1.8, 4.2), Vector3(-0.82, 0.34, -0.46), Vector3(-0.45, 0.10, 0.88)],
+			[0.39, Vector3(-5.0, 1.8, 4.0), Vector3(-0.74, 0.28, -0.61), Vector3(-0.61, 0.10, 0.78)],
+			[0.47, Vector3(-4.0, 1.6, 5.4), Vector3(-0.94, 0.16, 0.30), Vector3(0.30, 0.00, 0.95)],
+			[0.54, Vector3(-1.4, 1.4, 6.6), Vector3(-0.14, 0.12, 0.98), Vector3(0.99, 0.00, 0.14)],
+			[0.62, Vector3(0.6, 0.8, 6.0), Vector3(0.80, 0.06, 0.60), Vector3(0.60, 0.00, -0.80)],
+			[0.70, Vector3(1.2, 0.4, 5.2), Vector3(0.96, 0.08, -0.28), Vector3(-0.28, 0.00, -0.96)],
+			[0.85, Vector3(1.2, 0.4, 5.3), Vector3(0.97, 0.12, -0.18), Vector3(-0.18, 0.00, -0.97)],
+			[1.04, Vector3(-1.6, 0.0, 6.0), Vector3(0.16, 0.62, 0.77), Vector3(0.45, -0.74, 0.50)],
+			[1.26, Vector3(-4.0, 1.2, 4.6), Vector3(-0.70, 0.70, 0.14), Vector3(0.48, 0.09, 0.87)],
 		],
 	},
-	# Heaved up past the head and brought down on top of them.
+	# Loaded in the knees, heaved up past the head at full stretch and brought down on top of them.
 	&"great_hammer": {
-		"stance": &"great", "impact": 0.6, "swing": 0.4, "sweep": Vector3(0.05, -0.8, 0.6),
+		"stance": &"great", "impact": 0.64, "swing": 0.44, "sweep": Vector3(0.05, -0.8, 0.6),
 		"body": [
-			[0.00, Vector3(0.0, 14.0, 4.0)], [0.36, Vector3(-0.6, 26.0, -16.0)], [0.60, Vector3(1.0, -6.0, 28.0)],
-			[0.80, Vector3(1.0, -8.0, 34.0)], [1.35, Vector3(0.0, 14.0, 4.0)],
+			[0.00, Vector3(0.0, -10.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+			[0.18, Vector3(-1.4, -30.0, 10.0), Vector3(-0.8, 1.7, 4.0), 0.0],
+			[0.40, Vector3(-2.8, -26.0, -15.0), Vector3(-0.5, -1.0, 3.0), 0.0],
+			[0.48, Vector3(-3.0, -26.0, -19.0), Vector3(-0.5, -1.2, 3.0), 0.0],
+			[0.64, Vector3(-0.6, 12.0, 18.0), Vector3(0.0, 1.9, 0.0), 1.0],
+			[0.76, Vector3(0.0, 20.0, 36.0), Vector3(0.0, 3.4, 0.0), 1.0],
+			[0.86, Vector3(-0.1, 20.0, 30.0), Vector3(0.0, 2.8, 0.0), 1.0],
+			[0.98, Vector3(0.0, 19.0, 31.0), Vector3(0.0, 3.0, 0.0), 1.0],
+			[1.40, Vector3(0.0, -10.0, 4.0), Vector3(0.0, 0.0, 0.0), 0.0],
+		],
+		"feet": [
+			[0.00, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
+			[0.12, Vector3(2.4, 0.0, 2.6), Vector3(-2.4, 0.8, -3.0), Vector2(0, 0), 0.0],
+			[0.22, Vector3(2.4, 0.0, 2.6), Vector3(-2.6, 0.0, -3.6), Vector2(0, 0), 0.0],
+			[0.28, Vector3(2.4, 0.0, 2.4), Vector3(-2.6, 0.0, -3.6), Vector2(0, 0), 0.0],
+			[0.47, Vector3(2.5, 2.8, 2.8), Vector3(-2.6, 0.0, -3.6), Vector2(10, 12), 0.3],
+			[0.60, Vector3(2.8, 0.0, 4.4), Vector3(-2.6, 0.0, -3.6), Vector2(0, 18), 1.0],
+			[0.76, Vector3(2.8, 0.0, 4.4), Vector3(-2.6, 0.0, -2.8), Vector2(0, 38), 1.0],
+			[1.00, Vector3(2.8, 0.0, 4.4), Vector3(-2.6, 0.0, -2.8), Vector2(0, 32), 1.0],
+			[1.14, Vector3(2.6, 1.0, 3.4), Vector3(-2.4, 0.0, -2.6), Vector2(-6, 8), 0.4],
+			[1.24, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.00, Vector3(-3.6, 1.6, 4.6), Vector3(-0.62, 0.76, -0.15), Vector3(0.2, 0.2, 1)],
-			[0.36, Vector3(-4.6, 5.4, 5.0), Vector3(-0.72, 0.5, -0.48), Vector3(-0.1, 0.8, 0.6)],
-			[0.49, Vector3(-2.6, 4.4, 6.6), Vector3(-0.3, 0.9, 0.3), Vector3(0.1, -0.3, 0.95)],
-			[0.60, Vector3(-0.9, 1.8, 6.8), Vector3(0.05, 0.5, 0.87), Vector3(0, -0.87, 0.5)],
-			[0.80, Vector3(-0.6, -0.8, 6.4), Vector3(0.08, 0.05, 1.0), Vector3(0, -1, 0.05)],
-			[1.06, Vector3(-1.8, -0.4, 6.2), Vector3(-0.1, 0.55, 0.83), Vector3(0, -0.83, 0.55)],
-			[1.35, Vector3(-3.6, 1.6, 4.6), Vector3(-0.62, 0.76, -0.15), Vector3(0.2, 0.2, 1)],
+			[0.00, Vector3(-3.6, 1.6, 4.6), Vector3(-0.63, 0.77, 0.06), Vector3(0.42, 0.13, 0.90)],
+			[0.18, Vector3(-4.2, 0.2, 5.0), Vector3(-0.84, 0.42, -0.34), Vector3(-0.10, 0.50, 0.86)],
+			[0.40, Vector3(-3.8, 5.4, 5.2), Vector3(-0.50, 0.66, -0.56), Vector3(0.00, 0.64, 0.76)],
+			[0.48, Vector3(-3.6, 5.8, 5.0), Vector3(-0.42, 0.56, -0.71), Vector3(0.00, 0.78, 0.62)],
+			[0.57, Vector3(-2.4, 5.2, 6.2), Vector3(-0.18, 0.96, 0.20), Vector3(0.00, -0.20, 0.96)],
+			[0.64, Vector3(-1.0, 3.0, 6.8), Vector3(0.00, 0.57, 0.82), Vector3(0.00, -0.82, 0.57)],
+			[0.76, Vector3(-0.6, 0.0, 6.4), Vector3(0.03, 0.06, 1.00), Vector3(0.00, -1.00, 0.06)],
+			[0.86, Vector3(-0.7, 0.6, 6.4), Vector3(0.03, 0.22, 0.98), Vector3(0.00, -0.98, 0.22)],
+			[0.98, Vector3(-0.6, 0.3, 6.4), Vector3(0.03, 0.14, 0.99), Vector3(0.00, -0.99, 0.14)],
+			[1.18, Vector3(-1.8, 0.2, 6.2), Vector3(-0.12, 0.56, 0.82), Vector3(0.00, -0.82, 0.56)],
+			[1.40, Vector3(-3.6, 1.6, 4.6), Vector3(-0.63, 0.77, 0.06), Vector3(0.42, 0.13, 0.90)],
 		],
 	},
 }
 ## The melee weapons a character can hold, by [member Weapon.hold], and how each is swung: in
-## which of the ways of [constant SWINGS]; how far it steps into the blow, in voxels, less the
-## longer the weapon, or its head would come down past whoever is struck; and how long it takes
-## over it, the way's own time being 1. A [code]strike_...[/code] clip is made for each.
+## which of the ways of [constant SWINGS]; how much further it steps into the blow than that way
+## does, in voxels, less than none for a longer weapon, or its head would come down past whoever is
+## struck; and how long it takes over it, the way's own time being 1. A [code]strike_...[/code] clip is
+## made for each.
 const BLADES := {
-	&"shortsword": {"swing": &"sword", "lunge": 5.0, "pace": 1.0},
-	&"longsword": {"swing": &"sword", "lunge": 1.0, "pace": 1.2},
-	&"greatsword": {"swing": &"greatsword", "lunge": -2.0, "pace": 1.0},
-	&"handaxe": {"swing": &"axe", "lunge": 3.5, "pace": 0.95},
-	&"battle_axe": {"swing": &"axe", "lunge": -0.5, "pace": 1.15},
+	&"shortsword": {"swing": &"sword", "lunge": 2.0, "pace": 0.95},
+	&"longsword": {"swing": &"sword", "lunge": 0.5, "pace": 1.1},
+	&"greatsword": {"swing": &"greatsword", "lunge": 0.0, "pace": 1.0},
+	&"handaxe": {"swing": &"axe", "lunge": 2.0, "pace": 0.92},
+	&"battle_axe": {"swing": &"axe", "lunge": -1.5, "pace": 1.1},
 	&"great_axe": {"swing": &"great_axe", "lunge": -2.0, "pace": 1.0},
-	&"light_hammer": {"swing": &"hammer", "lunge": 3.5, "pace": 0.9},
-	&"warhammer": {"swing": &"hammer", "lunge": -2.0, "pace": 1.1},
+	&"light_hammer": {"swing": &"hammer", "lunge": 2.0, "pace": 0.88},
+	&"warhammer": {"swing": &"hammer", "lunge": -1.5, "pace": 1.05},
 	&"great_hammer": {"swing": &"great_hammer", "lunge": -2.0, "pace": 1.0},
 }
+## How long before the shoulders the hips turn and go in a swing, in seconds.
+const HIPS_LEAD := 0.03
+## Samples a second of a swing and a parry, in which more happens in a tenth of a second than in
+## anything else a character does.
+const SWING_FPS := 60.0
 ## Turning a blow aside, a clip for each of the ways of [constant SWINGS]
 ## ([code]parry_sword[/code] and the rest), for a weapon in one hand ([code]melee[/code]) and in both
 ## ([code]great[/code]): keys as those of a swing are, between the guard it starts from and ends in
 ## ([constant PARRY_FOR] seconds in all). The weapon is brought up across in front of the face by
-## [constant PARRY_UP], where the blow meets it at [constant PARRY_MEETS]; it gives with that, and throws it
-## off to the side.
+## [constant PARRY_UP], the back foot braced behind it, where the blow meets it at [constant PARRY_MEETS]; it
+## gives with that, and beats it off to the side.
 const PARRIES := {
 	&"melee": {
 		"body": [
-			[0.14, Vector3(-0.8, 16.0, -5.0)], [0.24, Vector3(-0.8, 16.0, -5.0)], [0.31, Vector3(-1.4, 26.0, -9.0)],
-			[0.46, Vector3(-0.4, -6.0, 4.0)],
+			[0.14, Vector3(-0.8, -4.0, -3.0), Vector3(0.0, 1.1, 0.0), 0.0],
+			[0.24, Vector3(-0.8, -4.0, -3.0), Vector3(0.0, 1.2, 0.0), 0.0],
+			[0.30, Vector3(-2.0, -18.0, -11.0), Vector3(-0.5, 1.9, 3.0), 0.0],
+			[0.42, Vector3(0.6, 34.0, 11.0), Vector3(0.5, 1.2, -5.0), 0.0],
+			[0.50, Vector3(0.6, 32.0, 10.0), Vector3(0.5, 1.1, -5.0), 0.0],
+		],
+		"feet": [
+			[0.07, Vector3(2.4, 0.0, 2.6), Vector3(-2.3, 0.8, -3.2), Vector2(0, 0), 0.0],
+			[0.13, Vector3(2.4, 0.0, 2.6), Vector3(-2.4, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.52, Vector3(2.4, 0.0, 2.6), Vector3(-2.4, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.60, Vector3(2.4, 0.0, 2.6), Vector3(-2.3, 0.7, -3.2), Vector2(0, 0), 0.0],
+			[0.68, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.14, Vector3(-5.6, 3.4, 6.6), Vector3(0.95, 0.3, 0.15), Vector3(0, -0.3, 1)],
-			[0.24, Vector3(-5.6, 3.4, 6.6), Vector3(0.95, 0.3, 0.15), Vector3(0, -0.3, 1)],
-			[0.31, Vector3(-6.2, 4.2, 5.2), Vector3(0.88, 0.5, -0.05), Vector3(0, -0.3, 1)],
-			[0.46, Vector3(-3.6, 1.0, 7.0), Vector3(0.6, 0.35, 0.72), Vector3(0.7, 0.2, -0.6)],
+			[0.07, Vector3(-5.6, 4.0, 6.0), Vector3(0.25, 0.92, 0.30), Vector3(0.10, -0.25, 0.96)],
+			[0.14, Vector3(-5.6, 3.2, 7.4), Vector3(0.93, 0.28, 0.24), Vector3(-0.20, -0.15, 0.97)],
+			[0.24, Vector3(-5.6, 3.2, 7.4), Vector3(0.93, 0.28, 0.24), Vector3(-0.20, -0.15, 0.97)],
+			[0.30, Vector3(-6.0, 3.0, 6.9), Vector3(0.90, 0.36, 0.26), Vector3(-0.20, -0.20, 0.96)],
+			[0.42, Vector3(-1.6, 1.2, 7.0), Vector3(0.90, 0.16, 0.40), Vector3(0.40, 0.10, -0.90)],
+			[0.50, Vector3(-1.4, 1.0, 7.0), Vector3(0.94, 0.14, 0.30), Vector3(0.30, 0.10, -0.94)],
+		],
+		"off_hand": [
+			[0.14, Vector3(3.6, 0.5, 5.0)], [0.24, Vector3(3.6, 0.5, 5.0)], [0.30, Vector3(4.0, 0.8, 3.6)],
+			[0.42, Vector3(6.0, -0.8, -0.6)], [0.50, Vector3(6.0, -0.8, -0.4)],
 		],
 	},
 	&"great": {
 		"body": [
-			[0.14, Vector3(-0.8, 14.0, -5.0)], [0.24, Vector3(-0.8, 14.0, -5.0)], [0.31, Vector3(-1.4, 24.0, -9.0)],
-			[0.46, Vector3(-0.4, -4.0, 4.0)],
+			[0.14, Vector3(-0.8, -2.0, -3.0), Vector3(0.0, 1.1, 0.0), 0.0],
+			[0.24, Vector3(-0.8, -2.0, -3.0), Vector3(0.0, 1.2, 0.0), 0.0],
+			[0.30, Vector3(-2.0, -16.0, -11.0), Vector3(-0.5, 1.9, 3.0), 0.0],
+			[0.42, Vector3(0.6, 32.0, 11.0), Vector3(0.5, 1.2, -5.0), 0.0],
+			[0.50, Vector3(0.6, 30.0, 10.0), Vector3(0.5, 1.1, -5.0), 0.0],
+		],
+		"feet": [
+			[0.07, Vector3(2.4, 0.0, 2.6), Vector3(-2.3, 0.8, -3.2), Vector2(0, 0), 0.0],
+			[0.13, Vector3(2.4, 0.0, 2.6), Vector3(-2.4, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.52, Vector3(2.4, 0.0, 2.6), Vector3(-2.4, 0.0, -4.0), Vector2(0, 0), 0.0],
+			[0.60, Vector3(2.4, 0.0, 2.6), Vector3(-2.3, 0.7, -3.2), Vector2(0, 0), 0.0],
+			[0.68, Vector3(2.4, 0.0, 2.6), Vector3(-2.2, 0.0, -2.4), Vector2(0, 0), 0.0],
 		],
 		"weapon": [
-			[0.14, Vector3(-2.6, 3.2, 6.6), Vector3(0.86, 0.5, 0.1), Vector3(0, -0.2, 1)],
-			[0.24, Vector3(-2.6, 3.2, 6.6), Vector3(0.86, 0.5, 0.1), Vector3(0, -0.2, 1)],
-			[0.31, Vector3(-3.0, 3.8, 5.4), Vector3(0.78, 0.62, -0.05), Vector3(0, -0.2, 1)],
-			[0.46, Vector3(-1.6, 1.4, 6.6), Vector3(0.35, 0.6, 0.72), Vector3(0.7, 0.2, -0.6)],
+			[0.07, Vector3(-3.0, 2.6, 6.2), Vector3(0.10, 0.92, 0.38), Vector3(0.20, -0.38, 0.90)],
+			[0.14, Vector3(-2.6, 2.8, 7.0), Vector3(0.84, 0.46, 0.28), Vector3(-0.20, -0.20, 0.96)],
+			[0.24, Vector3(-2.6, 2.8, 7.0), Vector3(0.84, 0.46, 0.28), Vector3(-0.20, -0.20, 0.96)],
+			[0.30, Vector3(-3.0, 2.8, 6.6), Vector3(0.78, 0.54, 0.32), Vector3(-0.20, -0.25, 0.95)],
+			[0.42, Vector3(-1.0, 1.2, 6.6), Vector3(0.84, 0.34, 0.42), Vector3(0.42, 0.10, -0.88)],
+			[0.50, Vector3(-0.8, 1.0, 6.6), Vector3(0.89, 0.32, 0.32), Vector3(0.32, 0.10, -0.92)],
 		],
 	},
 }
@@ -324,8 +498,10 @@ const PARRY_UP := 0.14
 const PARRY_MEETS := 0.24
 const PARRY_FOR := 0.75
 ## How far down the haft from the right hand the left one is, in voxels, on a weapon held in
-## both.
+## both; and how near to it that may slide up where the arms are too short for the shoulders
+## between them.
 const HANDS_APART := 4.0
+const HANDS_LEAST := 2.5
 ## The stances, and the base poses (loops) every one of them has. A base pose
 ## is what a character holds between actions; see [method make_tree].
 const STANCES: Array[StringName] = [
@@ -381,7 +557,7 @@ const LIES_WITHIN := 0.45
 const REACTS: Array[StringName] = [
 	&"fire_rifle", &"hit_front", &"hit_back", &"dodge", &"land",
 	&"fire_pistol", &"fire_shotgun", &"fire_sniper", &"fire_lmg", &"fire_hmg", &"block",
-	&"stagger", &"shove",
+	&"stagger", &"shove", &"rocked_left", &"rocked_right", &"rocked_down", &"sway",
 ]
 ## The bones the additive reactions move, and the bones a hop moves.
 const UPPER_BODY: Array[StringName] = [&"Spine", &"Chest", &"Neck", &"Head"]
@@ -561,7 +737,7 @@ func make_library() -> AnimationLibrary:
 		var stow := _once(0.45, _draw.bind(false, way))
 		stow.set_meta(&"swap", 0.2)
 		library.add_animation(StringName("stow_%s" % way), stow)
-		var parry := _once(PARRY_FOR, _parry.bind(way))
+		var parry := _once(PARRY_FOR, _parry.bind(way), [], SWING_FPS)
 		parry.set_meta(&"up", PARRY_UP)
 		library.add_animation(StringName("parry_%s" % way), parry)
 	for blade: StringName in BLADES:
@@ -613,6 +789,10 @@ func make_library() -> AnimationLibrary:
 	library.add_animation(&"land", _once(0.5, _land, UPPER_BODY + LEGS))
 	library.add_animation(&"stagger", _once(1.1, _stagger, UPPER_BODY + LEGS))
 	library.add_animation(&"shove", _once(0.55, _shove, UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_left", _once(0.5, _rocked.bind(1.0), UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_right", _once(0.5, _rocked.bind(-1.0), UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_down", _once(0.5, _rocked.bind(0.0), UPPER_BODY + LEGS))
+	library.add_animation(&"sway", _once(0.5, _sway, UPPER_BODY + LEGS))
 	return library
 
 
@@ -642,7 +822,7 @@ func _strike_clip(blade: StringName) -> Animation:
 	var way: Dictionary = SWINGS[BLADES[blade].swing]
 	var pace: float = BLADES[blade].pace
 	var keys: Array = way.body
-	var strike := _once(float(keys[-1][0]) * pace, _strike.bind(blade))
+	var strike := _once(float(keys[-1][0]) * pace, _strike.bind(blade), [], SWING_FPS)
 	strike.set_meta(&"impact", float(way.impact) * pace)
 	strike.set_meta(&"swing", float(way.swing) * pace)
 	strike.set_meta(&"sweep", way.sweep)
@@ -898,11 +1078,11 @@ func _lean(length: float, pose_at: Callable) -> Animation:
 
 ## An animation played once. [param only], if given, are the only bones keyed:
 ## an animation added to others keys just what it changes.
-func _once(length: float, pose_at: Callable, only: Array[StringName] = []) -> Animation:
-	return _sample(length, pose_at, only)
+func _once(length: float, pose_at: Callable, only: Array[StringName] = [], fps := FPS) -> Animation:
+	return _sample(length, pose_at, only, fps)
 
 
-func _sample(length: float, pose_at: Callable, only: Array[StringName]) -> Animation:
+func _sample(length: float, pose_at: Callable, only: Array[StringName], fps := FPS) -> Animation:
 	var animation := Animation.new()
 	animation.length = length
 	var bones: Array[StringName] = []
@@ -922,7 +1102,7 @@ func _sample(length: float, pose_at: Callable, only: Array[StringName]) -> Anima
 			var track := animation.add_track(Animation.TYPE_POSITION_3D)
 			animation.track_set_path(track, NodePath("Skeleton3D:" + bone))
 			moved[bone] = track
-	var frames := maxi(ceili(length * FPS), 1)
+	var frames := maxi(ceili(length * fps), 1)
 	var last := {}
 	for frame in frames + 1:
 		var time := length * frame / frames
@@ -958,6 +1138,88 @@ static func _keyed(keys: Array, time: float) -> Variant:
 			var along := smoothstep(0.0, 1.0, (time - from[0]) / maxf(to[0] - from[0], 0.0001))
 			return lerp(from[1], to[1], along)
 	return keys[-1][1]
+
+
+## Where part [param part] of [param keys] is at [param time], the keys as [method _keyed] has them but
+## with several values each, and run through without stopping. [method _keyed] comes to rest at every key, which
+## is right for a hand that goes somewhere and does something there, and would stop a blow in the air as it landed.
+## Here only a key where a value turns back, or stays, is a rest; one it passes on its way it goes through at
+## the pace of the quicker side of it. It never goes past a key it turns at. Values are floats or vectors.
+static func _flow(keys: Array, part: int, time: float) -> Variant:
+	var first: Variant = keys[0][part]
+	var numbers := _flowing(keys.map(func(key: Array) -> float: return key[0]),
+		keys.map(func(key: Array) -> PackedFloat32Array: return _numbers(key[part])), time)
+	if first is Vector3:
+		return Vector3(numbers[0], numbers[1], numbers[2])
+	if first is Vector2:
+		return Vector2(numbers[0], numbers[1])
+	return numbers[0]
+
+
+## The same for the way a weapon is turned: part [param part] of each key is the way it points and the one
+## after it the way its striking side faces.
+static func _flow_turn(keys: Array, part: int, time: float) -> Basis:
+	var turns := []
+	var last := Quaternion.IDENTITY
+	for key: Array in keys:
+		var turn := Basis.looking_at(key[part], key[part + 1], true).get_rotation_quaternion()
+		# The short way round from one to the next.
+		if not turns.is_empty() and last.dot(turn) < 0.0:
+			turn = -turn
+		turns.append(PackedFloat32Array([turn.x, turn.y, turn.z, turn.w]))
+		last = turn
+	var at := _flowing(keys.map(func(key: Array) -> float: return key[0]), turns, time)
+	return Basis(Quaternion(at[0], at[1], at[2], at[3]).normalized())
+
+
+static func _numbers(value: Variant) -> PackedFloat32Array:
+	if value is Vector3:
+		return PackedFloat32Array([value.x, value.y, value.z])
+	if value is Vector2:
+		return PackedFloat32Array([value.x, value.y])
+	return PackedFloat32Array([value])
+
+
+## Every number of [param values], a row of them at each of [param times], at [param time]: a cubic between
+## one and the next, as fast at each as [method _pace_at] has it.
+static func _flowing(times: Array, values: Array, time: float) -> PackedFloat32Array:
+	if time <= times[0]:
+		return values[0]
+	if time >= times[-1]:
+		return values[-1]
+	var next := 1
+	while time > times[next]:
+		next += 1
+	var span: float = times[next] - times[next - 1]
+	var along: float = (time - times[next - 1]) / span
+	var at := PackedFloat32Array()
+	for index in (values[0] as PackedFloat32Array).size():
+		at.append(_curve(
+			values[next - 1][index], values[next][index],
+			_pace_at(times, values, next - 1, index) * span, _pace_at(times, values, next, index) * span, along))
+	return at
+
+
+## From [param from] to [param to], [param along] of the way, leaving the one and reaching the other at the
+## paces given, for the whole of the way.
+static func _curve(from: float, to: float, leaving: float, reaching: float, along: float) -> float:
+	var squared := along * along
+	var cubed := squared * along
+	return ((2.0 * cubed - 3.0 * squared + 1.0) * from + (cubed - 2.0 * squared + along) * leaving
+		+ (3.0 * squared - 2.0 * cubed) * to + (cubed - squared) * reaching)
+
+
+## How fast number [param index] goes through key [param key]: not at all at an end, or where it turns back
+## or has been still; else as fast as the quicker side of it, but never over three times the slower,
+## past which the curve would overshoot (Fritsch and Carlson's bound).
+static func _pace_at(times: Array, values: Array, key: int, index: int) -> float:
+	if key == 0 or key == times.size() - 1:
+		return 0.0
+	var before: float = (values[key][index] - values[key - 1][index]) / (times[key] - times[key - 1])
+	var after: float = (values[key + 1][index] - values[key][index]) / (times[key + 1] - times[key])
+	if before * after <= 0.0:
+		return 0.0
+	return signf(before) * minf(maxf(absf(before), absf(after)), 3.0 * minf(absf(before), absf(after)))
 
 
 # --- Poses -------------------------------------------------------------------
@@ -1683,62 +1945,229 @@ func _throw(time: float, stance: StringName, progress: float) -> Pose:
 
 
 ## The guard a melee weapon is held in while a strike is lined up, for the way it is swung
-## ([constant SWINGS]).
+## ([constant SWINGS]): up on the balls of its feet, its weight never quite still.
 func _ready(time: float, way: StringName) -> Pose:
 	var swing: Dictionary = SWINGS[way]
-	return _swinging(swing, swing.body[0][1], swing.weapon[0].slice(1), sin(TAU * time / 2.0))
+	return _swinging(swing.stance, _moment_of(swing, 0.0, 0.0), sin(TAU * time / 2.0), sin(TAU * time))
 
 
 ## The blow of the melee weapon held as [param blade], [param time] into it: drawn back, brought
 ## round or down with the body behind it, and recovered to the guard.
 func _strike(time: float, blade: StringName) -> Pose:
 	var swing: Dictionary = SWINGS[BLADES[blade].swing]
-	var at: float = time / float(BLADES[blade].pace)
-	var body: Vector3 = _keyed(swing.body, at)
-	body.x *= absf(BLADES[blade].lunge) if body.x < 0.0 else float(BLADES[blade].lunge)
-	var held: Array = []
-	for part in [1, 2, 3]:
-		held.append(_keyed(swing.weapon.map(func(key: Array) -> Array: return [key[0], key[part]]), at))
-	return _swinging(swing, body, held, 0.0)
+	return _swinging(swing.stance, _moment_of(swing, time / float(BLADES[blade].pace), BLADES[blade].lunge))
 
 
 ## Turning a blow aside with a melee weapon swung in [param way], [param time] into it
 ## ([constant PARRIES]).
 func _parry(time: float, way: StringName) -> Pose:
 	var swing: Dictionary = SWINGS[way]
-	var turned: Dictionary = PARRIES[swing.stance]
-	var guard: Array = swing.weapon[0].slice(1)
-	var body: Array = [[0.0, swing.body[0][1]]] + turned.body + [[PARRY_FOR, swing.body[0][1]]]
-	var weapon: Array = [[0.0] + guard] + turned.weapon + [[PARRY_FOR] + guard]
-	var held: Array = []
-	for part in [1, 2, 3]:
-		held.append(_keyed(weapon.map(func(key: Array) -> Array: return [key[0], key[part]]), time))
-	return _swinging(swing, _keyed(body, time), held, 0.0)
+	var turned := {}
+	for table: String in PARRIES[swing.stance]:
+		var guard: Array = swing[table][0].slice(1)
+		turned[table] = [[0.0] + guard] + PARRIES[swing.stance][table] + [[PARRY_FOR] + guard]
+	return _swinging(swing.stance, _moment_of(turned, time, 0.0))
 
 
-## The body and a melee weapon at a moment of a swing: [param body] as a key of
-## [constant SWINGS] has it, but its lunge in voxels, and [param held] the weapon's grip, the way
-## it points and the way its striking side faces.
-func _swinging(swing: Dictionary, body: Vector3, held: Array, breath: float) -> Pose:
+## Where everything in a swing is at one moment of it ([method _moment_of]), in rig voxels and
+## degrees.
+class Moment:
+	## Forward, twist and lean; aside, down and tilt; and the hips' own of both, ahead of them.
+	var body := Vector3.ZERO
+	var weight := Vector3.ZERO
+	var hips_body := Vector3.ZERO
+	var hips_weight := Vector3.ZERO
+	## The feet on the ground, and how far the toes of each are down.
+	var left := Vector3.ZERO
+	var right := Vector3.ZERO
+	var toes := Vector2.ZERO
+	## The weapon: its grip in the chest's space, turned as it is in the figure's.
+	var grip := Vector3.ZERO
+	var turned := Basis.IDENTITY
+	var off_hand := Vector3.ZERO
+
+
+## [param tables], those of a swing or a parry, at [param time], with [param lunge] voxels more of a step
+## than they have. However far the body goes and the feet are set apart is for legs 8 voxels long, and
+## as much less for shorter ones.
+func _moment_of(tables: Dictionary, time: float, lunge: float) -> Moment:
+	var moment := Moment.new()
+	var stride := clampf(_leg() / 8.0, 0.75, 1.1)
+	moment.body = _flow(tables.body, 1, time)
+	moment.weight = _flow(tables.body, 2, time)
+	moment.hips_body = _flow(tables.body, 1, time + HIPS_LEAD)
+	moment.hips_weight = _flow(tables.body, 2, time + HIPS_LEAD)
+	moment.hips_body.x = (moment.hips_body.x + lunge * float(_flow(tables.body, 3, time + HIPS_LEAD))) * stride
+	moment.hips_weight.y *= stride
+	var step: float = _flow(tables.feet, 4, time)
+	# The feet of the guard are set as far apart as ever, and only what they move from there is more or less.
+	var guard: Array = tables.feet[0]
+	moment.left = guard[1] + (_flow(tables.feet, 1, time) + Vector3(0, 0, lunge * step) - guard[1]) * stride
+	moment.right = guard[2] + (_flow(tables.feet, 2, time) - guard[2]) * stride
+	moment.toes = _flow(tables.feet, 3, time)
+	moment.grip = _flow(tables.weapon, 1, time)
+	moment.turned = _flow_turn(tables.weapon, 2, time)
+	if tables.has("off_hand"):
+		moment.off_hand = _flow(tables.off_hand, 1, time)
+	return moment
+
+
+## The body and a melee weapon at a moment of a swing, in a guard that breathes ([param breath])
+## and shifts on its feet ([param bounce]), each from -1 to 1.
+func _swinging(stance: StringName, moment: Moment, breath := 0.0, bounce := 0.0) -> Pose:
 	var pose := _pose()
-	var root := Vector3(0, 0, body.x)
-	pose.move(root, Vector3(0.0, -1.6 + 0.12 * breath - maxf(body.x, 0.0) * 0.15, 0.0))
-	pose.turn(&"Hips", Vector3(0, body.y * 0.35, 0))
-	_torso(pose, body.z + breath, body.y * 0.65, 0.0, 0.5)
-	pose.turn(&"Head", Vector3(-4.0, -body.y * 0.25, 0))
-	# The feet stay where they were planted while the root lunges over them,
-	# but for the front foot, which steps into the blow.
-	var step := clampf(body.x, 0.0, 5.0)
-	_foot(pose, &"Left", _ankle(Vector3(2.4, 0, 2.6 + step * 0.4)) - root, 8.0)
-	_foot(pose, &"Right", _ankle(Vector3(-2.2, 0, -2.4)) - root, -24.0)
-	var item := _item(held[0] + Vector3(0, breath * 0.3, 0), (held[1] as Vector3).normalized(), held[2])
-	if swing.stance == &"great":
-		_great(pose, item)
-		return pose
+	var hips := moment.hips_body
+	var twist := hips.y * 0.4
+	pose.move(Vector3(0, 0, hips.x), Vector3(
+		moment.hips_weight.x + 0.25 * breath, -1.6 + 0.15 * bounce - moment.hips_weight.y, 0.0))
+	pose.turn(&"Hips", Vector3(hips.z * 0.15, twist, moment.hips_weight.z * 0.3))
+	var left := _planted(&"Left", moment.left, 8.0, moment.toes.x)
+	# The back foot pivots on its ball as the hips come round over it.
+	var right_yaw := -24.0 + maxf(twist, 0.0) * 1.2
+	var right := _planted(&"Right", moment.right, right_yaw, moment.toes.y)
+	_sink(pose, left, right)
+	# The torso makes up whatever of the twist the hips have not.
+	var turn := moment.body.y - twist
+	var lean := moment.body.z * 0.85 + breath
+	pose.turn(&"Spine", Vector3(lean * 0.45, turn * 0.4, moment.weight.z * 0.35))
+	pose.turn(&"Chest", Vector3(lean * 0.55, turn * 0.6, moment.weight.z * 0.35))
+	# The head stays on whoever is to be struck, as far as a neck goes.
+	var aside := clampf(moment.body.y, -70.0, 70.0)
+	pose.turn(&"Neck", Vector3(-lean * 0.25, -aside * 0.35, -moment.weight.z * 0.3))
+	pose.turn(&"Head", Vector3(-4.0 - lean * 0.35, -aside * 0.5, -moment.weight.z * 0.3))
+	_foot(pose, &"Left", left, 8.0, moment.toes.x)
+	_foot(pose, &"Right", right, right_yaw, moment.toes.y)
 	var chest := pose.at(&"Chest")
-	_hold(pose, &"Right", chest * item, sword_grip, Vector3(-1, -0.6, -0.4))
-	_hand(pose, &"Left", chest * Vector3(3.0, -0.5 + breath * 0.2, 4.5 - body.y * 0.05), Vector3(1, -1, -0.2))
+	var held := Transform3D(moment.turned, moment.grip + Vector3(0, 0.3 * breath + 0.12 * bounce, 0))
+	# What is done in the one hand out by the shoulder is done as far out as broader shoulders are.
+	var broader := absf((_rest[&"RightUpperArm"] as Vector3).x) - 3.5
+	if stance == &"great":
+		held.origin = chest * held.origin
+		_swung_in_both(pose, _within_reach(pose, held))
+		return pose
+	held.origin.x -= broader * 0.5 * smoothstep(2.0, 6.0, -held.origin.x)
+	held.origin = _in_front(pose, chest * held.origin)
+	_swing_arm(pose, &"Right", held * sword_grip.affine_inverse())
+	_swing_hand(pose, _in_front(pose, chest * (moment.off_hand + Vector3(broader, 0.2 * breath, 0))))
 	return pose
+
+
+## How far a leg reaches, from the hip to the ankle.
+func _leg() -> float:
+	return (_rest[&"LeftLowerLeg"] as Vector3).length() + (_rest[&"LeftFoot"] as Vector3).length()
+
+
+## Where the ankle of [param side]'s foot is, stood at [param on_ground] (its height how far it is off it) and
+## turned [param yaw] degrees out, with its toes [param down] degrees down and still where they were: the heel
+## comes up over them. Toes up, it is the heel that stays.
+func _planted(side: StringName, on_ground: Vector3, yaw: float, down: float) -> Vector3:
+	var flat := Basis(Vector3.UP, deg_to_rad(yaw))
+	var tipped := Basis.from_euler(Vector3(deg_to_rad(down), deg_to_rad(yaw), 0.0))
+	var foot := rig.bone_box(StringName(side + "Foot"))
+	var sole := Vector3(0, foot.position.y, foot.end.z if down > 0.0 else foot.position.z) / scale
+	return _ankle(on_ground) + flat * sole - tipped * sole
+
+
+## Lets the hips of [param pose] down as far as it takes for both legs to reach the ankles at [param left]
+## and [param right], so that a long step is a low one and no foot hangs off the ground.
+func _sink(pose: Pose, left: Vector3, right: Vector3) -> void:
+	var longest := _leg() - 0.05
+	var drop := 0.0
+	for side: Array in [[&"Left", left], [&"Right", right]]:
+		var hip: Vector3 = pose.at(&"Hips") * (_rest[StringName(side[0] + "UpperLeg")] as Vector3)
+		var to: Vector3 = side[1] - hip
+		var most := sqrt(maxf(longest * longest - to.x * to.x - to.z * to.z, 1.0))
+		drop = maxf(drop, -to.y - most)
+	pose.move(pose.root, pose.hips + Vector3.DOWN * drop)
+
+
+## [param at], where a hand in a swing would be in the model's space, brought out in front of the body if it
+## would be in it. [method _clear] takes a hand out by the nearest side, which is another side from one
+## moment to the next as it crosses the body, and a hand in a swing would leap from one to the other.
+func _in_front(pose: Pose, at: Vector3) -> Vector3:
+	for bone: StringName in [&"Hips", &"Spine", &"Chest"]:
+		if not _keep_clear.has(bone):
+			continue
+		# A palm on the body is a hand out in front of it.
+		var box: AABB = (_keep_clear[bone] as AABB).grow(0.5 - HAND_ROOM)
+		var frame := pose.at(bone)
+		var local := frame.affine_inverse() * at
+		if not box.has_point(local):
+			continue
+		var in_from_side := minf(local.x - box.position.x, box.end.x - local.x)
+		var in_from_end := minf(local.y - box.position.y, box.end.y - local.y)
+		at = frame * (local + Vector3(0, 0, minf(box.end.z - local.z, 2.0 * minf(in_from_side, in_from_end))))
+	return at
+
+
+## [param side]'s arm in a swing, its hand (the bone) at [param hand] in the model's space. Its elbow is
+## carried round with the arm, from where it is with the hand held out in front: toward any one
+## point, as elsewhere, it would flip over as the hand went past the point.
+func _swing_arm(pose: Pose, side: StringName, hand: Transform3D) -> void:
+	pose.reach(StringName(side + "UpperArm"), StringName(side + "LowerArm"), StringName(side + "Hand"),
+		hand.origin, _elbow(pose, side, hand.origin), ELBOW_LEFT if side == &"Left" else ELBOW_RIGHT,
+		Vector3.ZERO, hand.basis)
+
+
+## The left palm in a swing at [param palm], the hand carrying on from the forearm.
+func _swing_hand(pose: Pose, palm: Vector3) -> void:
+	pose.reach(&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", palm, _elbow(pose, &"Left", palm),
+		ELBOW_LEFT, _palm[&"Left"])
+
+
+## Which way [param side]'s elbow points in a swing with its hand at [param to].
+func _elbow(pose: Pose, side: StringName, to: Vector3) -> Vector3:
+	var out := 1.0 if side == &"Left" else -1.0
+	var chest := pose.at(&"Chest")
+	var ahead := Vector3(0.25 * out, -0.35, 0.9).normalized()
+	var toward := (chest.affine_inverse() * to - (_rest[StringName(side + "UpperArm")] as Vector3)).normalized()
+	if toward.dot(ahead) < -0.999:
+		return chest.basis * Vector3(out, 0, 0)
+	return chest.basis * (Quaternion(ahead, toward) * Vector3(out, -0.7, -0.3))
+
+
+## A weapon swung in both hands, at [param held] in the model's space and within reach already
+## ([method _within_reach]): the left hand slides up the haft where its arm is too short.
+func _swung_in_both(pose: Pose, held: Transform3D) -> void:
+	_swing_arm(pose, &"Right", held * sword_grip.affine_inverse())
+	_swing_hand(pose, held * Vector3(0, 0, -_apart(held, pose.at(&"Chest") * (_rest[&"LeftUpperArm"] as Vector3))))
+
+
+## [param held], where a weapon in both hands would be in the model's space, brought in as far as it
+## takes for both arms to reach it: with broad shoulders the left is a long way from a grip by the right one.
+func _within_reach(pose: Pose, held: Transform3D) -> Transform3D:
+	var chest := pose.at(&"Chest")
+	var right := chest * (_rest[&"RightUpperArm"] as Vector3)
+	var left := chest * (_rest[&"LeftUpperArm"] as Vector3)
+	var right_arm := (_rest[&"RightLowerArm"] as Vector3).length() + (_rest[&"RightHand"] as Vector3).length() - 0.05
+	var wrist := sword_grip.affine_inverse().origin
+	for turn in 12:
+		# Out in front as far as it can be; but on the haft before that.
+		if turn < 3:
+			held.origin = _in_front(pose, held.origin)
+			var on_haft := held * Vector3(0, 0, -_apart(held, left))
+			held.origin += _in_front(pose, on_haft) - on_haft
+		var to_right := held * wrist - right
+		held.origin -= to_right.normalized() * maxf(to_right.length() - right_arm, 0.0)
+		var to_left := held * Vector3(0, 0, -_apart(held, left)) - left
+		held.origin -= to_left.normalized() * maxf(to_left.length() - _left_arm(), 0.0)
+	return held
+
+
+## How far the left palm reaches from its shoulder.
+func _left_arm() -> float:
+	return ((_rest[&"LeftLowerArm"] as Vector3).length()
+		+ ((_rest[&"LeftHand"] as Vector3) + (_palm[&"Left"] as Vector3)).length() - 0.05)
+
+
+## How far below the right hand on a weapon in both, [param held], the left one takes it:
+## [constant HANDS_APART], or as little less as lets its arm reach it from the shoulder at [param from],
+## and no nearer than [constant HANDS_LEAST].
+func _apart(held: Transform3D, from: Vector3) -> float:
+	var apart := HANDS_APART
+	while apart > HANDS_LEAST and (held * Vector3(0, 0, -apart)).distance_to(from) > _left_arm():
+		apart -= 0.1
+	return maxf(apart, HANDS_LEAST)
 
 
 ## Drawing a melee weapon from the back into the guard of [param way] ([param drawing]), or
@@ -2563,6 +2992,48 @@ func _stagger(time: float) -> Pose:
 	pose.turn(&"Neck", Vector3(8.0 * reel, 0, 0))
 	pose.turn(&"Head", Vector3((12.0 + 10.0 * cos(round + 0.6)) * reel, 0, 18.0 * sin(round + 0.6) * reel))
 	_buckle(pose, 20.0 * reel, 8.0 * sin(round) * reel)
+	return pose
+
+
+## Rocked by a blow from a melee weapon, added to whatever the body is doing, harder than a round
+## rocks it: thrown over to its left ([param way] 1) or its right (-1), the way the blade went, the
+## head whipping after the shoulders; or beaten down on to its knees' bend (0) by one from above.
+func _rocked(time: float, way: float) -> Pose:
+	var pose := _pose()
+	var knock := smoothstep(0.0, 0.05, time) * (1.0 - smoothstep(0.1, 0.5, time))
+	# The head a moment behind, and past it.
+	var whip := smoothstep(0.02, 0.1, time) * (1.0 - smoothstep(0.16, 0.5, time))
+	if is_zero_approx(way):
+		pose.move(Vector3.ZERO, Vector3(0, -2.2 * knock, -2.4 * knock))
+		pose.turn(&"Hips", Vector3(6.0 * knock, 0, 0))
+		pose.turn(&"Spine", Vector3(11.0 * knock, 0, 0))
+		pose.turn(&"Chest", Vector3(10.0 * knock, 0, 0))
+		pose.turn(&"Neck", Vector3(7.0 * whip, 0, 0))
+		pose.turn(&"Head", Vector3(16.0 * whip, 0, 5.0 * whip))
+		_buckle(pose, 24.0 * knock, 0.0)
+		return pose
+	pose.move(Vector3.ZERO, Vector3(1.6 * way * knock, -1.0 * knock, -1.2 * knock))
+	pose.turn(&"Hips", Vector3(-3.0 * knock, 8.0 * way * knock, -5.0 * way * knock))
+	pose.turn(&"Spine", Vector3(-6.0 * knock, 11.0 * way * knock, -9.0 * way * knock))
+	pose.turn(&"Chest", Vector3(-6.0 * knock, 13.0 * way * knock, -9.0 * way * knock))
+	pose.turn(&"Neck", Vector3(0, 8.0 * way * whip, -6.0 * way * whip))
+	pose.turn(&"Head", Vector3(-8.0 * whip, 15.0 * way * whip, -13.0 * way * whip))
+	_buckle(pose, 12.0 * knock, 8.0 * way * knock)
+	return pose
+
+
+## Swaying back out of the way of a melee weapon that goes by, added to whatever the body is doing:
+## the hips and shoulders back, the chin in, the knees giving.
+func _sway(time: float) -> Pose:
+	var pose := _pose()
+	var back := smoothstep(0.0, 0.09, time) * (1.0 - smoothstep(0.17, 0.5, time))
+	pose.move(Vector3.ZERO, Vector3(-0.8 * back, -1.0 * back, -2.4 * back))
+	pose.turn(&"Hips", Vector3(-4.0 * back, -6.0 * back, 0))
+	pose.turn(&"Spine", Vector3(-13.0 * back, -6.0 * back, 5.0 * back))
+	pose.turn(&"Chest", Vector3(-13.0 * back, -6.0 * back, 5.0 * back))
+	pose.turn(&"Neck", Vector3(6.0 * back, 4.0 * back, 0))
+	pose.turn(&"Head", Vector3(12.0 * back, 6.0 * back, -6.0 * back))
+	_buckle(pose, 15.0 * back, -5.0 * back)
 	return pose
 
 

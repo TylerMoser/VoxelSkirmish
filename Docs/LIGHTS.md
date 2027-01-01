@@ -205,7 +205,7 @@ stacked by the brush `StreetLamp1`, whose destruction is `Resources/Destruction/
 Being on corners, it is decoration to the fight (`CLAUDE.md`'s rules): no sight line, step, cover,
 throw or round meets it.
 
-The Village plot has 26 along its corridors, and the Abandoned one ten, four of them whole (`Docs/PLOTS.md`). TestMap has two, in front of its house, one off each front corner a cell out from the front wall
+The Village plot has 26 along its corridors, and the Abandoned one four (`Docs/PLOTS.md`). TestMap has two, in front of its house, one off each front corner a cell out from the front wall
 (corner slots (45, 2, -37), turned 0, and (53, 2, -37), turned 2), their lanterns reaching in toward
 each other, on the grass of the house's plot and on no crate.
 

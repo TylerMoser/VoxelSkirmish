@@ -83,7 +83,7 @@ vcom/Scripts/
                        attend() (turned to an ally a medkit is lined up on; at itself, looking down);
                        point_out(), be_marked() (Mark; marks -> mark_changed); devote() (a Devotion);
                        set_cut_away(), set_fogged(): not drawn nor clicked on while either hides it
-  PlayerSquad.gd       puts a unit on the map for each the battle tells of, another player's under an EnemyMarker;
+  PlayerSquad.gd       puts a unit on the map for each the battle tells of, an enemy's under an EnemyStance;
                        members + selection; drops the dead
   SquadStart.gd        @tool Marker3D: where a member of a side's squad (side 0 or 1) starts; draws its tile and number
                        in the editor
@@ -110,7 +110,8 @@ vcom/Scripts/
     CameraShot.gd      a view; SlowMotion.gd: static run_at(), unslowed(delta) (real seconds, for a match's clocks)
   Battlefield.gd       Battle.tscn's root: lays its ground out as it enters the tree; static next (Docs/PLOTS.md)
   Settings.gd          autoload: player_name, last_address, resolution, fullscreen, targeting_camera, action_cameras,
-                       blood, area_lights, set_volume(); user://settings.cfg
+                       blood, area_lights, set_volume()
+  SaveFolder.gd        path_to() whatever is saved: save/, hidden, by an exported game's exe; else user://
   MatchCode.gd         a code to join a match by: make(), clean(); unused until Epic's services (Docs/MULTIPLAYER.md)
   InputDevice.gd       autoload InputDevices (first of them): static gamepad, the device touched last, and changed;
                        use_gamepad() (hides the mouse), watch(); points_with_cursor() (the gamepad, or the arrow
@@ -190,7 +191,7 @@ vcom/Scripts/
                        for the BattleReportScreen (Docs/MENUS.md)
     Playback.gd        shows one thing the battle tells: a shot, strike, throw, heal, reload, stance; brings whoever
                        has a part in an attack out of the fog for it
-    EnemyMarker.gd     the red marker over another player's units, with their stance
+    EnemyStance.gd     what an enemy is seen to be doing, in words over it
     Coins.gd           map node: shows the coins the battle rolls, by tile (stacked), drops a tile's when its ground
                        goes, takes up those a unit walks over; count(), sweep()
     Coin.gd            one coin as it is seen (Items/Coin2.vox, as drawn): spins, bobs, pops in, drop_to(),
@@ -296,7 +297,7 @@ vcom/Scripts/
     Roster.gd          characters in display order; its name, faction, inventory, gold, id
     Faction.gd         Resource: name, description, recruits (the unit types it can hire), teaches (its FactionTree)
     Livery.gd          the colours a player gave a roster's or a character's models, by place; FactionPalette.gd (their names)
-    RosterStore.gd     rosters to and from user://rosters, a JSON file each (Docs/MENUS.md)
+    RosterStore.gd     rosters to and from disk, a JSON file each (Docs/MENUS.md)
     FactionTree.gd     SkillSource: what a faction teaches all of its; UnitTree.gd, what one unit type can learn
     CharacterClass.gd  SkillSource: what someone trained as, and a line on it; one tree, as Main Class or Multi-Class
   Skills/              skills, their levels and effects, the trees placing them (Docs/SKILLS.md, its scripts in full)
@@ -658,7 +659,7 @@ the last a page or two built in code (`Scripts/UI/MainMenu/`) and shown by `_go(
 back along. `Campaign.rosters` are the player's, `roster` the one open; hiring, dismissing, the shop,
 equipping, learning, renaming and deleting a roster go through `Campaign`, which refuses whatever would
 change who fights or with what in a battle (`Campaign.in_mission`, true while a `TurnManager` is in the
-tree) and saves the roster after each (`RosterStore`: a JSON file each in `user://rosters`, naming
+tree) and saves the roster after each (`RosterStore`: a JSON file each, by `SaveFolder`, naming
 resources by path, so never move or rename a faction, recruit, item or skill source).
 `Campaign.start_battle()`, `host_match()` and `join_match()` begin a match, whose map opens as its server
 says it has begun; once `TurnManager` has announced the result, it shows the battle report
@@ -707,7 +708,7 @@ whatever a pose keeps clear of the head is placed by the head's box (`HumanoidAn
 and a hunkered figure kneels at the back of its tile and keeps its head down, so nothing of it
 enters the cover in front. After editing the `.vox`, the rig
 (`VoxelRig`: rigid, one bone per voxel, a layout per model in `VoxelRig.LAYOUTS`) or the animations
-(`HumanoidAnimations`: all 252 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
+(`HumanoidAnimations`: all 256 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
 melee weapon's), bake again (Verification has the command),
 and never edit the scene or its `.res` by hand or in the editor. `CharacterModel` plays the clips
 through one `AnimationTree`, whose tree resource every figure shares, so it sets only
@@ -720,7 +721,7 @@ hangs in the figure's sockets (`CharacterModel.equip()`): each item's `Item.mode
 origin is where the hand grips it, a gun's `Muzzle` and `Foregrip` markers on it. Each unit paints its
 figure one flat colour (`CharacterModel.tint`), its character's `color` or the computer's enemies' slate
 grey: keep every unit's colour off red, on which blood barely shows. Another player's units keep their
-own colours and stand under a red `EnemyMarker`. As a unit dies, not as it goes down,
+own colours, their stance in words over them (`EnemyStance`). As a unit dies, not as it goes down,
 `TerrainDestruction.break_figure()` breaks its figure into lumps of `VoxelDebris`, knocked the way the
 killing blow went, and drops its gear whole as pieces that wear; both stay for the battle, debris like
 any other (decided with the user, in place of the ragdolls the dead were). `Docs/ANIMATIONS.md` has all of
@@ -1616,8 +1617,8 @@ The gaps of each subsystem split out into `Docs/` are in its file, under "Known 
 - A worn block gives full cover until it breaks, however holed it looks; nothing reads partial wear.
   A voxel counts as held once the search from it passes `VoxelTerrain.HOLD_SEARCH` voxels, so a big
   overhang cut loose far from what holds it stays up.
-- Voxels are read from the `.vox` files at `res://` on ready: an exported build must include `*.vox` as
-  non-resource files, and there are no export presets yet.
+- Voxels are read from the `.vox` files at `res://` on ready: `addons/vox_export/` packs them into an
+  export (a preset's include filter cannot).
 - Only crates leave coins, each worth 1 gold; enemies drop nothing. A coin in a cell with no ground
   anywhere below it, or under a block that cannot break, floats there out of reach until a win
   sweeps it up. A collapsed stack's coins can sit half buried in its boards. Combat has no gold

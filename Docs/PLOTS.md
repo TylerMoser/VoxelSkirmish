@@ -32,8 +32,9 @@ The ground is at y 0, and units stand at y 1, as on every map.
 
 - **The Village** is kept up: 26 street lamps along the corridors, low stone walls across them as cover, a tree by each
   parcel in the outer lanes, a gate of wall two high in front of each start, and a screen two high halfway up the avenue.
-- **The Abandoned plot** is overgrown: crates, some stacked, mounds of grass one and two blocks high, trees, tall grass,
-  and a few of the same lamps, most without their lanterns.
+- **The Abandoned plot** is overgrown: crates, some stacked, mounds of grass one and two blocks high, trees,
+  and four of the same lamps. It had tall grass and six lamps without their lanterns, and the Small Houses a fence: the user
+  had them taken out, the same day.
 
 ## The parcels
 
@@ -41,7 +42,7 @@ Each is 13 by 10 and brings its own ground.
 
 - **Large House:** one building of 11 by 8 and three levels, with a hall and two rooms, four ways in, one on each side, and
   crates inside.
-- **Small Houses:** two, of 4 by 6 and 5 by 4, each with two ways in and crates, and a fenced bit of garden.
+- **Small Houses:** two, of 4 by 6 and 5 by 4, each with two ways in and crates, and a bit of garden.
 - **Knoll:** grass raised one and two blocks, with crates and trees on it.
 
 Both parcels with houses can be cut away from height 4 (`VoxelLevel.cutaway_heights`, `Docs/CUTAWAY.md`). A battle has the

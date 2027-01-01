@@ -1,5 +1,5 @@
 ## Writes rosters to disk and reads them back: a JSON file each under
-## [constant FOLDER], named by [member Roster.id].
+## [constant FOLDER] in the [SaveFolder], named by [member Roster.id].
 ##
 ## Only what is a roster's own is written. Whatever the game defines is named by
 ## the path of its resource and looked up again as it is read: its faction, the
@@ -13,7 +13,7 @@
 ## game never come back to it, that battle has yet to be settled ([method Campaign.settle_battle]).
 class_name RosterStore
 
-const FOLDER := "user://rosters"
+const FOLDER := "rosters"
 const EXTENSION := "json"
 ## Raised when what is written changes shape, so an older file can be told.
 const VERSION := 1
@@ -23,13 +23,14 @@ const VERSION := 1
 ## is, and out.
 static func load_all() -> Array[Roster]:
 	var rosters: Array[Roster] = []
-	if not DirAccess.dir_exists_absolute(FOLDER):
+	var folder := SaveFolder.path_to(FOLDER)
+	if not DirAccess.dir_exists_absolute(folder):
 		return rosters
-	for file in DirAccess.get_files_at(FOLDER):
+	for file in DirAccess.get_files_at(folder):
 		if file.get_extension() != EXTENSION:
 			continue
 		var json := JSON.new()
-		var error := json.parse(FileAccess.get_file_as_string(FOLDER.path_join(file)))
+		var error := json.parse(FileAccess.get_file_as_string(folder.path_join(file)))
 		if error != OK or not (json.data is Dictionary) or int(json.data.get("version", 0)) != VERSION:
 			push_error("RosterStore: '%s' is not a roster this version can read; left out." % file)
 			continue
@@ -43,7 +44,7 @@ static func load_all() -> Array[Roster]:
 ## moved into its place, so a crash halfway never leaves half a roster. False,
 ## with the reason logged, when it cannot be.
 static func save(roster: Roster) -> bool:
-	DirAccess.make_dir_recursive_absolute(FOLDER)
+	DirAccess.make_dir_recursive_absolute(SaveFolder.path_to(FOLDER))
 	var path := _path(roster.id)
 	var draft := path + ".tmp"
 	var file := FileAccess.open(draft, FileAccess.WRITE)
@@ -77,7 +78,7 @@ static func new_id() -> String:
 
 
 static func _path(id: String) -> String:
-	return FOLDER.path_join("%s.%s" % [id, EXTENSION])
+	return SaveFolder.path_to(FOLDER).path_join("%s.%s" % [id, EXTENSION])
 
 
 static func _write_roster(roster: Roster) -> Dictionary:

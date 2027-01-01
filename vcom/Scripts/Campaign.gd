@@ -49,8 +49,8 @@ const MAIN_MENU := "res://Scenes/MainMenu.tscn"
 ## as it loads.
 const MOST_DELTA := 0.25
 ## What a match in progress with another player is found again by, should the game
-## be closed in the middle of it, and how long it is worth trying, in seconds.
-const TICKET := "user://match.cfg"
+## be closed in the middle of it, in the [SaveFolder], and how long it is worth trying, in seconds.
+const TICKET := "match.cfg"
 const TICKET_SECONDS := 900.0
 ## How long, in seconds, what changes many times a second may go unsaved: lore as it is
 ## written ([method write_lore]), a colour as it is chosen ([method recolor]).
@@ -778,13 +778,14 @@ func _write_ticket(now: bool) -> void:
 	file.set_value("match", "paid", _paid)
 	file.set_value("match", "earned", _earned)
 	file.set_value("match", "at", Time.get_unix_time_from_system())
-	file.save(TICKET)
+	file.save(SaveFolder.path_to(TICKET))
 
 
 ## The ticket on disk, if it is whole and not too old to be worth trying.
 func _read_ticket() -> Dictionary:
 	var file := ConfigFile.new()
-	if not FileAccess.file_exists(TICKET) or file.load(TICKET) != OK:
+	var path := SaveFolder.path_to(TICKET)
+	if not FileAccess.file_exists(path) or file.load(path) != OK:
 		return {}
 	var ticket := {}
 	for key: String in ["address", "port", "token", "roster", "paid", "earned", "at"]:
@@ -800,8 +801,9 @@ func _read_ticket() -> Dictionary:
 
 func forget_ticket() -> void:
 	_ticket = {}
-	if FileAccess.file_exists(TICKET):
-		DirAccess.remove_absolute(TICKET)
+	var path := SaveFolder.path_to(TICKET)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 
 
 ## Takes [param character], killed in battle or dismissed ([method dismiss]), off

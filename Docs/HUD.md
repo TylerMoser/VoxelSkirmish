@@ -128,8 +128,8 @@ smaller `TargetPanel` over the target instead.
 A Support's skills are said in words under the damage: "20% chance to stun on a hit" ("each enemy hit" of an axe), and "Marks them as it is fired" of a shot
 that will. **Marked** is a term of the odds, and of what the target is seen to be in, after their cover.
 
-**A card has a red badge**, two blades crossed (`AllOutBadge`), in the middle of its right edge for as long as its unit is all out, on the enemy's turn too; the marker over
-another player's says "All Out", as Additional Info does. A target who is has "All Out" with what it is seen to be in.
+**A card has a red badge**, two blades crossed (`AllOutBadge`), in the middle of its right edge for as long as its unit is all out, on the enemy's turn too; the words over
+an enemy say "All Out", as Additional Info does. A target who is has "All Out" with what it is seen to be in.
 
 **Those who could assist** a Freeman's shot are along the foot of the panel (`AssistList`): a chip for each, nearest first, with their portrait, name and odds. A click asks them, or no longer; `R` / `X`
 goes through every choice there is, the most first. Those asked are lit and numbered in the order they fire, with the damage they would do and what makes their odds up under them. With nobody who could there is none of it.
@@ -150,13 +150,13 @@ is no attack (`is_attack`), so it is never seen over a shoulder.
 
 **Whoever is marked**, by whichever side, has a violet ring with a cross through it (`MarkBadge`): beside their health
 over the map (`HealthBars`, which shows it for as long as they are marked), and over the portrait on a squad member's card, whose tooltip
-says what enemies gain by it. An `EnemyMarker` says "Marked", and Additional Info has a **Marked** row. "Marked" is called over them as it
+says what enemies gain by it. An `EnemyStance` says "Marked", and Additional Info has a **Marked** row. "Marked" is called over them as it
 happens.
 
 **Lend a Hand and Name the Debt** are lined up the same way (`ReachAction`, their base), in green and in the colour of old paper, with the ground they reach tinted.
 
 **What factions' skills have going on with a unit** is a row of small tabs over its card (`FactionBadges`): Inspired, its Devotion's letter, the Grudge Marks against it and a skull for an enemy's aura, in words in
-the card's tooltip. An `EnemyMarker` has the words, and Additional Info both. They are over the card and not on the portrait, whose corners and edges are all taken.
+the card's tooltip. An `EnemyStance` has the words, and Additional Info both. They are over the card and not on the portrait, whose corners and edges are all taken.
 
 ## Health over the units
 
@@ -164,13 +164,13 @@ the card's tooltip. An `EnemyMarker` has the words, and Additional Info both. Th
 has lost some, and whoever is pointed at** (the user's, 2026-12-28), with the mouse, the tile cursor, a card or a
 head in the row; over whoever has Grudge Marks, with a ledger and how many (`GrudgeBadge.draw_count()`), over whoever is in an enemy's aura, with a skull;
 over somebody who is down, whoever's they are, always and with nothing else, how near they are to dying (`DyingPips`, round and red so as not to be read as health: `Docs/DYING.md`);
-and over whoever is stunned, with a gold star beside it (`StunBadge.draw_star()`), as the computer's
-units have no marker to say so. Nobody else has any. None show from close to, and whoever is lined up has theirs from
+and over whoever is stunned, with a gold star beside it (`StunBadge.draw_star()`), a badge being quicker to
+find than the words over an enemy. Nobody else has any. None show from close to, and whoever is lined up has theirs from
 `ShotOverlay`.
 
 **On a card** the portrait of somebody down goes dark under "Down", with `DyingPips` where the health bar was. Up again, or in from the last battle, while they are dying a small
 row of them stays along the portrait's top, and under it the two chevrons of `WeakenedBadge` for whoever went into the battle so. The card's tooltip and Additional Info say both in words. Another player's units and the
-computer's have "Down 2 / 5" by their `EnemyMarker`, if they have one, which comes down over them.
+computer's have "Down 2 / 5" by their `EnemyStance`, if they have one, which comes down over them.
 
 ## What shows when
 
@@ -211,7 +211,7 @@ do it after all has "Shot Called Off", "Strike Called Off", "Throw Called Off" o
 **And whether to shoot again after a miss** (`ShootAgain`; `Docs/SHOOTING.md`, "Shooting again"): "Shoot again?", the odds beside them, and **Let it be**.
 
 A shield raised is a second badge on its bearer's card, `HunkerBadge` with its defense as `words`. A third, the star
-(`StunBadge`), is whoever is stunned. A gunsight halfway down the portrait's left edge (`AimBadge`) is whoever has taken aim, and an `EnemyMarker` says "Aiming". **Free moves** (Hit and Run) are green arrowheads in the top-left corner, one each up to
+(`StunBadge`), is whoever is stunned. A gunsight halfway down the portrait's left edge (`AimBadge`) is whoever has taken aim, and an `EnemyStance` says "Aiming". **Free moves** (Hit and Run) are green arrowheads in the top-left corner, one each up to
 three (`FreeMoveBadge`), on the soldier's panel too, and "Free Move" is called over whoever has just earned one. Its `COLOR` is
 that of every tile a move for nothing reaches.
 

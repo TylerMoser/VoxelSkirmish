@@ -80,7 +80,7 @@ apart. A change of music crossfades over 1.5 seconds.
 
 The sliders are on the main menu's Settings page and the pause menu's **Sound** tab, so they can be reached
 during a battle (`UI/VolumeSlider.gd`, shared by both). Moving one plays something on its bus. `Settings` saves
-them in `user://settings.cfg`, under `[sound]`; at 0 the bus is muted.
+them in `settings.cfg` (`SaveFolder`), under `[sound]`; at 0 the bus is muted.
 
 ## Every cue, and when it is heard
 

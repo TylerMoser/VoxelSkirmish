@@ -165,7 +165,8 @@ is fetched here as `upstream/claude/happy-cray-yvpnrb`. He was retrieved on 2026
 ## Decided without asking
 
 - **All twelve keep their own colours** in every squad. The unit's colour is still on its card and everywhere else on screen.
-- **The computer's stand under the red marker** another player's units have, since they are no longer grey.
+- **The computer's stood under a red marker**, as another player's units did, since they are no longer grey. The user had it taken out on
+  2027-01-01.
 - **The Guardian's ram horns are a row shorter than in the comparison picture**, and the shoulder plates rise less with a raised arm, so
   that the two do not run into each other.
 - **His braid swings** as he moves, and stays behind a shield he holds up. So do the Guildgunner's and the Breaker's beards.

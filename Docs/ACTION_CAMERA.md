@@ -144,7 +144,7 @@ in the fog of war is never looked at, avoided or faded**, or the camera would gi
 - **The level is whole.** The floor selector's cut is undone while the view is close (`VoxelLevel.show_whole()`),
   roofs coming back as the camera passes under them, and is as it was after. The selector hides.
 - **What only the tactical view shows is on visual layer 18** (`CameraDirector.TACTICAL_LAYER`): the tile
-  highlights, the gamepad's cursor, the markers over another player's units. Put anything like them on it. They go
+  highlights, the gamepad's cursor, the words over enemies. Put anything like them on it. They go
   halfway down and are back halfway up, and nowhere else: going from one target to the next, chasing a grenade or
   turning round on the way leaves them as they were, or they would blink.
 - **Haze** ends the view short of what the squad does not see: a copy of the map's environment with fog in it from

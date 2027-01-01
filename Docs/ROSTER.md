@@ -23,7 +23,7 @@ puts a `Combatant` on the tile under each of a side's (`Battle.add_squad()`), fo
 `Campaign.squad()` sends: those chosen for the battle, or with nobody chosen the first that many of the
 roster, in its order. `PlayerSquad` then puts a `Scenes/SquadUnit.tscn` (a `Unit` with a `Model`) on the
 map for every unit the battle tells of, its own in `players`, another player's in `enemies` with an
-`EnemyMarker` over them (the computer's too, if their figure is in its own colours). Each wears its unit type's figure
+`EnemyStance` over them (the computer's too, if their figure is in its own colours). Each wears its unit type's figure
 (`Character.figure`, `Unit.wear()`), so the squad panel, the reaction keys and everything else reading
 `PlayerSquad.members` follow roster order. It does this in its own `_ready`, which runs after
 `CombatGrid`'s and before anything that reads the members. A marker's order among its side's is its
@@ -215,7 +215,7 @@ tab's widgets are listed there in full already.
                        experience, skill_points, gain_experience(), equipment slots
     Roster.gd          characters in display order; its name, faction, inventory, gold and id
     Faction.gd         Resource: name, description, the unit types it can hire, the tree it teaches them
-    RosterStore.gd     rosters to and from user://rosters (Docs/MENUS.md)
+    RosterStore.gd     rosters to and from rosters/ in the SaveFolder (Docs/MENUS.md)
     FactionTree.gd     SkillSource: what a faction teaches everyone of its (Docs/FACTIONS.md)
     UnitTree.gd        SkillSource: what one unit type of a faction can learn
     CharacterClass.gd  SkillSource: what someone trained as, and a line on it; one tree, as Main Class or Multi-Class

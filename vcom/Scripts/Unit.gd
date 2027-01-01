@@ -1091,7 +1091,8 @@ func take_hit(taken: int, from := Vector3.INF, blasted := false, at := Vector3.I
 		if shield_raised:
 			model.block()
 		else:
-			model.flinch(from)
+			# A blow armor stopped is only felt.
+			model.flinch(from, sweep if taken > 0 else Vector3.ZERO)
 
 
 ## Plays out [param shot], which came to [param outcome], and returns once its last
@@ -1295,9 +1296,11 @@ func strike(
 		if parrier != null:
 			parrier.turn_aside()
 	var turned_aside: bool = event.parried.has(event.target)
+	if model != null and (event.damage != null or not event.parried.is_empty() or not others.is_empty()):
+		model.bite()
 	if is_instance_valid(target) and not turned_aside:
 		if event.damage == null:
-			target.dodge()
+			target.sway(global_position)
 			return
 		target._sound(_arm_sound(melee_weapon, "_hit"))
 		if event.critical:
@@ -1701,10 +1704,16 @@ func celebrate() -> void:
 		model.celebrate()
 
 
-## Has the unit's figure duck a shot or blow that missed it.
+## Has the unit's figure duck a shot that missed it.
 func dodge() -> void:
 	if model != null:
 		model.dodge()
+
+
+## Has it sway out of the way of a blow from [param from] in the world that missed it.
+func sway(from: Vector3) -> void:
+	if model != null:
+		model.sway(from)
 
 
 ## Waits until the unit's figure has finished the blow or throw it is playing:

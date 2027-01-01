@@ -116,6 +116,13 @@ const MEDKIT_IN_HAND := Basis(Vector3.UP, -PI / 2.0)
 const SELF_LOOK := Vector2(0.6, 0.7)
 ## Where it looks with its hand held up to the sky ([method devote]), likewise.
 const SKY_LOOK := Vector2(1.6, 4.0)
+## How high over the ground they stand on whoever it has its melee weapon up at is looked in the
+## face, in Godot units: at their feet, it would fight with its head hung.
+const FACE_HEIGHT := 1.3
+## How long its weapon stays where it met something, in real seconds, and how fast it goes
+## meanwhile, as a share of its speed ([method bite]).
+const BITE_SECONDS := 0.06
+const BITE_SHARE := 0.05
 
 ## The .vox the figure was baked from, which its voxels are read from while
 ## the game runs, for blood to land on them and for it to break apart
@@ -721,9 +728,22 @@ func swing_heard_after() -> float:
 ## again: a blow hangs in the air while whoever it is about to land on raises a shield.
 func go_at(share: float) -> void:
 	_share = share
-	_tree.callback_mode_process = (
-		AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if share < 1.0
-		else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
+	# [method _process] takes the tree along meanwhile. Not by its callback mode, which would start all it
+	# is playing over as it is changed: a blow held for a shield went back to its guard, and landed from there.
+	_tree.process_mode = Node.PROCESS_MODE_DISABLED if share < 1.0 else Node.PROCESS_MODE_INHERIT
+
+
+## Its blow has met something, a body, a shield or another weapon: its weapon stops there for an instant before it
+## goes on through, and the whole of it with that. Nobody need wait for it: [method recover] does.
+## [constant BITE_SECONDS] are real ones, so that a kill in slow motion does not hang on them.
+func bite() -> void:
+	if dead or down or _acting <= 0.0 or _share < 1.0:
+		return
+	go_at(BITE_SHARE)
+	await get_tree().create_timer(BITE_SECONDS, false, false, true).timeout
+	# Unless a shield is being raised against the next by now, and holds it.
+	if _share == BITE_SHARE:
+		go_at(1.0)
 
 
 ## Winds up and throws its grenade toward [param point], turning to it first,
@@ -1044,8 +1064,13 @@ func _take_up_held() -> void:
 	_place_gear()
 
 
-## Flinches from a hit that came from [param from] in the world.
-func flinch(from: Vector3) -> void:
+## Flinches from a hit that came from [param from] in the world. One from a melee weapon,
+## going [param sweep] as it landed ([method swing]), rocks it the way that went: to one side or down.
+func flinch(from: Vector3, sweep := Vector3.ZERO) -> void:
+	if sweep != Vector3.ZERO:
+		var went := global_basis.orthonormalized().inverse() * sweep
+		_react(&"rocked_down" if -went.y > maxf(absf(went.x), 0.6) else &"rocked_left" if went.x > 0.0 else &"rocked_right")
+		return
 	var toward := from - global_position
 	var front := global_basis.z
 	_react(&"hit_front" if Vector2(toward.x, toward.z).dot(Vector2(front.x, front.z)) >= 0.0 else &"hit_back")
@@ -1068,9 +1093,15 @@ func shove() -> void:
 	_react(&"shove")
 
 
-## Ducks a round or blow that went wide.
+## Ducks a round that went wide.
 func dodge() -> void:
 	_react(&"dodge")
+
+
+## Sways back out of the way of a blow from [param from] in the world that missed it, or ducks
+## one from behind, which that would take it into.
+func sway(from: Vector3) -> void:
+	_react(&"sway" if (from - global_position).dot(global_basis.z) > 0.0 else &"dodge")
 
 
 ## Struck down, by a hit from [param from] in the world (unknown, infinite, it falls backward): it collapses, whatever it was
@@ -1678,6 +1709,8 @@ func _update_tree(delta: float) -> void:
 			var toward: Vector3 = (_aim_point as Vector3) - (global_position + Vector3.UP * 1.25)
 			_aim.set(&"aim_pitch", atan2(toward.y, Vector2(toward.x, toward.z).length()))
 		var look: Variant = _aim_point if aiming else _watch_point
+		if aiming and readiness == Readiness.MELEE:
+			look = (_aim_point as Vector3) + Vector3.UP * FACE_HEIGHT
 		# Leaning out, it has its eyes on whoever it leans out to look at.
 		# Hunkered down with nothing to attend to, it keeps its head down, as
 		# the pose bows it, rather than watching its foe: lifted toward a foe

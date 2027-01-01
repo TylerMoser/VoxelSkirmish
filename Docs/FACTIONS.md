@@ -198,7 +198,7 @@ hurt, and being left on 1 HP through all the rest of what would have downed them
 | | |
 |---|---|
 | Over a squad card | `FactionBadges`: Inspired, the Devotion's letter, how many Grudge Marks, a skull in an enemy's aura; the card's tooltip has the words |
-| Over another player's unit | The same in words, over its stance (`EnemyMarker.faction_words()`) |
+| Over an enemy | The same in words, over its stance (`EnemyStance.faction_words()`) |
 | Beside the health over a unit | Grudge Marks and their number (`GrudgeBadge`), the skull too for anyone in an aura |
 | Additional Info | All of it in words, under This Battle |
 | A shot lined up | `AssistList`, at the foot of the panel: a chip for everyone who could assist, their odds, and what makes them up once asked |

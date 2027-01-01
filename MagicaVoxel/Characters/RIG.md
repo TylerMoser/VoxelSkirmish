@@ -7,7 +7,7 @@ game's own rig, every animation and how they are written are `Docs/ANIMATIONS.md
 
 A figure is rigid: every voxel belongs to one bone and turns with it. The grey figure has 18 bones, and its animations are
 written in code and worked out afresh for each model from its joints, so **a new model gets every animation without any being
-redrawn**. All twelve play all 252.
+redrawn**. All twelve play all 256.
 
 A model can have **bones of its own** beyond the 18, for what should slant or swing. No animation knows of them: once an
 animation has posed the 18, the rig places the rest by the model's rules (`HumanoidAnimations._dress()`).

@@ -1,58 +1,30 @@
-## The red marker floating over another player's unit, so the sides are never
-## mistaken: their squad keeps its characters' own colours, which may be the same
-## as the player's. The computer's have one only when they wear a figure in its own colours
-## ([member CharacterModel.own_colors]), which the player's may be wearing too: in the plain
-## figure they are all slate grey, and need none.
-##
-## Under it is what the unit is seen to be doing: down, and how near to dying, with the marker down over it; or aiming, all out, on overwatch, hunkered down, or behind its
-## raised shield; and over that what factions' skills have going on with it. The
+## What an enemy unit is seen to be doing, in words over it, and nothing while that is
+## nothing: down, and how near to dying; or aiming, all out, on overwatch, hunkered down, or
+## behind its raised shield; and over that what factions' skills have going on with it. The
 ## rest of it is a [UnitInfoScreen] away.
+##
+## Another player's units have one, and the computer's that wear a figure in its own colours
+## ([member CharacterModel.own_colors]). A red marker floated under the words once, over every
+## one of them, to tell the sides apart: the user had it taken out.
 ##
 ## A child of its unit, so it goes where the unit goes, hides with it when the view
 ## is cut away or the fog of war closes over it, and is gone when it is. Built in code,
 ## and only for show.
-class_name EnemyMarker
+class_name EnemyStance
 extends Node3D
 
-const COLOR := Color(1.0, 0.16, 0.12)
-## How far over the unit's feet it floats, in cells, and how far it bobs and how
-## long that takes.
-const HEIGHT := 2.4
-const LYING_HEIGHT := 1.45
-const BOB_HEIGHT := 0.06
-const BOB_SECONDS := 1.6
-## As wide as a figure's shoulders: it has to be made out from across the map, where
-## a colour both sides wear is all there is to see of anyone.
-const SIZE := Vector3(0.5, 0.4, 0.5)
+## How far over the unit's feet the words stand, in cells, clear of its head and of the
+## health over it ([HealthBars]); and over one lying down.
+const HEIGHT := 2.7
+const LYING_HEIGHT := 1.75
 
-var _pointer: MeshInstance3D
 var _words: Label3D
-var _age := 0.0
 
 
 func _init() -> void:
-	name = &"EnemyMarker"
+	name = &"EnemyStance"
 	position.y = HEIGHT
-	# A pyramid on its tip, pointing down at the unit.
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = SIZE.x * 0.5
-	mesh.bottom_radius = 0.0
-	mesh.height = SIZE.y
-	mesh.radial_segments = 4
-	mesh.rings = 0
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLOR
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = material
-	_pointer = MeshInstance3D.new()
-	_pointer.mesh = mesh
-	_pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# For telling sides apart from above: a view from close to leaves it out.
-	_pointer.layers = CameraDirector.TACTICAL_LAYER
-	add_child(_pointer)
-
 	_words = Label3D.new()
-	_words.position.y = SIZE.y * 0.5 + 0.12
 	_words.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_words.shaded = false
 	# As large on the screen however far off the camera is.
@@ -64,6 +36,7 @@ func _init() -> void:
 	_words.modulate = Color(1.0, 0.86, 0.82)
 	_words.outline_modulate = Color(0.25, 0.02, 0.02)
 	_words.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A view from close to leaves them out.
 	_words.layers = CameraDirector.TACTICAL_LAYER
 	add_child(_words)
 
@@ -84,11 +57,6 @@ func _ready() -> void:
 	unit.downed.connect(_show_stance)
 	unit.got_up.connect(_show_stance)
 	_show_stance()
-
-
-func _process(delta: float) -> void:
-	_age = fmod(_age + delta, BOB_SECONDS)
-	_pointer.position.y = sin(_age / BOB_SECONDS * TAU) * BOB_HEIGHT
 
 
 func _show_stance() -> void:

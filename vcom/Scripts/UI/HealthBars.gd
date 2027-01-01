@@ -18,7 +18,7 @@ extends Control
 const SQUARE := Vector2(5.0, 5.0)
 const MOST_WIDTH := 96.0
 ## Where on a unit it stands, in metres over their feet, and how far over that in pixels:
-## clear of their head, and under another player's marker ([EnemyMarker]).
+## clear of their head, and under the words over an enemy ([EnemyStance]).
 const HEIGHT := 1.85
 const LIFT := 7.0
 ## How far the star of someone stunned, or the ring of someone marked, reaches from its middle; that from the end

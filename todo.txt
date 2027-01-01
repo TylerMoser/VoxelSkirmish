@@ -1,7 +1,8 @@
 --FOR INITIAL RELEASE
-Alternative to Epic services, multiple players on this PC: Server toolkit Minecraft-style?
+Server Hosting: Plan Written and Ready to Implement
 
 --POST RELEASE
+Browser version for trying the game
 Balancing
 Allow changing the color of blood for a roster
 Additional Biomes
@@ -23,6 +24,12 @@ Pre-made campaigns
 Campaign management settings
 Sneak/Stealth/Disappear into grass/reeds/etc
 Matched play
+Better animations
+Fully hide terrain further into the fog of war
+Brighter revealed map (more like XCOM 2) It's very dark now, which is not the vibe I'm going for.
+Make it clearer who the selected character is
+Maybe turn movement-as-the-default-action off? 
+Invite-only servers
 
 --ARCHITECTURAL IMPROVEMENT:
 C++ via GDExtension for more-demanding operations, especially terrain manipulation and destruction. Also identify other areas that could benefit from C++, and optimize them too.

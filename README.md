@@ -265,6 +265,10 @@ equip it. **Lore** is for the roster's story: a box to write as much of it as yo
 one of their own, the last of their pages on the Characters tab. A character's lore goes with them when they die or are
 dismissed, and nobody you play against is sent any of it. Everything is saved as you do it.
 
+An exported game keeps its rosters and settings in `save`, a hidden folder beside its `.exe`, so every copy of the
+game on a PC has its own. Copying the game's whole folder copies its saves too; delete `save` from the copy to start
+it afresh. Put it somewhere it can write, not in Program Files. Run from Godot, they are in Godot's `user://` folder.
+
 #### Recoloring
 
 **Recolor Roster** lists every color your faction's models are drawn in, once each: the cloth's three shades, the
@@ -295,8 +299,8 @@ Across the internet the host has a little to set up first: see
   plays out.
 - **It is fought in the [fog of war](#fog-of-war)** unless the host turns it off. Whoever joins is told which
   while they wait.
-- **The other player's soldiers** are in their own colours with a red marker over each, which says who
-  is on overwatch or hunkered down. [Additional Info](#additional-info) shows the rest: their stats,
+- **The other player's soldiers** are in their own colours, with words over anyone who is on overwatch,
+  hunkered down and the like. [Additional Info](#additional-info) shows the rest: their stats,
   gear, skills, rounds and actions left. They can see the same of yours.
 - **Overwatch works both ways.** Your walk slows where theirs can see it, and the top of the screen says they
   are choosing and how long they have left: 5 seconds, as you have for yours. The turn's clock stops meanwhile.
@@ -1305,7 +1309,7 @@ of it.
   takes its blood with it, earth shot out of a pool flies off as red lumps, a bloodied soldier breaks
   into chunks red where they bled, and their dropped gear keeps its blood.
 
-Every unit type has a model and colours of its own, on either side, and the computer's have a red marker over them. A unit with no
+Every unit type has a model and colours of its own, on either side. A unit with no
 model of its own is plain grey as an enemy, so its wounds show.
 
 ### Time of day and lamps
@@ -1453,6 +1457,7 @@ vcom/                     the Godot project
                           match being played
     Settings.gd           the player's name, window, cameras, blood, lamp lights and volumes, saved between
                           launches
+    SaveFolder.gd         where all that is saved goes: beside the game's own executable
     Unit.gd               a unit on the map: walking, shooting, striking and throwing as the battle says
     PlayerSquad.gd        the units put on the map for both sides, and which squad member is selected
     TurnManager.gd        plays what the battle says has happened, in order, to victory or defeat

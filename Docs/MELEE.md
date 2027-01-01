@@ -194,7 +194,7 @@ shows one goes by that and never by `critical`.
 
 `Combatant.stunned`, taken off as its side's next turn starts (`start_turn()`): one action fewer
 (`Battle.STUN_ACTIONS`), and the flag is gone. Stunned twice is once. It loses nothing else: its reactions come back,
-and overwatch held already is kept. A gold star on its card (`StunBadge`), "Stunned" under an `EnemyMarker` and in
+and overwatch held already is kept. A gold star on its card (`StunBadge`), "Stunned" by an `EnemyStance` and in
 Additional Info, and "Stunned: -1 Action" over it as the turn starts.
 
 ## What a strike costs
@@ -214,7 +214,11 @@ cuts their walk short. **`hit` false with a `damage` is a graze**; null is a cle
 
 `Unit.strike()` plays the weapon's own clip and, at its `impact`, lands all of it (`_land_blow()`):
 
-- **Who is struck** takes the hit along the weapon's `sweep`, and those cleaved through with them.
+- **Who is struck** takes the hit along the weapon's `sweep`, and is rocked that way (`rocked_left`, `_right`, `_down`), and those
+  cleaved through with them. A blow armor stopped only makes them flinch.
+- **The blow bites**: whoever struck all but stops for 0.06 s as it meets a body, a shield or a weapon
+  (`CharacterModel.bite()`), and goes on through. Nothing else stops, and nothing waits for it.
+- **Missed**: they sway back out of its way (`sway`), or duck one from behind.
 - **Pushed**: `Unit.be_pushed()` slides them over in `PUSH_SECONDS`, folded over it (`shove`), and drops them off a
   ledge if there is one. `Playback` waits for them to stand still.
 - **Slammed**: `be_slammed()`, a short jolt that way and back, with a body's thud.

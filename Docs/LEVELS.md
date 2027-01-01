@@ -855,8 +855,8 @@ Glass's and windows' are `Docs/GLASS.md`'s.
   never its shape: a fence is low cover however open its rails, and a wall worn through is still a
   wall until it breaks.
 - The level is built in full every time a map loads (about a second for TestMap's battlefield,
-  collision after), in GDScript; nothing is cached between loads, and an exported build will need the
-  `.vox` files (Known gaps).
+  collision after), in GDScript; nothing is cached between loads, and an exported build carries the
+  `.vox` files for it (`addons/vox_export/`).
 - The volume keeps 80 KB a chunk in memory whether a chunk is full or nearly empty; a level many
   times TestMap's will want sparse chunks or a smaller palette byte.
 - Collision streams in over the first seconds; what lands before a chunk has it is given it first,

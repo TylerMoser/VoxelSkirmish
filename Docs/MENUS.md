@@ -142,12 +142,18 @@ keyboard. It loads only once the page is seen, and rests while it is not.
 - On the Recolor page the figure still has nothing, which would hide what is being coloured.
 
 **Saving.** `Campaign` saves the open roster after every change made between battles, and as a battle
-ends. `RosterStore` writes `user://rosters/<id>.json`, naming resources by path, so a changed stat or
+ends. `RosterStore` writes `rosters/<id>.json` in the `SaveFolder`, naming resources by path, so a changed stat or
 price reaches rosters already saved. So never move or rename a faction, recruit, item or skill source
 once in play: a roster naming one that is gone loses that part of it, with a warning. A file that
 cannot be read is left where it is and out of the list. Raise `RosterStore.VERSION` if the shape
 changes, and read the old one. A new property that is a character's or a roster's own, not its type's,
 has to be both written and read there.
+
+**Where it is saved.** Everything kept between launches, the rosters, `settings.cfg` and the ticket back to a
+match (`match.cfg`), has its path from `SaveFolder.path_to()`. In an exported game that is `save/`, a hidden
+folder beside the executable, so that each copy of the game has saves of its own (the user's, 2027-01-01); a
+copy where it cannot write, as in Program Files, says so in the log and uses `user://`. Run from Godot it is always
+`user://`. So never write `user://` for anything saved. Godot's own logs and shader cache stay in `user://`.
 
 ### Battles
 
@@ -198,7 +204,7 @@ it.
 ### Settings
 
 The autoload `Settings` keeps the name, resolution, full screen, the two cameras, blood, lamp lights and
-volumes in `user://settings.cfg`, written as each changes. It is before `PauseMenu` and `Campaign`. The cameras,
+volumes in `settings.cfg` (`SaveFolder`), written as each changes. It is before `PauseMenu` and `Campaign`. The cameras,
 blood and lamp lights stay the statics battles read (`CameraDirector.targeting` and `often`, `Blood.enabled`,
 `Lamps.area_lights`); it sets them as the game starts. **Targeting Camera** is on or off, and **Action Cameras** how
 many attacks are filmed, from none to all (`Docs/ACTION_CAMERA.md`): the user's, 2026-12-28, switched off separately.

@@ -8,8 +8,8 @@
 ## [member unit_scene] on the map for each unit spawned for the battle, gives the
 ## units the map places itself ([BattleMap]) what they are, and takes off any that
 ## are not in it. The player's own join [constant BattleMap.PLAYERS], everyone else
-## [constant BattleMap.ENEMIES], another player's under a marker
-## ([EnemyMarker]). On a map opened again part way through a battle it breaks what
+## [constant BattleMap.ENEMIES], with what they are seen to be doing over them
+## ([EnemyStance]). On a map opened again part way through a battle it breaks what
 ## had been broken first ([method _bring_up_to_date]).
 ##
 ## It says whose side the map's [FogOfWar] is seen from, if the battle is fought in the
@@ -169,7 +169,7 @@ func _place_units(map: Node, grid: CombatGrid) -> void:
 			unit.downed.connect(_on_member_downed.bind(unit))
 			unit.got_up.connect(_on_member_got_up.bind(unit))
 		elif not client.start.sides[facts.side].ai or (unit.model != null and unit.model.own_colors):
-			unit.add_child(EnemyMarker.new())
+			unit.add_child(EnemyStance.new())
 	# Whoever the map places that is not in this battle, or has fallen in it.
 	for node in get_tree().get_nodes_in_group(Unit.GROUP):
 		if not placed.has(node):
