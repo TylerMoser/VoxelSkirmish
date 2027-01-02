@@ -2,12 +2,13 @@
 
 [ext_resource type="Resource" path="res://Resources/AI/Bulwark.tres" id="1_5lxs3"]
 [ext_resource type="Script" path="res://Scripts/Roster/Loadout.gd" id="2_m6ibl"]
-[ext_resource type="Resource" path="res://Resources/Items/TowerShield.tres" id="5_tpxm1"]
+[ext_resource type="Resource" path="res://Resources/Items/SteelShield.tres" id="5_tpxm1"]
 [ext_resource type="Resource" path="res://Resources/Items/Warhammer.tres" id="6_b8nqj"]
 [ext_resource type="Resource" path="res://Resources/Items/Medkit.tres" id="7_vyx80"]
 [ext_resource type="Resource" path="res://Resources/Items/LightArmor.tres" id="8_5lxs3"]
 [ext_resource type="Resource" path="res://Resources/Items/Handaxe.tres" id="9_5lxs3"]
 [ext_resource type="Resource" path="res://Resources/Items/Shotgun.tres" id="9_i22ws"]
+[ext_resource type="Resource" path="res://Resources/Rifle.tres" id="10_rifle"]
 [ext_resource type="Script" path="res://Scripts/Roster/EnemyType.gd" id="10_7ndch"]
 [ext_resource type="Resource" path="res://Resources/Recruits/DwarvenGuilds/Guardian.tres" id="11_aawbr"]
 
@@ -32,8 +33,23 @@ armor = ExtResource("8_5lxs3")
 weapon_1 = ExtResource("5_tpxm1")
 weapon_2 = ExtResource("9_5lxs3")
 
+[sub_resource type="Resource" id="Resource_hshot"]
+script = ExtResource("2_m6ibl")
+display_name = "Hammer and Shotgun"
+weapon_1 = ExtResource("9_i22ws")
+weapon_2 = ExtResource("6_b8nqj")
+item_1 = ExtResource("7_vyx80")
+
+[sub_resource type="Resource" id="Resource_hrifl"]
+script = ExtResource("2_m6ibl")
+display_name = "Hammer and Rifle"
+armor = ExtResource("8_5lxs3")
+weapon_1 = ExtResource("10_rifle")
+weapon_2 = ExtResource("6_b8nqj")
+item_1 = ExtResource("7_vyx80")
+
 [resource]
 script = ExtResource("10_7ndch")
 type = ExtResource("11_aawbr")
 ai = ExtResource("1_5lxs3")
-loadouts = Array[ExtResource("2_m6ibl")]([SubResource("Resource_m6ibl"), SubResource("Resource_3t03x"), SubResource("Resource_vf25j")])
+loadouts = Array[ExtResource("2_m6ibl")]([SubResource("Resource_m6ibl"), SubResource("Resource_3t03x"), SubResource("Resource_vf25j"), SubResource("Resource_hshot"), SubResource("Resource_hrifl")])

@@ -273,7 +273,8 @@ Beyond the lines marked `[mine]` in `Skills.txt`:
 - **A Cultist cannot fire a Heavy Machine Gun** until Frenzied: it takes 3 actions and they have 2.
 - One of each type costs 85 gold in every faction (2027-01-01), so a new roster's 100 buys all four, a Rifle each (8) and a Medkit (5), with 2 left: no armor, and nothing better to shoot with.
 - **The Freemen may now be the strongest.** One of each type with Rifles and no skills, the computer's AI playing both sides, 18 battles a pair (so give or take 20 points): Freemen beat the Dark Ones 72% of the time and the Dwarves 75%,
-  and Dwarves the Dark Ones 61%. With the loadouts the computer brings it was 83%, 89% and 56%. By the stats before 2027-01-01 the Dark Ones won nearly every battle. A faction's skills were not tested.
+  and Dwarves the Dark Ones 61%. With the loadouts the computer brings it was 83%, 89% and 56%. By the stats before 2027-01-01 the Dark Ones won nearly every battle. A faction's skills were not tested,
+  and the Rifle did 3 to 5 then, a point less than now.
 - **An aura past 20 tiles may come from a Lord nobody on the side can see.** The odds, the badge and Additional Info still say "Fearsome", as nothing is rolled at odds that are
   not explained, and so give away that there is one with a clear line.
 - With `Gang Up` at its last level two allies are worth +120 and +8, and a Marksman's allies fire on every shot of the turn: both as asked for, to be watched in balancing.

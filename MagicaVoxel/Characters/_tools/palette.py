@@ -81,7 +81,7 @@ DWARVEN_GUILDS = Palette('DwarvenGuilds', ['DwarfInitiate', 'DwarfGuildgunner', 
         ('dark', (84, 54, 36)),
         ('main', (120, 78, 48)),
         ('light', (152, 104, 66))]),
-    ('Boots', 'Boots and their soles, the Guardian\'s gloves and trousers', [
+    ('Boots', 'Boots and their soles, the Guardian\'s cuffs and trousers', [
         ('sole', (40, 30, 30)),
         ('dark', (58, 40, 40)),
         ('main', (78, 56, 56), (84, 60, 56), (76, 54, 56), (68, 52, 54))]),
@@ -145,7 +145,7 @@ FREEMEN = Palette('Freemen', ['FreemanInfantry', 'FreemanMarksman', 'FreemanRaid
         ('sole', (42, 32, 30)),
         ('dark', (56, 42, 36)),
         ('main', (74, 54, 44))]),
-    ('Black', 'The Raider\'s riding boots, fur and horsehair, a pipe', [
+    ('Black', 'The Raider\'s riding boots, the fur round his helmet, a pipe', [
         ('main', (54, 50, 52)),
         ('light', (80, 75, 77))]),
     ('Steel', 'Helmets, mail, a breastplate; the shadow is what is dark behind a visor', [
@@ -243,7 +243,7 @@ DARK_ONES = Palette('DarkOnes', ['DarkCultist', 'DarkLegionnaire', 'DarkChosen',
     ('Raw flesh', 'The lids round the eye in the Chosen\'s chest', [
         ('dark', (118, 64, 94)),
         ('main', (158, 92, 122))]),
-    ('Jewels', 'In the Lord\'s crown and his buckle', [
+    ('Jewels', 'Once in the Lord\'s crown and his buckle; on none of them now', [
         ('violet', (132, 96, 136)),
         ('green', (162, 204, 86))]),
 ])

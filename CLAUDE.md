@@ -284,7 +284,7 @@ vcom/Scripts/
     FigureColors.gd    which colours a figure's model wears, to recolour
     FigureVoxels.gd    a figure's voxels, read from its .vox at run time: body, posed bones, pick_wound(), crumble()
     AimModifier.gd     SkeletonModifier3D: bends spine + chest to aim up or down, turns the head to look;
-                       HangModifier.gd, after it: a beard or horsehair, hanging and swaying; StirModifier.gd: the Chosen's
+                       HangModifier.gd, after it: a beard, hanging and swaying; StirModifier.gd: the Chosen's
                        stalk, tentacle and claw
     Postures.gd        map node: idle figures kneel behind low cover / brace at high, facing their nearest foe
     BakeCharacter.gd   tool: a .vox -> Scenes/<model>.tscn (skeleton, skinned body, sockets, animations)
@@ -708,7 +708,7 @@ whatever a pose keeps clear of the head is placed by the head's box (`HumanoidAn
 and a hunkered figure kneels at the back of its tile and keeps its head down, so nothing of it
 enters the cover in front. After editing the `.vox`, the rig
 (`VoxelRig`: rigid, one bone per voxel, a layout per model in `VoxelRig.LAYOUTS`) or the animations
-(`HumanoidAnimations`: all 256 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
+(`HumanoidAnimations`: all 281 written as IK poses in code, a stance for each gun's `Weapon.hold`, a blow for each
 melee weapon's), bake again (Verification has the command),
 and never edit the scene or its `.res` by hand or in the editor. `CharacterModel` plays the clips
 through one `AnimationTree`, whose tree resource every figure shares, so it sets only
@@ -1240,7 +1240,7 @@ map has both nodes. **The game changes the floor as it gives a unit its focus**,
   more), refilled in `start_turn()` and spent only by `spend_reaction()`. Overwatch spends all
   remaining actions, at least a first shot's (`overwatch_cost()`), to hold them, and lasts until the last is gone, two shots at one
   walk if wanted (the user's). Its shot takes `HitChance.reaction_penalty()` (15, less near a Support) via `for_shot(..., reaction = true)`.
-- **The computer plays by a player's orders**, odds included, and is refused as a player is.
+- **The computer plays by a player's orders**, odds included, and is refused as a player is. Its units have one shield at most between them, no Tower Shield (the user's).
 - **Reactions are the player's call, never automatic**, against the computer and another player alike. The computer's fire with no window.
   Only an enemy *walking* in sight, or next to someone with Bladestorm, opens a window (not leaning out to shoot), on either player's turn;
   and, for whoever has Hair Trigger, one about to do what `Combatant.TRIGGERS` lists, a reaction of theirs included, and **before** it is done: down them

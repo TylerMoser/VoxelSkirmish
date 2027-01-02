@@ -57,6 +57,7 @@ nothing else does.
 - **The Chosen's shell and his coral are two rows**, though they look the same, two apart in each colour so that they cannot be confused
   (`CORAL` in `make_dark_chosen.py`). His tentacle and the raw flesh round his eye have their own.
 - **What glows behind a visor** is Eyes, not God's mark.
+- **Jewels is on none of them now**: the user made the Lord's gold (2027-01-01). Its places are kept, as every place is.
 
 ## Rules
 
@@ -73,7 +74,7 @@ After a change, `python MagicaVoxel/Characters/_tools/palette.py` draws the char
 
 The four dwarves were drawn one after another, with 56 colours between them. Only 8 were in all four, and the same green sat at place 5,
 6 or 7. The 56 became 42 by merging those too close to tell apart: three nearly equal golds, blacks and steels, the
-Guardian's gloves and trousers with the boots, the rope with the linen, the Initiate's horns with the other dark ones.
+Guardian's gloves (he has had bare hands since) and trousers with the boots, the rope with the linen, the Initiate's horns with the other dark ones.
 
 ![Before and after](Palettes/DwarvenGuilds_BeforeAfter.png)
 

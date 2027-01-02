@@ -8,8 +8,9 @@
 script = ExtResource("1_weapon")
 model = ExtResource("2_model")
 display_name = "Rifle"
-description = "Standard-issue automatic rifle. Does 3–5 damage, is reliable at most ranges, and hits hard enough to break a crate. Each shot after the first in a turn takes 1 more action. Two-handed."
+description = "Standard-issue automatic rifle. Does 4–6 damage, is reliable at most ranges, and hits hard enough to break a crate. Each shot after the first in a turn takes 1 more action. Two-handed."
 price = 2
+damage = 5
 tags = Array[StringName]([&"gun"])
 magazine = 5
 reload = 1

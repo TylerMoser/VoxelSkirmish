@@ -275,7 +275,7 @@ Section 14 has how to repeat that.
 - **AimModifier** (`Scripts/Characters/AimModifier.gd`) is a `SkeletonModifier3D` that bends the
   upper body to aim up or down and turns the head.
 - **HangModifier** (`Scripts/Characters/HangModifier.gd`) is another, after it, only on a figure with something hanging from
-  its head: a dwarf's beard, or the horsehair down the back of the Freemen's Raider's helmet.
+  its head: a dwarf's beard, or horsehair down the back of a helmet, which nobody in the game has now.
 - **StirModifier** (`Scripts/Characters/StirModifier.gd`) is the last, only on a figure with something alive on it by itself: the
   Dark Ones' Chosen, whose eyestalk and tentacle writhe and whose claw snaps.
 - **Postures** (`Scripts/Characters/Postures.gd`) is a node in each combat map that settles idle
@@ -583,25 +583,30 @@ Order matters: hands placed relative to the chest must come **after** the torso 
 The standing idle in full:
 
 ```gdscript
-## Standing about, breathing.
+## Standing about: breathing, its weight going over from one foot to the other and back, and a look
+## round each way as it does.
 func _stand(time: float, stance: StringName) -> Pose:
 	var pose := _pose()
-	var breath := sin(TAU * time / 2.4)
-	var drift := sin(TAU * time / 4.8)
-	pose.move(Vector3.ZERO, Vector3(0.2 * drift, -0.5 + 0.15 * breath, 0.0))
-	pose.turn(&"Hips", Vector3(0, -8.0 + drift * 2.0, 0))
-	_torso(pose, 4.0 + breath * 1.2, 8.0 - drift * 2.0, 0.0, 0.5)
-	pose.turn(&"Head", Vector3(-2.0, drift * 6.0, 0))
-	_foot(pose, &"Left", _ankle(Vector3(2.0, 0, 1.2)), 8.0)
-	_foot(pose, &"Right", _ankle(Vector3(-2.0, 0, -0.8)), -14.0)
-	_carry(pose, stance, breath)
+	var round := TAU * time / STAND_FOR
+	var breath := sin(2.0 * round)
+	# Over on its left foot, then its right, the heel of the other coming up.
+	var over := sin(round)
+	pose.move(Vector3.ZERO, Vector3(1.1 * over, -0.5 + 0.18 * breath - 0.35 * over * over, 0.0))
+	pose.turn(&"Hips", Vector3(0, -8.0 + over * 5.0, 2.5 * over))
+	_torso(pose, 4.0 + breath * 1.6, 8.0 - over * 7.0, -5.0 * over, 0.5)
+	pose.turn(&"Head", Vector3(-2.0 + 1.5 * absf(over), 15.0 * _held_at_ends(round), 2.0 * over))
+	var left := _planted(&"Left", Vector3(2.0, 0, 1.2), 8.0, 9.0 * maxf(-over, 0.0))
+	var right := _planted(&"Right", Vector3(-2.0, 0, -0.8), -14.0, 12.0 * maxf(over, 0.0))
+	_foot(pose, &"Left", left, 8.0, 9.0 * maxf(-over, 0.0))
+	_foot(pose, &"Right", right, -14.0, 12.0 * maxf(over, 0.0))
+	_carry(pose, stance, breath, false, Vector3.ZERO, _still(time, _stand.bind(stance)))
 	return pose
 ```
 
-That reads: breathe every 2.4 s and drift the weight every 4.8 s; hips half a voxel down and bobbing
-0.15 with the breath; hips turned 8° to the right with the torso turned back 8° (a bladed stance);
-lean 4° forward plus the breath; head slightly up and wandering ±6°; left foot forward and out,
-right foot back and out; hold whatever the stance holds.
+That reads: go round every 4.8 s, breathing twice in it; the weight goes over the left foot and then the right, the hips
+with it, a little lower at either end, the shoulders the other way and the other heel up; the hips turned 8° to the right
+with the torso turned back 8° (a bladed stance); the head looks 15° to either side and waits there; left foot forward and
+out, right foot back and out; hold whatever the stance holds, as it was held at time 0.
 
 ### 6.2 The two-bone IK
 
@@ -652,13 +657,18 @@ A pole on the wrong side twists the limb 180° or bends it the wrong way; see se
 | `_hand(pose, side, palm, pole, basis)` | IK the arm so the **palm centre** is at `palm`; the hand turned `basis` if given, else straight on from the forearm |
 | `_hold(pose, side, item, grip, pole)` | IK the arm so a prop held through `grip` ends up at `item` (its grip point and orientation): the hand goes to `item * grip.inverse()` |
 | `_item(grip, forward, up)` | a prop's transform: its grip at `grip`, its +z along `forward`, its +y toward `up` (`Basis.looking_at(forward, up, true)`) |
-| `_gun(pose, gun, in_chest, right_pole)` | a gun in both hands: placed relative to the **chest** (so it rides the body), the right hand on its grip, the left palm on its place in `foregrips`, the left elbow by its `left_pole` |
+| `_gun(pose, gun, in_chest, right_pole, still)` | a gun in both hands: placed relative to the **chest** (so it rides the body), the right hand on its grip, the left palm on its place in `foregrips`, the left elbow by its `left_pole`. `still`: the same clip at rest, whose way of keeping the hands out of the body it uses |
+| `_still(time, pose_at)`, `_aimed(gun)` | that rest pose, made once and kept: a clip that moves passes `_still(time, _stand.bind(stance))` |
+| `_round(pose, at)`, `_swing_hand_by(pose, side, palm)` | for a hand **on its way past** the body: out of it along the line from its middle, the elbow carried round (`_elbow()`). `_hand()` goes by `_clear()`, out by the nearest side, which is for a hand that stays put: on the move it leaps from one side to the other (16) |
+| `_held_at_ends(round)` | a sine that waits at either end: a look about, a sweep |
+| `_in_reach(pose, side, ankle)` | a running foot brought in before its leg is quite straight, or its knee would snap |
+| `_short_legged()` | how much of a step or a crouch made for legs 8 voxels long this figure's are good for |
 | `_of(gun, what)`, `_held(gun, what)` | what `GUNS` says of a gun, or else of the rifle; as a transform in the chest's space |
 | `_low_ready(gun)` | a gun carried (`ready`), the rifle: grip at chest (-1.5, -0.5, 3), muzzle down and to the left `(0.55, -0.35, 0.75)` |
 | `_shouldered(gun, kneeling)` | a gun aimed (`aim`, `kneel_aim`), the rifle: grip at chest (0, 2, 4.3), muzzle straight ahead |
 | `_torso(pose, lean, turn, tilt, steady)` | shares a lean (forward), turn (left) and tilt (right) between spine (45/40/50%) and chest (55/60/50%), and turns the neck and head back by `steady` of it so the head looks where it was |
-| `_carry(pose, stance, sway, left_free)` | what the hands do at rest per stance: rifle at low ready (or one-handed, muzzle down by the hip, if `left_free`), sword low at the right side, or empty hands hanging; `sway` bobs them with the breath |
-| `_head_box` (a field) | the box the head's voxels fill in its own space, in voxels: x ±4.5, y 0 to 8, z -3.5 to 4.5. Whatever is kept clear of the head is placed by it: the cheer's and the fall's fists at `end.x + 3`, the guard's grip at `-(end.x + 0.7)`, the throw's hand at `end.x + 1.5` and `+ 2`, the draw's reach for the hilt and the sword held at a wall at `-(end.x + 1)`, the hunker's weapon at `-(end.x + 1)` |
+| `_carry(pose, stance, sway, left_free, further, still)` | what the hands do at rest per stance: rifle at low ready (or one-handed, muzzle down by the hip, if `left_free`), sword low at the right side, or empty hands hanging; `sway` bobs them with the breath |
+| `_head_box` (a field) | the box the head's voxels fill in its own space, in voxels: x ±4.5, y 0 to 8, z -3.5 to 4.5. Whatever is kept clear of the head is placed by it: the cheer's and the fall's fists at `end.x + 3`, the guard's grip at `-(end.x + 0.7)`, the throw's hand 1.5 to 2.2 out from its side (`THROW`), the draw's reach for the hilt and the sword held at a wall at `-(end.x + 1)`, the hunker's weapon at `-(end.x + 1)` |
 
 "Chest space" means the `Chest` bone's own frame: origin at the chest joint (rig (0, 15, -0.5) at
 rest), turning with the torso. "Hip space" is the same for `Hips` (rig (0, 9, -0.5)). The body's
@@ -681,33 +691,36 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
 
 - **Loops** are driven by sine waves of the time: breathing (`sin(TAU * t / 2.4)`), drift, scanning,
   bounces. Every period divides the clip's length so the loop closes.
-- **One-shots** are keyframe tables: arrays of `[time, value, value…]` eased by `_keyed(keys, time)`.
-  `_keyed` finds the two keys around the time and `lerp`s between them with `smoothstep`, so every
-  key is a gentle stop. Values may be floats or vectors. The throw, the reloads and the draws are built this way
-  (section 10 has their tables).
-- **Swings and parries run through their keys** (`_flow(keys, part, time)`, and `_flow_turn()` for the way a weapon is
-  turned): a gentle stop at every key stopped a blow in the air just as it landed. A cubic goes from each key to the
+- **One-shots** are keyframe tables: arrays of `[time, value, value…]`, floats or vectors, and the cheer, a loop, is one too.
+  All of them **run through their keys** (`_flow(keys, part, time)`, and `_flow_turn()` for the way a weapon is
+  turned): a gentle stop at every key, as there was until 2027-01-01 (`_keyed()`), stopped a blow in the air just as it landed
+  and made every arm a machine's. A cubic goes from each key to the
   next, and only a key where a value turns back, or stays, is a rest; one it passes on its way, as the blow's landing is,
   it goes through at the pace of the quicker side of it, no faster than keeps the curve from overshooting
   (Fritsch and Carlson's bound). So to make something hang, key it twice, or turn it back there.
-- **Reactions** are shaped by a rise and a decay: `smoothstep(0, rise, t) * (1 - smoothstep(a, b, t))`,
-  a quick jolt that eases off.
+- **Reactions** are there at once, hang a moment, and come back a little **past** where they began: `_jolt(time, hit, hold,
+  length, past)`, or a table of their own. `stagger`, `shove` and the `rocked_*` rise and decay:
+  `smoothstep(0, rise, t) * (1 - smoothstep(a, b, t))`.
+- **Falls and getting up** go between whole poses (`_between(keys, time)`), each key saying how it is come to: speeding up, as
+  something falling does, slowing down, or easing both ways.
 - **The run** is a gait formula, `_stride(phase, x)`, for each foot, half a cycle apart:
   - **Stance**, the first 27% of the cycle from touchdown: the foot is planted. In the model's space
     it sweeps back from `+reach` to `-reach` as the ground goes by:
     `reach = cycle × RUN_SPEED / scale × 0.27 × 0.5` = **4.29 voxels**. Late in the stance the heel
-    lifts up to 1.2 voxels and the toes pitch down to 35°.
-  - **Swing**: the foot kicks up behind and swings forward to 1.1 × reach. Its height is
-    `sin(π u) × 4.2 + sin(π min(2u, 1)) × 1.2`, and its pitch eases from 35° to -15°.
+    lifts up to 1.2 voxels and the toes pitch down to 42°.
+  - **Swing**: the foot goes on back for a moment off the push, is kicked up behind, and swings forward to 1.25 × reach, the
+    knee high, coming back to where it lands. Its height is less for short legs, or the knee would have no room; its pitch
+    eases from 42° to -18°.
   - The hips are lowest at mid-stance and highest in flight:
-    `-1.4 + 0.55 × -cos(2π · 2(phase - 0.135))`.
+    `-1.55 + 0.8 × -cos(2π · 2(phase - 0.135))`, lower for short legs.
 
 ### 6.6 Sampling and the tracks
 
 `_loop(length, fn)` and `_once(length, fn, only)` call `_sample()`:
 
 - **30 samples a second** (`FPS`), at `t = length × i / n` for `i` from 0 to `n` inclusive
-  (`n = ceil(length × 30)`); 60 (`SWING_FPS`) for swings and parries, in which a weapon goes a voxel or more between two.
+  (`n = ceil(length × 30)`); 60 (`SWING_FPS`) for whatever is quick: swings, parries,
+  runs, throws, falls, reloads, the arms' acts and the reactions, in which a hand or a weapon goes a voxel or more between two.
 - A **rotation track** (`TYPE_ROTATION_3D`) per bone keyed, path `Skeleton3D:<Bone>`.
 - **Position tracks** (`TYPE_POSITION_3D`) for `Root` and `Hips` when they are keyed, valued
   `(rest offset + pose offset) × scale` in Godot units.
@@ -720,17 +733,29 @@ Set in `HumanoidAnimations._init()` from the rig, in voxels in the hand's own sp
 
 ### 6.7 Additive clips
 
-The reactions (`fire_rifle`, `hit_front`, `hit_back`, `rocked_*`, `dodge`, `sway`, `land` and the rest of `REACTS`) are
-**changes**, not poses.
-Their functions return rotations measured from **identity** (the rest), and they key only the bones
-they move:
-- `fire_rifle`, `hit_front`, `hit_back` and `dodge` key `UPPER_BODY` (`Spine`, `Chest`, `Neck`, `Head`);
-- `land`, `stagger`, `shove`, `rocked_*` and `sway` key `UPPER_BODY + LEGS` (with the `Hips` position).
+The reactions (`fire_*`, `hit_*`, `rocked_*`, `dodge`, `sway`, `land` and the rest of `REACTS`) and what the back does with an
+act of the arms (`body_*`, `BODY`) are **changes**, not poses. There are two ways to write one:
+
+- **As turns from the rest**, offsets from nothing (`stagger`, `shove`, `rocked_*`, `sway`, `touch_down`, `body_*`), put in the
+  library through `_added()`.
+- **As a pose and what it is a change from** (`_change_from(from, pose)`): `fire_*` from its gun's aim, and the hits, `dodge`, `land`,
+  `pull_up` and `block` from standing, or from standing guard. Added to what it was made from, such a clip is that pose to the
+  last joint, so **the feet stay where they stand** while the hips are knocked about over them (`_shoved_off()`, `_keep_feet()`).
+
+Either way the layout's own bones (horns, skirts, a belt's ends) come to nothing. They are held at turns of their own (`_dress()`),
+which whatever a clip is added to has already: until 2027-01-01 each was turned by twice over in every reaction.
+
+**Legs bent for somebody standing are wrong for anybody else**, so `hit_front`, `hit_back`, `dodge`, `land`, `block` and `pull_up` each have a
+second clip, `..._low`, from the waist up alone, for a figure on one knee, braced to shoot or on its way somewhere:
+`CharacterModel._standing_or_low()` picks.
+
+- The `_low` ones, `touch_down` and `body_*` key `UPPER_BODY` (`Spine`, `Chest`, `Neck`, `Head`), and `block_low` the left arm too;
+- the rest key `UPPER_BODY + LEGS` (with the `Hips` position), `block` the left arm and `fire_*` both arms as well.
 
 The tree adds them on top of whatever the body is doing (a one-shot in **ADD** mode). Because every
-bone rests unrotated, a clip's rotation *is* its change. So the same flinch works standing, kneeling,
-aiming or mid-run. The rifle kicks with a shot because the arms holding it ride on the chest the
-recoil turns.
+bone rests unrotated, a clip's rotation *is* its change. So the same flinch goes on top of whatever the arms
+are doing. The rifle kicks with a shot because the arms holding it ride on the chest the recoil turns, and its muzzle
+is thrown up by the arms' own share.
 
 ### 6.8 Metadata
 
@@ -744,7 +769,7 @@ Moments the game waits on are stored on the clips (`Animation.set_meta`) and rea
 | | `swing` | 0.15 to 0.44 s | the swing is heard then (`swing_heard_after()`) |
 | | `sweep` | a direction, in the figure's own space | the way blood is thrown and the dead are knocked (`swing()`) |
 | | `guard`, `stance` | names | the way it is swung, whose `ready_`, `draw_` and `stow_` it takes; `melee` or `great` |
-| `throw_<stance>` | `release` | 0.36 s | the grenade leaves the hand then |
+| `throw_<stance>` | `release` | 0.40 s (`THROW_LETS_GO`) | the grenade leaves the hand then |
 | `fall_back_*`, `fall_forward_*`, `fall_low_*` | `lands` | 0.42 s (0.3 for `fall_low`) | the body is heard to reach the ground then |
 | `down_*` | `lies` | points round it, in cells | how far it reaches over the ground each way, to turn it clear of what is next to it (`_clear_way()`) |
 | `get_up_*` | `kneels` | 0.6 s | it is on one knee, and stops there if its pose is a kneeling one |
@@ -859,7 +884,8 @@ are lost at the next bake (13.9 has how to keep hand-made clips).
 Every figure plays its animations through one `AnimationTree`, whose root is the
 `AnimationNodeBlendTree` from `HumanoidAnimations.make_tree()`. The drawing has the clips of the first three stances;
 with every gun, shield and melee weapon since, `stance` has 132 inputs (`base_poses()`), `run` 9, `act_pick` 30
-(`acts()`: every strike, draw, stow and throw) and `react_pick` 13, all made from the same lists.
+(`acts()`: every strike, draw, stow and throw), `react_pick` 25 and `body_pick` 17, all made from the same lists. It leaves out two nodes:
+`shield`, between `upper` and `left`, and **`body`**, between `left` and `react`.
 
 ```
  [34 base-pose clips] ─► stance (Transition, xfade 0.22) ─────────────────────────┐
@@ -899,8 +925,11 @@ with every gun, shield and melee weapon since, `stance` has 132 inputs (`base_po
 | `<left act>_clip` (10) | `AnimationNodeAnimation` | — | the left-arm acts (`LEFT_ACTS`): the medkit's three, `stabilize`, `point_out`, `devote`, `pump_shotgun`, and the shield's three |
 | `left_pick` | `AnimationNodeTransition` | 8 inputs, xfade 0, reset on | which left-arm act |
 | `left` | `AnimationNodeOneShot` | `MIX_MODE_BLEND`, fade in 0.15, out 0.25; **filter on**: `LeftUpperArm`, `LeftLowerArm`, `LeftHand` (`LEFT_ARM`) | an act played over the left arm alone, the right hand keeping its weapon and the head left to the aim modifier |
-| `<react>_clip` (5) | `AnimationNodeAnimation` | — | the reactions |
-| `react_pick` | `AnimationNodeTransition` | 5 inputs, xfade 0, reset on | which reaction |
+| `body_<act>_clip` (17) | `AnimationNodeAnimation` | — | what the back does with each act of the arms (`bodies()`, from `BODY`) |
+| `body_pick` | `AnimationNodeTransition` | 17 inputs, xfade 0, reset on | which |
+| `body` | `AnimationNodeOneShot` | **`MIX_MODE_ADD`**, fade in 0.05, out 0.15 | the back going with whatever `upper` or `left` is playing |
+| `<react>_clip` (25) | `AnimationNodeAnimation` | — | the reactions |
+| `react_pick` | `AnimationNodeTransition` | 25 inputs, xfade 0, reset on | which reaction |
 | `react` | `AnimationNodeOneShot` | **`MIX_MODE_ADD`**, fade in 0.03, out 0.12 | a reaction added on top |
 | `output` | `AnimationNodeOutput` | — | |
 
@@ -916,7 +945,7 @@ What `CharacterModel` sets each frame or on demand. Paths are `parameters/<node>
 | `parameters/run/transition_request` | String | `_update_tree()`, on a change | `run_<hands>` |
 | `parameters/run_rifle/blend_position` | Vector2 | every frame | which way it runs in its own space: (0, 1) forward, unless the walk keeps its facing |
 | `parameters/run_scale/scale` | float | every frame | horizontal speed ÷ the run's `speed` meta (5): 1 at the normal 0.2 s a tile, 0.1 in a reaction's slow motion, 0 while held |
-| `parameters/move/blend_amount` | float | every frame | eases to 1 while the unit moves (and is not falling), else 0, at `BLEND_RATE` (12) a second |
+| `parameters/move/blend_amount` | float | every frame | eases to 1 while the unit moves (and is not falling), at `BLEND_RATE` (12) a second, else to 0, at `STOP_RATE` (8) |
 | `parameters/hop/blend_amount` | float | every frame | `sin(π along)` on a step that climbs or drops, else 0 |
 | `parameters/air/blend_amount` | float | every frame | eases to 1 while falling |
 | `parameters/act_pick/transition_request` | String | `_act(clip)` | the act to play |
@@ -926,6 +955,8 @@ What `CharacterModel` sets each frame or on demand. Paths are `parameters/<node>
 | `parameters/upper/request` | int | `_act_upper(clip)` | `ONE_SHOT_REQUEST_FIRE` |
 | `parameters/left_pick/transition_request` | String | `_act_left(clip)` | the left-arm act to play |
 | `parameters/left/request` | int | `_act_left(clip)` | `ONE_SHOT_REQUEST_FIRE` |
+| `parameters/body_pick/transition_request` | String | `_with_body(clip)` | `body_<clip>`, as `_act_upper()` or `_act_left()` plays `clip` |
+| `parameters/body/request` | int | `_with_body(clip)` | `ONE_SHOT_REQUEST_FIRE`; faded out for a clip with none, hunkered, or up against a wall |
 | `parameters/react_pick/transition_request` | String | `_react(clip)` | the reaction |
 | `parameters/react/request` | int | `_react(clip)` | `ONE_SHOT_REQUEST_FIRE` |
 
@@ -954,7 +985,9 @@ Each clip node also exposes `current_length` and `backward`; nothing sets them.
 - Aborting `upper` (`ONE_SHOT_REQUEST_ABORT`) and firing it again left it showing nothing of the clip
   in a scripted run; nothing in the game aborts it, and `PreviewAnimations` fires it once and steps
   through it rather than aborting between frames.
-- `react` adds; its clips must be changes from the rest, keyed only where they change something.
+- `react` and `body` add; their clips must be changes (6.7), keyed only where they change something.
+- **A cross-fade cut short jumps.** A Transition asked for another input before it has faded to the last goes on from that one
+  alone. It shows only where orders come within two or three frames of each other, as a walk's end and the next aim can.
 - A Transition feeding a one-shot has xfade 0 and resets its input, so the one-shot always starts the
   picked clip from its beginning; the one-shot does the fading.
 - Firing a one-shot that is already playing restarts it.
@@ -985,7 +1018,8 @@ frame's:
 | moving while keeping its facing (a step out), or the figure stepping out alone to aim (9.14) | keeps facing; feeds the direction of travel, in its own space, to `run_rifle`'s blend position (so it sidesteps or backs up with the rifle up) |
 | a step of the walk that climbs or drops | lifts the figure (its own `position.y`, never the unit's) by `along × (1 - along) × (rise + 4 × HOP_UP)` going up, or `× (4 × HOP_DOWN - rise)` going down, and blends in the hop pose by `sin(π along)` |
 | a level step over a piece across the edge on the way (a fence: the walk's `vaults`, from `CombatGrid.vaults_along()`) | lifts the figure by `along × (1 - along) × 4 × (vault + HOP_UP)`, up and over the fence's top in the middle of the step and down the far side, the hop pose blended in by `sin(π along)` as for a climb |
-| the unit no longer moving | drops the walk; if it was falling, plays `land` |
+| the unit no longer moving | drops the walk; if it was falling, plays `land`; if it was running (`PULLS_UP_FROM` or faster) with nothing ready and nothing else to do, `pull_up` |
+| a step of the walk done that went down, or over a fence, with more to come | plays `touch_down`, unless it is keeping its facing or something else is playing |
 | an aim point set | turns toward it |
 | otherwise | turns toward the yaw `Postures` or `face()` gave it, at `TURN_SPEED` (600° a second), never slower than 150° a second |
 
@@ -1047,10 +1081,10 @@ without one.
 | `ready_strike(point)` | `Unit.ready_strike(point)` | `StrikeAction._show_target()` | readiness `MELEE`, draws a slung melee weapon, faces the target |
 | `ready_throw(point = null)` | `Unit.ready_throw(point)` | `ThrowGrenadeAction.begin()` (no point) and `_aim()` (the throw's end) | readiness `THROW`, a grenade from the belt into the left hand, faces the point |
 | `attend(point)` | `Unit.attend(target)` | `UseMedkitAction._show_target()` | readiness `NONE`, faces the ally's chest and looks at it, and keeps doing so (not idle) until `stand_easy()`; given null (the unit itself), keeps the way it is turning and looks down `SELF_LOOK` ahead of its feet instead |
-| `celebrate()` | `Unit.celebrate()` | `TurnManager._play_over()` for the winning side | readiness `CHEER` |
+| `celebrate()` | `Unit.celebrate()` | `TurnManager._play_over()` for the winning side | readiness `CHEER`, each within `CHEERS_WITHIN` (0.5 s) of the call, on its own time |
 | `stand_easy()` | `Unit.stand_easy()` | each action's `end()`, `ShotPlayback.play()` after a shot | back to `NONE`, at the end of the frame (see below) |
 | `take_aim(point)` (coroutine) | inside `Unit.shoot_at()` | every shot | aims, returns once turned and the gun up; at once if it already was |
-| `fire() -> Vector3` | inside `Unit.shoot_at()` | every shot | plays `fire_rifle`, a `MuzzleFlash` at the gun's `Muzzle`; returns the muzzle's position for the tracer |
+| `fire() -> Vector3` | inside `Unit.shoot_at()` | every shot | plays `fire_<gun>`, a `MuzzleFlash` at the gun's `Muzzle`; returns the muzzle's position for the tracer |
 | `muzzle_point()` | — | `fire()` | the `Muzzle` marker's position, or eye height without a gun |
 | `strike(point)` (coroutine) | inside `Unit.strike()` | every strike | squares up, waits out a draw, plays its weapon's `strike_<hold>`, returns at `impact` |
 | `parry(from)` (coroutine) | inside `Unit.parry()` | `ShieldReactions` | squares up to the blow, plays its weapon's `parry_<way>`, returns at `up` |
@@ -1064,11 +1098,11 @@ without one.
 | `point_out(point)` (coroutine) | inside `Unit.point_out()` | `Playback._mark()` | turns to the enemy, waits out any act, plays `point_out` over the left arm; returns at `up`, as they are marked |
 | `devote()` (coroutine) | inside `Unit.devote()` | `Playback._devote()` | keeps its facing, looks down (`attend(null)`), waits out any act, plays `devote` over the left arm, and from `rises` turns its eyes up after the hand (`SKY_LOOK`); returns at `raised` |
 | `recover()` (coroutine) | `Unit.recover()` | `StrikeAction._strike()`, `ReloadAction`, `UseMedkitAction`, `TurnManager` after a reload | waits for the act (or arms-and-head or left-arm act) playing to end |
-| `flinch(from, sweep)` | inside `Unit.take_hit()` | every hit that leaves them up | `hit_front` if `from` is in front of it, else `hit_back`; for a melee hit that took health, `rocked_left`, `rocked_right` or `rocked_down`, the way its `sweep` goes as this figure stands |
+| `flinch(from, sweep)` | inside `Unit.take_hit()` | every hit that leaves them up | `hit_front` if `from` is in front of it, else `hit_back`, or the `_low` of either (`_standing_or_low()`); for a melee hit that took health, `rocked_left`, `rocked_right` or `rocked_down`, the way its `sweep` goes as this figure stands |
 | `raise_shield(from)` (coroutine) | inside `Unit.raise_shield()` | `ShieldReactions` | turns to the attack and brings the shield up, off its arm (`raise_shield`) or its back (`take_shield`); returns at `up` |
-| `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, in place of `flinch()` |
+| `block()` | inside `Unit.take_hit()` | a hit on a raised shield | `block`, or `block_low` on one knee, in place of `flinch()` |
 | `go_at(share)` | `Playback`, `bite()` | a blow held for a shield, or meeting something | has this figure alone go at a share of its speed, its tree's own `process_mode` off and `_process()` taking it along |
-| `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` on a miss | plays `dodge` on the target |
+| `dodge()` | `Unit.dodge()` | `Unit.shoot_at()` on a miss | plays `dodge`, or `dodge_low`, on the target |
 | `sway(from)` | `Unit.sway()` | `Unit.strike()` on a miss | plays `sway` on the target, or `dodge` if the blow came from behind it, where swaying back would take it into that |
 | `carry(state)` | `Unit._dress()`, `FigurePreview` | entering the map, a throw, and the Details page | sorts out what a `Combatant` carries and calls `equip()` (9.6) |
 | `take_up_pose()` | `FigurePreview` | somebody shown on the Details page | stands it in its pose at once, with no easing in |
@@ -1106,7 +1140,7 @@ Where the rules wait for the figure:
   seen"), and `Playback` calls the result and waits `Unit.recover()`, the rest of the clip, and until whoever was
   pushed stands still.
 - **A throw**: `Unit.throw_at()` awaits `throw_toward()`, which turns, waits for any act, plays the
-  throw and returns at release (0.36 s in) with the hand's position. Then a use of the grenade is spent and
+  throw and returns at release (0.4 s in) with the hand's position. Then a use of the grenade is spent and
   it is flown from the hand.
 - **A reload**: `Unit.reload()` awaits `CharacterModel.reload()`, which waits for any act, plays
   `reload_rifle` over the arms and head and returns at `seat` (0.78 s in). Then the magazine is full.
@@ -1175,8 +1209,8 @@ the animations each frame (it changes the pose they leave and never builds up):
 
 **What hangs from the head comes after it.** A dwarf's beard is a bone of his own, and `HangModifier.gd` (the skeleton's
 `HangBeard`) places it once the head has been turned: straight down from the chin, clear of the chest and of a shield on the
-left arm, and swaying behind his movements. The Raider's horsehair (`HangTail`) hangs behind his head, and is kept out of
-that and off his back instead. `MagicaVoxel/Characters/RIG.md`, "What hangs, while the game runs", has how. What stirs by itself comes last of all (`Stir`: the same file, "What stirs by itself"). To read a pose
+left arm, and swaying behind his movements. Horsehair down the back of a helmet (`HangTail`; the Raider's, until the user took it off him) hangs behind the head, and is kept out of
+that and off the back instead. `MagicaVoxel/Characters/RIG.md`, "What hangs, while the game runs", has how. What stirs by itself comes last of all (`Stir`: the same file, "What stirs by itself"). To read a pose
 after them all, connect to the skeleton's `skeleton_updated`: read at any other time, it is the one before them.
 
 ### 9.8 Death: breaking apart
@@ -1275,6 +1309,9 @@ Cover shot away stands a figure back up within 0.2 s. With no foe left, a figure
 | `HOP_UP` / `HOP_DOWN` | 0.35 / 0.15 | hop heights over the straight climb or drop, cells |
 | `MOVING_SPEED` | 0.05 | cells a second that count as moving |
 | `BLEND_RATE` | 12 | how fast `move` and `air` follow, a second |
+| `STOP_RATE` | 8 | the same for `move` as a run ends, slower for it to be seen to stop |
+| `PULLS_UP_FROM` | 2.5 | cells a second it has to be going to pull up as it stops |
+| `CHEERS_WITHIN` | 0.5 | seconds over which a winning side starts cheering, each figure when it likes |
 | `FIGURE_DESTRUCTION` / `GEAR_DESTRUCTION` | `Figure.tres` / `Gear.tres` | what `crumbles_as` and `gear_wears_as` are unless set, loaded as it readies (a preload would compile a cycle: section 16) |
 | `BELT` | 3 | grenades shown on the belt |
 | `LEAN_REACH` | 0.7 | cells a lean puts the head out of the middle of its tile, for a lean whose clip carries no `reach` (every baked one does) |
@@ -1405,9 +1442,9 @@ camera's scout looks for somebody idle.
 
 ## 10. Catalogue of every animation
 
-256 clips. The 16 for going down are under "Going down, lying there, getting up and tending" at the end of this section. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
+281 clips. The 16 for going down are under "Going down, lying there, getting up and tending" at the end of this section. The 39 that came with the melee weapons are under "The melee weapons" below. The shields' 30 are in `Docs/SHIELDS.md`, "The figure": `guard_<stance>` and `guard_low_<stance>` for each
 of the eight stances, ten ways of holding a shield, and `raise_shield`, `take_shield`, `stow_shield` and `block`. The
-six `parry_<way>` are under "The melee weapons" too, and so are the three `rocked_<way>` and `sway`. The other 161: the 59 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
+six `parry_<way>` are under "The melee weapons" too, and so are the three `rocked_<way>` and `sway`. The 25 of 2027-01-01, 17 `body_<act>`, six `..._low`, `pull_up` and `touch_down`, are under "The back, with the arms" and "Stopping and coming down". The other 161: the 59 here, the rifle's among them, `change_weapon` (0.6 s, `swap` 0.26, upper body, one for every
 weapon: `HumanoidAnimations._change()`), and 101 for the other guns ("The other guns", below), which are
 the rifle's by the same functions. "Rot tracks" is how many bones are keyed (18 means all); "pos" the position tracks; "keys"
 the total after `optimize()`. Coordinates are rig voxels. "Chest" and "hip" positions are in that
@@ -1417,65 +1454,74 @@ bone's own space (section 6.3).
 
 | Clip | Kind | Length | Loop | Keyed | Keys | Meta |
 |---|---|---|---|---|---|---|
-| `stand_rifle` | base | 2.40 | loop | all + Root, Hips | 675 | |
-| `stand_melee` | base | 2.40 | loop | all + Root, Hips | 704 | |
-| `stand_unarmed` | base | 2.40 | loop | all + Root, Hips | 762 | |
-| `crouch_rifle` | base | 2.80 | loop | all + Root, Hips | 301 | |
-| `crouch_melee` | base | 2.80 | loop | all + Root, Hips | 294 | |
-| `crouch_unarmed` | base | 2.80 | loop | all + Root, Hips | 225 | |
-| `wall_rifle` | base | 2.60 | loop | all + Root, Hips | 376 | |
-| `wall_melee` | base | 2.60 | loop | all + Root, Hips | 433 | |
-| `wall_unarmed` | base | 2.60 | loop | all + Root, Hips | 473 | |
+| `stand_rifle` | base | 4.80 | loop | all + Root, Hips | 1619 | |
+| `stand_melee` | base | 4.80 | loop | all + Root, Hips | 1804 | |
+| `stand_unarmed` | base | 4.80 | loop | all + Root, Hips | 1800 | |
+| `crouch_rifle` | base | 5.60 | loop | all + Root, Hips | 1204 | |
+| `crouch_melee` | base | 5.60 | loop | all + Root, Hips | 1177 | |
+| `crouch_unarmed` | base | 5.60 | loop | all + Root, Hips | 1050 | |
+| `wall_rifle` | base | 5.20 | loop | all + Root, Hips | 1388 | |
+| `wall_melee` | base | 5.20 | loop | all + Root, Hips | 1574 | |
+| `wall_unarmed` | base | 5.20 | loop | all + Root, Hips | 1504 | |
 | `hunker_rifle` | base | 3.20 | loop | all + Root, Hips | 293 | |
 | `hunker_melee` | base | 3.20 | loop | all + Root, Hips | 295 | |
 | `hunker_unarmed` | base | 3.20 | loop | all + Root, Hips | 264 | |
-| `wall_lean_left_rifle` | base | 2.60 | loop | all + Root, Hips | 348 | `reach` 0.780 |
-| `wall_lean_left_melee` | base | 2.60 | loop | all + Root, Hips | 415 | `reach` 0.780 |
-| `wall_lean_left_unarmed` | base | 2.60 | loop | all + Root, Hips | 441 | `reach` 0.780 |
-| `wall_lean_right_rifle` | base | 2.60 | loop | all + Root, Hips | 345 | `reach` 0.782 |
-| `wall_lean_right_melee` | base | 2.60 | loop | all + Root, Hips | 418 | `reach` 0.782 |
-| `wall_lean_right_unarmed` | base | 2.60 | loop | all + Root, Hips | 442 | `reach` 0.782 |
-| `crouch_lean_left_rifle` | base | 2.80 | loop | all + Root, Hips | 295 | `reach` 0.750 |
-| `crouch_lean_left_melee` | base | 2.80 | loop | all + Root, Hips | 271 | `reach` 0.750 |
-| `crouch_lean_left_unarmed` | base | 2.80 | loop | all + Root, Hips | 229 | `reach` 0.750 |
-| `crouch_lean_right_rifle` | base | 2.80 | loop | all + Root, Hips | 293 | `reach` 0.754 |
-| `crouch_lean_right_melee` | base | 2.80 | loop | all + Root, Hips | 291 | `reach` 0.754 |
-| `crouch_lean_right_unarmed` | base | 2.80 | loop | all + Root, Hips | 232 | `reach` 0.754 |
-| `ready_throw_rifle` | base | 2.00 | loop | all + Root, Hips | 537 | |
-| `ready_throw_melee` | base | 2.00 | loop | all + Root, Hips | 408 | |
-| `ready_throw_unarmed` | base | 2.00 | loop | all + Root, Hips | 481 | |
-| `cheer_rifle` | base | 1.00 | loop | all + Root, Hips | 334 | |
-| `cheer_melee` | base | 1.00 | loop | all + Root, Hips | 308 | |
-| `cheer_unarmed` | base | 1.00 | loop | all + Root, Hips | 306 | |
-| `aim_rifle` | base | 3.00 | loop | all + Root, Hips | 302 | |
-| `overwatch_rifle` | base | 4.00 | loop | all + Root, Hips | 1050 | |
-| `overwatch_crouch_rifle` | base | 4.00 | loop | all + Root, Hips | 702 | |
+| `wall_lean_left_rifle` | base | 5.20 | loop | all + Root, Hips | 1050 | `reach` 0.780 |
+| `wall_lean_left_melee` | base | 5.20 | loop | all + Root, Hips | 1182 | `reach` 0.780 |
+| `wall_lean_left_unarmed` | base | 5.20 | loop | all + Root, Hips | 1190 | `reach` 0.780 |
+| `wall_lean_right_rifle` | base | 5.20 | loop | all + Root, Hips | 1013 | `reach` 0.782 |
+| `wall_lean_right_melee` | base | 5.20 | loop | all + Root, Hips | 1153 | `reach` 0.782 |
+| `wall_lean_right_unarmed` | base | 5.20 | loop | all + Root, Hips | 1188 | `reach` 0.782 |
+| `crouch_lean_left_rifle` | base | 5.60 | loop | all + Root, Hips | 1108 | `reach` 0.750 |
+| `crouch_lean_left_melee` | base | 5.60 | loop | all + Root, Hips | 990 | `reach` 0.750 |
+| `crouch_lean_left_unarmed` | base | 5.60 | loop | all + Root, Hips | 888 | `reach` 0.750 |
+| `crouch_lean_right_rifle` | base | 5.60 | loop | all + Root, Hips | 1091 | `reach` 0.754 |
+| `crouch_lean_right_melee` | base | 5.60 | loop | all + Root, Hips | 1056 | `reach` 0.754 |
+| `crouch_lean_right_unarmed` | base | 5.60 | loop | all + Root, Hips | 898 | `reach` 0.754 |
+| `ready_throw_rifle` | base | 2.00 | loop | all + Root, Hips | 627 | |
+| `ready_throw_melee` | base | 2.00 | loop | all + Root, Hips | 507 | |
+| `ready_throw_unarmed` | base | 2.00 | loop | all + Root, Hips | 573 | |
+| `cheer_rifle` | base | 1.30 | loop | all + Root, Hips | 1226 | |
+| `cheer_melee` | base | 1.30 | loop | all + Root, Hips | 1204 | |
+| `cheer_unarmed` | base | 1.30 | loop | all + Root, Hips | 1157 | |
+| `aim_rifle` | base | 3.00 | loop | all + Root, Hips | 238 | |
+| `overwatch_rifle` | base | 4.00 | loop | all + Root, Hips | 1081 | |
+| `overwatch_crouch_rifle` | base | 4.00 | loop | all + Root, Hips | 1094 | |
 | `ready_sword` | base | 2.00 | loop | all + Root, Hips | 668 | |
-| `run_rifle` | run | 0.40 | loop | all + Root, Hips | 221 | `speed` 5 |
-| `run_melee` | run | 0.40 | loop | all + Root, Hips | 215 | `speed` 5 |
-| `run_unarmed` | run | 0.40 | loop | all + Root, Hips | 206 | `speed` 5 |
-| `back_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 88 | |
-| `strafe_left_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 93 | |
-| `strafe_right_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 92 | |
-| `hop` | blend pose (legs) | 0.50 | loop | all + Root, Hips | 106 | |
-| `fall` | blend pose | 0.60 | loop | all + Root, Hips | 251 | |
+| `run_rifle` | run | 0.40 | loop | all + Root, Hips | 423 | `speed` 5 |
+| `run_melee` | run | 0.40 | loop | all + Root, Hips | 416 | `speed` 5 |
+| `run_unarmed` | run | 0.40 | loop | all + Root, Hips | 402 | `speed` 5 |
+| `back_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 169 | |
+| `strafe_left_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 171 | |
+| `strafe_right_rifle` | run (blend point) | 0.40 | loop | all + Root, Hips | 169 | |
+| `hop` | blend pose (legs) | 0.50 | loop | all + Root, Hips | 109 | |
+| `fall` | blend pose | 0.60 | loop | all + Root, Hips | 270 | |
 | `strike_shortsword` | act | 0.82 | once | all + Root, Hips | 863 | `impact` 0.285, `swing` 0.152 |
-| `throw_rifle` | act | 0.80 | once | all + Root, Hips | 428 | `release` 0.36 |
-| `throw_melee` | act | 0.80 | once | all + Root, Hips | 404 | `release` 0.36 |
-| `throw_unarmed` | act | 0.80 | once | all + Root, Hips | 403 | `release` 0.36 |
+| `throw_rifle` | act | 0.92 | once | all + Root, Hips | 931 | `release` 0.40 |
+| `throw_melee` | act | 0.92 | once | all + Root, Hips | 911 | `release` 0.40 |
+| `throw_unarmed` | act | 0.92 | once | all + Root, Hips | 876 | `release` 0.40 |
 | `draw_sword` | act | 0.45 | once | all + Root, Hips | 250 | `swap` 0.17 |
 | `stow_sword` | act | 0.45 | once | all + Root, Hips | 252 | `swap` 0.2 |
-| `reload_rifle` | act (arms and head) | 1.20 | once | both arms, Neck, Head | 167 | `seat` 0.78 |
-| `use_medkit` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 62 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
-| `use_medkit_self` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 64 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
-| `toss_medkit` | act (left arm) | 1.05 | once | LeftUpperArm, LeftLowerArm, LeftHand | 49 | `take` 0.24, `release` 0.6 |
-| `point_out` | act (left arm) | 1.15 | once | LeftUpperArm, LeftLowerArm, LeftHand | 73 | `up` 0.32 |
-| `devote` | act (left arm) | 1.75 | once | LeftUpperArm, LeftLowerArm, LeftHand | 81 | `rises` 0.72, `raised` 1.02 |
-| `fire_rifle` | react (additive) | 0.30 | once | Spine, Chest, Neck, Head | 40 | |
-| `hit_front` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
-| `hit_back` | react (additive) | 0.42 | once | Spine, Chest, Neck, Head | 56 | |
-| `dodge` | react (additive) | 0.40 | once | Spine, Chest, Neck, Head | 52 | |
-| `land` | react (additive) | 0.50 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 177 | |
+| `reload_rifle` | act (arms and head) | 1.20 | once | both arms, Neck, Head | 368 | `seat` 0.78 |
+| `use_medkit` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 113 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
+| `use_medkit_self` | act (left arm) | 1.40 | once | LeftUpperArm, LeftLowerArm, LeftHand | 119 | `take` 0.24, `apply` 0.58, `stow` 1.18 |
+| `toss_medkit` | act (left arm) | 1.05 | once | LeftUpperArm, LeftLowerArm, LeftHand | 89 | `take` 0.24, `release` 0.6 |
+| `point_out` | act (left arm) | 1.15 | once | LeftUpperArm, LeftLowerArm, LeftHand | 120 | `up` 0.32 |
+| `devote` | act (left arm) | 1.75 | once | LeftUpperArm, LeftLowerArm, LeftHand | 141 | `rises` 0.72, `raised` 1.02 |
+| `fire_rifle` | react (additive) | 0.34 | once | Hips, Spine, Chest, Neck, Head, both arms, both legs and feet; Hips position | 284 | |
+| `hit_front` | react (additive) | 0.55 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 392 | |
+| `hit_back` | react (additive) | 0.55 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 394 | |
+| `dodge` | react (additive) | 0.52 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 365 | |
+| `land` | react (additive) | 0.60 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 401 | |
+| `hit_front_low` | react (additive) | 0.55 | once | Spine, Chest, Neck, Head | 131 | |
+| `hit_back_low` | react (additive) | 0.55 | once | Spine, Chest, Neck, Head | 131 | |
+| `dodge_low` | react (additive) | 0.52 | once | Spine, Chest, Neck, Head | 117 | |
+| `land_low` | react (additive) | 0.60 | once | Spine, Chest, Neck, Head | 124 | |
+| `pull_up` | react (additive) | 0.50 | once | Hips, Spine, Chest, Neck, Head, both legs and feet; Hips position | 162 | |
+| `pull_up_low` | react (additive) | 0.50 | once | Spine, Chest, Neck, Head | 49 | |
+| `touch_down` | react (additive) | 0.32 | once | Spine, Chest, Neck, Head | 80 | |
+| `body_reload_rifle` | body (additive) | 1.20 | once | Spine, Chest, Neck, Head | 267 | |
+| `body_use_medkit` | body (additive) | 1.40 | once | Spine, Chest, Neck, Head | 324 | |
 
 ### The other guns
 
@@ -1483,22 +1529,23 @@ Five more guns came in on 2026-12-28, each a stance of its own, named by `Weapon
 `lmg`, `hmg`. Each has the rifle's 20 clips with its own name on the end (the ten `STANCE_POSES`; `aim`,
 `overwatch`, `overwatch_crouch`; `run`, `back`, `strafe_left`, `strafe_right`; `throw`, `reload`, `fire`), and
 the shotgun a 21st, `pump_shotgun` (and two more each, behind a shield). **What differs is the table `GUNS`** in `HumanoidAnimations.gd`: where the grip
-is and which way the gun points in each pose, the left elbow's pole, how hard and how long it kicks, how long it
-reloads and when it is loaded. What a gun does not say there is the rifle's. The body and legs are the same for all.
+is and which way the gun points in each pose, the left elbow's pole, how hard and how long it kicks, how wide and low it stands to
+take that (`brace`, the rifle's 1, the pistol's 0.8, the heavy machine gun's 1.35), how long it
+reloads and when it is loaded. What a gun does not say there is the rifle's.
 
 | | Held | Kick, seconds | Reload, `seat` | What the left hand mimes |
 |---|---|---|---|---|
-| `pistol` | in both hands at arm's length | 1.3, 0.26 | 1.25, 0.96 | a magazine up into the grip, the slide pulled |
-| `shotgun` | as the rifle | 2.6, 0.42 | 1.80, 1.50 | two shells into its underside, the pump racked |
-| `sniper` | as the rifle, steeper wherever there is cover in front of its long barrel | 2.8, 0.50 | 1.35, 0.97 | a magazine, a slap on the bolt |
+| `pistol` | in both hands at arm's length | 1.3, 0.30 | 1.25, 0.96 | a magazine up into the grip, the slide pulled |
+| `shotgun` | as the rifle | 2.6, 0.46 | 1.80, 1.50 | two shells into its underside, the pump racked |
+| `sniper` | as the rifle, steeper wherever there is cover in front of its long barrel | 2.8, 0.56 | 1.35, 0.97 | a magazine, a slap on the bolt |
 | `lmg` | as the rifle | 1.1, 0.16 | 1.60, 1.02 | the magazine at its left side, the handle pulled |
 | `hmg` | low at the right hip, the left hand at its belt of rounds | 1.5, 0.18 | 1.90, 1.40 | the cover up, a belt laid in, the cover slammed |
 
-- **Reloads** are `_reload_gun()`, over the arms and head as the rifle's `_reload()`, by `_reload_keys(gun)`: where the
-  gun is held for it, what the left hand goes to and when, and the jolts. The times are the clicks in the gun's
+- **Reloads** are `_reload_gun()`, over the arms and head as the rifle's `_reload()`, both of them `_reloading()` with a table of
+  work, `_reload_keys(gun)`: where the gun is held for it, what the left hand goes to and when, and the jolts. The times are the clicks in the gun's
   sound (`Docs/SOUND.md`).
 - **`pump_shotgun`** (0.95 s, over the left arm alone, among `LEFT_ACTS`) follows every shot: `CharacterModel.fire()`
-  starts it through `_work_gun()`, for any gun with a `pump_<hold>` clip. The hand waits out the kick, then racks from
+  starts it through `_work_gun()`, for any gun with a `pump_<hold>` clip. The hand waits out the kick, then hauls the fore-end back and slams it home, from
   `rack` (0.42 s), when `began` says `pump` and the sound plays. `recover()` waits for it, and so does `ShotPlayback`.
 - **A burst** plays `fire_lmg` or `fire_hmg` again for each round, a flash with each.
 - **Slung**, all of them go in `Back/RifleSlot`, as the rifle does, and in the hand all hang from `RifleGrip`.
@@ -1576,14 +1623,12 @@ first and last key of each table the guard. Its
 
 ### Base poses: standing (`stand_rifle`, `stand_melee`, `stand_unarmed`)
 
-- **Function:** `_stand(time, stance)`, 2.4 s loop.
+- **Function:** `_stand(time, stance)`, 4.8 s loop (`STAND_FOR`), twice as long as it was, for a whole look about.
 - **When:** idle in the open (no cover facing the nearest foe, no readiness, not on overwatch).
-- **Body:**
-  - breath period 2.4 s, weight drift 4.8 s;
-  - hips at (0.2 drift, -0.5 + 0.15 breath, 0), turned -8° (+2 drift);
-  - torso lean 4° + 1.2 breath, turned back 8° (- 2 drift), head steadied by half;
-  - head pitch -2°, wandering ±6°.
-- **Feet:** left at (2, 0, 1.2) turned out 8°; right at (-2, 0, -0.8) turned out 14°.
+- **Body** (section 6.1 has it in full): breathing every 2.4 s; the weight over one foot and then the other, hips ±1.1 aside,
+  turned -8° ±5° and tipped with it, the shoulders the other way (±7°, ∓5° of tilt); the head looking 15° to either side and waiting
+  there.
+- **Feet:** left at (2, 0, 1.2) turned out 8°; right at (-2, 0, -0.8) turned out 14°; the heel of whichever the weight is off comes up.
 - **Hands (`_carry`):**
   - rifle at low ready (chest (-1.5, -0.5, 3), muzzle down-left), rocking ±2° with the breath;
   - sword low at the right hip, hip (-4.8, 2, 2), blade forward and down, left hand hanging by the
@@ -1592,12 +1637,12 @@ first and last key of each table the guard. Its
 
 ### Base poses: kneeling behind low cover (`crouch_rifle`, `crouch_melee`, `crouch_unarmed`)
 
-- **Function:** `_crouch(time, stance, false)`, 2.8 s loop.
+- **Function:** `_crouch(time, stance, false)`, 5.6 s loop (`CROUCH_FOR`).
 - **When:** idle with low (one-cell) cover on the side facing the nearest foe; the figure faces the
   cover.
 - **Body:**
-  - hips down to y 5 (offset (-0.4, -4 + 0.12 breath, -1.2)), turned -6°;
-  - torso lean 10° + breath, turn 6°.
+  - hips down to y 5 (offset (-0.4 ±0.5, -4 + 0.16 breath, -1.2)), turned -6°;
+  - torso lean 10° + 1.3 breath, turn 6° ±4°; the head glancing 16° to either side and waiting there.
 - **Legs:**
   - right knee on the floor: ankle at (-2.2, 1.4, -6.2), foot pitched 55° toes down, knee pole
     (0, -1, 0.7);
@@ -1613,10 +1658,10 @@ first and last key of each table the guard. Its
 
 ### Base poses: up against high cover (`wall_rifle`, `wall_melee`, `wall_unarmed`)
 
-- **Function:** `_wall(time, stance)`, 2.6 s loop.
+- **Function:** `_wall(time, stance)`, 5.2 s loop (`WALL_FOR`).
 - **When:** idle with high (two-cell) cover facing the nearest foe, and on overwatch in high cover.
-- **Body:** hips (0, -1 + 0.12 breath, 0.6), turned -4°; torso lean 9° + breath, turn 4°; head -6°.
-  It faces the wall, leaning into it.
+- **Body:** hips (±0.9, -1 + 0.16 breath, 0.6), turned -4°; torso lean 9° + breath, turn 4° ±4°; head -6°, listening
+  20° to one side and then the other. It faces the wall, leaning into it.
 - **Feet:** left (2.2, 0, 0.6) turned 6°; right (-2.2, 0, -1.4) turned 10°.
 - **Hands:**
   - rifle upright in front of the chest, muzzle up, its top toward the wall (chest (-1.2, 0.2, 3.2),
@@ -1663,7 +1708,7 @@ first and last key of each table the guard. Its
 
 ### Base poses: leaning out of high cover (`wall_lean_left_*`, `wall_lean_right_*`)
 
-- **Function:** `_wall(time, stance, side)`, 2.6 s loop; `side` 1 for the figure's left, -1 for its
+- **Function:** `_wall(time, stance, side)`, 5.2 s loop; `side` 1 for the figure's left, -1 for its
   right. Meta `reach` 0.780 (left) and 0.782 (right) (cells; section 6.8).
 - **When:** while a shot is lined up, or being played, that sees the unit only on the tile beside
   its high cover that it could lean out to (section 9.13). The figure faces the cover.
@@ -1673,6 +1718,7 @@ first and last key of each table the guard. Its
   - torso lean 9° + breath, turn 4° + side × 8°, tilt side × -18° (toward the lean), steadied 0.6;
   - head (-6°, side × 16°, side × 4°): turned out round the edge, a little back toward upright.
     In play the aim modifier turns it to the shooter.
+  - It sways out and back a little as it looks: hips 0.35, tilt 2.5°, head 5°.
 - **Feet:** left (side × 6.5 + 2.2 + side × 0.6, 0, 0.6); right (side × 6.5 - 2.2 + side × 0.6, 0,
   -1.4); the outside foot turned out 12° more.
 - **Hands:** as `wall_*`, riding the chest: the rifle (or sword) upright, tipped out with the body.
@@ -1682,7 +1728,7 @@ first and last key of each table the guard. Its
 
 ### Base poses: leaning out of low cover (`crouch_lean_left_*`, `crouch_lean_right_*`)
 
-- **Function:** `_crouch(time, stance, false, side)`, 2.8 s loop. Meta `reach` 0.750 (left) and
+- **Function:** `_crouch(time, stance, false, side)`, 5.6 s loop, swaying as the lean above does. Meta `reach` 0.750 (left) and
   0.754 (right).
 - **When:** as the lean above, when the cover leaned out from is low: the unit stays on one knee.
 - **Body:** the kneel, moved side × 6.5 along the cover, and then:
@@ -1701,28 +1747,28 @@ first and last key of each table the guard. Its
 - **Function:** `_aim(time, 0)`, 3.0 s loop.
 - **When:** while a shot is lined up (readiness `AIM`), through the shot, and for reaction and enemy
   fire.
-- **Body:**
-  - hips (0, -1.2 + 0.1 breath, -0.3), turned -12°;
-  - torso lean 6° + 0.5 breath, turned back 12°, head unsteadied (0), neck (-2, -4), head (-4, -6);
-  - a bladed shooter's stance.
-- **Feet:** staggered: left forward (2.2, 0, 2.6) turned 4°; right back (-2.2, 0, -2.6) turned 22°.
-- **Rifle:** shouldered under the chin (chest (0, 2, 4.3), straight ahead); the right elbow out
-  (pole (-1.2, -1, 0)).
+- **Body** (`_aiming()`, which the kick is made of too; depths and the spread of the feet times the gun's `brace`):
+  - hips (0, -1.9 + 0.1 breath, 0.3), the weight ahead over the front foot, turned -16°;
+  - torso lean 8° + 0.5 breath, turned back 16°, head unsteadied (0), neck (-3, -4), head (-5, -6);
+  - a bladed shooter's stance, set to take the kick.
+- **Feet:** well apart: left forward (2.4, 0, 3.4) turned 4°; right back (-2.4, 0, -3.5) turned 24°, its heel up 12°.
+- **Rifle:** shouldered under the chin (chest (0, 2, 4.3), 5° up from straight ahead of the chest, which the lean takes off again); the right
+  elbow out (pole (-1.2, -1, 0)).
 - **Plus:** the aim modifier pitches the spine and chest to the target's eye.
 
 ### Base pose: overwatch (`overwatch_rifle`)
 
 - **Function:** `_aim(time, 1)`, 4.0 s loop.
 - **When:** on overwatch in the open.
-- **Difference from the aim:** the rifle lowered 6° (`rotated_local` about its x); lean +6°; a slow
-  sweep: torso turn ±14°, hips ±4°, head ±6°, over 4 s.
+- **Difference from the aim:** the rifle lowered 8°; lean +4°; a sweep from side to side over 4 s (`SCAN_FOR`), waiting at
+  either end (`_held_at_ends()`): torso ±15°, hips ±7°, and the head ±14° ahead of them.
 
 ### Base pose: overwatch behind low cover (`overwatch_crouch_rifle`)
 
 - **Function:** `_crouch(time, &"rifle", true)`, 4.0 s loop.
 - **When:** on overwatch with low cover.
-- **Pose:** the kneel's legs; torso lean 8°, sweep ±10°, steadied 0.2; rifle shouldered, lowered 5°,
-  over the cover; head -6° pitch, ±6° sweep.
+- **Pose:** the kneel's legs; torso lean 8°, sweep ±15°, waiting at either end, steadied 0.2; rifle shouldered, lowered 5°,
+  over the cover; head -6° pitch, ±12° ahead of the sweep.
 
 ### Base pose: sword guard (`ready_sword`)
 
@@ -1740,7 +1786,7 @@ first and last key of each table the guard. Its
 
 - **Function:** `_throw(time, stance, -1)`, 2.0 s loop: the throw's first key, held, with breathing.
 - **When:** while a throw is lined up (readiness `THROW`).
-- **Body:** twist 10° (left shoulder back), weight -0.3, lean 2° + breath.
+- **Body:** twist 10° (left shoulder back), weight -0.3, lean 2° + breath, the grenade weighed in the hand.
 - **Feet:** right forward (-2.2, 0, 2.6) turned -6°; left back (2.4, 0, -2.4) turned 18°: a
   left-handed thrower's stance.
 - **Left hand:** the grenade up by the shoulder, chest (3.2, 1.5, 3.4).
@@ -1752,16 +1798,16 @@ first and last key of each table the guard. Its
 
 ### Base poses: victory (`cheer_rifle`, `cheer_melee`, `cheer_unarmed`)
 
-- **Function:** `_cheer(time, stance)`, 1.0 s loop.
-- **When:** the winning side, as `TurnManager` decides the battle, while the banner is up.
-- **Body:** a 1 s beat, bounce up to 1.2 voxels on the toes (feet pitch up to 20°); lean 2°, turn ±6°;
-  head up 8°.
-- **Feet:** left (2.4, bounce × 0.8, 0.8) turned 10°; right (-2.4, bounce × 0.8, -0.4) turned 12°.
+- **Function:** `_cheer(time, stance)`, 1.3 s loop, by the table `CHEER`.
+- **When:** the winning side, as `TurnManager` decides the battle, while the banner is up; each starts when it likes
+  within half a second (`CHEERS_WITHIN`), so a squad does not jump as one.
+- **Body:** down at the knees (0.1), up **off the ground** at 0.24 (`CHEER_LEAPS`), 3.6 voxels at the top, the feet tucked
+  up under it, down again at 0.66 (`CHEER_LANDS`), a shake of the weapon, and round. The head up, turned against the shoulders.
 - **Right hand:**
-  - rifle thrust overhead, grip at chest (-7.5, 8 + 1.5 pump, 1), pointing up and forward;
-  - sword overhead the same way;
-  - unarmed: a fist overhead at chest (-7.5, 8 + 1.5 pump, 1.5).
-- **Left fist:** pumping, chest (7.5, 7 + 2 (1 - pump), 1.5).
+  - rifle thrust overhead, grip from chest y 4.5 up to 10.2 at x -7.5, pointing up and forward;
+  - sword overhead the same way, a two-handed weapon in the right alone;
+  - unarmed: a fist overhead.
+- **Left fist:** up after it, chest x 7.5, from y 4.6 to 8.7.
 - **Note:** the fists are at ±(head half-width + 3), ±7.5, because the head is wider than the
   shoulders (±6.5 on the first figure). The raised upper arm still brushes the head's side.
 
@@ -1771,14 +1817,15 @@ first and last key of each table the guard. Its
   second; meta `speed` 5.
 - **When:** whenever the unit moves, played at actual speed ÷ 5, so 1× at the normal pace and slower in
   a reaction's slow motion.
-- **Legs:** `_stride()` (6.5), feet at x ±1.6 turned ∓4°, half a cycle apart, knees over the toes.
-- **Body:** hips (0, -1.4 + 0.55 bob, 0.6), pitched 4°, turned ±9° with the stride; torso lean 10° +
-  1.5 bob, counter-turned ∓16°, head steadied 0.8.
+- **Legs:** `_stride()` (6.5), feet at x ±1.6 turned ∓4°, half a cycle apart, knees over the toes, brought in by
+  `_in_reach()` before they are quite straight.
+- **Body:** flat out: hips (∓0.35, -1.55 + 0.8 bob, 0.9), pitched 6°, turned ±11° with the stride and riding up over the foot that
+  is down; torso lean 14° - 2.5 bob, counter-turned ∓23° and tipped the other way, head steadied 0.9.
 - **Hands:**
-  - rifle at low ready, bouncing ±2°;
-  - sword in the right hand trailing low behind (hip (-4.8, 3 + 0.6 pump, -1 + 1.5 pump), blade back
-    and down), left arm pumping;
-  - unarmed: both fists pumping, chest (±3.8, -2 ± 0.8 pump, ∓3 pump).
+  - rifle at low ready, bouncing ±4° and swung across a little late, as its weight would;
+  - sword in the right hand trailing low behind, blade back and down, left arm pumping;
+  - unarmed: both fists pumping from back by the hips to up in front of the chest (`_arm_in_stride()`).
+- **Stopping:** `pull_up`, below.
 
 ### Step-outs (`back_rifle`, `strafe_left_rifle`, `strafe_right_rifle`)
 
@@ -1787,11 +1834,11 @@ first and last key of each table the guard. Its
 - **When:** a rifleman walking while keeping its facing: stepping out of cover to shoot and back,
   through the `run_rifle` blend space at the direction of travel in its own space; and its figure
   stepping out alone as the shot is lined up (9.14).
-- **Legs:** shuffled steps that never cross: feet at x ±2.4, z ±2 (±1.6 on the first figure, whose
+- **Legs:** shuffled steps that never cross: feet at x ±2.4, z 2.6 and -2.8 (±1.6 on the first figure, whose
   feet were 2 voxels shorter, so the feet passing each other sideways do not meet), each shifting
-  ±2.6 along the way and lifting up to 2.2.
-- **Body:** a small hop (hips -1.6 + 0.5 |sin|); hips turned -12°; torso lean 8°, turn 12°, tilt
-  -4 × way.x.
+  ±2.6 along the way and lifting up to 2.6.
+- **Body:** low and quick (hips -2.3 + 0.9 |sin|), 0.7 over the way it goes; hips turned -16°; torso lean 10° (+4° going
+  forward, -4° back), turn 16°, thrown 6° into the way it goes, the head level.
 - **Rifle:** shouldered: they keep the gun on the target.
 - **Note:** tuned for a one-tile sidestep in 0.15-0.2 s; a long strafe would look like shuffling.
 
@@ -1800,18 +1847,18 @@ first and last key of each table the guard. Its
 - **Function:** `_hop(time)`, 0.5 s loop.
 - **When:** blended in by `sin(π along)` on a step that climbs or drops a level, legs only (the `hop`
   node's filter), while the figure is lifted by its arc.
-- **Pose:** hips +0.5, pitched -6°; torso lean 14°.
-  - Left foot tucked forward at (1.8, 5 + 0.3 flutter, 3), pitched -10°.
-  - Right foot tucked back at (-1.8, 4 - 0.3 flutter, -2.5), pitched 30°.
+- **Pose:** a leap: hips +0.5, pitched -4°; torso lean 14°.
+  - Left knee driven up, its foot at (1.8, 6.6 + 0.3 flutter, 4.2), pitched -14°.
+  - Right leg trailing off the push, its foot at (-1.8, 4.2 - 0.3 flutter, -4.8), pitched 52°.
   - Arms as `_carry` unarmed, but filtered out.
 
 ### Fall (`fall`)
 
 - **Function:** `_fall(time)`, 0.6 s loop.
 - **When:** `Unit.drop_to()` (the floor broke), blended in by `air` until the unit lands.
-- **Pose:** hips pitched -10°, rolling ±4°; torso leaning back 12°, turning ±8°; head -10°.
-  - Legs kicking: feet at (±2.4, 2.6 ± 1.5, 2 ± 1.5).
-  - Arms flung up: palms at chest (±7.5, 7 ± 1, 1), clear of the sides of the head as the cheer's.
+- **Pose:** hips pitched -10°, rolling ±7°; torso leaning back 14°, turning ±14°; head -6°.
+  - Legs running on nothing: feet at (±2.4, 3.4 ± 1.8, 1 ± 4).
+  - Arms flung up and going round: palms at chest (±7.5, 6.5 ± 2.2, 0.5 ± 3), clear of the sides of the head as the cheer's.
   - The rifle goes up with the right hand.
 
 ### Strike (`strike_shortsword`)
@@ -1844,27 +1891,25 @@ The other eight are made the same way, by their own keys in `SWINGS`.
 
 ### Throws (`throw_rifle`, `throw_melee`, `throw_unarmed`)
 
-- **Function:** `_throw(time, stance, 1)`, 0.8 s, once; meta `release` 0.36.
+- **Function:** `_throw(time, stance, 1)`, 0.92 s, once, by the table `THROW`; meta `release` 0.40 (`THROW_LETS_GO`).
 - **When:** `Unit.throw_at()`; the grenade leaves the hand at release.
-- **Keys** `[time, (twist, weight forward, lean), left hand in chest space]`. Twist is degrees with
-  the left shoulder back as positive; weight is the hips' forward shift in voxels.
+- **How it goes.** Twist is degrees with the left shoulder back as positive; forward is the hips', in voxels; the hand is in the chest's
+  space, its x counted from the side of the head while it is up there.
 
-  | Time | Twist | Weight | Lean | Hand | |
+  | Time | Twist | Forward | Lean | Hand | |
   |---|---|---|---|---|---|
   | 0.00 | 10 | -0.3 | 2 | (3.2, 1.5, 3.4) | ready |
-  | 0.22 | 42 | -1.6 | -6 | (6, 7.5, -4.2) | wound back behind the head, weight back |
-  | **0.36** | -18 | 1.2 | 12 | (6.5, 9, 3.5) | **release**, up by the side of the head, in front |
+  | 0.20 | 48 | -2.6 | -8 | (+1.5, 7.2, -4.2) | wound back behind the head, the weight over the back foot, the front one coming up |
+  | 0.26 | 52 | -2.8 | -9 | (+1.8, 6.8, -5) | hangs there |
+  | 0.32 | | | | | the front foot down, 2.4 further out |
+  | **0.40** | -20 | 2 | 13 | (+2, 9, 3.5) | **release**, up by the side of the head, in front, the hand at its fastest |
+  | 0.52 | -46 | 3.2 | 25 | (-1, -2, 5.8) at 0.57 | followed through across the body, up on the toes of the back foot |
+  | 0.92 | 10 | -0.3 | 2 | (3.2, 1.5, 3.4) | back to ready |
 
-  The wind-up's and the release's x are the head's half-width (4.5) plus 1.5 and 2 (2026-11-04): the
-  first figure released at (2.6, 9.5, 4), over its head, which the bigger head's front reached, the
-  grenade in hand passing through it.
-  | 0.50 | -30 | 1.8 | 18 | (-0.5, -1.5, 6) | follow-through across the body |
-  | 0.80 | 10 | -0.3 | 2 | (3.2, 1.5, 3.4) | back to ready |
-
-- **Body:** hips 40% of the twist, torso 60%, head counter-turned 30%; hips lowered 0.3 × |weight|.
-- **Feet:** as the ready pose.
-- **Right hand:** keeps its weapon one-handed (`_carry` with `left_free`); the three clips differ
-  only in that.
+- **Body:** the hips have 45% of the twist, `HIPS_LEAD` (0.03 s) before the shoulders, as in a blow; the head stays on the mark.
+- **Feet:** planted as a blow's are, the back foot turning on its ball (`_planted()`), a shorter step for shorter legs.
+- **Right hand:** keeps its weapon one-handed (`_carry` with `left_free`), out ahead to balance the wind-up and pulled in as the arm
+  comes over; the clips differ only in that.
 - **Release height:** the hand is about 1.6 cells up, below the 1.9 the rules' arc starts from, so
   the flying grenade eases on to the arc (section 9.10).
 
@@ -1891,16 +1936,17 @@ The other eight are made the same way, by their own keys in `SWINGS`.
   enemy's `AIAction.Kind.RELOAD`. The magazine is full from `seat` on.
 - **Pose:** everything placed from the chest (the clip's own torso is the standing one's, but no
   torso bone is keyed, so only the arms' and head's turns from it matter):
-  - the rifle eases from the low ready (`_low_ready()`) to a reload hold by 0.22 s, grip chest
-    (-2.4, -0.4, 3.8), muzzle up and out to the figure's left (0.62, 0.48, 0.62), rolled to turn its
-    underside to the left hand, and back to the ready from 0.88 to 1.15 s; it jolts 0.5 up as the
-    magazine is slapped home, 0.74-0.9 s;
+  - the rifle is thrown up from the low ready (`_low_ready()`) to a reload hold by 0.17 s, a little past it, and caught there at 0.27:
+    grip chest (-2.4, -0.4, 3.8), muzzle up and out to the figure's left (0.62, 0.48, 0.62), rolled to turn its
+    underside to the left hand; it drops back to the ready from 0.9 to 1.1 s. It is tugged down as the spent magazine comes out (0.28)
+    and knocked 0.9 up, its muzzle with it, as the fresh one is slapped home (0.78);
   - the left palm, keyed in the rifle's space or the chest's: the fore-end (0), under the receiver
-    just ahead of the grip, rifle (0, -1.4, 1.5) (0.24), down by the left hip, chest (5, -5, 2.5)
-    (0.4, the spent magazine dropped), the belt, chest (3.6, -6.2, 1.2) (0.56), below the receiver
-    (0.72), slapped up into it (0.78, `seat`), back on the fore-end by 0.98;
+    just ahead of the grip, rifle (0, -1.4, 1.5) (0.2), down by the left hip, chest (5.2, -5.2, 2.5)
+    (0.4, the spent magazine dropped), the belt, chest (3.6, -6.4, 1) (0.54), below the receiver
+    (0.72), slapped up into it (0.78, `seat`) and kept there a moment, back on the fore-end by 0.98;
   - the head looks down at the work: neck 6° and head 14° down, both turned a little toward the
-    gun, easing in from 0.1 s and out from 0.85 s.
+    gun, and nods with each knock;
+  - the back goes with it, by `body_reload_rifle` ("The back, with the arms").
 - **The rifle has no magazine of its own** (`Rifle2.vox` is a 19-voxel profile one voxel thick), so
   the hand mimes one under the receiver.
 - **Over the other poses:** the arms are turned from the chest, so the gesture rides the body: behind
@@ -1917,17 +1963,17 @@ The other eight are made the same way, by their own keys in `SWINGS`.
 - **When:** `CharacterModel.use_medkit()`, from `Unit.use_medkit()`: the squad's `UseMedkitAction`.
   The ally mends at `apply`; the medkit is in the left hand from `take` to `stow`.
 - **Pose:** the left palm, keyed in the chest's space: by the left hip, (4.6, -5.6, 1) (0), back to
-  the belt, (4.2, -6.6, back of the hips - 0.2), -1.7 (0.24, taken), up past the waist,
-  (3.4, -1.5, 5) (0.42), held out a little below chest height, (1.6, 0, 7.2) (0.58, applied; y 1.2
-  before 2026-11-04: lowered to pass under a head bowed hunkering), a slight dip and back
-  (0.8-0.98), the belt again
-  (1.18, hooked back on), the hip (1.4). The elbow's pole is out and down, (1, -1, -0.4). The head is
+  the belt, (4.2, -6.6, back of the hips - 0.2), -1.7 (0.22 to 0.27, taken), whipped up past the waist,
+  (3.8, -2.4, 4.6) (0.44), thrust out a little below chest height, (1.6, -0.4, 7.5) (0.58, applied; lowered on
+  2026-11-04 to pass under a head bowed hunkering), drawn back (0.7) and pressed on them again (0.82), the belt again
+  (1.18, hooked back on), the hip (1.4). The elbow goes round with the arm (`_swing_hand_by()`), and the back with both
+  (`body_use_medkit`). The head is
   not keyed: the aim modifier's look turns it to the ally (`attend()`).
 - **On itself** (`use_medkit_self`, the medic treating its own wounds): the same keys but three. On
-  the way up it passes (3.6, -3, 4) (0.42), it is pressed to the figure's own middle, `SELF_MEDKIT`
+  the way up it passes (3.8, -2.6, 5.4) (0.44), it is clapped to the figure's own middle, `SELF_MEDKIT`
   (0.4, -2.6, 2.2) with its z out from the chest's front (1.5), so (0.4, -2.6, 3.7), just below the
-  rifle held across the chest, at 0.58, pressed in a little more,
-  (0, -0.3, -0.5) on that, at 0.8, and eased back at 0.98. The figure does not turn; the look goes
+  rifle held across the chest, pressed in by (0, -0.3, -0.5) at 0.58, let up at 0.7, pressed in
+  again at 0.82, and eased back at 0.96. The figure does not turn; the look goes
   down in front of it (`CharacterModel.SELF_LOOK`, 0.6 m ahead of its feet and 0.7 m up, which the
   look's 35-degree limit stops short of). Previewed from the side, front and three-quarters, standing
   and over crouch_rifle, hunker_rifle and stand_unarmed: the kit stays clear of the rifle and the
@@ -1939,13 +1985,13 @@ The other eight are made the same way, by their own keys in `SWINGS`.
 ### Tossing a medkit, and pointing somebody out (`toss_medkit`, `point_out`)
 
 Both over the left arm alone, as the medkit's are, so they go with any stance and gun, and keyed in the chest's space
-with the same pole for the elbow (2026-12-30, for the Support's skills).
+(2026-12-30, for the Support's skills).
 
-- **`toss_medkit`** (`_toss_medkit(time)`, 1.05 s): off the belt at `take` (0.24), a little further back (0.36), down past the hip
-  (3.8, -5.8, 3.4) (0.48) and up in front, underhand, let go at arm's length, (2.4, -0.6, 7.4) (`release`, 0.6), the arm following it
-  up before it drops. What flies is a `ThrownGrenade` with the medkit's model.
-- **`point_out`** (`_point_out(time)`, 1.15 s): the arm flung out level from the shoulder, (2.4, 4.2, 7.8), at `up` (0.32), drawn back
-  and jabbed out once more (0.46, 0.58), held until 0.86. At y 1.2 it pointed at the enemy's feet. It keeps under the head standing and
+- **`toss_medkit`** (`_toss_medkit(time)`, 1.05 s): off the belt at `take` (0.24), swung further back (0.4), down past the hip
+  (3.8, -6, 3.4) (0.51) and up in front, underhand, let go at arm's length, (2.4, -0.6, 7.4) (`release`, 0.6), without slowing, the arm
+  following it up past the head before it drops. What flies is a `ThrownGrenade` with the medkit's model.
+- **`point_out`** (`_point_out(time)`, 1.15 s): the arm drawn back (0.18) and flung out level from the shoulder, (2.4, 4.2, 7.8), at `up` (0.32), pulled in
+  and jabbed out once more (0.47, 0.57), held until 0.86. At y 1.2 it pointed at the enemy's feet. It keeps under the head standing and
   kneeling.
 
 ### Taking up a Devotion (`devote`)
@@ -1953,31 +1999,34 @@ with the same pole for the elbow (2026-12-30, for the Support's skills).
 The Dark Ones' own (2026-12-31), over the left arm alone like those, so the right hand keeps its gun and any stance will do. Every figure has it, since
 all share one tree. `_devote(time)`, 1.75 s:
 
-- **Given:** the hand laid on the heart (0.34), pressed there (0.5) and kept (0.72, `rises`), the head bowed over it by `attend(null)`.
-- **Raised:** out past the head, then straight up beside it, open to the sky (1.02, `raised`), reaching a little further yet (1.38), and down. The
+- **Given:** the fist struck to the heart (0.3) and pressed there (to 0.72, `rises`), the back bowing over it, the head by `attend(null)`.
+- **Raised:** thrown out past the head, then straight up beside it, open to the sky (there at 0.98, for `raised` at 1.02), the back arched, reaching a little further yet (1.38), and down. The
   eyes go up with it: `CharacterModel.devote()` draws the look from the feet to the sky between the two moments, or it would jerk.
 - **Where:** the heart by the front of the chest's voxels, the raised hand by the head's box, as the cheer's is, so a wide helm or a beard
   is cleared. It was first held at y 9 to 10, the elbow bent, and read as a hand on the ear; at 12 to 13 the arm is all but straight.
 
 ### Fire (`fire_rifle`)
 
-- **Function:** `_fire(time)`, 0.3 s, once; additive on `UPPER_BODY`.
+- **Function:** `_fire(time, gun)`, 0.34 s, once; additive on `UPPER_BODY`, both arms and the legs, worked out as a change from
+  the gun's own aim (`_aiming()` with a `kick`), so a figure aiming has its feet where they were.
 - **When:** `CharacterModel.fire()`, from `Unit.shoot_at()` as the round goes.
-- **Shape:** a kick that rises in 0.03 s and settles by 0.28 s: spine -2.5°, chest -7° (and 1.5°
-  yaw), neck -2°, head -3°. The chest jolts back, and the rifle with it.
+- **Shape:** all of it by 0.03 s, and a tenth past where it began on the way back. For the rifle's `kick` of 1: the shoulders driven
+  back 6.5° and the hips 0.55 after them, the muzzle up 3° more than the chest takes it, the gun 0.25 into the shoulder, the front toes up
+  4° and the back heel down 6°. The sniper rifle kicks 2.8 times as hard, and the shotgun 2.6.
+- **A burst** plays it over for every round, so its clips (`lmg`, `hmg`) go back to nothing and not past it, for the next to begin from rest.
 
-### Hits (`hit_front`, `hit_back`)
+### Hits (`hit_front`, `hit_back`, and `hit_front_low`, `hit_back_low`)
 
-- **Function:** `_hit(time, way)`, 0.42 s, once; additive on `UPPER_BODY`; `way` -1 thrown back (hit
-  from in front), +1 thrown forward (from behind).
+- **Function:** `_hit(time, way, low)`, 0.55 s, once; additive on `UPPER_BODY + LEGS`; `way` -1 thrown back (hit
+  from in front), +1 thrown forward (from behind). The `_low` ones, for a figure on one knee, braced to shoot or on the move, are the same
+  from the waist up alone.
 - **When:** a hit that does not kill (`Unit.take_hit()`, including one the defense stops
   entirely). Front or back by where the hit came from against the figure's facing.
-- **Shape:** a jolt rising in 0.05 s, easing off by 0.42 s.
-  - Spine 16 × way (and 6° roll).
-  - Chest 22 × way (and 9° yaw).
-  - Neck 12 × way.
-  - Head 24 × way (-12° yaw, 9° roll).
-- **Note:** still subtle at the default zoom. A melee hit that takes health plays `rocked_*` instead.
+- **Shape:** a jolt there by 0.05 s and back by 0.55, a little past upright first.
+  - Hips knocked 2.2 the way it went and 1.6 down over the knees, the feet kept.
+  - Spine 15 × way (4° of turn, 6° of roll), chest 19 × way, one shoulder driven round 14°.
+  - Neck 9 × way and head 20 × way (-13° yaw, 10° roll), **after** the shoulders: left behind for 0.03 s, then whipped past them.
+- **Note:** a melee hit that takes health plays `rocked_*` instead.
 
 ### Rocked (`rocked_left`, `rocked_right`, `rocked_down`) and sway (`sway`)
 
@@ -1993,33 +2042,55 @@ all share one tree. `_devote(time)`, 1.75 s:
 
 ### Dodge (`dodge`)
 
-- **Function:** `_dodge(time)`, 0.4 s, once; additive on `UPPER_BODY`.
+- **Function:** `_dodge(time, low)`, 0.52 s, once; additive on `UPPER_BODY + LEGS`, `dodge_low` on `UPPER_BODY`.
 - **When:** the target of a shot that missed, or of a strike from behind that did.
-- **Shape:** a duck rising in 0.08 s, easing off from 0.1 to 0.4 s.
-  - Spine forward 10°, rolled -10°.
-  - Chest forward 10°, yaw -6°, roll -6°.
-  - Neck 6°.
-  - Head 10° down, 10° yaw, -8° roll.
+- **Shape:** dropped and away to its right by 0.08 s, down there to 0.2, up by 0.42 and a little over.
+  - Hips down 4.2 and aside 1.8, the feet kept and the knees bent for it.
+  - Spine and chest 13° and 12° forward, 10° and 7° of roll, the shoulders hunched up round the head.
 
-### Land (`land`)
+### Land (`land`, `land_low`)
 
-- **Function:** `_land(time)`, 0.5 s, once; additive on `UPPER_BODY + LEGS`, with a `Hips` position.
+- **Function:** `_land(time, low)`, 0.6 s, once; additive on `UPPER_BODY + LEGS`, with a `Hips` position; `land_low`, for a
+  figure not on its own two feet as it lands, on `UPPER_BODY`.
 - **When:** a figure that was falling stops moving.
-- **Shape:** a squash rising in 0.06 s, recovering from 0.08 to 0.5 s.
-  - Hips down 3.6 and back 0.8, pitched 10°.
-  - Spine 12°, chest 8°, head -10°.
-  - Thighs -48° (forward), shins +80° (knees bent), feet -38°.
-- **Note:** made for landing in a standing pose.
+- **Shape:** a squash there by 0.07 s, most of it still at 0.16, up by 0.46 and a little past.
+  - Hips down 5 and back 1.2, pitched 12°, the feet kept flat where it stands (`_keep_feet()`).
+  - Spine 15°, chest 11°, head 12° up against them.
+
+### Stopping and coming down (`pull_up`, `pull_up_low`, `touch_down`)
+
+New on 2027-01-01, for what had nothing of its own: a run ended between one frame and the next, and a drop in the middle of a walk was not
+felt at all.
+
+- **`pull_up`** (`_pull_up(time, low)`, 0.5 s): the feet stop and the rest goes on over them, 1.3 forward and 1.8 down by 0.09 s, 17° of it in the
+  back, then half as far back past upright (0.27), and settles. `CharacterModel._pull_up()` plays it as a walk ends, if the figure was
+  running (`PULLS_UP_FROM`) and has nothing ready and nothing else to do; an act that begins while it plays cuts it off.
+- **`touch_down`** (`_touch_down(time)`, 0.32 s, `UPPER_BODY`): the back gives 21° as it comes down off a ledge or a fence, the legs running
+  on under it. Played by `_hop()` as it comes to the end of that step.
+
+### The back, with the arms (`body_<act>`)
+
+An act over the arms alone used to be made by a statue: nothing else moved. Each of the seventeen (`UPPER_ACTS` and `LEFT_ACTS`) has a clip of its own for
+the back now, `body_` and its name, **added** to whatever pose the figure holds (the tree's `body`), so it goes with standing and kneeling
+alike, and the arms, placed from the chest, go with it.
+
+- **The table is `BODY`**: for each act, `time, (lean, twist to the left, tilt to the right)`, run through by `_flow()`, its times those of the act's own keys. The
+  back turns from the hand that reaches behind it, goes in after the one thrust out, and is knocked by whatever is slammed home.
+- **`_with_body(time, what)`** shares it out: the spine 45% and `HIPS_LEAD` ahead, the chest the rest, the head kept nearly where it was.
+- **Played** by `CharacterModel._with_body(clip)`, from `_act_upper()` and `_act_left()`; not hunkered, nor up against a wall, where there is no room.
+- **A new act of the arms** wants a row in `BODY`. Without one it plays as they used to.
 
 ### Going down, lying there, getting up and tending
 
 For whoever has no health left (`Docs/DYING.md`): `_add_down()` makes five clips for each of `DOWN_WITH`, what is still in the right hand (`gun`, `blade`, `unarmed`), whole-body poses like any act:
 
-- **`fall_back_*`, `fall_forward_*`:** 0.42 s to the knees, thrown back or forward by the hit, and over; **`fall_low_*`** for somebody kneeling already.
+- **`fall_back_*`, `fall_forward_*`:** 1.3 s: thrown back or forward and wrung round by the hit, a foot off the ground or a heel (0.1), on to the knees at 0.42,
+  jarred; it **reels** there, the head dropping to one side (0.7), and goes over to the other, faster and faster (1.03), with a small bounce.
+  **`fall_low_*`** (0.98 s) for somebody kneeling already.
 - **`down_*`:** the base pose while it lies there: slumped on the knees, folded over, the head to the ground, breathing (a loop of 3.4 s). Lying flat was no good: a figure is longer than a tile. The user chose it of four (`MagicaVoxel/Characters/Down/`).
-- **`get_up_*`:** 1.15 s, up on one knee and then the feet.
+- **`get_up_*`:** 1.15 s: pushed up off the ground (0.24), on to one knee (0.6, `kneels`), and heaved up with the weight thrown forward over the front foot.
 
-`_off_the_ground()` lifts each sampled pose until nothing of it but cloth and beards (`SOFT`) is under the ground, whatever the figure's build, so none of the twelve unit types' needed clips of their own. **`stabilize`** (1.35 s, the left arm alone, over a kneeling pose) presses a hand on to them.
+`_off_the_ground()` lifts each sampled pose until nothing of it but cloth and beards (`SOFT`) is under the ground, whatever the figure's build, so none of the twelve unit types' needed clips of their own. **`stabilize`** (1.35 s, the left arm alone, over a kneeling pose) presses a hand on to them, and again, harder (0.76).
 
 ---
 
@@ -2194,11 +2265,11 @@ Every significant choice, why it was made, and what it costs.
     - *Pros:* every layer in one place; base poses are chosen by name; one-shots layer over anything.
     - *Cons:* the Transition holds every base pose (34 inputs, growing); the tree is generated, so
       it is edited in code.
-14. **Reactions are additive** (`MIX_MODE_ADD`, deltas from the rest on the upper body).
+14. **Reactions are additive** (`MIX_MODE_ADD`, deltas; the back's share in an act of the arms too, since 2027-01-01).
     - *Pros:* one flinch, duck, recoil and landing for every pose: standing, kneeling, aiming,
       running, holding anything.
-    - *Cons:* a delta tuned on standing can look odd on an extreme pose; additive clips must be
-      authored as changes, not poses (easy to get wrong).
+    - *Cons:* a delta tuned on standing can look odd on an extreme pose, so those that bend the legs have a second, `_low`, clip;
+      additive clips must be authored as changes, not poses (easy to get wrong).
 15. **The hop blend is filtered to the legs.**
     - *Pros:* the arms keep holding the rifle through a hop.
     - *Cons:* the upper body does not react to the jump.
@@ -2477,7 +2548,7 @@ too: see the end of this recipe.
    func _reload(time: float) -> Pose:
    	var pose := _stand(0.0, &"rifle")                                 # start from the carry
    	var keys := [[0.0, 0.0], [0.25, 1.0], [0.55, 1.0], [0.8, 0.0]]    # how far into the reload
-   	var tip: float = _keyed(keys, time)
+   	var tip: float = _flow(keys, 1, time)
    	_gun(pose, &"rifle", _low_ready(&"rifle").rotated_local(Vector3.FORWARD, deg_to_rad(40.0 * tip)))
    	var belt := pose.at(&"Hips") * Vector3(2.6, 1.5, -1.0)
    	var magwell := pose.at(&"Chest") * Vector3(0.2, -1.5, 5.0)
@@ -2524,7 +2595,8 @@ too: see the end of this recipe.
 not stand a kneeling figure up. Key it on `ARMS_AND_HEAD` only (`_once(length, pose, ARMS_AND_HEAD)`),
 placing everything from the chest so it rides any pose; add it to `UPPER_ACTS` (the `upper_pick`
 Transition gets an input for it); play it with `_act_upper(clip)` rather than `_act()`, which counts
-as acting just the same; and preview it with `--over <base pose>`. The `upper` one-shot is filtered
+as acting just the same; give the back its share with a row in `BODY` (section 10, "The back, with the arms"), or
+only the arms will move; and preview it with `--over <base pose>`. The `upper` one-shot is filtered
 to those bones, so what it leaves comes straight from below (section 8).
 
 ### 13.4 Add a reaction: additive, on top of anything
@@ -2549,8 +2621,12 @@ Example: a "stagger" for a big hit.
 2. **Register it, keying only those bones:**
 
    ```gdscript
-   library.add_animation(&"stagger", _once(0.6, _stagger, [&"Hips", &"Spine", &"Chest", &"Head"]))
+   library.add_animation(&"stagger", _once(0.6, _added.bind(_stagger), [&"Hips", &"Spine", &"Chest", &"Head"]))
    ```
+
+   `_added()` takes the layout's own bones out of it (6.7). If it bends the legs, work it out as a pose from a pose instead, by
+   `_standing()`, `_bend()`, `_shoved_off()`, `_keep_feet()` and `_change_from()`, as `_hit()` does, with a `_low` clip of its own played
+   through `_standing_or_low()`.
 
    Include `&"Hips"` in the list if it moves the hips (the position track is added only for keyed
    bones). Add `&"stagger"` to `REACTS`.
@@ -2700,10 +2776,10 @@ The pattern every existing animation follows:
 
 ### 13.11 Change a moment the rules wait on
 
-- **Strike impact:** the `0.27` keys in `_strike`'s two tables and `strike.set_meta(&"impact", 0.27)`.
-  If the blade's sweep at that moment changes, change `CharacterModel.swing()` too: blood sprays along
-  it (section 9.12).
-- **Throw release:** the `0.36` key in `_throw` and `throw.set_meta(&"release", 0.36)`.
+- **Strike impact:** `impact` of its way in `SWINGS`, with the keys round it. If the blade's sweep at that moment changes, change
+  its `sweep` too: blood sprays along it (section 9.12).
+- **Throw release:** `THROW_LETS_GO`, and the `0.40` keys in `THROW`.
+- **An act of the arms** (`take`, `apply`, `seat`, `up` and the like): the key in its function, its `set_meta`, and the same key in `BODY`.
 - **Draw and stow swap:** the `0.38` in `_draw` (the hand's arc) and the `swap` metas.
 - **Gun up before a shot:** `CharacterModel.RAISE_SECONDS` and the `stance` Transition's `xfade_time`
   (0.22) in `make_tree()`, together.
@@ -2733,10 +2809,10 @@ looking at them. Every claim in this file was checked that way.
 - Whole clips (base poses, runs, acts, `hop`, `fall`) are shown exactly as baked, through the
   `AnimationPlayer` (`seek(time, true)`).
 - Reactions are added to a pose through the figure's `AnimationTree`, run by hand
-  (`callback_mode_process = MANUAL`, `advance()`): the aim for `fire_rifle`, standing for the rest.
-  This is how the game composes them.
+  (`callback_mode_process = MANUAL`, `advance()`): the aim for `fire_rifle`, kneeling for a `_low` one, standing for the rest.
+  This is how the game composes them. An act of the arms is shown with its `body_` clip, which is not for showing alone.
 - **Props:**
-  - the rifle for clips with `rifle` in the name, and for `hop`, `fall`, `land`, `hit_*` and `dodge`;
+  - the rifle for clips with `rifle` in the name, and for `hop`, `fall` and every reaction but a shot;
   - the weapon a strike, guard, draw or stow is for; the Shortsword for `melee` clips and the Greatsword for `great` ones;
   - a grenade in hand for throws.
 - Frames are spread over a loop, or from start to end of a one-shot. Ground lines are one cell
@@ -2893,8 +2969,8 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 
 - **Armor does not show**, and two units of one type look alike: each of the twelve types has a figure of its own
   (`MagicaVoxel/Characters/README.md`), and this one is left for whoever has none.
-- **No wounded idle**, no idle fidgets beyond breathing and drift, no
-  turn-in-place steps, no start or stop transitions on the run, no walk gait.
+- **No wounded idle**, no idle fidgets beyond breathing, shifting their weight and looking about, no
+  turn-in-place steps, no start to a run, no walk gait.
 - **No idle peeks.** XCOM 2's units in cover lean out for a look every one to five seconds while
   they have enemies in sight, and hold a peek whenever they are targeted. Here a figure leans out
   only for a shot that sees it leaning (section 9.13); one seen where it stands stays as it is.
@@ -2917,7 +2993,10 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 ### Rough edges
 
 - **Feet slide** when a figure turns on the spot (600° a second, no stepping).
-- **Hit flinches and the recoil are subtle** at the default zoom.
+- **An order given within two or three frames of a walk's end** cuts one cross-fade short with another, and the legs or a hand jump (8).
+- **A gun just off a hand, or a hand just in a body**, on some figures, as measured on all fourteen: aiming, the Guardian's left hand stops 3.7
+  voxels short of its place on the rifle; reloading, the left hand brushes the Breaker's head; the Marksman reloading behind low cover leans up to 2
+  voxels into it; stepping out to the left, the heavy machine gun goes into the hip of the widest.
 - **Hands drift off the rifle** during the 0.22 s base-pose cross-fades, which blend joint rotations.
 - **The left palm can stop up to a voxel short** of the foregrip where a pose is out of reach (0.15
   at most in the rifle's clips now).
@@ -2934,7 +3013,7 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 - **Step-outs are tuned for a one-tile sidestep**; a diagonal step blends two cycles; a long strafe
   would shuffle.
 - **Hops** use the same arc and pose for every height (a two-level drop and a one-level climb look
-  alike), and a walk's drop has no landing squash (only a fall does).
+  alike), and coming down in the middle of a walk only the back gives (`touch_down`).
 - **The hop and fall poses** let the rifle swing with the right hand (the left lets go).
 - **The draw and stow** blend two whole poses with the hand re-solved; the gun appears on the back at
   the swap.
@@ -3015,6 +3094,10 @@ but those in 15 ("Clipping here and there"), and nothing of any cover pose in an
 | A tree input plays nothing (the figure snaps to the rest pose) | a name in `base_poses()` with no clip of that name | add the clip in `make_library()` for every stance |
 | A figure's clip starts over as its speed is changed | setting an `AnimationTree`'s `callback_mode_process` restarts whatever it is playing | switch the tree's `process_mode` off and `advance()` it by hand, as `go_at()` does |
 | An arm twists 180° or bends backwards | the IK pole points to the wrong side | flip or rotate the pole (section 6.2's table) |
+| A hand or a gun leaps from one side of the body to the other as it goes past | `_clear()` takes it out by the nearest side, and that changes | `_swing_hand_by()` for a hand on its way, `still` for what is held through a pose that moves (6.3) |
+| Horns, a beard or a skirt jolt twice as far as the figure in a reaction | the clip was not made as a change from what has them already | `_added()` or `_change_from()` (6.7) |
+| A reaction stands a kneeling figure's legs wrong, or its feet leave the ground | its legs were bent for somebody standing | a `_low` clip, through `_standing_or_low()` |
+| A running leg snaps at the knee | it is at the very end of its reach, straight from one moment to the next | `_in_reach()` |
 | A kneeling knee points up | the leg's default pole is forward and up | pass `knee = Vector3(0, -1, 0.7)` (as `_crouch` does) |
 | Hands off the rifle in a new pose | out of reach (8-voxel arms) | bring the rifle closer to the shoulders, or check the foregrip; preview from the side and the front |
 | A hand or a weapon inside the head | the head is 9 voxels wide (x ±4.5), 8 tall from y 20, and reaches 4.5 ahead of its joint and 3.5 behind | place it by `_head_box` (6.3): raised fists 3 out from its side, a grip held beside it 0.7 to 2 out |
@@ -3052,7 +3135,7 @@ animated figures:
 | All 15 `CharacterModel._process`es | about 0.25 ms |
 | One `Postures` run (every 0.2 s) | 0.13 ms |
 | The skinned mesh | 552 vertices a figure |
-| The library | 158 clips, 1.5 MB, since the other guns; 40 figures' trees advance in about 0.4 ms (0.011 a figure), headless. Before them 56 clips, 545 KB (binary; the first figure's 537); 38 clips and 384 KB before the leans, the hunker, the reload and the medkit |
+| The library | 281 clips, 4.8 MB (5.9 to 7.3 for the unit types', 91 in all, where 256 clips took 53), since most are sampled at 60 a second (2027-01-01). The twelve load together in about 1.3 s, a tenth of a second or two more than before, and take 46 MB more memory; 40 figures' trees advance in about 0.65 ms, where it was 0.6. 158 clips and 1.5 MB with the other guns: 40 figures' trees advance in about 0.4 ms (0.011 a figure), headless. Before them 56 clips, 545 KB (binary; the first figure's 537); 38 clips and 384 KB before the leans, the hunker, the reload and the medkit |
 | A bake | a few seconds (the library itself about 80 ms) |
 | A death, breaking apart (`BoundaryMap.tscn`) | about 1.6 ms on its frame: the lumps cut 0.7, made 0.6, the gear 0.1; about 3.8 with blood, which stains the killing wound at once. Measured again on 2026-11-04, with blood, in that build: 4.1 to 4.8 ms with the first figure (82 to 85 lumps), 4.9 to 5.8 with the bigger one (105 to 116) |
 
@@ -3466,6 +3549,18 @@ mode, which starts whatever it is playing over, so a blow held for a shield had 
 again and compared with what it was, key by key: the 33 clips of melee weapons changed, and no other. Files: `HumanoidAnimations.gd`,
 `CharacterModel.gd`, `Unit.gd`.
 
+### Later: everything else (2027-01-01)
+
+Asked to do the same with every other animation. All but the melee clips, the hunker, lying down and the shields' holds were keyed afresh: idles look about
+and shift their weight, runs are flat out, throws step into it, reloads and medkits are snatched at rather than placed, shots kick
+from the feet up, hits whip the head, a winning squad leaves the ground, and whoever goes down reels on their knees first. Every table is run
+through now (`_flow()`; `_keyed()` is gone). New: what the back does with the arms (`BODY`, 17 clips, and the tree's `body`), `pull_up`, `touch_down`,
+and the `_low` reactions, since a flinch now bends the legs. Put right on the way: hands and guns that leapt round the body as it swayed
+(`_round()`, `_still()`), ornaments turned twice over in every reaction (`_change_from()`), and running knees that snapped (`_in_reach()`). Of the moments the
+game waits on only a throw's `release` moved (0.36 to 0.40). Six battles played through by the computer for both sides, up to 31 turns each, with the old clips and the new: the map and the battle agreed after every order, and a joint
+turned more than 75° in one frame 256 times in 106,000 frames, where it had been 1,095 in 118,000. Files:
+`HumanoidAnimations.gd`, `CharacterModel.gd`, `PreviewAnimations.gd`.
+
 ---
 
 ## 20. Glossary
@@ -3493,7 +3588,7 @@ again and compared with what it was, key by key: the 33 clips of melee weapons c
 | **Pose** | every bone's rotation plus root and hip offsets at one moment (`HumanoidAnimations.Pose`) |
 | **Posture** | how an idle figure stands: cover and facing, set by `Postures` |
 | **Prop** | a held or carried item's model (`Item.model`) |
-| **React** | an additive one-shot (`react` in the tree): fire, hit, dodge, land |
+| **React** | an additive one-shot (`react` in the tree): fire, hit, dodge, land, pulling up |
 | **Readiness** | what a figure has made ready: `NONE`, `AIM`, `MELEE`, `THROW`, `CHEER` |
 | **Rig voxels** | Godot's axes in voxel units, origin under the figure (section 4) |
 | **Socket** | a node under a `BoneAttachment3D` where a prop is put |

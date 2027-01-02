@@ -22,10 +22,16 @@ import make_greatcoats as greatcoats  # noqa: E402
 NAME = 'DwarfGuildgunner'
 
 
+def build():
+    m, rig = greatcoats.build('B')
+    dwarves.corners(m, '{end}{side}Hem', 6, -4, 3, 6, dwarves.dwarf.ROBE)
+    for x in (-3, 3):  # the foot of his hood, at the corners behind
+        m.put('Head', x, x, 2, 2, 17, 17, dwarves.dwarf.ROBE)
+    return m, rig
 
 
 def layout():
-    m, rig = greatcoats.build('B')
+    m, rig = build()
     return dwarves.layout('DWARF_GUILDGUNNER', """
 [code]Characters/DwarfGuildgunner.vox[/code]: the Dwarven Guilds' Guildgunner, in a coat and
 cape with a round beard, goggles on his cap and a young ram's horns
@@ -36,4 +42,4 @@ cape with a round beard, goggles on his cap and a young ram's horns
 
 
 if __name__ == '__main__':
-    dwarves.finish(NAME, greatcoats.build('B')[0], layout)
+    dwarves.finish(NAME, build()[0], layout)

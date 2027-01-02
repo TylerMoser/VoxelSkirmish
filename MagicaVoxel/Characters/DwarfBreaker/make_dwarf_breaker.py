@@ -22,12 +22,11 @@ import make_smiths as smiths  # noqa: E402
 NAME = 'DwarfBreaker'
 
 
-
-
 def build():
     m, rig = smiths.build('A')
     for x in range(-2, 3):  # what is left of a hood he has not got, under his beard
         m.recolor(x, -4, 17, smiths.dwarf.SKIN)
+    dwarves.corners(m, '{end}{side}Hem', 6, -4, 3, 6, smiths.dwarf.ROBE)
     return m, rig
 
 

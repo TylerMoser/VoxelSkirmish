@@ -27,6 +27,9 @@ def draw():
     m = proposals.great_helm()
     human.recast(m, human.BLACK, SHADOW, lambda bone, x, y, z: bone == 'Hat')
     human.recast(m, human.BLACK, human.LEATHER)  # the belt, seen through its buckle
+    for x in (-4, 4):  # two ends of the helm's trim that stuck out behind
+        m.cut(x, 5, 25)
+    human.dwarves.corners(m, '{end}{side}Hem', 5, -3, 3, 6, human.BLUE)
     return m
 
 

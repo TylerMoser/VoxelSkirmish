@@ -47,10 +47,10 @@ says them.
 
 **What a hit does is rolled** (the user's, 2026-12-29, as XCOM 2 does): any whole number from the weapon's damage less its
 `Weapon.spread` to its damage and that much more, each as likely. Every weapon's is 1, "for now", and so is
-`Grenade.spread`. So a Rifle does 3, 4 or 5.
+`Grenade.spread`. So a Rifle does 4, 5 or 6.
 
 - **Only the weapon's own damage** spreads, after what distance takes off it. Strength, Puncture, Blunt and a slam's +2 are
-  added to the roll, and doubling, a critical hit and a graze go by what that comes to: a Rifle's critical hits do 4, 6 or 7.
+  added to the roll, and doubling, a critical hit and a graze go by what that comes to: a Rifle's critical hits do 6, 7 or 9.
 - **A roll of less than 1 counts as 1**, before armor (the user's). Only the Light Machine Gun meets it, from 12 tiles
   off: 1, 1 or 2.
 - **Everyone hit has a roll of their own** (the user's): each round of a burst, everyone in a blast, everyone cleaved.

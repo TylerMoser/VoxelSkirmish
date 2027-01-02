@@ -59,7 +59,7 @@ const LEAN_STEP := 6.5
 ##   [code]hunker[/code] grip's x is out from the side of the head.
 ## - [code]left_pole[/code]: which way the left elbow goes.
 ## - [code]kick[/code]: how hard a shot kicks, the rifle's being 1, and [code]kick_for[/code]
-##   for how many seconds.
+##   for how many seconds; [code]brace[/code]: how wide and low it stands to take that, the rifle's being 1.
 ## - [code]reload[/code]: how long it takes to reload, and [code]seat[/code] when it is loaded;
 ##   the clip itself is in [method _reload] for the rifle and [method _reload_keys] for the rest,
 ##   and is timed to the gun's sound ([code]Docs/SOUND.md[/code]).
@@ -72,7 +72,7 @@ const GUNS := {
 		"wall": [Vector3(-1.2, 0.2, 3.2), Vector3(0.15, 1.0, 0.25), Vector3(0, 0, 1)],
 		"hunker": [Vector3(0.0, -3.0, 1.0), Vector3(0.0, 1.0, 0.05), Vector3(0, 0, 1)],
 		"left_pole": Vector3(1, -1, 0),
-		"kick": 1.0, "kick_for": 0.3,
+		"kick": 1.0, "kick_for": 0.34, "brace": 1.0,
 		"reload": 1.2, "seat": 0.78,
 	},
 	# In both hands, held out at arm's length.
@@ -82,14 +82,14 @@ const GUNS := {
 		"aim": Vector3(-0.5, 2.6, 6.2), "kneel_aim": Vector3(-0.5, 2.6, 6.2),
 		"crouch": [Vector3(-0.8, -0.2, 4.8), Vector3(0.15, 0.5, 0.85), Vector3.UP],
 		"wall": [Vector3(-1.0, -1.6, 4.0), Vector3(0.1, 0.8, 0.55), Vector3(0, 0.55, -0.8)],
-		"kick": 1.3, "kick_for": 0.26,
+		"kick": 1.3, "kick_for": 0.3, "brace": 0.8,
 		"reload": 1.25, "seat": 0.96,
 	},
 	&"shotgun": {
 		"scene": "res://Scenes/Props/Shotgun.tscn",
 		"aim": Vector3(-0.4, 1.8, 3.6), "kneel_aim": Vector3(-0.4, 1.8, 3.6),
 		"hunker": [Vector3(0.0, -3.0, 1.0), Vector3(-0.3, 1.0, 0.05), Vector3(0, 0, 1)],
-		"kick": 2.6, "kick_for": 0.42,
+		"kick": 2.6, "kick_for": 0.46, "brace": 1.15,
 		"reload": 1.8, "seat": 1.5,
 	},
 	# Its barrel is long: held steeper wherever there is cover right in front.
@@ -100,13 +100,13 @@ const GUNS := {
 		"crouch": [Vector3(-1.4, -0.8, 3.4), Vector3(0.4, 0.85, 0.35), Vector3(-0.3, 0, 1)],
 		"wall": [Vector3(-1.2, 0.0, 3.4), Vector3(0.15, 1.0, 0.1), Vector3(0, 0, 1)],
 		"hunker": [Vector3(0.0, -2.5, 1.0), Vector3(-0.35, 0.8, -0.6), Vector3(0, 0.6, 0.8)],
-		"kick": 2.8, "kick_for": 0.5,
+		"kick": 2.8, "kick_for": 0.56, "brace": 1.1,
 		"reload": 1.35, "seat": 0.97,
 	},
 	&"lmg": {
 		"scene": "res://Scenes/Props/LightMachineGun.tscn",
 		"hunker": [Vector3(0.0, -3.0, 1.0), Vector3(-0.3, 1.0, 0.05), Vector3(0, 0, 1)],
-		"kick": 1.1, "kick_for": 0.16,
+		"kick": 1.1, "kick_for": 0.16, "brace": 1.2,
 		"reload": 1.6, "seat": 1.02,
 	},
 	# Too big for the shoulder: held low beside the right hip, whatever it is doing, the
@@ -119,7 +119,7 @@ const GUNS := {
 		"wall": [Vector3(-6.6, -1.0, 3.0), Vector3(-0.08, 1.0, 0.12), Vector3(0, 0.1, -1)],
 		"hunker": [Vector3(-1.2, -3.0, 1.0), Vector3(-0.15, 0.8, -0.6), Vector3(0, 0.6, 0.8)],
 		"left_pole": Vector3(1, -0.6, -0.4),
-		"kick": 1.5, "kick_for": 0.18,
+		"kick": 1.5, "kick_for": 0.18, "brace": 1.35,
 		"reload": 1.9, "seat": 1.4,
 	},
 }
@@ -502,6 +502,156 @@ const PARRY_FOR := 0.75
 ## between them.
 const HANDS_APART := 4.0
 const HANDS_LEAST := 2.5
+## Seconds each way of standing about goes round in: its weight over to one side, over to the other and back.
+const STAND_FOR := 4.8
+const CROUCH_FOR := 5.6
+const WALL_FOR := 5.2
+## Seconds a look from side to side takes on overwatch.
+const SCAN_FOR := 4.0
+## The cheer, run through by [method _flow]: [code]time, (how far down at the knees, twist to the left, lean),
+## (how far up the weapon is, and the empty fist)[/code]. It leaves the ground at [constant CHEER_LEAPS] and is back at
+## [constant CHEER_LANDS], [constant CHEER_HEIGHT] voxels up between.
+const CHEER := [
+	[0.00, Vector3(2.4, -10.0, 9.0), Vector2(0.10, 0.30)],
+	[0.10, Vector3(2.8, -12.0, 11.0), Vector2(0.00, 0.20)],
+	[0.24, Vector3(-0.2, 4.0, -4.0), Vector2(0.75, 0.60)],
+	[0.42, Vector3(0.3, 12.0, -8.0), Vector2(1.15, 0.90)],
+	[0.66, Vector3(0.4, 6.0, 0.0), Vector2(0.90, 0.70)],
+	[0.76, Vector3(2.3, 2.0, 8.0), Vector2(0.55, 0.50)],
+	[0.90, Vector3(0.7, 10.0, -3.0), Vector2(1.10, 0.95)],
+	[1.02, Vector3(1.2, 4.0, 2.0), Vector2(0.70, 0.60)],
+	[1.30, Vector3(2.4, -10.0, 9.0), Vector2(0.10, 0.30)],
+]
+const CHEER_LEAPS := 0.24
+const CHEER_LANDS := 0.66
+const CHEER_HEIGHT := 3.6
+## A throw, keyed as the blows are ([constant SWINGS]) and run through without stopping, so that the hand is at its
+## fastest as it lets go at [constant THROW_LETS_GO]; left-handed, so wound up to the left, and the right foot steps.
+## The first key is the ready pose, and the last that again:
+##
+## - [code]body[/code]: [code](forward, twist to the left, lean), (aside to the left, down, tilt to the right)[/code];
+## - [code]feet[/code]: [code]left, right, (toes of each down, in degrees)[/code];
+## - [code]hand[/code]: where the left hand is in the chest's space, and how much further out, as a share of how far out
+##   the side of the head is;
+## - [code]other[/code]: how far out ahead (up to 1) or drawn back (down to -1) what is in the right hand is.
+const THROW := {
+	"body": [
+		[0.00, Vector3(-0.3, 10.0, 2.0), Vector3(0.0, 0.0, 0.0)],
+		[0.20, Vector3(-2.6, 48.0, -8.0), Vector3(0.9, 0.5, -8.0)],
+		[0.26, Vector3(-2.8, 52.0, -9.0), Vector3(1.0, 0.6, -9.0)],
+		[0.40, Vector3(2.0, -20.0, 13.0), Vector3(-0.3, 0.8, 6.0)],
+		[0.52, Vector3(3.2, -46.0, 25.0), Vector3(-0.8, 1.6, 9.0)],
+		[0.63, Vector3(3.0, -42.0, 22.0), Vector3(-0.7, 1.4, 8.0)],
+		[0.92, Vector3(-0.3, 10.0, 2.0), Vector3(0.0, 0.0, 0.0)],
+	],
+	"feet": [
+		[0.00, Vector3(2.4, 0.0, -2.4), Vector3(-2.2, 0.0, 2.6), Vector2(0, 0)],
+		[0.11, Vector3(2.4, 0.0, -2.4), Vector3(-2.2, 0.0, 2.4), Vector2(0, 0)],
+		[0.23, Vector3(2.4, 0.0, -2.4), Vector3(-2.2, 2.2, 3.2), Vector2(0, -16)],
+		[0.32, Vector3(2.4, 0.0, -2.4), Vector3(-2.4, 0.0, 5.0), Vector2(18, 0)],
+		[0.50, Vector3(2.4, 0.0, -1.4), Vector3(-2.4, 0.0, 5.0), Vector2(36, 0)],
+		[0.64, Vector3(2.4, 0.0, -1.4), Vector3(-2.4, 0.0, 5.0), Vector2(32, 0)],
+		[0.75, Vector3(2.4, 0.0, -2.0), Vector3(-2.3, 1.2, 3.8), Vector2(10, -6)],
+		[0.85, Vector3(2.4, 0.0, -2.4), Vector3(-2.2, 0.0, 2.6), Vector2(0, 0)],
+	],
+	"hand": [
+		[0.00, Vector3(3.2, 1.5, 3.4), 0.0],
+		[0.10, Vector3(3.0, 4.6, 2.4), 0.8],
+		[0.20, Vector3(1.5, 7.2, -4.2), 1.0],
+		[0.26, Vector3(1.8, 6.8, -5.0), 1.0],
+		[0.34, Vector3(2.2, 9.4, -0.8), 1.0],
+		[0.40, Vector3(2.0, 9.0, 3.5), 1.0],
+		[0.48, Vector3(1.6, 4.0, 7.0), 0.4],
+		[0.57, Vector3(-1.0, -2.0, 5.8), 0.0],
+		[0.66, Vector3(-1.4, -2.6, 5.0), 0.0],
+		[0.92, Vector3(3.2, 1.5, 3.4), 0.0],
+	],
+	"other": [[0.00, 0.0], [0.22, 1.0], [0.28, 1.0], [0.48, -1.0], [0.62, -0.9], [0.92, 0.0]],
+}
+const THROW_LETS_GO := 0.4
+## What the body does with what one arm, or both, are about, for every clip that keys those alone: each
+## [code]time, (lean, twist to the left, tilt to the right)[/code] in degrees, run through by [method _flow] and added to
+## however the figure stands ([method _with_body]). It turns from the hand that reaches back, goes in behind the one that
+## is thrust out, and is knocked by what is slammed home. The times are those of the clip's own keys.
+const BODY := {
+	&"use_medkit": [
+		[0.00, Vector3.ZERO], [0.22, Vector3(-2, 14, -5)], [0.29, Vector3(-2, 13, -5)], [0.58, Vector3(13, -18, 3)],
+		[0.70, Vector3(7, -12, 2)], [0.82, Vector3(13, -17, 3)], [0.96, Vector3(9, -12, 2)], [1.18, Vector3(0, 9, -4)],
+		[1.40, Vector3.ZERO],
+	],
+	&"use_medkit_self": [
+		[0.00, Vector3.ZERO], [0.22, Vector3(-2, 14, -5)], [0.29, Vector3(-2, 13, -5)], [0.58, Vector3(11, -3, 0)],
+		[0.70, Vector3(3, 0, 0)], [0.82, Vector3(12, -4, 0)], [0.96, Vector3(6, -2, 0)], [1.18, Vector3(0, 9, -4)],
+		[1.40, Vector3.ZERO],
+	],
+	&"toss_medkit": [
+		[0.00, Vector3.ZERO], [0.22, Vector3(-2, 14, -5)], [0.40, Vector3(7, 24, -8)], [0.60, Vector3(2, -18, 4)],
+		[0.73, Vector3(-7, -25, 6)], [0.82, Vector3(-6, -23, 5)], [1.05, Vector3.ZERO],
+	],
+	&"point_out": [
+		[0.00, Vector3.ZERO], [0.18, Vector3(-5, 17, -3)], [0.32, Vector3(3, -22, 4)], [0.37, Vector3(3, -22, 4)],
+		[0.47, Vector3(0, -10, 2)], [0.57, Vector3(4, -24, 4)], [0.86, Vector3(2, -18, 3)], [1.15, Vector3.ZERO],
+	],
+	&"stabilize": [
+		[0.00, Vector3.ZERO], [0.22, Vector3(-3, 5, 0)], [0.36, Vector3(11, -8, 2)], [0.44, Vector3(9, -7, 2)],
+		[0.64, Vector3(0, 0, 0)], [0.76, Vector3(17, -12, 3)], [0.94, Vector3(16, -11, 3)], [1.35, Vector3.ZERO],
+	],
+	&"devote": [
+		[0.00, Vector3.ZERO], [0.18, Vector3(-6, 10, -3)], [0.30, Vector3(10, -4, 0)], [0.50, Vector3(16, -6, 0)],
+		[0.72, Vector3(17, -6, 0)], [1.00, Vector3(-12, 8, -4)], [1.38, Vector3(-16, 10, -5)], [1.75, Vector3.ZERO],
+	],
+	&"pump_shotgun": [
+		[0.00, Vector3.ZERO], [0.40, Vector3.ZERO], [0.51, Vector3(-3, 9, -3)], [0.57, Vector3(-3, 9, -3)],
+		[0.65, Vector3(4, -5, 2)], [0.82, Vector3.ZERO], [0.95, Vector3.ZERO],
+	],
+	&"raise_shield": [
+		[0.00, Vector3.ZERO], [0.05, Vector3(-2, 6, 0)], [0.17, Vector3(5, -16, 3)], [0.24, Vector3(4, -13, 2)],
+		[0.42, Vector3.ZERO],
+	],
+	&"take_shield": [
+		[0.00, Vector3.ZERO], [0.15, Vector3(-4, 16, -6)], [0.34, Vector3(5, -14, 3)], [0.40, Vector3(4, -11, 2)],
+		[0.56, Vector3.ZERO],
+	],
+	&"stow_shield": [
+		[0.00, Vector3.ZERO], [0.26, Vector3(-4, 16, -6)], [0.32, Vector3(-4, 15, -5)], [0.50, Vector3.ZERO],
+	],
+	&"change_weapon": [
+		[0.00, Vector3.ZERO], [0.07, Vector3(5, 5, 0)], [0.24, Vector3(-5, -18, 6)], [0.30, Vector3(-5, -17, 6)],
+		[0.46, Vector3(6, 7, -2)], [0.60, Vector3.ZERO],
+	],
+	&"reload_rifle": [
+		[0.00, Vector3.ZERO], [0.17, Vector3(-5, -5, 3)], [0.27, Vector3(5, -4, 2)], [0.42, Vector3(4, 10, -6)],
+		[0.54, Vector3(7, 14, -7)], [0.72, Vector3(3, -1, 0)], [0.78, Vector3(9, -8, 3)], [0.90, Vector3(2, -2, 1)],
+		[1.02, Vector3(-3, 0, 0)], [1.20, Vector3.ZERO],
+	],
+	&"reload_pistol": [
+		[0.00, Vector3.ZERO], [0.14, Vector3(-4, -4, 2)], [0.32, Vector3(6, 13, -6)], [0.48, Vector3(3, 0, 0)],
+		[0.56, Vector3(9, -7, 2)], [0.68, Vector3(3, -2, 0)], [0.88, Vector3(4, -8, 2)], [0.96, Vector3(-3, 7, -2)],
+		[1.10, Vector3.ZERO], [1.25, Vector3.ZERO],
+	],
+	&"reload_shotgun": [
+		[0.00, Vector3.ZERO], [0.24, Vector3(6, 13, -6)], [0.42, Vector3(3, 0, 0)], [0.54, Vector3(8, -7, 2)],
+		[0.76, Vector3(6, 13, -6)], [0.92, Vector3(3, 0, 0)], [1.02, Vector3(8, -7, 2)], [1.22, Vector3(0, -3, 0)],
+		[1.29, Vector3(0, -3, 0)], [1.38, Vector3(-3, 9, -3)], [1.50, Vector3(6, -7, 2)], [1.66, Vector3.ZERO],
+		[1.80, Vector3.ZERO],
+	],
+	&"reload_sniper": [
+		[0.00, Vector3.ZERO], [0.14, Vector3(-4, -5, 3)], [0.34, Vector3(6, 13, -7)], [0.55, Vector3(7, 13, -7)],
+		[0.86, Vector3(2, -1, 0)], [0.97, Vector3(9, -8, 3)], [1.02, Vector3(7, -4, 1)], [1.08, Vector3(3, 6, -3)],
+		[1.22, Vector3.ZERO], [1.35, Vector3.ZERO],
+	],
+	&"reload_lmg": [
+		[0.00, Vector3.ZERO], [0.16, Vector3(4, -7, 2)], [0.30, Vector3(0, 10, -4)], [0.50, Vector3(7, 15, -7)],
+		[0.66, Vector3(7, 15, -7)], [0.82, Vector3(3, 4, -2)], [1.02, Vector3(8, -10, 3)], [1.18, Vector3(3, -4, 1)],
+		[1.28, Vector3(-3, 9, -2)], [1.44, Vector3.ZERO], [1.60, Vector3.ZERO],
+	],
+	&"reload_hmg": [
+		[0.00, Vector3.ZERO], [0.17, Vector3(4, -4, 0)], [0.32, Vector3(-4, 4, -2)], [0.52, Vector3(6, -6, 2)],
+		[0.70, Vector3(1, 10, -4)], [0.88, Vector3(6, 15, -7)], [0.98, Vector3(6, 15, -7)], [1.18, Vector3(4, -6, 2)],
+		[1.30, Vector3(-3, 2, 0)], [1.40, Vector3(6, -6, 2)], [1.49, Vector3(5, -5, 2)], [1.72, Vector3.ZERO],
+		[1.90, Vector3.ZERO],
+	],
+}
 ## The stances, and the base poses (loops) every one of them has. A base pose
 ## is what a character holds between actions; see [method make_tree].
 const STANCES: Array[StringName] = [
@@ -553,11 +703,14 @@ const SOFT: Array[String] = ["Flap", "Hem", "Beard", "Tail"]
 ## ([method _lies]): nothing nearer ever leaves the tile, however it is turned.
 const LIES_WITHIN := 0.45
 ## Added to whatever the base pose is doing, as a change to it:
-## [code]react[/code] in the tree. These key only the bones they move.
+## [code]react[/code] in the tree. These key only the bones they move. One with a [code]_low[/code] of its own is for
+## somebody standing, its feet kept where they are, and the other, from the waist up, for somebody on one knee or on
+## its way somewhere, whose legs would be bent wrong by it.
 const REACTS: Array[StringName] = [
 	&"fire_rifle", &"hit_front", &"hit_back", &"dodge", &"land",
 	&"fire_pistol", &"fire_shotgun", &"fire_sniper", &"fire_lmg", &"fire_hmg", &"block",
-	&"stagger", &"shove", &"rocked_left", &"rocked_right", &"rocked_down", &"sway",
+	&"stagger", &"shove", &"rocked_left", &"rocked_right", &"rocked_down", &"sway", &"touch_down", &"pull_up",
+	&"hit_front_low", &"hit_back_low", &"dodge_low", &"block_low", &"land_low", &"pull_up_low",
 ]
 ## The bones the additive reactions move, and the bones a hop moves.
 const UPPER_BODY: Array[StringName] = [&"Spine", &"Chest", &"Neck", &"Head"]
@@ -588,7 +741,10 @@ const LOW_TOP := 16.0
 const HIGH_FACE := 7.0
 const LEVEL_VOXEL := 0.0625
 ## How many moments of a clip it is looked at to see how far into its cover it reaches.
-const COVER_LOOKS := 5
+const COVER_LOOKS := 9
+const BOTH_ARMS: Array[StringName] = [
+	&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", &"RightUpperArm", &"RightLowerArm", &"RightHand",
+]
 const LEGS: Array[StringName] = [
 	&"Hips", &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot",
 ]
@@ -625,6 +781,8 @@ var _hang := {}
 ## [constant HAND_ROOM]: what a hand is kept out of ([method _clear]). Empty
 ## unless the layout names its [code]keep_clear[/code] bones.
 var _keep_clear := {}
+## Poses that others hold things by ([method _still], [method _aimed]), by what they are of.
+var _stills := {}
 ## Bone -> the middles of its voxels in its own space, in voxels, worked out as they are
 ## first asked for ([method _into_cover]).
 var _middles := {}
@@ -696,37 +854,36 @@ static func _of(gun: StringName, what: String) -> Variant:
 func make_library() -> AnimationLibrary:
 	var library := AnimationLibrary.new()
 	for stance in STANCES:
-		library.add_animation(StringName("stand_%s" % stance), _loop(2.4, _stand.bind(stance)))
-		library.add_animation(StringName("crouch_%s" % stance), _loop(2.8, _behind(2.8, _crouch.bind(stance, false), true, false)))
-		library.add_animation(StringName("wall_%s" % stance), _loop(2.6, _behind(2.6, _wall.bind(stance), false, true)))
+		library.add_animation(StringName("stand_%s" % stance), _loop(STAND_FOR, _stand.bind(stance)))
+		library.add_animation(StringName("crouch_%s" % stance), _loop(CROUCH_FOR, _behind(CROUCH_FOR, _crouch.bind(stance, false), true, false)))
+		library.add_animation(StringName("wall_%s" % stance), _loop(WALL_FOR, _behind(WALL_FOR, _wall.bind(stance), false, true)))
 		library.add_animation(StringName("hunker_%s" % stance), _loop(3.2, _behind(3.2, _hunker.bind(stance), true, true)))
 		for lean: Array in LEANS:
-			library.add_animation(StringName("wall_lean_%s_%s" % [lean[0], stance]), _lean(2.6, _behind(2.6, _wall.bind(stance, lean[1]), false, true)))
-			library.add_animation(StringName("crouch_lean_%s_%s" % [lean[0], stance]), _lean(2.8, _behind(2.8, _crouch.bind(stance, false, lean[1]), true, false)))
+			library.add_animation(StringName("wall_lean_%s_%s" % [lean[0], stance]), _lean(WALL_FOR, _behind(WALL_FOR, _wall.bind(stance, lean[1]), false, true)))
+			library.add_animation(StringName("crouch_lean_%s_%s" % [lean[0], stance]), _lean(CROUCH_FOR, _behind(CROUCH_FOR, _crouch.bind(stance, false, lean[1]), true, false)))
 		library.add_animation(StringName("ready_throw_%s" % stance), _loop(2.0, _throw.bind(stance, -1.0)))
-		library.add_animation(StringName("cheer_%s" % stance), _loop(1.0, _cheer.bind(stance)))
+		library.add_animation(StringName("cheer_%s" % stance), _loop(float(CHEER[-1][0]), _cheer.bind(stance), SWING_FPS))
 		library.add_animation(StringName("guard_%s" % stance), _loop(2.4, _guard.bind(stance)))
 		library.add_animation(StringName("guard_low_%s" % stance), _loop(2.8, _guard_low.bind(stance)))
-		var run := _loop(_cycle(), _run.bind(stance))
+		var run := _loop(_cycle(), _run.bind(stance), SWING_FPS)
 		run.set_meta(&"speed", RUN_SPEED)
 		library.add_animation(StringName("run_%s" % stance), run)
-		var throw := _once(0.8, _throw.bind(stance, 1.0))
-		throw.set_meta(&"release", 0.36)
+		var throw := _once(float(THROW.body[-1][0]), _throw.bind(stance, 1.0), [], SWING_FPS)
+		throw.set_meta(&"release", THROW_LETS_GO)
 		library.add_animation(StringName("throw_%s" % stance), throw)
 	for gun: StringName in GUNS:
 		library.add_animation(StringName("aim_%s" % gun), _loop(3.0, _aim.bind(gun, 0.0)))
-		library.add_animation(StringName("overwatch_%s" % gun), _loop(4.0, _aim.bind(gun, 1.0)))
-		library.add_animation(StringName("overwatch_crouch_%s" % gun), _loop(4.0, _behind(4.0, _crouch.bind(gun, true), true, false)))
-		library.add_animation(StringName("back_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(0, -1))))
-		library.add_animation(StringName("strafe_left_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(1, 0))))
-		library.add_animation(StringName("strafe_right_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(-1, 0))))
-		var reload := _once(_of(gun, "reload"), _reload if gun == &"rifle" else _reload_gun.bind(gun), ARMS_AND_HEAD)
+		library.add_animation(StringName("overwatch_%s" % gun), _loop(SCAN_FOR, _aim.bind(gun, 1.0)))
+		library.add_animation(StringName("overwatch_crouch_%s" % gun), _loop(SCAN_FOR, _behind(SCAN_FOR, _crouch.bind(gun, true), true, false)))
+		library.add_animation(StringName("back_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(0, -1)), SWING_FPS))
+		library.add_animation(StringName("strafe_left_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(1, 0)), SWING_FPS))
+		library.add_animation(StringName("strafe_right_%s" % gun), _loop(_cycle(), _step.bind(gun, Vector2(-1, 0)), SWING_FPS))
+		var reload := _once(_of(gun, "reload"), _reload if gun == &"rifle" else _reload_gun.bind(gun), ARMS_AND_HEAD, SWING_FPS)
 		reload.set_meta(&"seat", _of(gun, "seat"))
 		library.add_animation(StringName("reload_%s" % gun), reload)
-		var kick_for: float = _of(gun, "kick_for")
 		library.add_animation(
-			StringName("fire_%s" % gun), _once(kick_for, _fire.bind(float(_of(gun, "kick")), kick_for), UPPER_BODY))
-	var pump := _once(0.95, _pump, LEFT_ARM)
+			StringName("fire_%s" % gun), _once(_of(gun, "kick_for"), _fire.bind(gun), UPPER_BODY + BOTH_ARMS + LEGS, SWING_FPS))
+	var pump := _once(0.95, _pump, LEFT_ARM, SWING_FPS)
 	pump.set_meta(&"rack", 0.42)
 	library.add_animation(&"pump_shotgun", pump)
 	for way: StringName in SWINGS:
@@ -744,26 +901,26 @@ func make_library() -> AnimationLibrary:
 		library.add_animation(StringName("strike_%s" % blade), _strike_clip(blade))
 	library.add_animation(&"hop", _loop(0.5, _hop))
 	library.add_animation(&"fall", _loop(0.6, _fall))
-	var change := _once(0.6, _change, ARMS_AND_HEAD)
+	var change := _once(0.6, _change, ARMS_AND_HEAD, SWING_FPS)
 	change.set_meta(&"swap", 0.26)
 	library.add_animation(&"change_weapon", change)
 	for on_self in [false, true]:
-		var medkit := _once(1.4, _medkit.bind(on_self), LEFT_ARM)
+		var medkit := _once(1.4, _medkit.bind(on_self), LEFT_ARM, SWING_FPS)
 		medkit.set_meta(&"take", 0.24)
 		medkit.set_meta(&"apply", 0.58)
 		medkit.set_meta(&"stow", 1.18)
 		library.add_animation(&"use_medkit_self" if on_self else &"use_medkit", medkit)
-	var toss := _once(1.05, _toss_medkit, LEFT_ARM)
+	var toss := _once(1.05, _toss_medkit, LEFT_ARM, SWING_FPS)
 	toss.set_meta(&"take", 0.24)
 	toss.set_meta(&"release", 0.6)
 	library.add_animation(&"toss_medkit", toss)
-	var point := _once(1.15, _point_out, LEFT_ARM)
+	var point := _once(1.15, _point_out, LEFT_ARM, SWING_FPS)
 	point.set_meta(&"up", 0.32)
 	library.add_animation(&"point_out", point)
-	var tend := _once(1.35, _stabilize, LEFT_ARM)
+	var tend := _once(1.35, _stabilize, LEFT_ARM, SWING_FPS)
 	tend.set_meta(&"apply", 0.86)
 	library.add_animation(&"stabilize", tend)
-	var vow := _once(1.75, _devote, LEFT_ARM)
+	var vow := _once(1.75, _devote, LEFT_ARM, SWING_FPS)
 	vow.set_meta(&"rises", 0.72)
 	vow.set_meta(&"raised", 1.02)
 	library.add_animation(&"devote", vow)
@@ -772,27 +929,35 @@ func make_library() -> AnimationLibrary:
 	for shield: StringName in SHIELDS:
 		for pose in SHIELD_POSES:
 			library.add_animation(StringName("%s_%s" % [pose, shield]), _loop_of(2.4, _hold_shield.bind(shield, pose), LEFT_ARM))
-	var raise := _once(0.42, _raise, LEFT_ARM)
+	var raise := _once(0.42, _raise, LEFT_ARM, SWING_FPS)
 	raise.set_meta(&"up", 0.18)
 	library.add_animation(&"raise_shield", raise)
-	var take := _once(0.56, _take_shield, LEFT_ARM)
+	var take := _once(0.56, _take_shield, LEFT_ARM, SWING_FPS)
 	take.set_meta(&"swap", 0.15)
 	take.set_meta(&"up", 0.34)
 	library.add_animation(&"take_shield", take)
-	var put_back := _once(0.5, _stow_shield, LEFT_ARM)
+	var put_back := _once(0.5, _stow_shield, LEFT_ARM, SWING_FPS)
 	put_back.set_meta(&"swap", 0.26)
 	library.add_animation(&"stow_shield", put_back)
-	library.add_animation(&"block", _once(0.4, _block, UPPER_BODY + LEFT_ARM))
-	library.add_animation(&"hit_front", _once(0.42, _hit.bind(-1.0), UPPER_BODY))
-	library.add_animation(&"hit_back", _once(0.42, _hit.bind(1.0), UPPER_BODY))
-	library.add_animation(&"dodge", _once(0.4, _dodge, UPPER_BODY))
-	library.add_animation(&"land", _once(0.5, _land, UPPER_BODY + LEGS))
-	library.add_animation(&"stagger", _once(1.1, _stagger, UPPER_BODY + LEGS))
-	library.add_animation(&"shove", _once(0.55, _shove, UPPER_BODY + LEGS))
-	library.add_animation(&"rocked_left", _once(0.5, _rocked.bind(1.0), UPPER_BODY + LEGS))
-	library.add_animation(&"rocked_right", _once(0.5, _rocked.bind(-1.0), UPPER_BODY + LEGS))
-	library.add_animation(&"rocked_down", _once(0.5, _rocked.bind(0.0), UPPER_BODY + LEGS))
-	library.add_animation(&"sway", _once(0.5, _sway, UPPER_BODY + LEGS))
+	for low: bool in [false, true]:
+		var more := "_low" if low else ""
+		var moved: Array[StringName] = UPPER_BODY if low else UPPER_BODY + LEGS
+		library.add_animation(StringName("block" + more), _once(0.5, _block.bind(low), moved + LEFT_ARM, SWING_FPS))
+		library.add_animation(StringName("hit_front" + more), _once(0.55, _hit.bind(-1.0, low), moved, SWING_FPS))
+		library.add_animation(StringName("hit_back" + more), _once(0.55, _hit.bind(1.0, low), moved, SWING_FPS))
+		library.add_animation(StringName("dodge" + more), _once(0.52, _dodge.bind(low), moved, SWING_FPS))
+		library.add_animation(StringName("land" + more), _once(0.6, _land.bind(low), moved, SWING_FPS))
+		library.add_animation(StringName("pull_up" + more), _once(0.5, _pull_up.bind(low), moved))
+	library.add_animation(&"touch_down", _once(0.32, _added.bind(_touch_down), UPPER_BODY, SWING_FPS))
+	library.add_animation(&"stagger", _once(1.1, _added.bind(_stagger), UPPER_BODY + LEGS))
+	library.add_animation(&"shove", _once(0.55, _added.bind(_shove), UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_left", _once(0.5, _added.bind(_rocked.bind(1.0)), UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_right", _once(0.5, _added.bind(_rocked.bind(-1.0)), UPPER_BODY + LEGS))
+	library.add_animation(&"rocked_down", _once(0.5, _added.bind(_rocked.bind(0.0)), UPPER_BODY + LEGS))
+	library.add_animation(&"sway", _once(0.5, _added.bind(_sway), UPPER_BODY + LEGS))
+	for what: StringName in BODY:
+		var with_body := _once(float(BODY[what][-1][0]), _added.bind(_with_body.bind(what)), UPPER_BODY, SWING_FPS)
+		library.add_animation(StringName("body_%s" % what), with_body)
 	return library
 
 
@@ -806,11 +971,11 @@ func _add_down(library: AnimationLibrary, with: StringName) -> void:
 	library.add_animation(StringName("down_%s" % with), down)
 	for fall in FALLS:
 		var keys := _fall_keys(fall, lying)
-		var clip := _once(keys[-1][0] + 0.06, func(time: float) -> Pose: return _off_the_ground(_between(keys, time)))
+		var clip := _once(keys[-1][0] + 0.06, func(time: float) -> Pose: return _off_the_ground(_between(keys, time)), [], SWING_FPS)
 		clip.set_meta(&"lands", 0.3 if fall == &"fall_low" else 0.42)
 		library.add_animation(StringName("%s_%s" % [fall, with]), clip)
 	var rising := _rise_keys(with, lying)
-	var rise := _once(RISE_FOR, func(time: float) -> Pose: return _off_the_ground(_between(rising, time)))
+	var rise := _once(RISE_FOR, func(time: float) -> Pose: return _off_the_ground(_between(rising, time)), [], SWING_FPS)
 	rise.set_meta(&"kneels", KNEELS)
 	library.add_animation(StringName("get_up_%s" % with), rise)
 
@@ -852,6 +1017,8 @@ func _strike_clip(blade: StringName) -> Animation:
 ## - [code]left[/code]: a one-shot over the left arm alone (filtered to
 ##   [constant LEFT_ARM]), picked by [code]left_pick[/code]: using a medkit, working a pump,
 ##   raising a shield, taking it off the back and putting it there.
+## - [code]body[/code]: a one-shot added to all that, picked by [code]body_pick[/code]: how the back goes with
+##   whatever [code]upper[/code] or [code]left[/code] is playing ([constant BODY]).
 ## - [code]react[/code]: a one-shot added to everything else, picked by
 ##   [code]react_pick[/code]: firing, a flinch, landing, reeling, being knocked back.
 func make_tree() -> AnimationNodeBlendTree:
@@ -968,13 +1135,23 @@ func make_tree() -> AnimationNodeBlendTree:
 	tree.connect_node(&"left", 0, &"shield")
 	tree.connect_node(&"left", 1, &"left_pick")
 
+	# The body going with what the arms are about, added to however it stands.
+	_picker(tree, &"body_pick", bodies(), Vector2(1700.0, 1650.0))
+	var body := AnimationNodeOneShot.new()
+	body.mix_mode = AnimationNodeOneShot.MIX_MODE_ADD
+	body.fadein_time = 0.05
+	body.fadeout_time = 0.15
+	tree.add_node(&"body", body, Vector2(2030.0, 200.0))
+	tree.connect_node(&"body", 0, &"left")
+	tree.connect_node(&"body", 1, &"body_pick")
+
 	_picker(tree, &"react_pick", REACTS, Vector2(1500.0, 450.0))
 	var react := AnimationNodeOneShot.new()
 	react.mix_mode = AnimationNodeOneShot.MIX_MODE_ADD
 	react.fadein_time = 0.03
 	react.fadeout_time = 0.12
 	tree.add_node(&"react", react, Vector2(2100.0, 200.0))
-	tree.connect_node(&"react", 0, &"left")
+	tree.connect_node(&"react", 0, &"body")
 	tree.connect_node(&"react", 1, &"react_pick")
 
 	tree.connect_node(&"output", 0, &"react")
@@ -1011,6 +1188,14 @@ static func acts() -> Array[StringName]:
 		for fall in FALLS:
 			clips.append(StringName("%s_%s" % [fall, with]))
 		clips.append(StringName("get_up_%s" % with))
+	return clips
+
+
+## Every clip of the tree's [code]body[/code], each [code]body_[/code] and the clip it goes with.
+static func bodies() -> Array[StringName]:
+	var clips: Array[StringName] = []
+	for what: StringName in BODY:
+		clips.append(StringName("body_%s" % what))
 	return clips
 
 
@@ -1052,8 +1237,8 @@ func _picker(tree: AnimationNodeBlendTree, name: StringName, names: Array[String
 
 ## A looping animation [param length] seconds long, sampled from
 ## [param pose_at], a function of the time.
-func _loop(length: float, pose_at: Callable) -> Animation:
-	var animation := _sample(length, pose_at, [])
+func _loop(length: float, pose_at: Callable, fps := FPS) -> Animation:
+	var animation := _sample(length, pose_at, [], fps)
 	animation.loop_mode = Animation.LOOP_LINEAR
 	return animation
 
@@ -1125,24 +1310,9 @@ func _sample(length: float, pose_at: Callable, only: Array[StringName], fps := F
 	return animation
 
 
-## Where [param keys] are at [param time]: each key is [code][time, value][/code],
-## in order, and the value eases from one key to the next. Values are floats
-## or vectors.
-static func _keyed(keys: Array, time: float) -> Variant:
-	if time <= keys[0][0]:
-		return keys[0][1]
-	for index in range(1, keys.size()):
-		if time <= keys[index][0]:
-			var from: Array = keys[index - 1]
-			var to: Array = keys[index]
-			var along := smoothstep(0.0, 1.0, (time - from[0]) / maxf(to[0] - from[0], 0.0001))
-			return lerp(from[1], to[1], along)
-	return keys[-1][1]
-
-
-## Where part [param part] of [param keys] is at [param time], the keys as [method _keyed] has them but
-## with several values each, and run through without stopping. [method _keyed] comes to rest at every key, which
-## is right for a hand that goes somewhere and does something there, and would stop a blow in the air as it landed.
+## Where part [param part] of [param keys] is at [param time]: each key is [code][time, value, ...][/code], in order, and
+## they are run through without stopping. To come to rest at every key is right for a hand that goes somewhere
+## and does something there, and would stop a blow in the air as it landed.
 ## Here only a key where a value turns back, or stays, is a rest; one it passes on its way it goes through at
 ## the pace of the quicker side of it. It never goes past a key it turns at. Values are floats or vectors.
 static func _flow(keys: Array, part: int, time: float) -> Variant:
@@ -1232,6 +1402,9 @@ class Pose:
 	var hips := Vector3.ZERO
 	## Whether the layout's own bones are in place already ([method _dress]).
 	var dressed := false
+	## How far out of the body's way each hand on what it holds is, the right and the left, in the chest's space
+	## ([method _gun]).
+	var out_of_the_way: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var _parent: Dictionary
 	var _rest: Dictionary
 	var _globals := {}
@@ -1340,6 +1513,17 @@ func _pose() -> Pose:
 	return Pose.new(_parent, _rest)
 
 
+## The pose [param pose_at] begins with, for it to hold things as it does there ([method _gun]); none as it is that one
+## being made.
+func _still(time: float, pose_at: Callable) -> Pose:
+	if is_zero_approx(time):
+		return null
+	var key := "%s%s" % [pose_at.get_method(), pose_at.get_bound_arguments()]
+	if not _stills.has(key):
+		_stills[key] = pose_at.call(0.0)
+	return _stills[key]
+
+
 ## Turns the layout's own bones in [param pose], once everything else in it is
 ## placed. Each is held at its turn from its parent. One that hangs (a beard) is turned
 ## to either side as its parent is, but straight down as the bone it hangs down as stands.
@@ -1419,6 +1603,31 @@ func _clear(pose: Pose, at: Vector3) -> Vector3:
 			if way.length() < out.length():
 				out = way
 		at = frame * (local + out)
+	return at
+
+
+## [method _clear] of a point in the chest's space.
+func _cleared(pose: Pose, in_chest: Vector3) -> Vector3:
+	var chest := pose.at(&"Chest")
+	return chest.affine_inverse() * _clear(pose, chest * in_chest)
+
+
+## [param at], where a hand on its way past the body would be in the model's space, brought out of it along the line from
+## its middle. [method _clear] takes a hand out by the nearest side, which is another from one moment to the next as
+## it goes round from the front to the back, and the hand would leap from one to the other.
+func _round(pose: Pose, at: Vector3) -> Vector3:
+	for bone: StringName in _keep_clear:
+		var box: AABB = _keep_clear[bone]
+		var half := box.size * 0.5
+		var frame := pose.at(bone)
+		var from := frame.affine_inverse() * at - box.get_center()
+		var beyond := absf(from.y) - half.y
+		var within := maxf(maxf(absf(from.x) / half.x, absf(from.z) / half.z), 0.02)
+		if within >= 1.0 or beyond >= 1.5:
+			continue
+		# Already on its way out as it comes to the top or the bottom of it.
+		var out := Vector3(from.x / within, from.y, from.z / within) * Vector3(1.001, 1.0, 1.001)
+		at = frame * (box.get_center() + from.lerp(out, 1.0 - smoothstep(0.0, 1.5, beyond)))
 	return at
 
 
@@ -1519,6 +1728,11 @@ func _hand(pose: Pose, side: StringName, palm: Vector3, pole: Vector3, basis: Va
 ## it stands) in the model's space, through [param grip].
 func _hold(pose: Pose, side: StringName, item: Transform3D, grip: Transform3D, pole: Vector3) -> void:
 	item.origin = _clear(pose, item.origin)
+	_place(pose, side, item, grip, pole)
+
+
+## The same, wherever that is.
+func _place(pose: Pose, side: StringName, item: Transform3D, grip: Transform3D, pole: Vector3) -> void:
 	var hand := item * grip.affine_inverse()
 	pose.reach(StringName(side + "UpperArm"), StringName(side + "LowerArm"), StringName(side + "Hand"),
 		hand.origin, pole, ELBOW_LEFT if side == &"Left" else ELBOW_RIGHT, Vector3.ZERO, hand.basis)
@@ -1531,13 +1745,21 @@ static func _item(grip: Vector3, forward: Vector3, up := Vector3.UP) -> Transfor
 
 
 ## [param gun] in both hands at [param in_chest], a stance relative to the
-## chest, so it rides the body.
-func _gun(pose: Pose, gun: StringName, in_chest: Transform3D, right_pole := Vector3(-1, -1, -0.3)) -> void:
-	var held := pose.at(&"Chest") * in_chest
-	# Out of the body's way as a whole, both hands with it.
-	held.origin = _clear(pose, held.origin)
-	_hold(pose, &"Right", held, rifle_grip, right_pole)
-	_hand(pose, &"Left", held * (foregrips[gun] as Vector3), _of(gun, "left_pole"))
+## chest, so it rides the body. In a pose that moves, [param still] is the same at rest: both hands are held as far out
+## of the body's way as they are there ([member Pose.out_of_the_way]). Worked out for every moment, they would leap from
+## one side of the body to another as that sways.
+func _gun(pose: Pose, gun: StringName, in_chest: Transform3D, right_pole := Vector3(-1, -1, -0.3), still: Pose = null) -> void:
+	var chest := pose.at(&"Chest")
+	var fore: Vector3 = foregrips[gun]
+	if still == null:
+		# Out of the body's way as a whole, both hands with it.
+		var held := in_chest
+		held.origin = _cleared(pose, held.origin)
+		pose.out_of_the_way = [_cleared(pose, held.origin) - in_chest.origin, _cleared(pose, held * fore) - in_chest * fore]
+		still = pose
+	_place(pose, &"Right", chest * in_chest.translated(still.out_of_the_way[0]), rifle_grip, right_pole)
+	pose.reach(&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", chest * (in_chest * fore + still.out_of_the_way[1]),
+		_of(gun, "left_pole"), ELBOW_LEFT, _palm[&"Left"])
 
 
 ## Where [param gun] is held in the pose [param what] of [constant GUNS].
@@ -1559,14 +1781,20 @@ func _shouldered(gun: StringName, kneeling := false) -> Transform3D:
 
 ## A weapon held in both hands at [param in_chest], a stance relative to the chest: the right
 ## hand on its grip, the left [constant HANDS_APART] below that. With [param one_handed] the left
-## is free for something else.
-func _great(pose: Pose, in_chest: Transform3D, one_handed := false) -> void:
-	var held := pose.at(&"Chest") * in_chest
-	# Out of the body's way as a whole, both hands with it.
-	held.origin = _clear(pose, held.origin)
-	_hold(pose, &"Right", held, sword_grip, Vector3(-1, -0.6, -0.4))
+## is free for something else. [param still] is as in [method _gun].
+func _great(pose: Pose, in_chest: Transform3D, one_handed := false, still: Pose = null) -> void:
+	var chest := pose.at(&"Chest")
+	var lower := Vector3(0, 0, -HANDS_APART)
+	if still == null:
+		# Out of the body's way as a whole, both hands with it.
+		var held := in_chest
+		held.origin = _cleared(pose, held.origin)
+		pose.out_of_the_way = [_cleared(pose, held.origin) - in_chest.origin, _cleared(pose, held * lower) - in_chest * lower]
+		still = pose
+	_place(pose, &"Right", chest * in_chest.translated(still.out_of_the_way[0]), sword_grip, Vector3(-1, -0.6, -0.4))
 	if not one_handed:
-		_hand(pose, &"Left", held * Vector3(0, 0, -HANDS_APART), Vector3(1, -1, -0.2))
+		pose.reach(&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", chest * (in_chest * lower + still.out_of_the_way[1]),
+			Vector3(1, -1, -0.2), ELBOW_LEFT, _palm[&"Left"])
 
 
 ## A weapon for both hands as it is carried: sloped over the right shoulder, up past the side
@@ -1589,49 +1817,61 @@ func _torso(pose: Pose, lean: float, turn := 0.0, tilt := 0.0, steady := 0.6) ->
 
 ## What the right hand (and the left, when free) does with [param stance]'s
 ## weapon while standing about: the rifle carried at the ready, the sword low
-## at the side, or empty hands hanging.
-func _carry(pose: Pose, stance: StringName, sway: float, left_free := false) -> void:
+## at the side, or empty hands hanging. With the left free for something else, the right is
+## [param further] from there, to balance it.
+func _carry(pose: Pose, stance: StringName, sway: float, left_free := false, further := Vector3.ZERO, still: Pose = null) -> void:
 	match stance:
 		_ when GUNS.has(stance):
 			if left_free:
 				# One hand, hanging at the side, muzzle down.
 				var hip := pose.at(&"Hips")
-				var rifle := hip * _item(Vector3(-4.6, 2.5 + sway * 0.2, 2.0), Vector3(-0.1, -0.5, 0.86))
+				var rifle := hip * _item(Vector3(-4.6, 2.5 + sway * 0.2, 2.0) + further, Vector3(-0.1, -0.5, 0.86))
 				_hold(pose, &"Right", rifle, rifle_grip, Vector3(-0.6, 0, -1))
 			else:
-				_gun(pose, stance, _low_ready(stance).rotated_local(Vector3.RIGHT, deg_to_rad(sway * 2.0)))
+				_gun(pose, stance, _low_ready(stance).rotated_local(Vector3.RIGHT, deg_to_rad(sway * 2.0)), Vector3(-1, -1, -0.3), still)
 		&"melee":
 			var hip := pose.at(&"Hips")
-			var sword := hip * _item(Vector3(-4.8, 2.0 + sway * 0.2, 2.0), Vector3(0.15, -0.45, 0.88), Vector3(0, -0.6, -0.2))
+			var sword := hip * _item(Vector3(-4.8, 2.0 + sway * 0.2, 2.0) + further, Vector3(0.15, -0.45, 0.88), Vector3(0, -0.6, -0.2))
 			_hold(pose, &"Right", sword, sword_grip, Vector3(-0.5, 0, -1))
 			if not left_free:
 				_hand(pose, &"Left", hip * Vector3(4.6, 1.5 + sway * 0.2, 0.8), Vector3(0.3, 0, -1))
 		&"great":
-			_great(pose, _sloped(sway, left_free), left_free)
+			_great(pose, _sloped(sway, left_free), left_free, still)
 		_:
 			var hip := pose.at(&"Hips")
-			_hand(pose, &"Right", hip * Vector3(-4.6, 1.8 + sway * 0.2, 1.0), Vector3(-0.3, 0, -1))
+			_hand(pose, &"Right", hip * (Vector3(-4.6, 1.8 + sway * 0.2, 1.0) + further), Vector3(-0.3, 0, -1))
 			if not left_free:
 				_hand(pose, &"Left", hip * Vector3(4.6, 1.8 + sway * 0.2, 1.0), Vector3(0.3, 0, -1))
 
 
-## Standing about, breathing.
+## Standing about: breathing, its weight going over from one foot to the other and back, and a look
+## round each way as it does.
 func _stand(time: float, stance: StringName) -> Pose:
 	var pose := _pose()
-	var breath := sin(TAU * time / 2.4)
-	var drift := sin(TAU * time / 4.8)
-	pose.move(Vector3.ZERO, Vector3(0.2 * drift, -0.5 + 0.15 * breath, 0.0))
-	pose.turn(&"Hips", Vector3(0, -8.0 + drift * 2.0, 0))
-	_torso(pose, 4.0 + breath * 1.2, 8.0 - drift * 2.0, 0.0, 0.5)
-	pose.turn(&"Head", Vector3(-2.0, drift * 6.0, 0))
-	_foot(pose, &"Left", _ankle(Vector3(2.0, 0, 1.2)), 8.0)
-	_foot(pose, &"Right", _ankle(Vector3(-2.0, 0, -0.8)), -14.0)
-	_carry(pose, stance, breath)
+	var round := TAU * time / STAND_FOR
+	var breath := sin(2.0 * round)
+	# Over on its left foot, then its right, the heel of the other coming up.
+	var over := sin(round)
+	pose.move(Vector3.ZERO, Vector3(1.1 * over, -0.5 + 0.18 * breath - 0.35 * over * over, 0.0))
+	pose.turn(&"Hips", Vector3(0, -8.0 + over * 5.0, 2.5 * over))
+	_torso(pose, 4.0 + breath * 1.6, 8.0 - over * 7.0, -5.0 * over, 0.5)
+	pose.turn(&"Head", Vector3(-2.0 + 1.5 * absf(over), 15.0 * _held_at_ends(round), 2.0 * over))
+	var left := _planted(&"Left", Vector3(2.0, 0, 1.2), 8.0, 9.0 * maxf(-over, 0.0))
+	var right := _planted(&"Right", Vector3(-2.0, 0, -0.8), -14.0, 12.0 * maxf(over, 0.0))
+	_foot(pose, &"Left", left, 8.0, 9.0 * maxf(-over, 0.0))
+	_foot(pose, &"Right", right, -14.0, 12.0 * maxf(over, 0.0))
+	_carry(pose, stance, breath, false, Vector3.ZERO, _still(time, _stand.bind(stance)))
 	return pose
 
 
+## From one side (1) to the other (-1) and back, as [method @GlobalScope.sin] goes with [param round],
+## but waiting a moment at either: how somebody looks about.
+static func _held_at_ends(round: float) -> float:
+	return sin(PI * 0.5 * sin(round))
+
+
 ## Down on one knee behind low cover: the right knee on the floor, the left foot
-## planted ahead. On overwatch, [param aiming], the rifle is shouldered over it.
+## planted ahead, glancing from side to side. On overwatch, [param aiming], the rifle is shouldered over it.
 ##
 ## With [param side] it is leaning out round the end of that cover instead, to
 ## its left (1) or its right (-1), as a character does for as long as someone
@@ -1640,36 +1880,47 @@ func _stand(time: float, stance: StringName) -> Pose:
 ## shoulders tipped out past the edge, looking round it.
 func _crouch(time: float, stance: StringName, aiming: bool, side := 0.0) -> Pose:
 	var pose := _pose()
-	var breath := sin(TAU * time / 2.8)
+	var round := TAU * time / (SCAN_FOR if aiming else CROUCH_FOR)
+	var breath := sin(2.0 * round)
+	var over := sin(round)
 	var hips_y: float = 5.0 - rig.joints[&"Hips"].y
 	# How far along the cover the knee and the planted foot have shuffled. The
 	# hips sit a little toward the kneeling knee, or over the side leaned to.
 	var out := side * LEAN_STEP
-	pose.move(Vector3.ZERO, Vector3(out + side * 1.2 - 0.4 * (1.0 - absf(side)), hips_y + 0.12 * breath, -1.2))
+	pose.move(Vector3.ZERO, Vector3(
+		out + side * (1.2 + 0.35 * over) - 0.4 * (1.0 - absf(side)) + 0.5 * over * (1.0 - absf(side)),
+		hips_y + 0.16 * breath, -1.2))
 	pose.turn(&"Hips", Vector3(0, -6.0 + side * 6.0, side * -5.0))
 	# The kneeling shin lies along the floor, the foot behind it toes down.
 	_foot(pose, &"Right", _ankle(Vector3(out - 2.2, 0.4, -6.2)), -4.0, 55.0, Vector3(0, -1, 0.7))
 	_foot(pose, &"Left", _ankle(Vector3(out + 2.0, 0, 2.6)), 6.0)
 	if aiming:
-		var scan := sin(TAU * time / 4.0)
-		_torso(pose, 8.0, scan * 10.0, 0.0, 0.2)
-		_gun(pose, stance, _shouldered(stance, true).rotated_local(Vector3.RIGHT, deg_to_rad(5.0)))
-		pose.turn(&"Head", Vector3(-6.0, scan * 6.0, 0))
+		var scan := _held_at_ends(TAU * time / SCAN_FOR)
+		_torso(pose, 8.0, scan * 15.0, 0.0, 0.2)
+		_gun(pose, stance, _shouldered(stance, true).rotated_local(Vector3.RIGHT, deg_to_rad(5.0)), Vector3(-1, -1, -0.3),
+			_still(time, _crouch.bind(stance, true, side)))
+		pose.turn(&"Head", Vector3(-6.0, _held_at_ends(TAU * (time + 0.18) / SCAN_FOR) * 12.0, 0))
 	else:
-		_torso(pose, 10.0 + breath, 6.0 + side * 8.0, side * -18.0, 0.5)
+		var lean := 10.0 + breath * 1.3
+		var turn := 6.0 + side * 8.0 - 4.0 * over * (1.0 - absf(side))
+		_torso(pose, lean, turn, side * (-18.0 - 2.5 * over), 0.5)
 		if side != 0.0:
 			# Round the edge, not at the cover in front.
-			pose.turn(&"Head", Vector3(-4.0, side * 16.0, side * 4.0))
+			pose.turn(&"Head", Vector3(-4.0, side * (16.0 + 5.0 * over), side * 4.0))
+		else:
+			pose.turn(&"Head", Vector3(-lean * 0.3, -turn * 0.25 + 16.0 * _held_at_ends(round), 0.0))
 		match stance:
 			_ when GUNS.has(stance):
-				_gun(pose, stance, _held(stance, "crouch").rotated_local(Vector3.RIGHT, deg_to_rad(breath)))
+				_gun(pose, stance, _held(stance, "crouch").rotated_local(Vector3.RIGHT, deg_to_rad(breath * 2.0)),
+					Vector3(-1, -1, -0.3), _still(time, _crouch.bind(stance, false, side)))
 			&"melee":
 				var hip := pose.at(&"Hips")
 				var sword := hip * _item(Vector3(-3.5, 3.0, 4.0), Vector3(0.1, 0.9, 0.35), Vector3(0, 0, 1))
 				_hold(pose, &"Right", sword, sword_grip, Vector3(-1, -0.5, -0.5))
 				_hand(pose, &"Left", _ankle(Vector3(out + 2.0, 4.6, 3.2)) + Vector3(0, 0.4 * breath, 0), Vector3(1, 0, -0.2))
 			&"great":
-				_great(pose, _item(Vector3(-3.4, 1.0 + 0.2 * breath, 4.2), Vector3(-0.5, 0.82, -0.25), Vector3(0, 0.3, 1)))
+				_great(pose, _item(Vector3(-3.4, 1.0 + 0.2 * breath, 4.2), Vector3(-0.5, 0.82, -0.25), Vector3(0, 0.3, 1)), false,
+					_still(time, _crouch.bind(stance, false, side)))
 			_:
 				_hand(pose, &"Right", _ankle(Vector3(out + 0.0, 4.4, 3.6)), Vector3(-1, 0, -0.5))
 				_hand(pose, &"Left", _ankle(Vector3(out + 2.2, 4.6, 3.0)), Vector3(1, 0, -0.5))
@@ -1677,7 +1928,7 @@ func _crouch(time: float, stance: StringName, aiming: bool, side := 0.0) -> Pose
 
 
 ## Up close behind high cover, leaning into it, the weapon held upright ready to
-## lean out with.
+## lean out with, listening first to one side and then to the other.
 ##
 ## With [param side] it has leaned out with it, round the end of the cover to
 ## its left (1) or its right (-1), as a character does for as long as someone
@@ -1686,20 +1937,24 @@ func _crouch(time: float, stance: StringName, aiming: bool, side := 0.0) -> Pose
 ## foot, and the head and shoulders tipped out past the edge, looking round it.
 func _wall(time: float, stance: StringName, side := 0.0) -> Pose:
 	var pose := _pose()
-	var breath := sin(TAU * time / 2.6)
+	var round := TAU * time / WALL_FOR
+	var breath := sin(2.0 * round)
+	var over := sin(round)
+	var still := 1.0 - absf(side)
 	# How far along the wall the feet have gone, and how far down the lean
 	# takes the hips.
 	var out := side * LEAN_STEP
 	var sink := absf(side) * 0.6
-	pose.move(Vector3.ZERO, Vector3(out + side * 1.8, -1.0 - sink + 0.12 * breath, 0.6))
-	pose.turn(&"Hips", Vector3(0, -4.0 + side * 8.0, side * -5.0))
-	_torso(pose, 9.0 + breath, 4.0 + side * 8.0, side * -18.0, 0.6)
-	pose.turn(&"Head", Vector3(-6.0, side * 16.0, side * 4.0))
+	pose.move(Vector3.ZERO, Vector3(
+		out + side * (1.8 + 0.35 * over) + 0.9 * over * still, -1.0 - sink + 0.16 * breath - 0.3 * over * over * still, 0.6))
+	pose.turn(&"Hips", Vector3(0, -4.0 + side * 8.0, side * -5.0 + 2.0 * over * still))
+	_torso(pose, 9.0 + breath, 4.0 + side * 8.0 + 4.0 * over * still, side * (-18.0 - 2.5 * over) - 4.0 * over * still, 0.6)
+	pose.turn(&"Head", Vector3(-6.0, side * (16.0 + 5.0 * over) + 20.0 * _held_at_ends(round) * still, side * 4.0))
 	_foot(pose, &"Left", _ankle(Vector3(out + 2.2 + side * 0.6, 0, 0.6)), 6.0 + maxf(side, 0.0) * 12.0)
 	_foot(pose, &"Right", _ankle(Vector3(out - 2.2 + side * 0.6, 0, -1.4)), -10.0 + minf(side, 0.0) * 12.0)
 	match stance:
 		_ when GUNS.has(stance):
-			_gun(pose, stance, _held(stance, "wall"), Vector3(-1, -1, 0))
+			_gun(pose, stance, _held(stance, "wall"), Vector3(-1, -1, 0), _still(time, _wall.bind(stance, side)))
 		&"melee":
 			# Upright out by the right shoulder, beside the head: in front of the
 			# face, which reaches out ahead of the chest, there is no room for a
@@ -1709,7 +1964,8 @@ func _wall(time: float, stance: StringName, side := 0.0) -> Pose:
 			_hold(pose, &"Right", sword, sword_grip, Vector3(-1, -1, 0))
 			_hand(pose, &"Left", chest * Vector3(1.4, 1.8 + 0.2 * breath, 3.6), Vector3(1, -1, 0))
 		&"great":
-			_great(pose, _item(Vector3(-3.8, 1.4 + 0.2 * breath, 3.8), Vector3(-0.45, 0.88, -0.1), Vector3(-0.8, -0.4, 0.2)))
+			_great(pose, _item(Vector3(-3.8, 1.4 + 0.2 * breath, 3.8), Vector3(-0.45, 0.88, -0.1), Vector3(-0.8, -0.4, 0.2)), false,
+				_still(time, _wall.bind(stance, side)))
 		_:
 			var chest := pose.at(&"Chest")
 			_hand(pose, &"Right", chest * Vector3(-1.4, 1.8 + 0.2 * breath, 3.6), Vector3(-1, -1, 0))
@@ -1761,25 +2017,49 @@ func _hunker(time: float, stance: StringName) -> Pose:
 
 
 ## Shouldering [param gun] and looking down its sights. On overwatch
-## ([param watch] 1) it is lowered a touch and swept slowly from side to side.
+## ([param watch] 1) it is lowered a touch and swept from side to side, waiting at each, the
+## eyes going ahead of it.
 func _aim(time: float, gun: StringName, watch: float) -> Pose:
+	var at := TAU * time / SCAN_FOR
+	return _aiming(gun, sin(TAU * time / (3.0 if is_zero_approx(watch) else SCAN_FOR * 0.5)), watch, _held_at_ends(at), _held_at_ends(at + 0.3), 0.0, _aimed(gun))
+
+
+## [param gun] aimed, in a stance to take its kick: the feet well apart, the knees bent, the weight
+## ahead over the front foot. [param breath], and on overwatch ([param watch]) how far round the gun and
+## the eyes have been swept, [param scan] and [param looks], go from -1 to 1. [param kick] is how hard a
+## shot is kicking just then, the rifle's at its hardest being 1: it drives the shoulder, and the hips
+## after it, back over the back foot, and throws the muzzle up.
+func _aiming(gun: StringName, breath: float, watch: float, scan: float, looks: float, kick: float, still: Pose = null) -> Pose:
 	var pose := _pose()
-	var breath := sin(TAU * time / 3.0)
-	var scan := sin(TAU * time / 4.0) * watch
-	pose.move(Vector3.ZERO, Vector3(0.0, -1.2 + 0.1 * breath, -0.3))
-	pose.turn(&"Hips", Vector3(0, -12.0 + scan * 4.0, 0))
-	_torso(pose, 6.0 + watch * 6.0 + breath * 0.5, 12.0 + scan * 14.0, 0.0, 0.0)
-	pose.turn(&"Neck", Vector3(-2.0, -4.0, 0))
-	pose.turn(&"Head", Vector3(-4.0 - watch * 4.0, -6.0 + scan * 6.0, 0))
-	_foot(pose, &"Left", _ankle(Vector3(2.2, 0, 2.6)), 4.0)
-	_foot(pose, &"Right", _ankle(Vector3(-2.2, 0, -2.6)), -22.0)
-	_gun(pose, gun, _shouldered(gun).rotated_local(Vector3.RIGHT, deg_to_rad(watch * 6.0)), Vector3(-1.2, -1, 0))
+	var low: float = _of(gun, "brace")
+	scan *= watch
+	pose.move(Vector3.ZERO, Vector3(0.0, -1.9 * low + 0.1 * breath - 0.2 * kick, 0.3 - 0.55 * kick))
+	pose.turn(&"Hips", Vector3(-0.8 * kick, -16.0 + scan * 7.0 - 1.5 * kick, 0))
+	var left := _planted(&"Left", Vector3(2.4, 0, 3.4 * low), 4.0, -4.0 * kick)
+	var right := _planted(&"Right", Vector3(-2.4, 0, -3.5 * low), -24.0, maxf(12.0 - 6.0 * kick, 0.0))
+	_sink(pose, left, right)
+	_torso(pose, 8.0 + watch * 4.0 + breath * 0.5 - 6.5 * kick, 16.0 + scan * 15.0 - 1.5 * kick, 0.0, 0.0)
+	pose.turn(&"Neck", Vector3(-3.0 - 1.5 * kick, -4.0, 0))
+	pose.turn(&"Head", Vector3(-5.0 - watch * 3.0 - 2.0 * kick, -6.0 + looks * watch * 14.0, 0))
+	_foot(pose, &"Left", left, 4.0, -4.0 * kick)
+	_foot(pose, &"Right", right, -24.0, maxf(12.0 - 6.0 * kick, 0.0))
+	# As good as level, whatever the lean, but on overwatch; the grip stays where it was at the shoulder.
+	var held := _shouldered(gun).rotated_local(Vector3.RIGHT, deg_to_rad(watch * 8.0 - 5.0 - 3.0 * kick))
+	held.origin += Vector3(0.0, 0.12 * kick, -0.25 * kick)
+	_gun(pose, gun, held, Vector3(-1.2, -1, 0), still)
 	return pose
+
+
+## [param gun] aimed, nothing moving: what it is held as through whatever moves ([method _gun]).
+func _aimed(gun: StringName) -> Pose:
+	if not _stills.has(gun):
+		_stills[gun] = _aiming(gun, 0.0, 0.0, 0.0, 0.0, 0.0)
+	return _stills[gun]
 
 
 ## Where a foot is through a run cycle, [param phase] 0 to 1 from the moment it
 ## touches down, in the model's space: planted and swept back under the body
-## as the ground goes by, then kicked up behind and swung forward again.
+## as the ground goes by, then kicked up behind and swung forward again, the knee driven high.
 ## Returns [code][ankle, pitch][/code].
 func _stride(phase: float, x: float) -> Array:
 	var stance := 0.27
@@ -1789,158 +2069,215 @@ func _stride(phase: float, x: float) -> Array:
 	if phase < stance:
 		var along := phase / stance
 		var lift := smoothstep(0.65, 1.0, along) * 1.2
-		return [_ankle(Vector3(x, lift, lerpf(reach, -reach, along))), smoothstep(0.6, 1.0, along) * 35.0]
+		return [_ankle(Vector3(x, lift, lerpf(reach, -reach, along))), smoothstep(0.6, 1.0, along) * 42.0]
 	var swing := (phase - stance) / (1.0 - stance)
-	var forward := lerpf(-reach, reach * 1.1, smoothstep(0.1, 0.85, swing))
-	var height := sin(PI * swing) * 4.2 + sin(PI * minf(swing * 2.0, 1.0)) * 1.2
-	return [_ankle(Vector3(x, height, forward)), lerpf(35.0, -15.0, smoothstep(0.0, 0.8, swing))]
+	# On back behind it for a moment off the push, then round and out further ahead than it will land.
+	var forward := lerpf(-reach, reach * 1.25, smoothstep(0.12, 0.82, swing))
+	forward -= sin(PI * minf(swing * 2.6, 1.0)) * 1.4
+	forward -= reach * 0.25 * smoothstep(0.85, 1.0, swing)
+	# No higher than leaves the knee room to bend forward over it.
+	var height := 1.2 * (1.0 - swing) + (sin(PI * swing) * 2.6 + sin(PI * minf(swing * 1.9, 1.0)) * 1.3) * (2.8 * _short_legged() - 1.8)
+	return [_ankle(Vector3(x, height, forward)), lerpf(42.0, -18.0, smoothstep(0.0, 0.8, swing)) * (1.0 - smoothstep(0.9, 1.0, swing))]
 
 
-## Running, at [constant RUN_SPEED]: a stride a tile, leaning into it.
+## Running flat out, at [constant RUN_SPEED]: a stride a tile, thrown well forward, the shoulders
+## going round against the hips and the body rising off each foot and dropping on to the next.
 func _run(time: float, stance: StringName) -> Pose:
 	var pose := _pose()
 	var phase := fposmod(time / _cycle(), 1.0)
 	var bob := -cos(TAU * 2.0 * (phase - 0.135))
-	pose.move(Vector3.ZERO, Vector3(0, -1.4 + 0.55 * bob, 0.6))
-	var swing := sin(TAU * phase)
-	pose.turn(&"Hips", Vector3(4.0, swing * 9.0, 0))
-	_torso(pose, 10.0 + bob * 1.5, -swing * 16.0, 0.0, 0.8)
+	# The legs furthest apart as a foot comes down, the right ahead at 1: its hip with it, and the left
+	# shoulder and arm.
+	var drive := cos(TAU * (phase + 0.04))
+	# The hip over the foot that is down rides up, the other drops, the shoulders the other way.
+	var rock := cos(TAU * (phase - 0.135))
+	# A short leg would not reach the ground at either end of a stride with the hips as high.
+	var low := 1.6 * (1.0 - minf(_short_legged(), 1.0))
+	pose.move(Vector3.ZERO, Vector3(-0.35 * rock, -1.55 - low + 0.8 * bob, 0.9))
+	pose.turn(&"Hips", Vector3(6.0, drive * 11.0, -3.5 * rock))
+	_torso(pose, 14.0 - bob * 2.5, -drive * 23.0, 5.0 * rock, 0.9)
 	var right: Array = _stride(phase, -1.6)
 	var left: Array = _stride(fposmod(phase + 0.5, 1.0), 1.6)
-	_foot(pose, &"Right", right[0], -4.0, right[1])
-	_foot(pose, &"Left", left[0], 4.0, left[1])
-	var pump := -swing
+	_foot(pose, &"Right", _in_reach(pose, &"Right", right[0]), -4.0, right[1])
+	_foot(pose, &"Left", _in_reach(pose, &"Left", left[0]), 4.0, left[1])
 	match stance:
 		_ when GUNS.has(stance):
-			_gun(pose, stance, _low_ready(stance).rotated_local(Vector3.RIGHT, deg_to_rad(bob * 2.0)))
+			# The gun goes a little late and across, as its weight would.
+			var lag := cos(TAU * (phase - 0.06))
+			var held := _low_ready(stance).rotated_local(Vector3.RIGHT, deg_to_rad(bob * 4.0))
+			held = held.rotated_local(Vector3.BACK, deg_to_rad(lag * 5.0))
+			held.origin += Vector3(0.25 * lag, 0.25 * bob, 0.0)
+			_gun(pose, stance, held, Vector3(-1.2, -0.5, -0.7), _still(1.0, _stand.bind(stance)))
 		&"melee":
 			var hip := pose.at(&"Hips")
-			var sword := hip * _item(Vector3(-4.8, 3.0 + pump * 0.6, -1.0 + pump * 1.5), Vector3(0.1, -0.35, -0.93), Vector3(0, 1, 0))
+			var sword := hip * _item(Vector3(-4.8, 3.0 - drive * 0.8, -1.0 - drive * 2.2), Vector3(0.1, -0.42 + drive * 0.08, -0.9), Vector3(0, 1, 0))
+			sword.origin = _round(pose, sword.origin)
 			_hold(pose, &"Right", sword, sword_grip, Vector3(-0.5, -0.3, -1))
-			var chest := pose.at(&"Chest")
-			_hand(pose, &"Left", chest * Vector3(3.6, -2.0 - pump * 0.8, 3.0 * pump), Vector3(0.6, -0.2, -1))
+			_swing_hand_by(pose, &"Left", pose.at(&"Chest") * _arm_in_stride(1.0, drive))
 		&"great":
-			_great(pose, _sloped(bob).rotated_local(Vector3.RIGHT, deg_to_rad(bob * 2.0)))
+			_great(pose, _sloped(bob * 2.0).rotated_local(Vector3.RIGHT, deg_to_rad(bob * 4.0)), false, _still(1.0, _stand.bind(stance)))
 		_:
 			var chest := pose.at(&"Chest")
-			_hand(pose, &"Right", chest * Vector3(-3.8, -2.0 + pump * 0.8, -3.0 * pump), Vector3(-0.6, -0.2, -1))
-			_hand(pose, &"Left", chest * Vector3(3.8, -2.0 - pump * 0.8, 3.0 * pump), Vector3(0.6, -0.2, -1))
+			_swing_hand_by(pose, &"Right", chest * _arm_in_stride(-1.0, -drive))
+			_swing_hand_by(pose, &"Left", chest * _arm_in_stride(1.0, drive))
 	return pose
 
 
-## Stepping out or back with [param gun] up, still facing the target: shuffled
-## steps that never cross, [param way] across the ground in the figure's own
+## Where the palm of the empty hand on [param side] (1 the left) is in a run, in the chest's space: from back by the
+## hip (-1) to up in front of the chest and a little across (1).
+static func _arm_in_stride(side: float, ahead: float) -> Vector3:
+	return Vector3((3.9 - 0.7 * ahead) * side, -1.7 + 1.3 * ahead + 0.4 * ahead * ahead, 0.4 + 3.8 * ahead)
+
+
+## [param ankle], where a running [param side] foot would be, brought in towards its hip where that leaves its leg all but
+## straight, and the more so the further out it is: a leg at the very end of its reach is straight from
+## one moment to the next, and its knee would snap.
+func _in_reach(pose: Pose, side: StringName, ankle: Vector3) -> Vector3:
+	var hip: Vector3 = pose.at(&"Hips") * (_rest[StringName(side + "UpperLeg")] as Vector3)
+	var eased := _leg() * 0.9
+	var spare := _leg() - eased
+	var away := hip.distance_to(ankle)
+	if away <= eased:
+		return ankle
+	return hip + (ankle - hip) / away * (eased + spare * (1.0 - exp((eased - away) / spare)))
+
+
+## Stepping out or back with [param gun] up, still facing the target: low, quick
+## steps that never cross, thrown into the way it goes, [param way] across the ground in the figure's own
 ## space (+y forward, +x to its left).
 func _step(time: float, gun: StringName, way: Vector2) -> Pose:
 	var pose := _pose()
 	var phase := fposmod(time / _cycle(), 1.0)
 	var hop := absf(sin(TAU * phase))
-	pose.move(Vector3.ZERO, Vector3(0, -1.6 + 0.5 * hop, -0.3))
-	pose.turn(&"Hips", Vector3(0, -12.0, 0))
-	_torso(pose, 8.0, 12.0, way.x * -4.0, 0.0)
+	pose.move(Vector3.ZERO, Vector3(0.7 * way.x, -2.3 + 0.9 * hop, 0.2 + 0.7 * way.y))
+	pose.turn(&"Hips", Vector3(0, -16.0, way.x * -3.0))
+	_torso(pose, 10.0 + 4.0 * way.y, 16.0, way.x * -6.0, 0.0)
+	pose.turn(&"Head", Vector3(-7.0, -6.0, way.x * 6.0))
 	for index in 2:
 		var side: StringName = [&"Left", &"Right"][index]
 		var x: float = [2.4, -2.4][index]
-		var z: float = [2.0, -2.0][index]
+		var z: float = [2.6, -2.8][index]
 		var foot_phase := fposmod(phase + index * 0.5, 1.0)
 		var shift := sin(TAU * foot_phase) * 2.6
-		var lift := maxf(sin(TAU * foot_phase), 0.0) * 2.2
+		var lift := maxf(sin(TAU * foot_phase), 0.0) * 2.6
 		var ankle := _ankle(Vector3(x + shift * way.x, lift, z + shift * way.y))
-		_foot(pose, side, ankle, [4.0, -18.0][index])
-	_gun(pose, gun, _shouldered(gun), Vector3(-1.2, -1, 0))
+		_foot(pose, side, ankle, [4.0, -22.0][index])
+	_gun(pose, gun, _shouldered(gun).rotated_local(Vector3.RIGHT, deg_to_rad(-5.0)), Vector3(-1.2, -1, 0),
+		_still(time, _step.bind(gun, way)))
 	return pose
 
 
-## The legs tucked up for a hop on to or off a ledge.
+## A leap on to or off a ledge: the front knee driven up, the back leg trailing off the push.
 func _hop(time: float) -> Pose:
 	var pose := _pose()
 	var flutter := sin(TAU * time / 0.5)
 	pose.move(Vector3.ZERO, Vector3(0, 0.5, 0))
-	pose.turn(&"Hips", Vector3(-6.0, 0, 0))
+	pose.turn(&"Hips", Vector3(-4.0, 0, 0))
 	_torso(pose, 14.0, 0.0, 0.0, 0.6)
-	_foot(pose, &"Left", Vector3(1.8, 5.0 + flutter * 0.3, 3.0), 0.0, -10.0)
-	_foot(pose, &"Right", Vector3(-1.8, 4.0 - flutter * 0.3, -2.5), 0.0, 30.0)
+	_foot(pose, &"Left", Vector3(1.8, 6.6 + flutter * 0.3, 4.2), 0.0, -14.0)
+	_foot(pose, &"Right", Vector3(-1.8, 4.2 - flutter * 0.3, -4.8), 0.0, 52.0)
 	_carry(pose, &"unarmed", 0.0)
 	return pose
 
 
-## Dropping through a floor that gave way: arms flung up, legs kicking.
+## Dropping through a floor that gave way: the arms flung up and going round like a mill's, the
+## legs running on nothing, the body rolling with them.
 func _fall(time: float) -> Pose:
 	var pose := _pose()
-	var kick := sin(TAU * time / 0.6)
+	var round := TAU * time / 0.6
+	var kick := sin(round)
 	pose.move(Vector3.ZERO, Vector3(0, 0, 0))
-	pose.turn(&"Hips", Vector3(-10.0, 0, kick * 4.0))
-	_torso(pose, -12.0, kick * 8.0, 0.0, 0.0)
-	pose.turn(&"Head", Vector3(-10.0, 0, 0))
-	_foot(pose, &"Left", Vector3(2.4, 2.6 + kick * 1.5, 2.0 + kick * 1.5), 10.0, -20.0)
-	_foot(pose, &"Right", Vector3(-2.4, 2.6 - kick * 1.5, 2.0 - kick * 1.5), -10.0, -20.0)
+	pose.turn(&"Hips", Vector3(-10.0, 0, kick * 7.0))
+	_torso(pose, -14.0 + 3.0 * cos(round), kick * 14.0, kick * -6.0, 0.0)
+	pose.turn(&"Head", Vector3(-6.0, kick * -8.0, 0))
+	_foot(pose, &"Left", Vector3(2.4, 3.4 + cos(round) * 1.8, 1.0 + kick * 4.0), 10.0, -10.0 - kick * 22.0)
+	_foot(pose, &"Right", Vector3(-2.4, 3.4 - cos(round) * 1.8, 1.0 - kick * 4.0), -10.0, -10.0 + kick * 22.0)
 	var chest := pose.at(&"Chest")
 	# Flung up clear of the sides of the head, as the cheer's fists are.
 	var out := _head_box.end.x + 3.0
-	_hand(pose, &"Right", chest * Vector3(-out, 7.0 + kick, 1.0), Vector3(-1, -0.5, -0.5))
-	_hand(pose, &"Left", chest * Vector3(out, 7.0 - kick, 1.0), Vector3(1, -0.5, -0.5))
+	_hand(pose, &"Right", chest * Vector3(-out, 6.5 + 2.2 * kick, 0.5 + 3.0 * cos(round)), Vector3(-1, -0.5, -0.5))
+	_hand(pose, &"Left", chest * Vector3(out, 6.5 - 2.2 * kick, 0.5 - 3.0 * cos(round)), Vector3(1, -0.5, -0.5))
 	return pose
 
 
-## Victory: the weapon thrust overhead, bouncing on the toes.
+## Victory: down, and up off the ground with the weapon thrust overhead, landing to shake it and go
+## again ([constant CHEER]).
 func _cheer(time: float, stance: StringName) -> Pose:
 	var pose := _pose()
-	var beat := sin(TAU * time)
-	var bounce := maxf(beat, 0.0)
-	pose.move(Vector3.ZERO, Vector3(0, -0.8 + bounce * 1.2, 0))
-	_torso(pose, 2.0, 6.0 * beat, 0.0, 0.0)
-	pose.turn(&"Head", Vector3(-8.0, 0, 0))
-	_foot(pose, &"Left", _ankle(Vector3(2.4, bounce * 0.8, 0.8)), 10.0, bounce * 20.0)
-	_foot(pose, &"Right", _ankle(Vector3(-2.4, bounce * 0.8, -0.4)), -12.0, bounce * 20.0)
+	# Off the ground between the push and the landing, as anything thrown up is.
+	var flight := (time - CHEER_LEAPS) / (CHEER_LANDS - CHEER_LEAPS)
+	var air := maxf(4.0 * flight * (1.0 - flight), 0.0) * CHEER_HEIGHT
+	var body: Vector3 = _flow(CHEER, 1, time)
+	var fists: Vector2 = _flow(CHEER, 2, time)
+	pose.move(Vector3(0, air, 0), Vector3(0, -body.x * _short_legged(), 0))
+	pose.turn(&"Hips", Vector3(0, body.y * 0.3, 0))
+	_torso(pose, body.z, body.y, 0.0, 0.0)
+	pose.turn(&"Head", Vector3(-8.0 - body.z * 0.8, -body.y * 0.6, 0))
+	var tuck := air / CHEER_HEIGHT
+	var toes := 26.0 * tuck + 20.0 * smoothstep(CHEER_LEAPS - 0.08, CHEER_LEAPS, time) * (1.0 - smoothstep(CHEER_LEAPS, CHEER_LEAPS + 0.04, time))
+	_foot(pose, &"Left", _planted(&"Left", Vector3(2.6, air + tuck * 1.4, 0.8 - tuck * 1.2), 10.0, toes), 10.0, toes)
+	_foot(pose, &"Right", _planted(&"Right", Vector3(-2.6, air + tuck * 0.4, -0.4 - tuck * 2.4), -12.0, toes), -12.0, toes)
 	var chest := pose.at(&"Chest")
-	var pump := 0.5 + 0.5 * beat
 	# The fists go up clear of the head, which is wider than the shoulders.
 	var out := _head_box.end.x + 3.0
+	var up := Vector3(-out, 4.5 + fists.x * 5.0, 2.4 - fists.x * 1.4)
 	match stance:
 		_ when GUNS.has(stance):
-			var rifle := chest * _item(Vector3(-out, 8.0 + pump * 1.5, 1.0), Vector3(0.35, 0.8, 0.45), Vector3(-0.5, 0, 1))
+			var rifle := chest * _item(up, Vector3(0.35, 0.8, 0.45), Vector3(-0.5, 0, 1))
 			_hold(pose, &"Right", rifle, rifle_grip, Vector3(-1, 0, -0.3))
 		&"melee":
-			var sword := chest * _item(Vector3(-out, 8.0 + pump * 1.5, 1.0), Vector3(0.25, 0.9, 0.35), Vector3(0, 0, 1))
+			var sword := chest * _item(up, Vector3(0.25, 0.9, 0.35), Vector3(0, 0, 1))
 			_hold(pose, &"Right", sword, sword_grip, Vector3(-1, 0, -0.3))
 		&"great":
-			_great(pose, _item(Vector3(-out, 7.5 + pump * 1.5, 1.0), Vector3(-0.2, 0.95, -0.1), Vector3(0, 0, 1)), true)
+			_great(pose, _item(up, Vector3(-0.2, 0.95, -0.1), Vector3(0, 0, 1)), true)
 		_:
-			_hand(pose, &"Right", chest * Vector3(-out, 8.0 + pump * 1.5, 1.5), Vector3(-1, 0, -0.3))
-	_hand(pose, &"Left", chest * Vector3(out, 7.0 + (1.0 - pump) * 2.0, 1.5), Vector3(1, 0, -0.3))
+			_hand(pose, &"Right", chest * (up + Vector3(0, 0, 0.5)), Vector3(-1, 0, -0.3))
+	_hand(pose, &"Left", chest * Vector3(out, 3.5 + fists.y * 5.5, 3.0 - fists.y * 1.5), Vector3(1, 0, -0.3))
 	return pose
 
 
 ## A thrown grenade, from the left hand. [param progress] below zero is the
 ## ready pose held while the throw is lined up: the grenade held up by the
-## shoulder. Otherwise it is the throw, [param time] into it: wound back, the
-## arm whips over the head to let go, and the body follows through.
+## shoulder, weighed there. Otherwise it is the throw, [param time] into it ([constant THROW]): drawn back with the
+## weight over the back foot, a step into it, the hips, the shoulders and the arm coming round one
+## after the other, and the body following it through.
 func _throw(time: float, stance: StringName, progress: float) -> Pose:
 	var pose := _pose()
 	var ready := progress < 0.0
 	var breath := sin(TAU * time / 2.0) if ready else 0.0
-	# Wound back and let go out by the side of the head, which is wider than
-	# the shoulders, so the grenade in hand passes it by.
-	var out := _head_box.end.x
-	# [time, twist (left shoulder back is +), weight forward, lean, hand x, y, z in the chest's space]
-	var keys := [
-		[0.00, Vector3(10.0, -0.3, 2.0), Vector3(3.2, 1.5, 3.4)],
-		[0.22, Vector3(42.0, -1.6, -6.0), Vector3(out + 1.5, 7.5, -4.2)],
-		[0.36, Vector3(-18.0, 1.2, 12.0), Vector3(out + 2.0, 9.0, 3.5)],
-		[0.50, Vector3(-30.0, 1.8, 18.0), Vector3(-0.5, -1.5, 6.0)],
-		[0.80, Vector3(10.0, -0.3, 2.0), Vector3(3.2, 1.5, 3.4)],
-	]
-	var body: Vector3 = keys[0][1] if ready else _keyed(keys.map(func(key: Array) -> Array: return [key[0], key[1]]), time)
-	var hand: Vector3 = keys[0][2] if ready else _keyed(keys.map(func(key: Array) -> Array: return [key[0], key[2]]), time)
-	pose.move(Vector3.ZERO, Vector3(0.0, -1.0 + 0.1 * breath - absf(body.y) * 0.3, body.y))
-	pose.turn(&"Hips", Vector3(0, body.x * 0.4, 0))
-	_torso(pose, body.z + breath, body.x * 0.6, 0.0, 0.5)
-	pose.turn(&"Head", Vector3(-4.0, -body.x * 0.3, 0))
-	_foot(pose, &"Right", _ankle(Vector3(-2.2, 0, 2.6)), -6.0)
-	_foot(pose, &"Left", _ankle(Vector3(2.4, 0, -2.4)), 18.0)
-	_carry(pose, stance, breath, true)
+	var bounce := sin(TAU * time) if ready else 0.0
+	var at := 0.0 if ready else time
+	var body: Vector3 = _flow(THROW.body, 1, at)
+	var weight: Vector3 = _flow(THROW.body, 2, at)
+	var hips: Vector3 = _flow(THROW.body, 1, at + HIPS_LEAD)
+	var stride := _short_legged()
+	pose.move(Vector3.ZERO, Vector3(weight.x, -1.1 + 0.15 * breath + 0.1 * bounce - weight.y, hips.x * stride))
+	var twist := hips.y * 0.45
+	pose.turn(&"Hips", Vector3(hips.z * 0.15, twist, weight.z * 0.3))
+	var feet := [_flow(THROW.feet, 1, at), _flow(THROW.feet, 2, at)]
+	for foot in 2:
+		feet[foot] = THROW.feet[0][foot + 1] + (feet[foot] - THROW.feet[0][foot + 1]) * stride
+	var toes: Vector2 = _flow(THROW.feet, 3, at)
+	# The back foot turns on its ball as the hips come round over it.
+	var back_yaw := 18.0 + minf(twist, 0.0) * 1.2
+	var left := _planted(&"Left", feet[0], back_yaw, toes.x)
+	var right := _planted(&"Right", feet[1], -6.0, toes.y)
+	_sink(pose, left, right)
+	var turn := body.y - twist
+	pose.turn(&"Spine", Vector3((body.z + breath) * 0.45, turn * 0.4, weight.z * 0.35))
+	pose.turn(&"Chest", Vector3((body.z + breath) * 0.55, turn * 0.6, weight.z * 0.35))
+	pose.turn(&"Neck", Vector3(-body.z * 0.25, -body.y * 0.3, -weight.z * 0.3))
+	pose.turn(&"Head", Vector3(-4.0 - body.z * 0.35, -body.y * 0.45, -weight.z * 0.3))
+	_foot(pose, &"Left", left, back_yaw, toes.x)
+	_foot(pose, &"Right", right, -6.0, toes.y)
+	# What is in the other hand goes out ahead as the arm is drawn back, and is pulled in as it comes over.
+	var other: float = _flow(THROW.other, 1, at)
+	_carry(pose, stance, breath, true, Vector3(0.0, 1.6, 2.6) * maxf(other, 0.0) + Vector3(-0.4, 0.6, -2.2) * maxf(-other, 0.0))
 	var chest := pose.at(&"Chest")
-	_hand(pose, &"Left", chest * (hand + Vector3(0, breath * 0.2, 0)), Vector3(1, -1, -0.6))
+	# Out by the side of the head, which is wider than the shoulders, so the grenade in hand passes it by.
+	var hand: Vector3 = _flow(THROW.hand, 1, at)
+	hand += Vector3(_head_box.end.x * float(_flow(THROW.hand, 2, at)), 0.25 * breath + 0.15 * bounce, 0)
+	_swing_hand(pose, _in_front(pose, chest * hand))
 	return pose
 
 
@@ -2057,6 +2394,11 @@ func _leg() -> float:
 	return (_rest[&"LeftLowerLeg"] as Vector3).length() + (_rest[&"LeftFoot"] as Vector3).length()
 
 
+## How much of a step or a crouch made for the mannequin's legs, 8 voxels long, this figure's are good for.
+func _short_legged() -> float:
+	return clampf(_leg() / 8.0, 0.75, 1.1)
+
+
 ## Where the ankle of [param side]'s foot is, stood at [param on_ground] (its height how far it is off it) and
 ## turned [param yaw] degrees out, with its toes [param down] degrees down and still where they were: the heel
 ## comes up over them. Toes up, it is the heel that stays.
@@ -2113,6 +2455,13 @@ func _swing_arm(pose: Pose, side: StringName, hand: Transform3D) -> void:
 func _swing_hand(pose: Pose, palm: Vector3) -> void:
 	pose.reach(&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", palm, _elbow(pose, &"Left", palm),
 		ELBOW_LEFT, _palm[&"Left"])
+
+
+## Puts [param side]'s palm at [param palm] in the model's space, on its way from one place to another: round the body,
+## not through it ([method _round]), the elbow carried round with the arm ([method _elbow]).
+func _swing_hand_by(pose: Pose, side: StringName, palm: Vector3) -> void:
+	palm = _round(pose, palm)
+	_hand(pose, side, palm, _elbow(pose, side, palm))
 
 
 ## Which way [param side]'s elbow points in a swing with its hand at [param to].
@@ -2208,15 +2557,17 @@ func _change(time: float) -> Pose:
 	var ready := _low_ready(&"rifle")
 	# Out past the side of the head, the gun standing up behind the shoulder.
 	var over := _item(Vector3(-_head_box.end.x - 1.4, 4.2, back - 0.6), Vector3(-0.15, 1.0, -0.35), Vector3(0, 0.35, 1))
-	_hold(pose, &"Right", chest * ready.interpolate_with(over, up), rifle_grip, Vector3(-1, -0.4, -0.3))
+	var held := chest * ready.interpolate_with(over, up)
+	held.origin = _round(pose, held.origin)
+	_swing_arm(pose, &"Right", held * rifle_grip.affine_inverse())
 	var fore: Vector3 = foregrips[&"rifle"]
-	_hand(pose, &"Left", chest * (ready * fore).lerp(Vector3(2.4, -1.6, 4.2), up), Vector3(1, -1, 0))
+	_swing_hand_by(pose, &"Left", chest * (ready * fore).lerp(Vector3(2.4, -1.6, 4.2), up))
 	pose.turn(&"Head", Vector3(4.0 * up, -14.0 * up, 0.0))
 	return pose
 
 
 ## Loading a fresh magazine into the rifle, over the arms and head alone, everything placed
-## from the chest so it rides whatever pose the body holds: the rifle comes up
+## from the chest so it rides whatever pose the body holds: the rifle is thrown up
 ## across the chest, rolled to show its underside to the left hand, which pulls
 ## the spent magazine from under the receiver, drops it by the hip, takes a
 ## fresh one from the belt and slaps it home (the [code]seat[/code] metadata,
@@ -2224,71 +2575,68 @@ func _change(time: float) -> Pose:
 ## returns to the ready. The head looks down at the work. The rifle model has
 ## no magazine of its own, so the hand mimes one just ahead of the grip.
 func _reload(time: float) -> Pose:
-	var pose := _pose()
-	pose.move(Vector3.ZERO, Vector3(0.0, -0.5, 0.0))
-	_torso(pose, 4.0, 8.0, 0.0, 0.5)
-	var chest := pose.at(&"Chest")
-
-	# The rifle, chest-relative: from the ready up to the reload hold, a jolt as
-	# the magazine is slapped home, and back down.
-	var ready := _low_ready(&"rifle")
-	var rifle_foregrip: Vector3 = foregrips[&"rifle"]
-	var hold := _item(Vector3(-2.4, -0.4, 3.8), Vector3(0.62, 0.48, 0.62), Vector3(-0.6, 0.6, -0.5))
-	var up := smoothstep(0.0, 0.22, time) * (1.0 - smoothstep(0.88, 1.15, time))
-	var rifle_in_chest := ready.interpolate_with(hold, up)
-	var slap := smoothstep(0.74, 0.78, time) * (1.0 - smoothstep(0.78, 0.9, time))
-	rifle_in_chest.origin += Vector3(0.0, 0.5, 0.0) * slap
-	var rifle := chest * rifle_in_chest
-	_hold(pose, &"Right", rifle, rifle_grip, Vector3(-1, -1, -0.3))
-
-	# The left hand: each key a point in the rifle's space (true) or the
-	# chest's (false), turned into the chest's as the rifle stands now.
 	var well := Vector3(0.0, -1.4, 1.5)
-	var keys := [
-		[0.00, true, rifle_foregrip],
-		[0.24, true, well],
-		[0.40, false, Vector3(5.0, -5.0, 2.5)],
-		[0.56, false, Vector3(3.6, -6.2, 1.2)],
-		[0.72, true, well + Vector3(0.0, -1.8, 0.0)],
-		[0.78, true, well + Vector3(0.0, 0.3, 0.0)],
-		[0.98, true, rifle_foregrip],
-		[1.20, true, rifle_foregrip],
-	]
-	var in_chest := keys.map(func(key: Array) -> Array:
-		return [key[0], rifle_in_chest * (key[2] as Vector3) if key[1] else key[2]])
-	_hand(pose, &"Left", chest * (_keyed(in_chest, time) as Vector3), Vector3(1, -1, 0))
-
-	var look := smoothstep(0.1, 0.3, time) * (1.0 - smoothstep(0.85, 1.1, time))
-	pose.turn(&"Neck", Vector3(6.0 * look, -4.0 * look, 0))
-	pose.turn(&"Head", Vector3(14.0 * look, -10.0 * look, 0))
-	return pose
+	var fore: Vector3 = foregrips[&"rifle"]
+	return _reloading(time, &"rifle", 1.2, {
+		"hold": _item(Vector3(-2.4, -0.4, 3.8), Vector3(0.62, 0.48, 0.62), Vector3(-0.6, 0.6, -0.5)),
+		"left": [
+			[0.00, true, fore], [0.20, true, well], [0.26, true, well + Vector3(0.0, -0.4, 0.0)], [0.40, false, Vector3(5.2, -5.2, 2.5)],
+			[0.54, false, Vector3(3.6, -6.4, 1.0)], [0.72, true, well + Vector3(0.0, -2.2, 0.0)],
+			[0.78, true, well + Vector3(0.0, 0.3, 0.0)], [0.98, true, fore], [1.20, true, fore],
+		],
+		"jolts": [[0.28, Vector3(0.0, -0.4, 0.0)], [0.78, Vector3(0.0, 0.9, 0.0)]],
+	})
 
 
 ## Loading any gun but the rifle, as [method _reload] loads that: over the arms and head,
-## placed from the chest. The gun is brought up to be worked on, jolts as each thing goes
-## home, and goes back to the ready; the left hand does the work ([method _reload_keys]).
+## placed from the chest. The left hand does the work ([method _reload_keys]).
 func _reload_gun(time: float, gun: StringName) -> Pose:
+	return _reloading(time, gun, _of(gun, "reload"), _reload_keys(gun))
+
+
+## [param gun] being loaded, in [param length] seconds, as [param work] has it ([method _reload_keys]): the gun is
+## thrown up to be worked on and caught there, is knocked by each thing that goes home, and drops back to the ready; the
+## left hand goes from one thing to the next without stopping but where it does something.
+func _reloading(time: float, gun: StringName, length: float, work: Dictionary) -> Pose:
 	var pose := _pose()
 	pose.move(Vector3.ZERO, Vector3(0.0, -0.5, 0.0))
 	_torso(pose, 4.0, 8.0, 0.0, 0.5)
 	var chest := pose.at(&"Chest")
-	var length: float = _of(gun, "reload")
-	var work := _reload_keys(gun)
 
-	var up := smoothstep(0.0, 0.2, time) * (1.0 - smoothstep(length - 0.28, length - 0.03, time))
-	var in_chest := _low_ready(gun).interpolate_with(work.hold, up)
+	var ups := [
+		[0.0, 0.0], [0.17, 1.14], [0.27, 1.0], [length - 0.3, 1.0], [length - 0.1, -0.08], [length, 0.0],
+	]
+	var in_chest := _low_ready(gun).interpolate_with(work.hold, _flow(ups, 1, time))
+	var nod := 0.0
 	for jolt: Array in work.jolts:
 		var at: float = jolt[0]
-		in_chest.origin += (jolt[1] as Vector3) * smoothstep(at - 0.04, at, time) * (1.0 - smoothstep(at, at + 0.12, time))
+		var knock := smoothstep(at - 0.03, at, time) * (1.0 - smoothstep(at + 0.02, at + 0.15, time))
+		in_chest.origin += (jolt[1] as Vector3) * knock
+		in_chest = in_chest.rotated_local(Vector3.RIGHT, deg_to_rad(-5.0 * (jolt[1] as Vector3).y * knock))
+		nod += knock
 	_hold(pose, &"Right", chest * in_chest, rifle_grip, Vector3(-1, -1, -0.3))
 
-	var points: Array = (work.left as Array).map(func(key: Array) -> Array:
-		return [key[0], in_chest * (key[2] as Vector3) if key[1] else key[2]])
-	_hand(pose, &"Left", chest * (_keyed(points, time) as Vector3), _of(gun, "left_pole"))
+	# Each of its keys a point in the gun's space (true) or the chest's (false), turned into the chest's as the
+	# gun stands now, and out of the body by as much as it would be in it as the hand gets there: which side of the body
+	# that is does not change with every knock the gun takes. Where something goes home the hand stays on it a moment.
+	var points := []
+	for key: Array in work.left:
+		var point: Vector3 = key[2]
+		if key[1]:
+			var then := _low_ready(gun).interpolate_with(work.hold, _flow(ups, 1, key[0])) * point
+			point = in_chest * point + _cleared(pose, then) - then
+		var off_it := 0.0 if key[1] else 1.0
+		points.append([key[0], point, off_it])
+		if (work.jolts as Array).any(func(jolt: Array) -> bool: return is_equal_approx(jolt[0], key[0])):
+			points.append([float(key[0]) + 0.05, point, off_it])
+	# Away from the gun it goes round the body; on it, it is where the gun is.
+	var at := chest * (_flow(points, 1, time) as Vector3)
+	at = at.lerp(_round(pose, at), _flow(points, 2, time))
+	pose.reach(&"LeftUpperArm", &"LeftLowerArm", &"LeftHand", at, _of(gun, "left_pole"), ELBOW_LEFT, _palm[&"Left"])
 
-	var look := smoothstep(0.1, 0.3, time) * (1.0 - smoothstep(length - 0.35, length - 0.1, time))
-	pose.turn(&"Neck", Vector3(6.0 * look, -4.0 * look, 0))
-	pose.turn(&"Head", Vector3(14.0 * look, -10.0 * look, 0))
+	var look := smoothstep(0.06, 0.24, time) * (1.0 - smoothstep(length - 0.35, length - 0.1, time))
+	pose.turn(&"Neck", Vector3(6.0 * look + 1.0 * nod, -4.0 * look, 0))
+	pose.turn(&"Head", Vector3(14.0 * look + 1.5 * nod, -10.0 * look, 0))
 	return pose
 
 
@@ -2335,7 +2683,7 @@ func _reload_keys(gun: StringName) -> Dictionary:
 				"left": [
 					[0.00, true, fore], [0.11, true, well], [0.34, false, belt], [0.55, false, belt + Vector3(-0.8, 0.6, 0.6)],
 					[0.86, true, well + Vector3(0, -1.8, 0)], [0.97, true, well + Vector3(0, 0.3, 0)],
-					[1.07, true, Vector3(0.9, 2.6, 0.8)], [1.22, true, fore], [1.35, true, fore],
+					[1.07, true, Vector3(1.4, 2.6, 0.8)], [1.22, true, fore], [1.35, true, fore],
 				],
 				"jolts": [[0.97, Vector3(0, 0.6, 0)], [1.07, Vector3(-0.3, 0, 0)]],
 			}
@@ -2369,24 +2717,26 @@ func _reload_keys(gun: StringName) -> Dictionary:
 
 
 ## Working the shotgun's pump after a shot, over the left arm alone, from the aim it is
-## fired from: the hand stays put through the kick, then hauls the fore-end back and shoves
+## fired from: the hand stays put through the kick, then hauls the fore-end back and slams
 ## it home, starting at the [code]rack[/code] metadata.
 func _pump(time: float) -> Pose:
 	var pose := _aim(0.0, &"shotgun", 0.0)
 	var fore: Vector3 = foregrips[&"shotgun"]
-	var keys := [[0.42, fore], [0.53, fore - Vector3(0, 0, 2.2)], [0.58, fore - Vector3(0, 0, 2.2)], [0.68, fore]]
-	_hand(pose, &"Left", pose.at(&"Chest") * _shouldered(&"shotgun") * (_keyed(keys, time) as Vector3), _of(&"shotgun", "left_pole"))
+	var keys := [[0.42, fore], [0.51, fore - Vector3(0, 0, 2.9)], [0.57, fore - Vector3(0, 0, 2.9)], [0.65, fore + Vector3(0, 0, 0.35)], [0.74, fore]]
+	# On the gun as it is aimed, from where the right hand has it.
+	var gun := pose.at(&"RightHand") * rifle_grip
+	_hand(pose, &"Left", gun * (_flow(keys, 1, time) as Vector3), _of(&"shotgun", "left_pole"))
 	return pose
 
 
 ## Using a medkit, over the left arm alone, placed from the chest so it rides
 ## whatever pose the body holds: the left hand reaches back to the belt for the
-## medkit (taken in hand at the [code]take[/code] metadata, 0.24 s), brings it
-## round and holds it out at arm's length toward the ally in front, who mends
-## as it gets there ([code]apply[/code], 0.58 s), holds it there a moment, then
+## medkit (taken in hand at the [code]take[/code] metadata, 0.24 s), whips it
+## round and thrusts it out at arm's length to the ally in front, who mends
+## as it gets there ([code]apply[/code], 0.58 s), presses it on them again, then
 ## hooks it back on the belt ([code]stow[/code], 1.18 s) and lets the arm hang.
 ## The right hand keeps whatever it held, which is why only the left arm is
-## keyed. [param on_self] ([code]use_medkit_self[/code]) brings it to the
+## keyed. [param on_self] ([code]use_medkit_self[/code]) claps it to the
 ## figure's own front instead, pressed to its middle and pressed again, at the
 ## same moments.
 func _medkit(time: float, on_self: bool) -> Pose:
@@ -2404,22 +2754,25 @@ func _medkit(time: float, on_self: bool) -> Pose:
 	var press := Vector3(0.0, -0.3, -0.5) if on_self else Vector3(0.0, -0.4, 0.3)
 	var keys := [
 		[0.00, Vector3(4.6, -5.6, 1.0)],
-		[0.24, belt],
-		[0.42, Vector3(3.6, -3.0, 4.0) if on_self else Vector3(3.4, -1.5, 5.0)],
-		[0.58, out],
-		[0.80, out + press],
-		[0.98, out],
+		[0.22, belt],
+		[0.27, belt],
+		[0.44, Vector3(3.8, -2.6, 5.4) if on_self else Vector3(3.8, -2.4, 4.6)],
+		[0.58, out + press],
+		[0.70, out + Vector3(0.0, 0.5, 0.6 if on_self else -1.0)],
+		[0.82, out + press],
+		[0.96, out + press * 0.6],
 		[1.18, belt],
+		[1.22, belt],
 		[1.40, Vector3(4.6, -5.6, 1.0)],
 	]
-	_hand(pose, &"Left", chest * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	_swing_hand_by(pose, &"Left", chest * (_flow(keys, 1, time) as Vector3))
 	return pose
 
 
 ## Tossing a medkit to an ally out of reach, over the left arm alone, placed as [method _medkit] is: the
-## hand takes it off the belt at the [code]take[/code] metadata (0.24 s), swings it down past the hip and up
-## in front, underhand, and lets go of it at arm's length ([code]release[/code], 0.6 s), the arm following
-## it up before it hangs again.
+## hand takes it off the belt at the [code]take[/code] metadata (0.24 s), swings it back past the hip and up
+## in front, underhand, and lets go of it at arm's length ([code]release[/code], 0.6 s) without slowing, the arm
+## following it up before it hangs again.
 func _toss_medkit(time: float) -> Pose:
 	var pose := _pose()
 	pose.move(Vector3.ZERO, Vector3(0.0, -0.5, 0.0))
@@ -2427,20 +2780,21 @@ func _toss_medkit(time: float) -> Pose:
 	var hip := Vector3(4.2, -6.6, rig.bone_box(&"Hips").position.z / scale - 0.2)
 	var keys := [
 		[0.00, Vector3(4.6, -5.6, 1.0)],
-		[0.24, hip],
-		[0.36, hip + Vector3(0.6, 0.2, -1.2)],
-		[0.48, Vector3(3.8, -5.8, 3.4)],
+		[0.22, hip],
+		[0.26, hip],
+		[0.40, hip + Vector3(0.8, 0.6, -2.0)],
+		[0.51, Vector3(3.8, -6.0, 3.4)],
 		[0.60, Vector3(2.4, -0.6, 7.4)],
-		[0.72, Vector3(2.2, 1.6, 6.6)],
-		[0.84, Vector3(2.4, 1.0, 6.4)],
+		[0.72, Vector3(_head_box.end.x + 1.2, 4.4, 6.4)],
+		[0.80, Vector3(_head_box.end.x + 1.4, 4.8, 6.0)],
 		[1.05, Vector3(4.6, -5.6, 1.0)],
 	]
-	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	_swing_hand_by(pose, &"Left", pose.at(&"Chest") * (_flow(keys, 1, time) as Vector3))
 	return pose
 
 
-## Pointing an enemy out to the rest of the squad, over the left arm alone: the arm is flung out straight at
-## them from the shoulder, there at the [code]up[/code] metadata (0.32 s), jabs once more to say that one,
+## Pointing an enemy out to the rest of the squad, over the left arm alone: the arm is drawn back and flung out
+## straight at them from the shoulder, there at the [code]up[/code] metadata (0.32 s), jabs once more to say that one,
 ## and drops. The right hand keeps whatever it held.
 func _point_out(time: float) -> Pose:
 	var pose := _pose()
@@ -2449,14 +2803,16 @@ func _point_out(time: float) -> Pose:
 	var out := Vector3(2.4, 4.2, 7.8)
 	var keys := [
 		[0.00, Vector3(4.6, -5.6, 1.0)],
-		[0.16, Vector3(4.4, -1.6, 2.6)],
+		[0.18, Vector3(6.4, -2.0, 0.2)],
+		[0.26, Vector3(4.6, 2.9, 4.2)],
 		[0.32, out],
-		[0.46, out + Vector3(0.1, 0.5, -1.6)],
-		[0.58, out],
+		[0.37, out],
+		[0.47, out + Vector3(1.6, -1.6, -2.4)],
+		[0.57, out],
 		[0.86, out + Vector3(0.0, -0.2, 0.0)],
 		[1.15, Vector3(4.6, -5.6, 1.0)],
 	]
-	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	_swing_hand_by(pose, &"Left", pose.at(&"Chest") * (_flow(keys, 1, time) as Vector3))
 	return pose
 
 
@@ -2469,19 +2825,20 @@ func _stabilize(time: float) -> Pose:
 	var on := Vector3(0.8, -4.6, 7.4)
 	var keys := [
 		[0.00, Vector3(4.6, -5.6, 1.0)],
-		[0.26, on + Vector3(0.4, 2.6, -0.4)],
-		[0.40, on],
-		[0.58, on + Vector3(0.0, 0.9, 0.0)],
-		[0.74, on + Vector3(0.0, -0.5, 0.2)],
+		[0.22, on + Vector3(0.4, 3.4, -0.8)],
+		[0.36, on + Vector3(0.0, -0.2, 0.0)],
+		[0.44, on],
+		[0.64, on + Vector3(0.0, 2.4, -0.6)],
+		[0.76, on + Vector3(0.0, -0.5, 0.2)],
 		[0.94, on + Vector3(0.0, -0.5, 0.2)],
 		[1.35, Vector3(4.6, -5.6, 1.0)],
 	]
-	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	_swing_hand_by(pose, &"Left", pose.at(&"Chest") * (_flow(keys, 1, time) as Vector3))
 	return pose
 
 
-## Giving itself over to something, over the left arm alone: the hand is laid on the heart and pressed
-## there, the head bowed over it ([code]CharacterModel[/code] has that), then goes up and out past the head
+## Giving itself over to something, over the left arm alone: the fist is struck to the heart and pressed
+## there, the head bowed over it ([code]CharacterModel[/code] has that), then thrown up and out past the head
 ## ([code]rises[/code], 0.72 s) to be held open to the sky ([code]raised[/code], 1.02 s), reaching a little
 ## further yet, and drops. The right hand keeps whatever it held.
 func _devote(time: float) -> Pose:
@@ -2493,15 +2850,31 @@ func _devote(time: float) -> Pose:
 	var out := _head_box.end.x + 3.0
 	var keys := [
 		[0.00, Vector3(4.6, -5.6, 1.0)],
-		[0.34, heart],
-		[0.50, heart + Vector3(0.0, -0.1, -0.5)],
-		[0.72, heart + Vector3(0.0, -0.1, -0.5)],
-		[0.86, Vector3(out + 1.0, 5.0, 6.4)],
-		[1.02, Vector3(out + 1.5, 12.0, 2.2)],
-		[1.38, Vector3(out + 1.2, 13.0, 1.2)],
+		[0.18, heart + Vector3(2.6, 0.6, 3.4)],
+		[0.30, heart + Vector3(0.0, -0.1, -0.6)],
+		[0.72, heart + Vector3(0.0, -0.2, -0.5)],
+		[0.84, Vector3(out + 1.0, 4.0, 6.4)],
+		[0.98, Vector3(out + 1.5, 12.0, 2.6)],
+		[1.38, Vector3(out + 1.0, 13.4, 0.8)],
+		[1.56, Vector3(out + 2.0, 4.6, 3.4)],
 		[1.75, Vector3(4.6, -5.6, 1.0)],
 	]
-	_hand(pose, &"Left", pose.at(&"Chest") * (_keyed(keys, time) as Vector3), Vector3(1, -1, -0.4))
+	_swing_hand_by(pose, &"Left", pose.at(&"Chest") * (_flow(keys, 1, time) as Vector3))
+	return pose
+
+
+## What the body does with the clip [param what] of one arm or both ([constant BODY]), to be added to whatever it is
+## doing: it is keyed from the waist up alone, so it goes with standing and kneeling alike, and the arms, placed from
+## the chest, go with it.
+func _with_body(time: float, what: StringName) -> Pose:
+	var pose := _pose()
+	var bent: Vector3 = _flow(BODY[what], 1, time)
+	# The hips and the waist ahead of the shoulders, as in a blow.
+	var ahead: Vector3 = _flow(BODY[what], 1, time + HIPS_LEAD)
+	pose.turn(&"Spine", Vector3(ahead.x * 0.45, ahead.y * 0.4, ahead.z * 0.5))
+	pose.turn(&"Chest", Vector3(bent.x * 0.55, bent.y * 0.6, bent.z * 0.5))
+	pose.turn(&"Neck", Vector3(-bent.x * 0.2, -bent.y * 0.35, -bent.z * 0.3))
+	pose.turn(&"Head", Vector3(-bent.x * 0.25, -bent.y * 0.45, -bent.z * 0.3))
 	return pose
 
 
@@ -2602,23 +2975,32 @@ func _lies(pose: Pose) -> PackedVector2Array:
 
 ## The poses [param fall] goes through on its way to [param lying], each [code][when, pose, how it is come to][/code]: over 1
 ## speeding up, as something falling does, under 1 slowing down, and 0 easing in and out. A one-shot's fade brings it
-## there from whatever it was doing.
+## there from whatever it was doing. It is thrown, its feet go from under it, its knees hit the ground and the rest of it
+## goes on down over them, jarred; it reels there a moment, and goes over.
 func _fall_keys(fall: StringName, lying: Pose) -> Array:
 	var over := _on_knees(0.25)
+	var bounced := _between([[0.0, over, 1.0], [1.0, lying, 1.0]], 0.9)
 	if fall == &"fall_low":
 		return [
-			[0.0, _on_knees(-0.12), 1.0], [0.12, _on_knees(-0.42), 0.6], [0.4, over, 1.2],
-			[0.72, lying, 2.0], [0.8, _between([[0.0, over, 1.0], [1.0, lying, 1.0]], 0.94), 0.6], [0.92, lying, 1.6],
+			[0.0, _on_knees(-0.2), 1.0], [0.1, _on_knees(-0.6), 0.5], [0.3, _on_knees(-0.5), 1.0], [0.46, over, 1.4],
+			[0.72, lying, 2.2], [0.8, bounced, 0.6], [0.92, lying, 1.7],
 		]
-	var hard := 0.7 if fall == &"fall_back" else -0.7
+	var hard := 1.0 if fall == &"fall_back" else -1.0
+	# All but gone: its head drops and it reels to one side before it goes over to the other.
+	var reeling := _on_knees(0.16 if hard > 0.0 else 0.3)
+	_bend(reeling, &"Spine", Vector3(0, -5.0, 8.0))
+	_bend(reeling, &"Chest", Vector3(0, -4.0, 6.0))
+	_bend(reeling, &"Head", Vector3(16.0, 0, 9.0))
 	return [
-		[0.0, _struck(hard * 0.4), 1.0], [0.13, _struck(hard), 0.6], [0.42, _on_knees(-0.35 if hard > 0.0 else 0.1), 1.7],
-		[0.72, over, 1.0], [1.05, lying, 2.0], [1.13, _between([[0.0, over, 1.0], [1.0, lying, 1.0]], 0.94), 0.6],
-		[1.24, lying, 1.6],
+		[0.0, _struck(hard * 0.5), 1.0], [0.1, _struck(hard), 0.5], [0.2, _struck(hard * 1.12), 1.0],
+		[0.42, _on_knees(-0.5 if hard > 0.0 else 0.16), 1.8], [0.5, _on_knees(-0.1 if hard > 0.0 else 0.42), 0.6],
+		[0.7, reeling, 0.0], [1.03, lying, 1.9], [1.12, bounced, 0.6],
+		[1.24, lying, 1.7],
 	]
 
 
-## The way back up from [param lying], on to one knee and then its feet, as [method _fall_keys] has it.
+## The way back up from [param lying], on to one knee and then its feet, as [method _fall_keys] has it: pushed up off
+## the ground, a moment to gather itself, and the weight thrown forward over the front foot to stand.
 func _rise_keys(with: StringName, lying: Pose) -> Array:
 	var stance := &"rifle" if with == &"gun" else &"melee" if with == &"blade" else &"unarmed"
 	var knee := _crouch(0.0, stance, false)
@@ -2626,7 +3008,20 @@ func _rise_keys(with: StringName, lying: Pose) -> Array:
 	_dress(knee)
 	var up := _stand(0.0, stance)
 	_dress(up)
-	return [[0.0, lying, 1.0], [KNEELS, knee, 0.0], [RISE_FOR, up, 0.0]]
+	var pushed := _bowed(_between([[0.0, lying, 1.0], [1.0, knee, 1.0]], 0.42), -10.0)
+	var heaved := _bowed(_between([[0.0, knee, 1.0], [1.0, up, 1.0]], 0.45), 18.0)
+	return [
+		[0.0, lying, 1.0], [0.24, pushed, 0.0], [KNEELS - 0.1, _bowed(knee, 9.0), 0.0], [KNEELS, knee, 0.0],
+		[0.84, heaved, 1.5], [1.02, _bowed(up, -4.0), 0.6], [RISE_FOR, up, 0.0],
+	]
+
+
+## [param pose] with its back bent [param lean] degrees further forward, its arms and head going with it.
+func _bowed(pose: Pose, lean: float) -> Pose:
+	var bowed := _between([[0.0, pose, 1.0]], 0.0)
+	for share: Array in [[&"Spine", 0.5], [&"Chest", 0.5], [&"Head", -0.4]]:
+		bowed.hold(share[0], (bowed.rotations[share[0]] as Quaternion) * Quaternion(Vector3.RIGHT, deg_to_rad(lean * float(share[1]))))
+	return bowed
 
 
 ## Where [param keys] are at [param time], as [method _fall_keys] gives them: a pose of its own, between two of theirs.
@@ -2663,19 +3058,20 @@ func _off_the_ground(pose: Pose) -> Pose:
 
 
 ## Struck hard enough to go down, by a hit from the front, or from behind for less than none of [param hard]: the chest
-## and the head thrown the way it went, the arms left behind, the knees going.
+## and the head thrown the way it went and wrung round, the arms left behind, a foot kicked off the ground, the knees going.
 func _struck(hard: float) -> Pose:
 	var pose := _pose()
 	var much := absf(hard)
-	pose.move(Vector3(0, 0, -1.2 * hard), Vector3(0, -1.4 * much, -1.0 * hard))
-	_point(pose, &"Hips", Vector3(0.05, 1, -0.12 * hard), Vector3(0.1, 0, 1))
-	_point(pose, &"Spine", Vector3(0.1, 1, -0.32 * hard), Vector3(0.2, 0, 1))
-	_point(pose, &"Chest", Vector3(0.16, 1, -0.5 * hard), Vector3(0.34 * much, 0, 1))
-	_point(pose, &"Neck", Vector3(0.1, 1, -0.4 * hard), Vector3(0.3 * much, 0, 1))
-	_point(pose, &"Head", Vector3(0.2, 1, -0.75 * hard), Vector3(0.4 * much, 0.2, 1))
-	_foot(pose, &"Left", _ankle(Vector3(2.2, 0, 1.6)), 8.0, -12.0 * maxf(hard, 0.0))
-	_foot(pose, &"Right", _ankle(Vector3(-2.2, 0, -2.6)), -16.0)
-	_arms_out(pose, 3.5, 1.0, 4.5 if hard > 0.0 else -3.0)
+	pose.move(Vector3(0, 0, -1.8 * hard), Vector3(0, -1.5 * much, -1.0 * hard))
+	_point(pose, &"Hips", Vector3(0.05, 1, -0.12 * hard), Vector3(0.14 * much, 0, 1))
+	_point(pose, &"Spine", Vector3(0.1, 1, -0.32 * hard), Vector3(0.3 * much, 0, 1))
+	_point(pose, &"Chest", Vector3(0.18, 1, -0.5 * hard), Vector3(0.55 * much, 0, 1))
+	_point(pose, &"Neck", Vector3(0.1, 1, -0.4 * hard), Vector3(0.4 * much, 0, 1))
+	_point(pose, &"Head", Vector3(0.22, 1, -0.75 * hard), Vector3(0.5 * much, 0.2, 1))
+	var kicked := maxf(hard, 0.0)
+	_foot(pose, &"Left", _ankle(Vector3(2.2, 1.6 * kicked, 1.6 + 1.8 * kicked)), 8.0, -24.0 * kicked)
+	_foot(pose, &"Right", _ankle(Vector3(-2.2, 1.2 * maxf(-hard, 0.0), -2.6)), -16.0, 24.0 * maxf(-hard, 0.0))
+	_arms_out(pose, 3.5 + 1.0 * much, 1.0 + 1.5 * much, 5.0 if hard > 0.0 else -3.0)
 	_dress(pose)
 	return pose
 
@@ -2746,14 +3142,14 @@ func _extent(pose: Pose, of: Array, without: Array = []) -> AABB:
 # --- Shields -----------------------------------------------------------------
 
 ## Braced behind a raised shield: sunk at the knees, its left side to the front, and what
-## it has in its right hand kept behind that, a gun standing up at its side. The shield itself is
+## it has in its right hand kept behind that, a gun standing up at its side, never quite still. The shield itself is
 ## another animation, of the left arm alone ([constant SHIELDS]).
 func _guard(time: float, stance: StringName) -> Pose:
 	var pose := _pose()
 	var breath := sin(TAU * time / 2.4)
-	pose.move(Vector3.ZERO, Vector3(0.0, -1.7 + 0.12 * breath, -1.6))
+	pose.move(Vector3.ZERO, Vector3(0.0, -1.7 + 0.25 * sin(TAU * time / 1.2), -1.6 + 0.3 * breath))
 	pose.turn(&"Hips", Vector3(0, -14.0, 0))
-	_torso(pose, 10.0 + breath * 0.8, -10.0, 0.0, 0.9)
+	_torso(pose, 10.0 + breath * 1.5, -10.0, 0.0, 0.9)
 	pose.turn(&"Head", Vector3(0.0, 12.0, 0))
 	_foot(pose, &"Left", _ankle(Vector3(2.0, 0, 2.0)), 2.0)
 	_foot(pose, &"Right", _ankle(Vector3(-2.4, 0, -4.4)), -26.0)
@@ -2864,17 +3260,17 @@ func _shield(pose: Pose, at: Transform3D) -> void:
 	_hold(pose, &"Left", at, shield_grip, Vector3(1.0, -0.8, -0.3))
 
 
-## Raising the shield it carries on its arm, over the left arm alone: swung round in front
+## Raising the shield it carries on its arm, over the left arm alone: dropped back a touch and swung round in front
 ## from its side, punched out to meet what is coming (up at the [code]up[/code] metadata,
 ## 0.18 s) and drawn in to the guard it is then held in.
 func _raise(time: float) -> Pose:
 	var pose := _under_shield(&"guard")
 	var from := _shield_at(SHIELDS[&"steel"].carry, &"carry")
 	var guard: Vector3 = SHIELDS[&"steel"].guard
-	var out := _shield_at(guard + Vector3(0.0, 0.8, 1.6), &"guard")
+	var out := _shield_at(guard + Vector3(0.0, 1.0, 2.4), &"guard")
 	var to := _shield_at(guard, &"guard")
-	var at := from.interpolate_with(out, smoothstep(0.0, 0.18, time))
-	_shield(pose, at.interpolate_with(to, smoothstep(0.24, 0.42, time)))
+	var at := from.interpolate_with(out, _flow([[0.0, 0.0], [0.05, -0.08], [0.17, 1.0], [0.42, 1.0]], 1, time))
+	_swing_arm(pose, &"Left", at.interpolate_with(to, smoothstep(0.21, 0.38, time)) * shield_grip.affine_inverse())
 	return pose
 
 
@@ -2898,85 +3294,148 @@ func _shield_off_back(back: float, round: float, since: float) -> Pose:
 	var chest := pose.at(&"Chest")
 	var push := maxf(1.0 - absf(since) / 0.12, 0.0)
 	var to := _shield_at((SHIELDS[&"steel"].guard as Vector3) + Vector3(0, 0.6, 1.4) * push, &"guard")
+	# Out round the side of the head, which is wider than the shoulders.
+	var over := _item(chest * Vector3(_head_box.end.x + 2.0, 3.0, -2.5), Vector3(0.8, 0.0, -0.6))
 	if round > 0.0:
-		# Out round the side of the head, which is wider than the shoulders.
-		var over := _item(chest * Vector3(_head_box.end.x + 2.0, 3.0, -2.5), Vector3(0.8, 0.0, -0.6))
 		var side := _item(chest * Vector3(_head_box.end.x + 3.0, 2.0, 3.0), Vector3(0.94, 0.0, 0.34))
 		var at := over.interpolate_with(side, minf(round * 2.0, 1.0))
-		_shield(pose, at.interpolate_with(to, smoothstep(0.4, 1.0, round)))
+		# It is the hand that is kept out of the body as it takes hold, as on the way there, and the grip, as in the
+		# guard, by the time it is up.
+		var settled := smoothstep(0.4, 1.0, round)
+		var held := at.interpolate_with(to, settled)
+		var hold := Transform3D(held.basis, _round(pose, held.origin)) * shield_grip.affine_inverse()
+		var hand := held * shield_grip.affine_inverse()
+		hand.origin = _round(pose, hand.origin).lerp(hold.origin, settled)
+		_swing_arm(pose, &"Left", hand)
 		return pose
-	var hand := (chest * Vector3(2.4, -1.6, 4.2)).lerp(chest * Vector3(_head_box.end.x + 1.4, 3.6, -3.2), back)
-	_hand(pose, &"Left", hand, Vector3(1.0, 0.2, -0.4))
+	# Turned, by the time it is there, as it will have the shield.
+	_swing_hand_by(pose, &"Left", chest * Vector3(2.4, -1.6, 4.2))
+	var hand := pose.at(&"LeftHand").interpolate_with(over * shield_grip.affine_inverse(), back)
+	hand.origin = _round(pose, hand.origin)
+	_swing_arm(pose, &"Left", hand)
 	return pose
 
 
 ## Taking a hit on a raised shield, added to whatever the body is doing: the arm is driven
-## in and the shoulders give, less than a hit on the body throws it, and both push back.
-func _block(time: float) -> Pose:
-	var pose := _pose()
-	var jolt := (1.0 - smoothstep(0.05, 0.4, time)) * smoothstep(0.0, 0.04, time)
-	pose.turn(&"Spine", Vector3(-7.0 * jolt, 0, 0))
-	pose.turn(&"Chest", Vector3(-9.0 * jolt, 7.0 * jolt, 0))
-	pose.turn(&"Neck", Vector3(6.0 * jolt, 0, 0))
-	pose.turn(&"Head", Vector3(9.0 * jolt, -5.0 * jolt, 0))
-	pose.turn(&"LeftUpperArm", Vector3(0, 10.0 * jolt, 6.0 * jolt))
-	pose.turn(&"LeftLowerArm", Vector3(0, -8.0 * jolt, 0))
-	return pose
+## in, the shoulders give and, standing, the whole of it is shoved back over its back foot ([param low], for somebody on
+## one knee, from the waist up alone), less than a hit on the body throws it; and it all pushes back.
+func _block(time: float, low: bool) -> Pose:
+	var from := _pose() if low else _guard(0.0, &"unarmed")
+	var jolt := _jolt(time, 0.04, 0.08, 0.5)
+	var pose := _between([[0.0, from, 1.0]], 0.0)
+	if not low:
+		_shoved_off(pose, from, Vector3(0.0, -1.2, -2.0) * jolt)
+	_bend(pose, &"Spine", Vector3(-7.0 * jolt, 0, 0))
+	_bend(pose, &"Chest", Vector3(-10.0 * jolt, 9.0 * jolt, 0))
+	_bend(pose, &"Neck", Vector3(7.0 * jolt, 0, 0))
+	_bend(pose, &"Head", Vector3(10.0 * jolt, -7.0 * jolt, 0))
+	_bend(pose, &"LeftUpperArm", Vector3(0, 12.0 * jolt, 7.0 * jolt))
+	_bend(pose, &"LeftLowerArm", Vector3(0, -10.0 * jolt, 0))
+	return _change_from(from, pose)
 
 
-## The kick of a shot, added to the aim: the chest jolts back, [param hard] times as far as
-## the rifle's, and settles in [param length] seconds. A burst plays it over from the start
-## for every round, so a machine gun's shakes.
-func _fire(time: float, hard: float, length: float) -> Pose:
-	var pose := _pose()
-	var kick := (1.0 - smoothstep(0.03, length - 0.02, time)) * smoothstep(0.0, 0.03, time) * hard
-	pose.turn(&"Spine", Vector3(-2.5 * kick, 0, 0))
-	pose.turn(&"Chest", Vector3(-7.0 * kick, 1.5 * kick, 0))
-	pose.turn(&"Neck", Vector3(-2.0 * kick, 0, 0))
-	pose.turn(&"Head", Vector3(-3.0 * kick, 0, 0))
-	return pose
+## The kick of a shot of [param gun], added to its aim: as hard as [constant GUNS] says, over in as long as it says,
+## the front toes coming up off the ground for a hard one, and a little past where it began as it is pushed back. A burst
+## plays it over from the start for every round, so a machine gun's shakes.
+func _fire(time: float, gun: StringName) -> Pose:
+	var length: float = _of(gun, "kick_for")
+	var hard: float = _of(gun, "kick")
+	# No more of it in the last of it, for the next round of a burst to begin from rest.
+	var kick := _jolt(time, 0.03, 0.05, length, 0.1 if length > 0.2 else 0.0) * hard
+	return _change_from(_aimed(gun), _aiming(gun, 0.0, 0.0, 0.0, 0.0, kick, _aimed(gun)))
 
 
 ## Flinching from a hit, added to whatever the body is doing: thrown back by a
-## hit from in front ([param way] -1), forward by one from behind (+1).
-func _hit(time: float, way: float) -> Pose:
+## hit from in front ([param way] -1), forward by one from behind (+1), one shoulder driven round, the
+## head whipping after them, and the hips knocked back over the knees as they give; all but the last for somebody
+## [param low] on one knee, or on its way somewhere.
+func _hit(time: float, way: float, low: bool) -> Pose:
+	var from := _pose() if low else _standing()
+	var jolt := _jolt(time, 0.05, 0.1, 0.55)
+	# The head is left where it was for a moment, and goes further.
+	var whip: float = _flow([[0.0, 0.0], [0.03, -0.18], [0.11, 1.0], [0.16, 0.95], [0.4, -0.1], [0.55, 0.0]], 1, time)
+	var pose := _between([[0.0, from, 1.0]], 0.0)
+	if not low:
+		_shoved_off(pose, from, Vector3(-0.5, -1.6, 2.2 * way) * jolt)
+		_bend(pose, &"Hips", Vector3(5.0 * way * jolt, 6.0 * jolt, 0))
+	_bend(pose, &"Spine", Vector3(15.0 * way * jolt, 4.0 * jolt, 6.0 * jolt))
+	_bend(pose, &"Chest", Vector3(19.0 * way * jolt, 14.0 * jolt, 3.0 * jolt))
+	_bend(pose, &"Neck", Vector3(9.0 * way * whip, -4.0 * whip, 0))
+	_bend(pose, &"Head", Vector3(20.0 * way * whip, -13.0 * whip, 10.0 * whip))
+	if not low:
+		_keep_feet(pose, from)
+	return _change_from(from, pose)
+
+
+## Ducking a round that went wide, added to whatever the body is doing: dropped at the knees and away to one side, the
+## shoulders hunched up round the head, and up again; [param low], from the waist up alone, as [method _hit] has it.
+func _dodge(time: float, low: bool) -> Pose:
+	var from := _pose() if low else _standing()
+	var duck: float = _flow([[0.0, 0.0], [0.08, 1.0], [0.2, 0.94], [0.42, -0.08], [0.52, 0.0]], 1, time)
+	var pose := _between([[0.0, from, 1.0]], 0.0)
+	if not low:
+		_shoved_off(pose, from, Vector3(-1.8, -4.2, -1.0) * duck)
+		_bend(pose, &"Hips", Vector3(6.0 * duck, -6.0 * duck, 0))
+	_bend(pose, &"Spine", Vector3(13.0 * duck, -3.0 * duck, 10.0 * duck))
+	_bend(pose, &"Chest", Vector3(12.0 * duck, -8.0 * duck, 7.0 * duck))
+	_bend(pose, &"Neck", Vector3(8.0 * duck, 0, 0))
+	_bend(pose, &"Head", Vector3(10.0 * duck, 10.0 * duck, 8.0 * duck))
+	if not low:
+		_keep_feet(pose, from)
+	return _change_from(from, pose)
+
+
+## How far gone something sudden is [param time] seconds after it began: all of it by [param hit], most of it still at
+## [param hold], then back, [param past] of it beyond where it was, and there at [param length].
+static func _jolt(time: float, hit: float, hold: float, length: float, past := 0.1) -> float:
+	return _flow([[0.0, 0.0], [hit, 1.0], [hold, 0.92], [lerpf(hold, length, 0.68), -past], [length, 0.0]], 1, time)
+
+
+## Landing from a fall, added to the stance it lands in: the knees buckle, the body folds down over them
+## and comes back up, past where it stands; [param low], the back alone gives.
+func _land(time: float, low: bool) -> Pose:
+	var from := _pose() if low else _standing()
+	var squash: float = _flow([[0.0, 0.0], [0.07, 1.0], [0.16, 0.92], [0.46, -0.07], [0.6, 0.0]], 1, time)
+	var pose := _between([[0.0, from, 1.0]], 0.0)
+	if not low:
+		_shoved_off(pose, from, Vector3(0.0, -5.0, -1.2) * squash)
+		_bend(pose, &"Hips", Vector3(12.0 * squash, 0, 0))
+	_bend(pose, &"Spine", Vector3(15.0 * squash, 0, 0))
+	_bend(pose, &"Chest", Vector3(11.0 * squash, 0, 0))
+	_bend(pose, &"Neck", Vector3(-4.0 * squash, 0, 0))
+	_bend(pose, &"Head", Vector3(-12.0 * squash, 0, 0))
+	if not low:
+		_keep_feet(pose, from)
+	return _change_from(from, pose)
+
+
+## Coming down off a ledge or a fence in the middle of a run, added to the run, the legs going on with it: the back
+## gives and is up again.
+func _touch_down(time: float) -> Pose:
 	var pose := _pose()
-	var jolt := (1.0 - smoothstep(0.05, 0.42, time)) * smoothstep(0.0, 0.05, time)
-	pose.turn(&"Spine", Vector3(16.0 * way * jolt, 0, 6.0 * jolt))
-	pose.turn(&"Chest", Vector3(22.0 * way * jolt, 9.0 * jolt, 0))
-	pose.turn(&"Neck", Vector3(12.0 * way * jolt, 0, 0))
-	pose.turn(&"Head", Vector3(24.0 * way * jolt, -12.0 * jolt, 9.0 * jolt))
+	var give: float = _flow([[0.0, 0.0], [0.05, 1.0], [0.1, 0.9], [0.26, -0.1], [0.32, 0.0]], 1, time)
+	pose.turn(&"Spine", Vector3(12.0 * give, 0, 0))
+	pose.turn(&"Chest", Vector3(9.0 * give, 0, 0))
+	pose.turn(&"Neck", Vector3(-3.0 * give, 0, 0))
+	pose.turn(&"Head", Vector3(-9.0 * give, 0, 0))
 	return pose
 
 
-## Ducking a round that went wide, added to whatever the body is doing.
-func _dodge(time: float) -> Pose:
-	var pose := _pose()
-	var duck := (1.0 - smoothstep(0.1, 0.4, time)) * smoothstep(0.0, 0.08, time)
-	pose.turn(&"Spine", Vector3(10.0 * duck, 0, -10.0 * duck))
-	pose.turn(&"Chest", Vector3(10.0 * duck, -6.0 * duck, -6.0 * duck))
-	pose.turn(&"Neck", Vector3(6.0 * duck, 0, 0))
-	pose.turn(&"Head", Vector3(10.0 * duck, 10.0 * duck, -8.0 * duck))
-	return pose
-
-
-## Landing from a fall, added to the stance it lands in: the knees buckle and
-## the body comes back up.
-func _land(time: float) -> Pose:
-	var pose := _pose()
-	var squash := (1.0 - smoothstep(0.08, 0.5, time)) * smoothstep(0.0, 0.06, time)
-	pose.move(Vector3.ZERO, Vector3(0, -3.6 * squash, -0.8 * squash))
-	pose.turn(&"Hips", Vector3(10.0 * squash, 0, 0))
-	pose.turn(&"Spine", Vector3(12.0 * squash, 0, 0))
-	pose.turn(&"Chest", Vector3(8.0 * squash, 0, 0))
-	pose.turn(&"Head", Vector3(-10.0 * squash, 0, 0))
-	pose.turn(&"LeftUpperLeg", Vector3(-48.0 * squash, 0, 0))
-	pose.turn(&"RightUpperLeg", Vector3(-48.0 * squash, 0, 0))
-	pose.turn(&"LeftLowerLeg", Vector3(80.0 * squash, 0, 0))
-	pose.turn(&"RightLowerLeg", Vector3(80.0 * squash, 0, 0))
-	pose.turn(&"LeftFoot", Vector3(-38.0 * squash, 0, 0))
-	pose.turn(&"RightFoot", Vector3(-38.0 * squash, 0, 0))
-	return pose
+## Pulling up at the end of a run, added to what it stops in: the feet stop and the rest of it goes on over them,
+## then back past upright, and settles; [param low], for somebody going down on one knee, from the waist up alone.
+func _pull_up(time: float, low: bool) -> Pose:
+	var from := _pose() if low else _standing()
+	var on: float = _flow([[0.0, 0.0], [0.09, 1.0], [0.27, -0.45], [0.5, 0.0]], 1, time)
+	var down: float = _flow([[0.0, 0.0], [0.1, 1.0], [0.18, 0.85], [0.5, 0.0]], 1, time)
+	var pose := _between([[0.0, from, 1.0]], 0.0)
+	if not low:
+		_shoved_off(pose, from, Vector3(0.0, -1.8 * down, 1.3 * on))
+	_bend(pose, &"Spine", Vector3(9.0 * on, 0, 0))
+	_bend(pose, &"Chest", Vector3(8.0 * on, 0, 0))
+	_bend(pose, &"Head", Vector3(-10.0 * on, 0, 0))
+	if not low:
+		_keep_feet(pose, from)
+	return _change_from(from, pose)
 
 
 ## Reeling, stunned, added to whatever the body is doing: the knees go, the body rolls round
@@ -3060,3 +3519,53 @@ func _buckle(pose: Pose, bend: float, apart: float) -> void:
 		pose.turn(StringName(side[0] + "UpperLeg"), Vector3(-by, 0, 0))
 		pose.turn(StringName(side[0] + "LowerLeg"), Vector3(by * 1.8, 0, 0))
 		pose.turn(StringName(side[0] + "Foot"), Vector3(-by * 0.8, 0, 0))
+
+
+## Standing as somebody with nothing to do does, every bone in place: what is added to whatever the body is doing is
+## worked out from there, as [method _change_from] has it.
+func _standing() -> Pose:
+	var pose := _stand(0.0, &"unarmed")
+	_dress(pose)
+	return pose
+
+
+## Turns [param bone] of [param pose] [param degrees] further, about its own x, y and z.
+func _bend(pose: Pose, bone: StringName, degrees: Vector3) -> void:
+	pose.hold(bone, (pose.rotations[bone] as Quaternion) * Quaternion.from_euler(degrees * (PI / 180.0)))
+	pose.dressed = false
+
+
+## Moves the hips of [param pose] by [param by], the feet staying where they are in [param from] ([method _keep_feet]).
+func _shoved_off(pose: Pose, from: Pose, by: Vector3) -> void:
+	pose.move(pose.root, pose.hips + Vector3(by.x, by.y * _short_legged(), by.z))
+	_keep_feet(pose, from)
+
+
+## Puts the feet of [param pose] back where they stand in [param from], the knees bending for it, the hips no higher than lets them.
+func _keep_feet(pose: Pose, from: Pose) -> void:
+	_sink(pose, from.at(&"LeftFoot").origin, from.at(&"RightFoot").origin)
+	for side: StringName in [&"Left", &"Right"]:
+		var foot := from.at(StringName(side + "Foot"))
+		pose.reach(StringName(side + "UpperLeg"), StringName(side + "LowerLeg"), StringName(side + "Foot"),
+			foot.origin, foot.basis.z + Vector3.UP * 0.2, KNEE, Vector3.ZERO, foot.basis)
+
+
+## [param pose] as a change to [param from], for a clip that is added to whatever the body is doing. Added to
+## [param from] it is [param pose] to the last joint, the feet on the ground where they stood; to anything like it, as
+## near as makes no difference.
+func _change_from(from: Pose, pose: Pose) -> Pose:
+	for each: Pose in [from, pose]:
+		if not each.dressed:
+			_dress(each)
+	var change := _pose()
+	for bone: StringName in _parent:
+		change.rotations[bone] = ((from.rotations[bone] as Quaternion).inverse() * (pose.rotations[bone] as Quaternion)).normalized()
+	change.dressed = true
+	return change.move(pose.root - from.root, pose.hips - from.hips)
+
+
+## The change [param pose_at] makes, for a clip that is added to whatever the body is doing, its poses written as turns
+## from rest: the layout's own bones are held at turns of their own ([method _dress]), which whatever it is added to has
+## already, and would be turned by twice over.
+func _added(time: float, pose_at: Callable) -> Pose:
+	return _change_from(_pose(), pose_at.call(time))

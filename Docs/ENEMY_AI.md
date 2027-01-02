@@ -69,9 +69,12 @@ Two sides waiting for each other round a corner would wait for good. So for ever
 `Combatant.take_type()` puts it on, armor's penalty to Move included. They have learned nothing, so have no skills.
 
 - **Worth about what the type costs to hire** (the user's), from 6 gold for a Cultist's to 37 for a Lord's. `Loadout.price()` says. They were cut to that when the prices changed
-  (2027-01-01), by most of the Light Armor and grenades. A Breaker's go over, at up to 30 for a type of 20: that is what a heavy melee weapon alone costs.
+  (2027-01-01), by most of the Light Armor and grenades. A Breaker's go over, at up to 30 for a type of 20: that is what a heavy melee weapon alone costs. A shield is not counted: at 40 gold it is worth more than anybody who carries one costs.
+- **No more than one shield between them, a Steel Shield, and never a Tower Shield** (the user's, 2027-01-01). `Campaign._field_faction()` counts them
+  (`MOST_ENEMY_SHIELDS`): once somebody has drawn a loadout with one, the rest draw from those without (`Loadout.has_shield()`). So every type needs a loadout without a shield.
+  Only the Guardian, the Freeknight and the Legionnaire have any with one.
 - **Nobody wears more than Light Armor, an Armor of 1** (the user's, 2027-01-01, for now). Before that some wore Chainmail. A type's own Defense (2 for a Guardian and a Lord, 1 for a Chosen) and a raised shield
-  come on top. Going heavier later, mind that a Rifle does 3 to 5: with Armor and Defense at 4 it hardly hurts anybody, and a new roster has little else.
+  come on top. Going heavier later, mind that a Rifle does 4 to 6: with Armor and Defense at 4 it hardly hurts anybody, and a new roster has little else.
 - Nobody has a pistol as their only weapon but for a Cultist with grenades and a sword: it does nothing to anyone in armor with a shield.
 
 | AI | For | In short |
@@ -126,6 +129,7 @@ looked for first being where they started; losing patience; grenades thrown at s
 - **It is hard on a new roster.** Four of a faction's cheapest type with about 20 gold of gear, played by this same AI from the player's start, lost 48 battles of 48 against the computer's four, in Light Armor at most, and 20 of 20 when
   those had only Rifles. Against the old assault AI with Rifles they won 13 of 20. So it is how it plays, with four of the better types, more than what it wears or carries (2027-01-01; no person's play was measured).
   Since the prices, stats and loadouts changed the same day, a new roster can afford one of each type with Rifles and a Medkit, and that squad, played the same way, won 28 of 63: 12 of 21 as Freemen, 9 as Dwarves, 7 as Dark Ones.
+  All of it was measured with the Rifle a point weaker (3 to 5) and Guardians behind Tower Shields, both changed later that day.
 - It uses no skill of its own, having none, and knows of the player's only what the odds and the damage say: it walks into Bladestorm, and does not fear Hair Trigger.
 - Each unit decides for itself. They share what they know and keep together, and shooting at whoever is nearly down is worth the most to all of them, but nobody lays down fire for another, or waits for one.
 - It takes cover as it stands: it does not shoot at it to be rid of it, though it throws grenades sooner at somebody in cover, and it breaks no glass for its own sake.

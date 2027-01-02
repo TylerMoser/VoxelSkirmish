@@ -803,7 +803,7 @@ who has not hunkered down.
 
 | | Damage | Terrain damage | Actions to shoot | Additional Attack Actions | Magazine | Actions to reload | Every 4 tiles | Hands | Price |
 |---|---|---|---|---|---|---|---|---|---|
-| **Rifle** | 3–5 | 5 | 1 | 1 | 5 | 1 | −5% to hit | 2 | 2 |
+| **Rifle** | 4–6 | 5 | 1 | 1 | 5 | 1 | −5% to hit | 2 | 2 |
 | **Pistol** | 1–3 | 2 | 1 | 0 | 7 | 1 | −5% to hit | 1 | 2 |
 | **Shotgun** | 7–9 | 10 | 1 | 1 | 5 | 1 | −10% to hit, −2 damage | 2 | 12 |
 | **Sniper Rifle** | 7–9 | 10 | 2 | 1 | 5 | 1 | −2% to hit | 2 | 15 |
@@ -886,8 +886,8 @@ they are stunned before it. So may any hit by a [Support](#the-support) with **S
 
 | | Raised | Also | Price |
 |---|---|---|---|
-| **Steel Shield** | +1 Defense | | 4 |
-| **Tower Shield** | +2 Defense | Hunker Down anywhere | 15 |
+| **Steel Shield** | +1 Defense | | 40 |
+| **Tower Shield** | +2 Defense | Hunker Down anywhere | 100 |
 
 A shield goes in a weapon slot, beside any weapon, and gives its bearer a reaction: **Raise Shield**. When a shot, a
 strike or a blast is about to hit them, on anyone's turn, the fight slows to a crawl and you have **5 seconds** to
@@ -969,6 +969,7 @@ the floor you can see, and the gamepad's tile cursor keeps to tiles that are sho
 
 The computer fields one of each unit type of a [faction](#factions) drawn at random, with that type's stats and no skills. Each
 brings one of a few sets of gear for its type, worth about what the type costs to hire: point at one for **Additional Info** to see it.
+At most one of them has a shield, a Steel Shield.
 
 Enemies play by the squad's rules, with the same actions at the same costs. They take cover, shoot, strike, throw grenades, reload, hunker down,
 go on overwatch, use medkits and help each other up, and they raise shields. How each goes about it is its AI's call: a Marksman keeps its distance, a Breaker comes for you, a Cultist hardly minds being hurt.
@@ -1097,8 +1098,8 @@ first round, and the later ones lose their usual share: 75%, then 50%. Only Ligh
 
 The sum itself is beside the odds while you aim, one line per term that mattered.
 
-Every shot that lands deals its weapon's damage (a rifle does 3 to 5 against an Infantry's 14 health), less the
-target's **Armor** and **Defense**, down to nothing: a rifle does 2 to 4 to a target in Light Armor, and 1 at most to one
+Every shot that lands deals its weapon's damage (a rifle does 4 to 6 against an Infantry's 14 health), less the
+target's **Armor** and **Defense**, down to nothing: a rifle does 3 to 5 to a target in Light Armor, and 2 at most to one
 in Full-Plate.
 
 **How much damage a hit does is rolled**, as in XCOM 2. Every weapon has a **Spread**, for now 1 for all of them, grenades

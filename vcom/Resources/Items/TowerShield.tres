@@ -19,5 +19,5 @@ description = "A wall of steel as tall as the one behind it. Equipped in a weapo
 While equipped it gives the Raise Shield reaction: when an attack hits, you may raise it for +2 Defense against that hit and every other until the end of the turn. It uses up the one reaction the bearer has each round, and ends any overwatch they were on.
 
 Its bearer can also Hunker Down anywhere, in cover or out in the open. Behind the planted shield they count as in Full Cover from every side, and cannot be flanked, until they move or their next turn."
-price = 15
+price = 100
 tags = Array[StringName]([&"shield"])

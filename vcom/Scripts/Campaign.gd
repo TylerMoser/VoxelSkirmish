@@ -42,6 +42,8 @@ const FACTIONS: Array[Faction] = [
 const SQUAD_SIZE := MatchServer.MOST_IN_SQUAD
 ## The fewest units the computer fields on a plot. It matches a bigger squad one for one ([method _enemies_for]).
 const LEAST_ENEMIES := 4
+## The most shields its units have between them (the user's, 2027-01-01).
+const MOST_ENEMY_SHIELDS := 1
 ## What its units are marked by, having no colour of their own.
 const ENEMY_COLOR := Color(0.32, 0.35, 0.4)
 const MAIN_MENU := "res://Scenes/MainMenu.tscn"
@@ -530,15 +532,18 @@ func _enemies_for(squad_size: int) -> Array[Combatant]:
 
 ## Makes the computer's [param units] ones of a faction, any of them, the player's own too: one of each of its unit types,
 ## in no particular order, and round again if there are more of them. Each brings one of the loadouts there are for its type,
-## and fights as its type does ([EnemyType]).
+## with no more than [constant MOST_ENEMY_SHIELDS] shields among them all, and fights as its type does ([EnemyType]).
 func _field_faction(units: Array[Combatant]) -> void:
 	var faction := enemy_faction if enemy_faction != null else FACTIONS[randi() % FACTIONS.size()]
 	var types: Array[EnemyType] = []
+	var shields := 0
 	for unit in units:
 		if types.is_empty():
 			types = faction.enemies.duplicate()
 			types.shuffle()
-		types.pop_back().field(unit, randf())
+		types.pop_back().field(unit, randf(), shields < MOST_ENEMY_SHIELDS)
+		if unit.shield() != null:
+			shields += 1
 
 
 ## Goes back to the main menu once a battle started there is over, and what it

@@ -216,15 +216,15 @@ const DWARF := {
 		[&"BackRightFlap", Vector3i(11, 7, 7), Vector3i(11, 9, 9)],
 		[&"BackLeftFlap", Vector3i(18, 10, 7), Vector3i(22, 10, 9)],
 		[&"BackLeftFlap", Vector3i(23, 7, 7), Vector3i(23, 9, 9)],
-		# Their hems of scale mail (z 3-6), a voxel wider and further out.
+		# Their hems of scale mail (z 3-6), a voxel wider and further out, and a voxel inside each of their corners.
 		[&"FrontRightHem", Vector3i(11, 2, 3), Vector3i(16, 2, 6)],
-		[&"FrontRightHem", Vector3i(10, 3, 3), Vector3i(10, 6, 6)],
+		[&"FrontRightHem", Vector3i(10, 3, 3), Vector3i(11, 6, 6)],
 		[&"FrontLeftHem", Vector3i(18, 2, 3), Vector3i(23, 2, 6)],
-		[&"FrontLeftHem", Vector3i(24, 3, 3), Vector3i(24, 6, 6)],
+		[&"FrontLeftHem", Vector3i(23, 3, 3), Vector3i(24, 6, 6)],
 		[&"BackRightHem", Vector3i(11, 11, 3), Vector3i(16, 11, 6)],
-		[&"BackRightHem", Vector3i(10, 7, 3), Vector3i(10, 10, 6)],
+		[&"BackRightHem", Vector3i(10, 7, 3), Vector3i(11, 10, 6)],
 		[&"BackLeftHem", Vector3i(18, 11, 3), Vector3i(23, 11, 6)],
-		[&"BackLeftHem", Vector3i(24, 7, 3), Vector3i(24, 10, 6)],
+		[&"BackLeftHem", Vector3i(23, 7, 3), Vector3i(24, 10, 6)],
 		# The hips, and the skirt's middle columns on them, front and back,
 		# where the flaps part.
 		[&"Hips", Vector3i(0, 0, 7), Vector3i(255, 255, 9)],
@@ -619,8 +619,10 @@ const HUMAN_SKIRT := {
 	],
 }
 
-## [code]Characters/FreemanRaider.vox[/code]'s horsehair, down the back of his helmet from its crown: it hangs, as a
-## dwarf's beard does, but behind his head and so never into that ([code]HangModifier.gd[/code]).
+## A horse's tail down the back of a helmet, from its crown: it hangs, as a
+## dwarf's beard does, but behind his head and so never into that ([code]HangModifier.gd[/code]). The Freemen's Raider
+## had one until the user took it off him, and nobody in the game has now, but
+## [code]MagicaVoxel/Characters/Raiders/[/code] draws others who do.
 const HUMAN_TAIL := {
 	"joints": {&"Tail": Vector3(0, 31, -5)},
 	"extra_bones": [[&"Tail", &"Head"]],
@@ -657,9 +659,9 @@ const FREEMAN_MARKSMAN := {
 }
 
 ## [code]Characters/FreemanRaider.vox[/code]: the Freemen's Raider, a cuirassier in a breastplate and a crested
-## helmet with a horse's tail ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).
+## helmet ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).
 const FREEMAN_RAIDER := {
-	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT, HUMAN_TAIL],
+	"from": [HUMAN, HUMAN_HAT, HUMAN_SHOULDERS, HUMAN_SKIRT],
 	"regions": [
 		# The ends of his epaulettes.
 		[&"LeftPauldron", Vector3i(26, 7, 18), Vector3i(26, 7, 255)],

@@ -11,9 +11,11 @@
 ## fall) is shown exactly as baked, through the figure's [AnimationPlayer]. A
 ## reaction, which is a change added on to whatever the body is doing, is
 ## shown as the game plays it, through the figure's [AnimationTree], added on
-## to a pose: the gun's aim for [code]fire_rifle[/code] and the like, standing for the rest. A
+## to a pose: the gun's aim for [code]fire_rifle[/code] and the like, standing for the rest,
+## kneeling for one whose name ends in [code]_low[/code]. A
 ## clip played over the arms and head alone (the reload), or over the left arm
-## alone (using a medkit, pointing somebody out), is shown through the tree too, over the base pose
+## alone (using a medkit, pointing somebody out), is shown through the tree too, its
+## [code]body_[/code] clip with it, over the base pose
 ## [code]--over[/code] names ([code]stand_rifle[/code] unless told:
 ## [code]crouch_rifle[/code] or [code]hunker_rifle[/code] show it behind
 ## cover; another gun's clip wants that gun's pose, and [code]pump_shotgun[/code]
@@ -194,8 +196,9 @@ func _show(clip: String, time: float) -> void:
 		_tree.active = true
 		for blend: StringName in [&"move", &"hop", &"air"]:
 			_tree.set(StringName("parameters/%s/blend_amount" % blend), 0.0)
-		_tree.set(&"parameters/stance/transition_request", clip.replace("fire_", "aim_") if clip.begins_with("fire_") else "stand_rifle")
-		if clip == "block":
+		_tree.set(&"parameters/stance/transition_request", clip.replace("fire_", "aim_") if clip.begins_with("fire_")
+			else "crouch_rifle" if clip.ends_with("_low") else "stand_rifle")
+		if clip.begins_with("block"):
 			_tree.set(&"parameters/stance/transition_request", _over)
 			_hold_shield("guard_low" if _over.contains("low") else "guard")
 		# Fired once and run on, as the ones below are: fired afresh for every frame, it
@@ -224,6 +227,8 @@ func _show(clip: String, time: float) -> void:
 			_tree.advance(SETTLE)
 			_tree.set(StringName("parameters/%s_pick/transition_request" % shot), clip)
 			_tree.set(StringName("parameters/%s/request" % shot), AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+			_tree.set(&"parameters/body_pick/transition_request", "body_%s" % clip)
+			_tree.set(&"parameters/body/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 			_tree.advance(0.0)
 			_upper_time = 0.0
 		_tree.advance(time - _upper_time)
@@ -268,7 +273,7 @@ func _hold_shield(what: String) -> void:
 ## Gives the figure what [param clip]'s stance holds.
 func _dress(clip: String) -> void:
 	var gun := _gun_of(clip)
-	if clip in ["hop", "fall", "land", "hit_front", "hit_back", "dodge"]:
+	if clip in ["hop", "fall"] or (clip in HumanoidAnimations.REACTS and not clip.begins_with("fire_")):
 		gun = _gun_of("rifle")
 	# The draw and stow show the weapon throughout: a rifleman's gun only goes
 	# on his back at the clip's swap, which the game does, not the clip.
@@ -284,7 +289,7 @@ func _dress(clip: String) -> void:
 		if clip.contains("medkit"):
 			kits.append(MEDKIT)
 	_model.call(&"stand_easy")
-	if clip in HumanoidAnimations.shield_poses() or clip.ends_with("_shield") or clip == "block":
+	if clip in HumanoidAnimations.shield_poses() or clip.ends_with("_shield") or clip.begins_with("block"):
 		gun = _gun_of(_over)
 		melee = _blade_of(_over)
 	var shields: Array[Item] = []

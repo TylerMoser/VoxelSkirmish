@@ -8,8 +8,8 @@ must not drift. A section named here that is not in this file is `CLAUDE.md`'s.
 
 | | Raised | Also | Price |
 |---|---|---|---|
-| **Steel Shield** (`SteelShield.tres`) | +1 Defense | | 4 |
-| **Tower Shield** (`TowerShield.tres`) | +2 Defense | Hunker Down anywhere, as in full cover | 15 |
+| **Steel Shield** (`SteelShield.tres`) | +1 Defense | | 40 |
+| **Tower Shield** (`TowerShield.tres`) | +2 Defense | Hunker Down anywhere, as in full cover | 100 |
 
 Each is a `Shield` (`Scripts/Items/Shield.gd`), which is a `Weapon` so that it goes in a weapon slot, tagged `shield`
 and neither `gun` nor `melee`, so it gives no attack: `raised_defense`, `hunker_anywhere`, and of a weapon's own only
@@ -108,7 +108,9 @@ says how it is held and `_update_shield()` moves it there.
   it (`_into_shield()`, at the bake), and its beard kept behind it as it moves (`HangModifier.gd`).
 - **The body under a raised one**: `guard_<stance>` and `guard_low_<stance>`, a gun stood up at the right side.
 - **Acts of the left arm**: `raise_shield` (`up` 0.18), `take_shield` off the back (`swap` 0.15, `up` 0.34),
-  `stow_shield` (`swap` 0.26). **A reaction**: `block`, in place of a flinch.
+  `stow_shield` (`swap` 0.26), the back going with each (`body_<act>`, `Docs/ANIMATIONS.md`, "The back, with the arms"). Raised off
+  the arm it is punched out to meet what is coming, then drawn in to the guard. **A reaction**: `block`, in place of a flinch, the whole of
+  them shoved back over their feet, or `block_low` on one knee, from the waist up alone.
 
 A new shield is a `.tres` with a `hold` of those two, and its prop with the grip, the middle of its back, on the
 origin and its face to +z; one of another size wants its own row in `SHIELDS`, and a bake. See them with
@@ -139,8 +141,11 @@ A raised shield counts against the hit it was raised for, the attack held in slo
 The prompt shows the range of damage, not what will be rolled.
 Shields take a weapon slot and go with any weapon.
 
+On 2027-01-01: their prices, 40 and 100 (they were 4 and 15); and that the computer's units have no Tower Shield and at most one Steel
+Shield between them (`Docs/ENEMY_AI.md`, "What they bring").
+
 ## Decided without asking
 
-Prices. That raising spends a reaction and, with the last, ends overwatch. That it lasts until the end of whosever turn it is.
+That raising spends a reaction and, with the last, ends overwatch. That it lasts until the end of whosever turn it is.
 That it is not offered against a hit that is sure to down them anyway. That one's own side's grenades may be met with it. That
 the computer always raises. That behind the planted Tower Shield nobody is flanked.

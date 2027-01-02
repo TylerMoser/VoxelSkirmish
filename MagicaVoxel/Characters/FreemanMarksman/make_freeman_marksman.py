@@ -27,6 +27,8 @@ def draw():
     m = proposals.gamekeeper()
     human.recast(m, human.OCHRE_DARK, CHECK)
     human.recast(m, human.LEATHER_DARK, human.BOOT, lambda bone, x, y, z: 'Leg' in bone or 'Foot' in bone)
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 11, human.BROWN_LIGHT)  # under his belt, and under the crown of his hat
+    human.dwarves.corners(m, 'Hat', 3, -3, 3, 27, human.BROWN_LIGHT)
     return m
 
 

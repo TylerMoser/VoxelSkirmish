@@ -25,7 +25,9 @@ RIG = {'joint': (2.5, 25, 2), 'turn': (-8, 0, -20)}
 
 
 def build():
-    return initiates.build(initiates.tunic)
+    m = initiates.build(initiates.tunic)
+    dwarves.corners(m, '{end}{side}Hem', 6, -4, 3, 6, initiates.dwarf.ROBE)
+    return m
 
 
 def layout():

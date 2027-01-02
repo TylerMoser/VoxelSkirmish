@@ -249,7 +249,7 @@ long walk is several; that Chainmail, Half-Plate and Full-Plate share the heavy 
 - Nothing calls out experience on the battlefield as it is earned: it shows in Additional Info and the
   battle report. No item is ever used up, so gold goes on gear bought once.
 - Armor is flat, so Full-Plate, or Half-Plate with a point of Defense, takes nothing from any hit of 4 that pierces none of it: a
-  Rifle, a Pistol, every round of a machine gun, but for a critical one, which does 2. The user knows, and would have
+  Pistol, a Light Machine Gun's rounds, but for a critical one, which does 2. A Rifle, at 4 to 6, does it 2 at most. The user knows, and would have
   its price balance it, not a change to how armor works (2027-01-01).
 - The computer's units wear Light Armor at most (the user's, for now: `Docs/ENEMY_AI.md`, "What they bring").
 - Dropped gear is only for show: it cannot be picked up, and a squad member's is back in the

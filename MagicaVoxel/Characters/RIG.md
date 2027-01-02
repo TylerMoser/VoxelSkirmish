@@ -7,7 +7,7 @@ game's own rig, every animation and how they are written are `Docs/ANIMATIONS.md
 
 A figure is rigid: every voxel belongs to one bone and turns with it. The grey figure has 18 bones, and its animations are
 written in code and worked out afresh for each model from its joints, so **a new model gets every animation without any being
-redrawn**. All twelve play all 256.
+redrawn**. All twelve play all 281.
 
 A model can have **bones of its own** beyond the 18, for what should slant or swing. No animation knows of them: once an
 animation has posed the 18, the rig places the rest by the model's rules (`HumanoidAnimations._dress()`).
@@ -60,7 +60,7 @@ gives each bone in `hang` a `HangModifier.gd` after it, which every frame:
 3. brings it clear of the chest and belly;
 4. swings it back behind a shield on his left arm, eased, so that nothing jumps as the shield is put away.
 
-**What hangs behind the head**, its joint behind the head's, as the Raider's horsehair is, is another matter: it goes all the way round
+**What hangs behind the head**, its joint behind the head's, as horsehair down a helmet is (the Raider's, until 2027-01-01; nobody's now), is another matter: it goes all the way round
 with the head, sways the same, lies along the head where it would swing into it (`_off_the_head()`), and is swung back off the
 body where its end would be in that (`_off_the_back()`). The poses have it so too (`HumanoidAnimations._dress()`).
 
@@ -144,7 +144,7 @@ regions only for what is his alone. Every z is -0.5.
 | `HUMAN_HAT` | `Hat`: hair, hats, helmets | Head | with the head; no hand is kept clear of it | all |
 | `HUMAN_SHOULDERS` | `LeftPauldron`, `RightPauldron` | Chest | 0.6 of their arm's turn, 0.15 with it straight up | all but the Infantry |
 | `HUMAN_SKIRT` | four flaps and four hems, as a dwarf's | Hips | nearly all the way with their thighs, front and back: they are a voxel off his legs | all; hems only the Freeknight |
-| `HUMAN_TAIL` | `Tail`: horsehair, 13 long | Head | hangs behind it, as above | the Raider |
+| `HUMAN_TAIL` | `Tail`: horsehair, 13 long | Head | hangs behind it, as above | nobody now; some of `Raiders/` |
 
 ## The Dark Ones
 
@@ -213,7 +213,7 @@ hit, shoved, bleeding and breaking apart; both shields carried, raised, planted,
 and firing over his shoulder; by day and at dusk.
 
 **One clip was made for the Dark Ones**, `devote`, and every figure has it (`Docs/ANIMATIONS.md`). Never Lowered is the raised shield's own guard, the Tower Shield's hunker its plant. What is
-new in motion besides is the braid, the Raider's horsehair, and what stirs on the Chosen.
+new in motion besides is the braid, and what stirs on the Chosen.
 
 ## Known gaps
 
@@ -229,8 +229,6 @@ new in motion besides is the braid, the Raider's horsehair, and what stirs on th
   Shield as he strikes or parries. His forearms sink into horns and beard as he cheers.
 - **Downed, a dwarf's front hem is 3 voxels in the ground**, and meant to be: cloth and beards may be ("Going down", above). It does
   not show.
-- **A shield slung on the Raider's back passes through the end of his horsehair.** From behind it looks draped over a Steel Shield, and
-  tucked behind a Tower Shield.
 - **A Freeman's thigh comes through the front of his coat** for a moment as he falls or gets up, by up to 11 voxels, and by up to 8 as he
   crouches. The Freeknight's boot meets the hem of his surcoat in some strikes, by up to 8.
 - **Behind a shield as he hunkers, the front of the Freeknight's helm is in the back of it**, by up to 25 voxels. None come out of its front.

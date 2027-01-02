@@ -66,6 +66,9 @@ def draw():
     for was, now in CORAL.items():
         human.recast(m, was, now, lambda bone, x, y, z: not shell(bone))
     human.recast(m, human.BLACK, human.LEATHER_DARK, lambda bone, x, y, z: bone == 'Hips')  # the belt, seen through its buckle
+    m.cut(4, 5, 25)  # an end of the helm's trim that stuck out behind
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, human.LEATHER_DARK)
+    human.dwarves.corners(m, '{end}{side}Hem', 5, -3, 3, 6, proposals.PLUM)
     human.recast(m, proposals.SICKLY, GLOW, lambda bone, x, y, z: bone in ('Hat', 'Stalk'))
     return m
 

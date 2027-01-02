@@ -317,334 +317,475 @@ animation = &"aim_sniper"
 animation = &"block"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h2tuw"]
-animation = &"carry_low_steel"
+animation = &"block_low"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vdlde"]
-animation = &"carry_low_tower"
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_vdlde"]
+mix_mode = 1
+fadein_time = 0.05
+fadeout_time = 0.15
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6pck7"]
-animation = &"carry_steel"
+animation = &"body_change_weapon"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kgpsw"]
-animation = &"carry_tower"
+animation = &"body_devote"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vorme"]
-animation = &"change_weapon"
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_vorme"]
+input_0/name = "body_use_medkit"
+input_0/auto_advance = false
+input_0/break_loop_at_end = false
+input_0/reset = true
+input_1/name = "body_use_medkit_self"
+input_1/auto_advance = false
+input_1/break_loop_at_end = false
+input_1/reset = true
+input_2/name = "body_toss_medkit"
+input_2/auto_advance = false
+input_2/break_loop_at_end = false
+input_2/reset = true
+input_3/name = "body_point_out"
+input_3/auto_advance = false
+input_3/break_loop_at_end = false
+input_3/reset = true
+input_4/name = "body_stabilize"
+input_4/auto_advance = false
+input_4/break_loop_at_end = false
+input_4/reset = true
+input_5/name = "body_devote"
+input_5/auto_advance = false
+input_5/break_loop_at_end = false
+input_5/reset = true
+input_6/name = "body_pump_shotgun"
+input_6/auto_advance = false
+input_6/break_loop_at_end = false
+input_6/reset = true
+input_7/name = "body_raise_shield"
+input_7/auto_advance = false
+input_7/break_loop_at_end = false
+input_7/reset = true
+input_8/name = "body_take_shield"
+input_8/auto_advance = false
+input_8/break_loop_at_end = false
+input_8/reset = true
+input_9/name = "body_stow_shield"
+input_9/auto_advance = false
+input_9/break_loop_at_end = false
+input_9/reset = true
+input_10/name = "body_change_weapon"
+input_10/auto_advance = false
+input_10/break_loop_at_end = false
+input_10/reset = true
+input_11/name = "body_reload_rifle"
+input_11/auto_advance = false
+input_11/break_loop_at_end = false
+input_11/reset = true
+input_12/name = "body_reload_pistol"
+input_12/auto_advance = false
+input_12/break_loop_at_end = false
+input_12/reset = true
+input_13/name = "body_reload_shotgun"
+input_13/auto_advance = false
+input_13/break_loop_at_end = false
+input_13/reset = true
+input_14/name = "body_reload_sniper"
+input_14/auto_advance = false
+input_14/break_loop_at_end = false
+input_14/reset = true
+input_15/name = "body_reload_lmg"
+input_15/auto_advance = false
+input_15/break_loop_at_end = false
+input_15/reset = true
+input_16/name = "body_reload_hmg"
+input_16/auto_advance = false
+input_16/break_loop_at_end = false
+input_16/reset = true
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e71lr"]
-animation = &"cheer_great"
+animation = &"body_point_out"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ljvel"]
-animation = &"cheer_hmg"
+animation = &"body_pump_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v2b8a"]
-animation = &"cheer_lmg"
+animation = &"body_raise_shield"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kenwl"]
-animation = &"cheer_melee"
+animation = &"body_reload_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_sqpkr"]
-animation = &"cheer_pistol"
+animation = &"body_reload_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_w01s4"]
-animation = &"cheer_rifle"
+animation = &"body_reload_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kvmw2"]
-animation = &"cheer_shotgun"
+animation = &"body_reload_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cb8pf"]
-animation = &"cheer_sniper"
+animation = &"body_reload_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1j2n3"]
-animation = &"cheer_unarmed"
+animation = &"body_reload_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8wb4l"]
-animation = &"crouch_great"
+animation = &"body_stabilize"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_313vj"]
-animation = &"crouch_hmg"
+animation = &"body_stow_shield"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6j8oa"]
-animation = &"crouch_lean_left_great"
+animation = &"body_take_shield"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8aj0w"]
-animation = &"crouch_lean_left_hmg"
+animation = &"body_toss_medkit"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pta4p"]
-animation = &"crouch_lean_left_lmg"
+animation = &"body_use_medkit"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yu42r"]
-animation = &"crouch_lean_left_melee"
+animation = &"body_use_medkit_self"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4sdyv"]
-animation = &"crouch_lean_left_pistol"
+animation = &"carry_low_steel"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_f7h01"]
-animation = &"crouch_lean_left_rifle"
+animation = &"carry_low_tower"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7nu1j"]
-animation = &"crouch_lean_left_shotgun"
+animation = &"carry_steel"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nxldi"]
-animation = &"crouch_lean_left_sniper"
+animation = &"carry_tower"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fq42d"]
-animation = &"crouch_lean_left_unarmed"
+animation = &"change_weapon"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_meoiq"]
-animation = &"crouch_lean_right_great"
+animation = &"cheer_great"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ersro"]
-animation = &"crouch_lean_right_hmg"
+animation = &"cheer_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3aju1"]
-animation = &"crouch_lean_right_lmg"
+animation = &"cheer_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t56dl"]
-animation = &"crouch_lean_right_melee"
+animation = &"cheer_melee"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_874o2"]
-animation = &"crouch_lean_right_pistol"
+animation = &"cheer_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y5k8r"]
-animation = &"crouch_lean_right_rifle"
+animation = &"cheer_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qyyho"]
-animation = &"crouch_lean_right_shotgun"
+animation = &"cheer_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q8383"]
-animation = &"crouch_lean_right_sniper"
+animation = &"cheer_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_78gom"]
-animation = &"crouch_lean_right_unarmed"
+animation = &"cheer_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_aqshq"]
-animation = &"crouch_lmg"
+animation = &"crouch_great"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b7l6p"]
-animation = &"crouch_melee"
+animation = &"crouch_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8q8ye"]
-animation = &"crouch_pistol"
+animation = &"crouch_lean_left_great"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_17ik7"]
-animation = &"crouch_rifle"
+animation = &"crouch_lean_left_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_twwh6"]
-animation = &"crouch_shotgun"
+animation = &"crouch_lean_left_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xjg2o"]
-animation = &"crouch_sniper"
+animation = &"crouch_lean_left_melee"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_phigg"]
-animation = &"crouch_unarmed"
+animation = &"crouch_lean_left_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dcygw"]
-animation = &"devote"
+animation = &"crouch_lean_left_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vrmwx"]
-animation = &"dodge"
+animation = &"crouch_lean_left_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cvjxi"]
-animation = &"down_blade"
+animation = &"crouch_lean_left_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yegid"]
-animation = &"down_gun"
+animation = &"crouch_lean_left_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ceyqo"]
-animation = &"down_unarmed"
+animation = &"crouch_lean_right_great"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jnacp"]
-animation = &"draw_axe"
+animation = &"crouch_lean_right_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hj522"]
-animation = &"draw_great_axe"
+animation = &"crouch_lean_right_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l7qye"]
-animation = &"draw_great_hammer"
+animation = &"crouch_lean_right_melee"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_k7k1c"]
-animation = &"draw_greatsword"
+animation = &"crouch_lean_right_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5aj0r"]
-animation = &"draw_hammer"
+animation = &"crouch_lean_right_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_eaay1"]
-animation = &"draw_sword"
+animation = &"crouch_lean_right_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7eqyb"]
-animation = &"fall_back_blade"
+animation = &"crouch_lean_right_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6tacl"]
-animation = &"fall_back_gun"
+animation = &"crouch_lean_right_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hhci8"]
-animation = &"fall_back_unarmed"
+animation = &"crouch_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vugmt"]
-animation = &"fall_forward_blade"
+animation = &"crouch_melee"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l37iq"]
-animation = &"fall_forward_gun"
+animation = &"crouch_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ngw10"]
-animation = &"fall_forward_unarmed"
+animation = &"crouch_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ac8ig"]
-animation = &"fall_low_blade"
+animation = &"crouch_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_oycc6"]
-animation = &"fall_low_gun"
+animation = &"crouch_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hxtyf"]
-animation = &"fall_low_unarmed"
+animation = &"crouch_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yldto"]
-animation = &"fall"
+animation = &"devote"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_w28oe"]
-animation = &"fire_hmg"
+animation = &"dodge"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_afwwu"]
-animation = &"fire_lmg"
+animation = &"dodge_low"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bjjxk"]
-animation = &"fire_pistol"
+animation = &"down_blade"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7osm6"]
-animation = &"fire_rifle"
+animation = &"down_gun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bi2mg"]
-animation = &"fire_shotgun"
+animation = &"down_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_iopkd"]
-animation = &"fire_sniper"
+animation = &"draw_axe"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qynhd"]
-animation = &"get_up_blade"
+animation = &"draw_great_axe"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_khv3r"]
-animation = &"get_up_gun"
+animation = &"draw_great_hammer"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0n4w2"]
-animation = &"get_up_unarmed"
+animation = &"draw_greatsword"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r1qm8"]
-animation = &"guard_great"
+animation = &"draw_hammer"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hsw6h"]
-animation = &"guard_hmg"
+animation = &"draw_sword"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_errhj"]
-animation = &"guard_lmg"
+animation = &"fall_back_blade"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2wdyq"]
-animation = &"guard_low_great"
+animation = &"fall_back_gun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_wgls1"]
-animation = &"guard_low_hmg"
+animation = &"fall_back_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dluts"]
-animation = &"guard_low_lmg"
+animation = &"fall_forward_blade"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5wclr"]
-animation = &"guard_low_melee"
+animation = &"fall_forward_gun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jjb7r"]
-animation = &"guard_low_pistol"
+animation = &"fall_forward_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4s20d"]
-animation = &"guard_low_rifle"
+animation = &"fall_low_blade"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gegx6"]
-animation = &"guard_low_shotgun"
+animation = &"fall_low_gun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mjkgi"]
-animation = &"guard_low_sniper"
+animation = &"fall_low_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ngsbx"]
-animation = &"guard_low_steel"
+animation = &"fall"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0cse3"]
-animation = &"guard_low_tower"
+animation = &"fire_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mfhgp"]
-animation = &"guard_low_unarmed"
+animation = &"fire_lmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vkb81"]
-animation = &"guard_melee"
+animation = &"fire_pistol"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a4u6v"]
-animation = &"guard_pistol"
+animation = &"fire_rifle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_sgjwd"]
-animation = &"guard_rifle"
+animation = &"fire_shotgun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yusoq"]
-animation = &"guard_shotgun"
+animation = &"fire_sniper"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xswyy"]
-animation = &"guard_sniper"
+animation = &"get_up_blade"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rggol"]
-animation = &"guard_steel"
+animation = &"get_up_gun"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xmx62"]
-animation = &"guard_tower"
+animation = &"get_up_unarmed"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_w5agf"]
-animation = &"guard_unarmed"
+animation = &"guard_great"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_c70fq"]
-animation = &"hit_back"
+animation = &"guard_hmg"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vqy5b"]
+animation = &"guard_lmg"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ili5e"]
+animation = &"guard_low_great"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_54t1r"]
+animation = &"guard_low_hmg"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xgh8s"]
+animation = &"guard_low_lmg"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mpmxl"]
+animation = &"guard_low_melee"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3nofh"]
+animation = &"guard_low_pistol"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7ayoe"]
+animation = &"guard_low_rifle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_k4sb0"]
+animation = &"guard_low_shotgun"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hfnhd"]
+animation = &"guard_low_sniper"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0nnh4"]
+animation = &"guard_low_steel"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q3t8a"]
+animation = &"guard_low_tower"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ya0wp"]
+animation = &"guard_low_unarmed"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5ivmy"]
+animation = &"guard_melee"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d31xj"]
+animation = &"guard_pistol"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_52t5e"]
+animation = &"guard_rifle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_umtva"]
+animation = &"guard_shotgun"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nxf0g"]
+animation = &"guard_sniper"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b0fx7"]
+animation = &"guard_steel"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2k631"]
+animation = &"guard_tower"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fuqw7"]
+animation = &"guard_unarmed"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dml2r"]
+animation = &"hit_back"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1i5i5"]
+animation = &"hit_back_low"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rfi2s"]
 animation = &"hit_front"
 
-[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_ili5e"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ewy7o"]
+animation = &"hit_front_low"
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_3ht6r"]
 filter_enabled = true
 filters = ["Skeleton3D:BackLeftFlap", "Skeleton3D:BackLeftHem", "Skeleton3D:BackRightFlap", "Skeleton3D:BackRightHem", "Skeleton3D:FrontLeftFlap", "Skeleton3D:FrontLeftHem", "Skeleton3D:FrontRightFlap", "Skeleton3D:FrontRightHem", "Skeleton3D:Hips", "Skeleton3D:LeftFoot", "Skeleton3D:LeftLowerLeg", "Skeleton3D:LeftUpperLeg", "Skeleton3D:RightFoot", "Skeleton3D:RightLowerLeg", "Skeleton3D:RightUpperLeg"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_54t1r"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fx4sc"]
 animation = &"hop"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xgh8s"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jbu8v"]
 animation = &"hunker_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mpmxl"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dnwjb"]
 animation = &"hunker_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3nofh"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y3d12"]
 animation = &"hunker_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7ayoe"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t48yt"]
 animation = &"hunker_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_k4sb0"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1fh6p"]
 animation = &"hunker_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hfnhd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r53bq"]
 animation = &"hunker_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0nnh4"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8n2nd"]
 animation = &"hunker_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q3t8a"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8e10g"]
 animation = &"hunker_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ya0wp"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0r5td"]
 animation = &"hunker_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5ivmy"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d7bi6"]
 animation = &"land"
 
-[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_d31xj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_flfyd"]
+animation = &"land_low"
+
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_vdsjx"]
 filter_enabled = true
 filters = ["Skeleton3D:LeftHand", "Skeleton3D:LeftLowerArm", "Skeleton3D:LeftPauldron", "Skeleton3D:LeftUpperArm"]
 fadein_time = 0.15
 fadeout_time = 0.25
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_52t5e"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_7mufs"]
 input_0/name = "use_medkit"
 input_0/auto_advance = false
 input_0/break_loop_at_end = false
@@ -686,83 +827,89 @@ input_9/auto_advance = false
 input_9/break_loop_at_end = false
 input_9/reset = true
 
-[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_umtva"]
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_icn4e"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nxf0g"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p5250"]
 animation = &"overwatch_crouch_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b0fx7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jh3ih"]
 animation = &"overwatch_crouch_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2k631"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uvrtn"]
 animation = &"overwatch_crouch_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fuqw7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3btly"]
 animation = &"overwatch_crouch_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dml2r"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v322y"]
 animation = &"overwatch_crouch_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1i5i5"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h6fjo"]
 animation = &"overwatch_crouch_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rfi2s"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6qorg"]
 animation = &"overwatch_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ewy7o"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rbrlg"]
 animation = &"overwatch_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ht6r"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2pg78"]
 animation = &"overwatch_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fx4sc"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jqgne"]
 animation = &"overwatch_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jbu8v"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dm2u7"]
 animation = &"overwatch_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dnwjb"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a7inj"]
 animation = &"overwatch_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y3d12"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ygf2w"]
 animation = &"parry_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t48yt"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4jfo4"]
 animation = &"parry_great_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1fh6p"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p0q2v"]
 animation = &"parry_great_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r53bq"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jx4yy"]
 animation = &"parry_greatsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8n2nd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ql5h6"]
 animation = &"parry_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8e10g"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kfmeb"]
 animation = &"parry_sword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0r5td"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dtaa6"]
 animation = &"plant_steel"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d7bi6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_asyqt"]
 animation = &"plant_tower"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_flfyd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ooeiw"]
 animation = &"point_out"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vdsjx"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t3axe"]
+animation = &"pull_up"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rdbq8"]
+animation = &"pull_up_low"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h13gr"]
 animation = &"pump_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7mufs"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lespl"]
 animation = &"raise_shield"
 
-[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_icn4e"]
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_wncsx"]
 mix_mode = 1
 fadein_time = 0.03
 fadeout_time = 0.12
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_p5250"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_fjnej"]
 input_0/name = "fire_rifle"
 input_0/auto_advance = false
 input_0/break_loop_at_end = false
@@ -831,80 +978,112 @@ input_16/name = "sway"
 input_16/auto_advance = false
 input_16/break_loop_at_end = false
 input_16/reset = true
+input_17/name = "touch_down"
+input_17/auto_advance = false
+input_17/break_loop_at_end = false
+input_17/reset = true
+input_18/name = "pull_up"
+input_18/auto_advance = false
+input_18/break_loop_at_end = false
+input_18/reset = true
+input_19/name = "hit_front_low"
+input_19/auto_advance = false
+input_19/break_loop_at_end = false
+input_19/reset = true
+input_20/name = "hit_back_low"
+input_20/auto_advance = false
+input_20/break_loop_at_end = false
+input_20/reset = true
+input_21/name = "dodge_low"
+input_21/auto_advance = false
+input_21/break_loop_at_end = false
+input_21/reset = true
+input_22/name = "block_low"
+input_22/auto_advance = false
+input_22/break_loop_at_end = false
+input_22/reset = true
+input_23/name = "land_low"
+input_23/auto_advance = false
+input_23/break_loop_at_end = false
+input_23/reset = true
+input_24/name = "pull_up_low"
+input_24/auto_advance = false
+input_24/break_loop_at_end = false
+input_24/reset = true
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jh3ih"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_g3n7w"]
 animation = &"ready_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uvrtn"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u7yb3"]
 animation = &"ready_great_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3btly"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_eiojm"]
 animation = &"ready_great_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v322y"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3leqn"]
 animation = &"ready_greatsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h6fjo"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3ndpk"]
 animation = &"ready_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6qorg"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gi85h"]
 animation = &"ready_sword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rbrlg"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2ujar"]
 animation = &"ready_throw_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2pg78"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7oei6"]
 animation = &"ready_throw_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jqgne"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b7xk7"]
 animation = &"ready_throw_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dm2u7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tfh0k"]
 animation = &"ready_throw_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a7inj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_an7gd"]
 animation = &"ready_throw_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ygf2w"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tpq74"]
 animation = &"ready_throw_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4jfo4"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u6h6f"]
 animation = &"ready_throw_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p0q2v"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_seb3v"]
 animation = &"ready_throw_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jx4yy"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4utl7"]
 animation = &"ready_throw_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ql5h6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rpg8w"]
 animation = &"reload_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kfmeb"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u18dq"]
 animation = &"reload_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dtaa6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_71g6f"]
 animation = &"reload_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_asyqt"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tjn80"]
 animation = &"reload_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ooeiw"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7eoyf"]
 animation = &"reload_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t3axe"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mufah"]
 animation = &"reload_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rdbq8"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6oxvd"]
 animation = &"rocked_down"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_h13gr"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l8r8j"]
 animation = &"rocked_left"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lespl"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7nf1d"]
 animation = &"rocked_right"
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_wncsx"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_lb8qn"]
 xfade_time = 0.15
 input_0/name = "run_rifle"
 input_0/auto_advance = false
@@ -943,184 +1122,184 @@ input_8/auto_advance = false
 input_8/break_loop_at_end = false
 input_8/reset = true
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fjnej"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dul6u"]
 animation = &"run_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_g3n7w"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0sl3c"]
 animation = &"run_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u7yb3"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hcl8b"]
 animation = &"back_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_eiojm"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_c2xep"]
 animation = &"strafe_left_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3leqn"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yneay"]
 animation = &"strafe_right_hmg"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_3ndpk"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_18ueo"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_g3n7w")
+blend_point_0/node = SubResource("AnimationNodeAnimation_0sl3c")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_u7yb3")
+blend_point_1/node = SubResource("AnimationNodeAnimation_hcl8b")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_eiojm")
+blend_point_2/node = SubResource("AnimationNodeAnimation_c2xep")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_3leqn")
+blend_point_3/node = SubResource("AnimationNodeAnimation_yneay")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gi85h"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6lhx3"]
 animation = &"run_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2ujar"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hp1lw"]
 animation = &"back_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7oei6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_thxev"]
 animation = &"strafe_left_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b7xk7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r4pp6"]
 animation = &"strafe_right_lmg"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_tfh0k"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_vgymf"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_gi85h")
+blend_point_0/node = SubResource("AnimationNodeAnimation_6lhx3")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_2ujar")
+blend_point_1/node = SubResource("AnimationNodeAnimation_hp1lw")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_7oei6")
+blend_point_2/node = SubResource("AnimationNodeAnimation_thxev")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_b7xk7")
+blend_point_3/node = SubResource("AnimationNodeAnimation_r4pp6")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_an7gd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jn6ov"]
 animation = &"run_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tpq74"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_61ge1"]
 animation = &"run_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u6h6f"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fddn3"]
 animation = &"back_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_seb3v"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hol0h"]
 animation = &"strafe_left_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4utl7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4ljqn"]
 animation = &"strafe_right_pistol"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_rpg8w"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_3v3pq"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_tpq74")
+blend_point_0/node = SubResource("AnimationNodeAnimation_61ge1")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_u6h6f")
+blend_point_1/node = SubResource("AnimationNodeAnimation_fddn3")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_seb3v")
+blend_point_2/node = SubResource("AnimationNodeAnimation_hol0h")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_4utl7")
+blend_point_3/node = SubResource("AnimationNodeAnimation_4ljqn")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u18dq"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_js0f8"]
 animation = &"run_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_71g6f"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p5gtk"]
 animation = &"back_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tjn80"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dmq80"]
 animation = &"strafe_left_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7eoyf"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e6xjp"]
 animation = &"strafe_right_rifle"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_mufah"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_dk7jw"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_u18dq")
+blend_point_0/node = SubResource("AnimationNodeAnimation_js0f8")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_71g6f")
+blend_point_1/node = SubResource("AnimationNodeAnimation_p5gtk")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_tjn80")
+blend_point_2/node = SubResource("AnimationNodeAnimation_dmq80")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_7eoyf")
+blend_point_3/node = SubResource("AnimationNodeAnimation_e6xjp")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_6oxvd"]
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_4akp2"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l8r8j"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bi5bj"]
 animation = &"run_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7nf1d"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_88615"]
 animation = &"back_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lb8qn"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_co1yo"]
 animation = &"strafe_left_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dul6u"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_c8vgp"]
 animation = &"strafe_right_shotgun"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_0sl3c"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_pahep"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_l8r8j")
+blend_point_0/node = SubResource("AnimationNodeAnimation_bi5bj")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_7nf1d")
+blend_point_1/node = SubResource("AnimationNodeAnimation_88615")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_lb8qn")
+blend_point_2/node = SubResource("AnimationNodeAnimation_co1yo")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_dul6u")
+blend_point_3/node = SubResource("AnimationNodeAnimation_c8vgp")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hcl8b"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_owsvc"]
 animation = &"run_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_c2xep"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u7a4j"]
 animation = &"back_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_yneay"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fk268"]
 animation = &"strafe_left_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_18ueo"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_srlq3"]
 animation = &"strafe_right_sniper"
 
-[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_6lhx3"]
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_wbm53"]
 sync_mode = 1
-blend_point_0/node = SubResource("AnimationNodeAnimation_hcl8b")
+blend_point_0/node = SubResource("AnimationNodeAnimation_owsvc")
 blend_point_0/pos = Vector2(0, 1)
 blend_point_0/name = &"forward"
-blend_point_1/node = SubResource("AnimationNodeAnimation_c2xep")
+blend_point_1/node = SubResource("AnimationNodeAnimation_u7a4j")
 blend_point_1/pos = Vector2(0, -1)
 blend_point_1/name = &"back"
-blend_point_2/node = SubResource("AnimationNodeAnimation_yneay")
+blend_point_2/node = SubResource("AnimationNodeAnimation_fk268")
 blend_point_2/pos = Vector2(1, 0)
 blend_point_2/name = &"left"
-blend_point_3/node = SubResource("AnimationNodeAnimation_18ueo")
+blend_point_3/node = SubResource("AnimationNodeAnimation_srlq3")
 blend_point_3/pos = Vector2(-1, 0)
 blend_point_3/name = &"right"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hp1lw"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u5wr3"]
 animation = &"run_unarmed"
 
-[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_thxev"]
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_4a7m3"]
 filter_enabled = true
 filters = ["Skeleton3D:LeftHand", "Skeleton3D:LeftLowerArm", "Skeleton3D:LeftUpperArm"]
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_r4pp6"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_7nxv6"]
 xfade_time = 0.14
 input_0/name = "carry_steel"
 input_0/auto_advance = false
@@ -1163,16 +1342,16 @@ input_9/auto_advance = false
 input_9/break_loop_at_end = false
 input_9/reset = false
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vgymf"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_eir0r"]
 animation = &"shove"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_jn6ov"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mb0ua"]
 animation = &"stabilize"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_61ge1"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q1k7w"]
 animation = &"stagger"
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_fddn3"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_lb2do"]
 xfade_time = 0.22
 input_0/name = "stand_rifle"
 input_0/auto_advance = false
@@ -1715,124 +1894,127 @@ input_134/auto_advance = false
 input_134/break_loop_at_end = false
 input_134/reset = false
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hol0h"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ta72c"]
 animation = &"stand_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4ljqn"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0ly5g"]
 animation = &"stand_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3v3pq"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_07sig"]
 animation = &"stand_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_js0f8"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dke74"]
 animation = &"stand_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p5gtk"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p7iri"]
 animation = &"stand_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dmq80"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s4ens"]
 animation = &"stand_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e6xjp"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kd60q"]
 animation = &"stand_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dk7jw"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_buniw"]
 animation = &"stand_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4akp2"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rkyl5"]
 animation = &"stand_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bi5bj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mypgy"]
 animation = &"stow_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_88615"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1qmq6"]
 animation = &"stow_great_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_co1yo"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_utbbx"]
 animation = &"stow_great_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_c8vgp"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5fod6"]
 animation = &"stow_greatsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pahep"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_81scj"]
 animation = &"stow_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_owsvc"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a164s"]
 animation = &"stow_shield"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u7a4j"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_aflma"]
 animation = &"stow_sword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fk268"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cba8i"]
 animation = &"strike_battle_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_srlq3"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lxr1s"]
 animation = &"strike_great_axe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_wbm53"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nndy6"]
 animation = &"strike_great_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u5wr3"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ac3at"]
 animation = &"strike_greatsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4a7m3"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xd15o"]
 animation = &"strike_handaxe"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7nxv6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_okabc"]
 animation = &"strike_light_hammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_eir0r"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p62vj"]
 animation = &"strike_longsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mb0ua"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qm30f"]
 animation = &"strike_shortsword"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q1k7w"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lemqb"]
 animation = &"strike_warhammer"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lb2do"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uho01"]
 animation = &"sway"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ta72c"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r7c5f"]
 animation = &"take_shield"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0ly5g"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vvkxe"]
 animation = &"throw_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_07sig"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_focli"]
 animation = &"throw_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dke74"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_j2r3r"]
 animation = &"throw_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p7iri"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ws0ir"]
 animation = &"throw_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_s4ens"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nh8q7"]
 animation = &"throw_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kd60q"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ljsqa"]
 animation = &"throw_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_buniw"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pasy8"]
 animation = &"throw_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rkyl5"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_351xe"]
 animation = &"throw_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_mypgy"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t5fak"]
 animation = &"throw_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1qmq6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_f35nn"]
 animation = &"toss_medkit"
 
-[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_utbbx"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gi8jd"]
+animation = &"touch_down"
+
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_qri5c"]
 filter_enabled = true
 filters = ["Skeleton3D:Hat", "Skeleton3D:Head", "Skeleton3D:LeftHand", "Skeleton3D:LeftLowerArm", "Skeleton3D:LeftPauldron", "Skeleton3D:LeftUpperArm", "Skeleton3D:Neck", "Skeleton3D:RightHand", "Skeleton3D:RightLowerArm", "Skeleton3D:RightPauldron", "Skeleton3D:RightUpperArm"]
 fadein_time = 0.15
 fadeout_time = 0.25
 
-[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_5fod6"]
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_bejhi"]
 input_0/name = "reload_rifle"
 input_0/auto_advance = false
 input_0/break_loop_at_end = false
@@ -1862,611 +2044,665 @@ input_6/auto_advance = false
 input_6/break_loop_at_end = false
 input_6/reset = true
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_81scj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3k8fj"]
 animation = &"use_medkit"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a164s"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ud5lx"]
 animation = &"use_medkit_self"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_aflma"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pk42d"]
 animation = &"wall_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cba8i"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_alx7a"]
 animation = &"wall_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lxr1s"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_voaaq"]
 animation = &"wall_lean_left_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nndy6"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_52b6f"]
 animation = &"wall_lean_left_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ac3at"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_sjs1e"]
 animation = &"wall_lean_left_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xd15o"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_igule"]
 animation = &"wall_lean_left_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_okabc"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_u8u4h"]
 animation = &"wall_lean_left_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p62vj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_88rrv"]
 animation = &"wall_lean_left_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qm30f"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_48qn1"]
 animation = &"wall_lean_left_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lemqb"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5lk66"]
 animation = &"wall_lean_left_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uho01"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t01kk"]
 animation = &"wall_lean_left_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_r7c5f"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y656m"]
 animation = &"wall_lean_right_great"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vvkxe"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0i6fs"]
 animation = &"wall_lean_right_hmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_focli"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_b6756"]
 animation = &"wall_lean_right_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_j2r3r"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ifygp"]
 animation = &"wall_lean_right_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ws0ir"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bewgd"]
 animation = &"wall_lean_right_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nh8q7"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_44r2g"]
 animation = &"wall_lean_right_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ljsqa"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_blviv"]
 animation = &"wall_lean_right_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pasy8"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_you3q"]
 animation = &"wall_lean_right_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_351xe"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lkjct"]
 animation = &"wall_lean_right_unarmed"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t5fak"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_astsm"]
 animation = &"wall_lmg"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_f35nn"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_j7hey"]
 animation = &"wall_melee"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_gi8jd"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_inxd1"]
 animation = &"wall_pistol"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qri5c"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ydmk2"]
 animation = &"wall_rifle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bejhi"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vrp8i"]
 animation = &"wall_shotgun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3k8fj"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3swht"]
 animation = &"wall_sniper"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ud5lx"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fh2ru"]
 animation = &"wall_unarmed"
 
-[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_pk42d"]
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_fx4if"]
 nodes/output/position = Vector2(2300, 200)
-nodes/stand_rifle/node = SubResource("AnimationNodeAnimation_dmq80")
+nodes/stand_rifle/node = SubResource("AnimationNodeAnimation_s4ens")
 nodes/stand_rifle/position = Vector2(0, 0)
-nodes/crouch_rifle/node = SubResource("AnimationNodeAnimation_17ik7")
+nodes/crouch_rifle/node = SubResource("AnimationNodeAnimation_ngw10")
 nodes/crouch_rifle/position = Vector2(0, 70)
-nodes/wall_rifle/node = SubResource("AnimationNodeAnimation_qri5c")
+nodes/wall_rifle/node = SubResource("AnimationNodeAnimation_ydmk2")
 nodes/wall_rifle/position = Vector2(0, 140)
-nodes/hunker_rifle/node = SubResource("AnimationNodeAnimation_hfnhd")
+nodes/hunker_rifle/node = SubResource("AnimationNodeAnimation_r53bq")
 nodes/hunker_rifle/position = Vector2(0, 210)
-nodes/ready_throw_rifle/node = SubResource("AnimationNodeAnimation_ygf2w")
+nodes/ready_throw_rifle/node = SubResource("AnimationNodeAnimation_tpq74")
 nodes/ready_throw_rifle/position = Vector2(0, 280)
-nodes/cheer_rifle/node = SubResource("AnimationNodeAnimation_w01s4")
+nodes/cheer_rifle/node = SubResource("AnimationNodeAnimation_y5k8r")
 nodes/cheer_rifle/position = Vector2(0, 350)
-nodes/wall_lean_left_rifle/node = SubResource("AnimationNodeAnimation_p62vj")
+nodes/wall_lean_left_rifle/node = SubResource("AnimationNodeAnimation_88rrv")
 nodes/wall_lean_left_rifle/position = Vector2(0, 420)
-nodes/wall_lean_right_rifle/node = SubResource("AnimationNodeAnimation_nh8q7")
+nodes/wall_lean_right_rifle/node = SubResource("AnimationNodeAnimation_44r2g")
 nodes/wall_lean_right_rifle/position = Vector2(0, 490)
-nodes/crouch_lean_left_rifle/node = SubResource("AnimationNodeAnimation_f7h01")
+nodes/crouch_lean_left_rifle/node = SubResource("AnimationNodeAnimation_dcygw")
 nodes/crouch_lean_left_rifle/position = Vector2(0, 560)
-nodes/crouch_lean_right_rifle/node = SubResource("AnimationNodeAnimation_y5k8r")
+nodes/crouch_lean_right_rifle/node = SubResource("AnimationNodeAnimation_5aj0r")
 nodes/crouch_lean_right_rifle/position = Vector2(0, 630)
-nodes/guard_rifle/node = SubResource("AnimationNodeAnimation_sgjwd")
+nodes/guard_rifle/node = SubResource("AnimationNodeAnimation_52t5e")
 nodes/guard_rifle/position = Vector2(0, 700)
-nodes/guard_low_rifle/node = SubResource("AnimationNodeAnimation_4s20d")
+nodes/guard_low_rifle/node = SubResource("AnimationNodeAnimation_7ayoe")
 nodes/guard_low_rifle/position = Vector2(0, 770)
-nodes/stand_pistol/node = SubResource("AnimationNodeAnimation_p5gtk")
+nodes/stand_pistol/node = SubResource("AnimationNodeAnimation_p7iri")
 nodes/stand_pistol/position = Vector2(0, 840)
-nodes/crouch_pistol/node = SubResource("AnimationNodeAnimation_8q8ye")
+nodes/crouch_pistol/node = SubResource("AnimationNodeAnimation_l37iq")
 nodes/crouch_pistol/position = Vector2(0, 910)
-nodes/wall_pistol/node = SubResource("AnimationNodeAnimation_gi8jd")
+nodes/wall_pistol/node = SubResource("AnimationNodeAnimation_inxd1")
 nodes/wall_pistol/position = Vector2(0, 980)
-nodes/hunker_pistol/node = SubResource("AnimationNodeAnimation_k4sb0")
+nodes/hunker_pistol/node = SubResource("AnimationNodeAnimation_1fh6p")
 nodes/hunker_pistol/position = Vector2(0, 1050)
-nodes/ready_throw_pistol/node = SubResource("AnimationNodeAnimation_a7inj")
+nodes/ready_throw_pistol/node = SubResource("AnimationNodeAnimation_an7gd")
 nodes/ready_throw_pistol/position = Vector2(0, 1120)
-nodes/cheer_pistol/node = SubResource("AnimationNodeAnimation_sqpkr")
+nodes/cheer_pistol/node = SubResource("AnimationNodeAnimation_874o2")
 nodes/cheer_pistol/position = Vector2(0, 1190)
-nodes/wall_lean_left_pistol/node = SubResource("AnimationNodeAnimation_okabc")
+nodes/wall_lean_left_pistol/node = SubResource("AnimationNodeAnimation_u8u4h")
 nodes/wall_lean_left_pistol/position = Vector2(0, 1260)
-nodes/wall_lean_right_pistol/node = SubResource("AnimationNodeAnimation_ws0ir")
+nodes/wall_lean_right_pistol/node = SubResource("AnimationNodeAnimation_bewgd")
 nodes/wall_lean_right_pistol/position = Vector2(0, 1330)
-nodes/crouch_lean_left_pistol/node = SubResource("AnimationNodeAnimation_4sdyv")
+nodes/crouch_lean_left_pistol/node = SubResource("AnimationNodeAnimation_phigg")
 nodes/crouch_lean_left_pistol/position = Vector2(0, 1400)
-nodes/crouch_lean_right_pistol/node = SubResource("AnimationNodeAnimation_874o2")
+nodes/crouch_lean_right_pistol/node = SubResource("AnimationNodeAnimation_k7k1c")
 nodes/crouch_lean_right_pistol/position = Vector2(0, 1470)
-nodes/guard_pistol/node = SubResource("AnimationNodeAnimation_a4u6v")
+nodes/guard_pistol/node = SubResource("AnimationNodeAnimation_d31xj")
 nodes/guard_pistol/position = Vector2(0, 1540)
-nodes/guard_low_pistol/node = SubResource("AnimationNodeAnimation_jjb7r")
+nodes/guard_low_pistol/node = SubResource("AnimationNodeAnimation_3nofh")
 nodes/guard_low_pistol/position = Vector2(0, 1610)
-nodes/stand_shotgun/node = SubResource("AnimationNodeAnimation_e6xjp")
+nodes/stand_shotgun/node = SubResource("AnimationNodeAnimation_kd60q")
 nodes/stand_shotgun/position = Vector2(0, 1680)
-nodes/crouch_shotgun/node = SubResource("AnimationNodeAnimation_twwh6")
+nodes/crouch_shotgun/node = SubResource("AnimationNodeAnimation_ac8ig")
 nodes/crouch_shotgun/position = Vector2(0, 1750)
-nodes/wall_shotgun/node = SubResource("AnimationNodeAnimation_bejhi")
+nodes/wall_shotgun/node = SubResource("AnimationNodeAnimation_vrp8i")
 nodes/wall_shotgun/position = Vector2(0, 1820)
-nodes/hunker_shotgun/node = SubResource("AnimationNodeAnimation_0nnh4")
+nodes/hunker_shotgun/node = SubResource("AnimationNodeAnimation_8n2nd")
 nodes/hunker_shotgun/position = Vector2(0, 1890)
-nodes/ready_throw_shotgun/node = SubResource("AnimationNodeAnimation_4jfo4")
+nodes/ready_throw_shotgun/node = SubResource("AnimationNodeAnimation_u6h6f")
 nodes/ready_throw_shotgun/position = Vector2(0, 1960)
-nodes/cheer_shotgun/node = SubResource("AnimationNodeAnimation_kvmw2")
+nodes/cheer_shotgun/node = SubResource("AnimationNodeAnimation_qyyho")
 nodes/cheer_shotgun/position = Vector2(0, 2030)
-nodes/wall_lean_left_shotgun/node = SubResource("AnimationNodeAnimation_qm30f")
+nodes/wall_lean_left_shotgun/node = SubResource("AnimationNodeAnimation_48qn1")
 nodes/wall_lean_left_shotgun/position = Vector2(0, 2100)
-nodes/wall_lean_right_shotgun/node = SubResource("AnimationNodeAnimation_ljsqa")
+nodes/wall_lean_right_shotgun/node = SubResource("AnimationNodeAnimation_blviv")
 nodes/wall_lean_right_shotgun/position = Vector2(0, 2170)
-nodes/crouch_lean_left_shotgun/node = SubResource("AnimationNodeAnimation_7nu1j")
+nodes/crouch_lean_left_shotgun/node = SubResource("AnimationNodeAnimation_vrmwx")
 nodes/crouch_lean_left_shotgun/position = Vector2(0, 2240)
-nodes/crouch_lean_right_shotgun/node = SubResource("AnimationNodeAnimation_qyyho")
+nodes/crouch_lean_right_shotgun/node = SubResource("AnimationNodeAnimation_eaay1")
 nodes/crouch_lean_right_shotgun/position = Vector2(0, 2310)
-nodes/guard_shotgun/node = SubResource("AnimationNodeAnimation_yusoq")
+nodes/guard_shotgun/node = SubResource("AnimationNodeAnimation_umtva")
 nodes/guard_shotgun/position = Vector2(0, 2380)
-nodes/guard_low_shotgun/node = SubResource("AnimationNodeAnimation_gegx6")
+nodes/guard_low_shotgun/node = SubResource("AnimationNodeAnimation_k4sb0")
 nodes/guard_low_shotgun/position = Vector2(0, 2450)
-nodes/stand_sniper/node = SubResource("AnimationNodeAnimation_dk7jw")
+nodes/stand_sniper/node = SubResource("AnimationNodeAnimation_buniw")
 nodes/stand_sniper/position = Vector2(0, 2520)
-nodes/crouch_sniper/node = SubResource("AnimationNodeAnimation_xjg2o")
+nodes/crouch_sniper/node = SubResource("AnimationNodeAnimation_oycc6")
 nodes/crouch_sniper/position = Vector2(0, 2590)
-nodes/wall_sniper/node = SubResource("AnimationNodeAnimation_3k8fj")
+nodes/wall_sniper/node = SubResource("AnimationNodeAnimation_3swht")
 nodes/wall_sniper/position = Vector2(0, 2660)
-nodes/hunker_sniper/node = SubResource("AnimationNodeAnimation_q3t8a")
+nodes/hunker_sniper/node = SubResource("AnimationNodeAnimation_8e10g")
 nodes/hunker_sniper/position = Vector2(0, 2730)
-nodes/ready_throw_sniper/node = SubResource("AnimationNodeAnimation_p0q2v")
+nodes/ready_throw_sniper/node = SubResource("AnimationNodeAnimation_seb3v")
 nodes/ready_throw_sniper/position = Vector2(0, 2800)
-nodes/cheer_sniper/node = SubResource("AnimationNodeAnimation_cb8pf")
+nodes/cheer_sniper/node = SubResource("AnimationNodeAnimation_q8383")
 nodes/cheer_sniper/position = Vector2(0, 2870)
-nodes/wall_lean_left_sniper/node = SubResource("AnimationNodeAnimation_lemqb")
+nodes/wall_lean_left_sniper/node = SubResource("AnimationNodeAnimation_5lk66")
 nodes/wall_lean_left_sniper/position = Vector2(0, 2940)
-nodes/wall_lean_right_sniper/node = SubResource("AnimationNodeAnimation_pasy8")
+nodes/wall_lean_right_sniper/node = SubResource("AnimationNodeAnimation_you3q")
 nodes/wall_lean_right_sniper/position = Vector2(0, 3010)
-nodes/crouch_lean_left_sniper/node = SubResource("AnimationNodeAnimation_nxldi")
+nodes/crouch_lean_left_sniper/node = SubResource("AnimationNodeAnimation_cvjxi")
 nodes/crouch_lean_left_sniper/position = Vector2(0, 3080)
-nodes/crouch_lean_right_sniper/node = SubResource("AnimationNodeAnimation_q8383")
+nodes/crouch_lean_right_sniper/node = SubResource("AnimationNodeAnimation_7eqyb")
 nodes/crouch_lean_right_sniper/position = Vector2(0, 3150)
-nodes/guard_sniper/node = SubResource("AnimationNodeAnimation_xswyy")
+nodes/guard_sniper/node = SubResource("AnimationNodeAnimation_nxf0g")
 nodes/guard_sniper/position = Vector2(0, 3220)
-nodes/guard_low_sniper/node = SubResource("AnimationNodeAnimation_mjkgi")
+nodes/guard_low_sniper/node = SubResource("AnimationNodeAnimation_hfnhd")
 nodes/guard_low_sniper/position = Vector2(0, 3290)
-nodes/stand_lmg/node = SubResource("AnimationNodeAnimation_3v3pq")
+nodes/stand_lmg/node = SubResource("AnimationNodeAnimation_07sig")
 nodes/stand_lmg/position = Vector2(0, 3360)
-nodes/crouch_lmg/node = SubResource("AnimationNodeAnimation_aqshq")
+nodes/crouch_lmg/node = SubResource("AnimationNodeAnimation_hhci8")
 nodes/crouch_lmg/position = Vector2(0, 3430)
-nodes/wall_lmg/node = SubResource("AnimationNodeAnimation_t5fak")
+nodes/wall_lmg/node = SubResource("AnimationNodeAnimation_astsm")
 nodes/wall_lmg/position = Vector2(0, 3500)
-nodes/hunker_lmg/node = SubResource("AnimationNodeAnimation_3nofh")
+nodes/hunker_lmg/node = SubResource("AnimationNodeAnimation_y3d12")
 nodes/hunker_lmg/position = Vector2(0, 3570)
-nodes/ready_throw_lmg/node = SubResource("AnimationNodeAnimation_jqgne")
+nodes/ready_throw_lmg/node = SubResource("AnimationNodeAnimation_b7xk7")
 nodes/ready_throw_lmg/position = Vector2(0, 3640)
-nodes/cheer_lmg/node = SubResource("AnimationNodeAnimation_v2b8a")
+nodes/cheer_lmg/node = SubResource("AnimationNodeAnimation_3aju1")
 nodes/cheer_lmg/position = Vector2(0, 3710)
-nodes/wall_lean_left_lmg/node = SubResource("AnimationNodeAnimation_ac3at")
+nodes/wall_lean_left_lmg/node = SubResource("AnimationNodeAnimation_sjs1e")
 nodes/wall_lean_left_lmg/position = Vector2(0, 3780)
-nodes/wall_lean_right_lmg/node = SubResource("AnimationNodeAnimation_focli")
+nodes/wall_lean_right_lmg/node = SubResource("AnimationNodeAnimation_b6756")
 nodes/wall_lean_right_lmg/position = Vector2(0, 3850)
-nodes/crouch_lean_left_lmg/node = SubResource("AnimationNodeAnimation_pta4p")
+nodes/crouch_lean_left_lmg/node = SubResource("AnimationNodeAnimation_twwh6")
 nodes/crouch_lean_left_lmg/position = Vector2(0, 3920)
-nodes/crouch_lean_right_lmg/node = SubResource("AnimationNodeAnimation_3aju1")
+nodes/crouch_lean_right_lmg/node = SubResource("AnimationNodeAnimation_hj522")
 nodes/crouch_lean_right_lmg/position = Vector2(0, 3990)
-nodes/guard_lmg/node = SubResource("AnimationNodeAnimation_errhj")
+nodes/guard_lmg/node = SubResource("AnimationNodeAnimation_vqy5b")
 nodes/guard_lmg/position = Vector2(0, 4060)
-nodes/guard_low_lmg/node = SubResource("AnimationNodeAnimation_dluts")
+nodes/guard_low_lmg/node = SubResource("AnimationNodeAnimation_xgh8s")
 nodes/guard_low_lmg/position = Vector2(0, 4130)
-nodes/stand_hmg/node = SubResource("AnimationNodeAnimation_4ljqn")
+nodes/stand_hmg/node = SubResource("AnimationNodeAnimation_0ly5g")
 nodes/stand_hmg/position = Vector2(0, 4200)
-nodes/crouch_hmg/node = SubResource("AnimationNodeAnimation_313vj")
+nodes/crouch_hmg/node = SubResource("AnimationNodeAnimation_b7l6p")
 nodes/crouch_hmg/position = Vector2(0, 4270)
-nodes/wall_hmg/node = SubResource("AnimationNodeAnimation_cba8i")
+nodes/wall_hmg/node = SubResource("AnimationNodeAnimation_alx7a")
 nodes/wall_hmg/position = Vector2(0, 4340)
-nodes/hunker_hmg/node = SubResource("AnimationNodeAnimation_mpmxl")
+nodes/hunker_hmg/node = SubResource("AnimationNodeAnimation_dnwjb")
 nodes/hunker_hmg/position = Vector2(0, 4410)
-nodes/ready_throw_hmg/node = SubResource("AnimationNodeAnimation_2pg78")
+nodes/ready_throw_hmg/node = SubResource("AnimationNodeAnimation_7oei6")
 nodes/ready_throw_hmg/position = Vector2(0, 4480)
-nodes/cheer_hmg/node = SubResource("AnimationNodeAnimation_ljvel")
+nodes/cheer_hmg/node = SubResource("AnimationNodeAnimation_ersro")
 nodes/cheer_hmg/position = Vector2(0, 4550)
-nodes/wall_lean_left_hmg/node = SubResource("AnimationNodeAnimation_nndy6")
+nodes/wall_lean_left_hmg/node = SubResource("AnimationNodeAnimation_52b6f")
 nodes/wall_lean_left_hmg/position = Vector2(0, 4620)
-nodes/wall_lean_right_hmg/node = SubResource("AnimationNodeAnimation_vvkxe")
+nodes/wall_lean_right_hmg/node = SubResource("AnimationNodeAnimation_0i6fs")
 nodes/wall_lean_right_hmg/position = Vector2(0, 4690)
-nodes/crouch_lean_left_hmg/node = SubResource("AnimationNodeAnimation_8aj0w")
+nodes/crouch_lean_left_hmg/node = SubResource("AnimationNodeAnimation_17ik7")
 nodes/crouch_lean_left_hmg/position = Vector2(0, 4760)
-nodes/crouch_lean_right_hmg/node = SubResource("AnimationNodeAnimation_ersro")
+nodes/crouch_lean_right_hmg/node = SubResource("AnimationNodeAnimation_jnacp")
 nodes/crouch_lean_right_hmg/position = Vector2(0, 4830)
-nodes/guard_hmg/node = SubResource("AnimationNodeAnimation_hsw6h")
+nodes/guard_hmg/node = SubResource("AnimationNodeAnimation_c70fq")
 nodes/guard_hmg/position = Vector2(0, 4900)
-nodes/guard_low_hmg/node = SubResource("AnimationNodeAnimation_wgls1")
+nodes/guard_low_hmg/node = SubResource("AnimationNodeAnimation_54t1r")
 nodes/guard_low_hmg/position = Vector2(0, 4970)
-nodes/stand_melee/node = SubResource("AnimationNodeAnimation_js0f8")
+nodes/stand_melee/node = SubResource("AnimationNodeAnimation_dke74")
 nodes/stand_melee/position = Vector2(0, 5040)
-nodes/crouch_melee/node = SubResource("AnimationNodeAnimation_b7l6p")
+nodes/crouch_melee/node = SubResource("AnimationNodeAnimation_vugmt")
 nodes/crouch_melee/position = Vector2(0, 5110)
-nodes/wall_melee/node = SubResource("AnimationNodeAnimation_f35nn")
+nodes/wall_melee/node = SubResource("AnimationNodeAnimation_j7hey")
 nodes/wall_melee/position = Vector2(0, 5180)
-nodes/hunker_melee/node = SubResource("AnimationNodeAnimation_7ayoe")
+nodes/hunker_melee/node = SubResource("AnimationNodeAnimation_t48yt")
 nodes/hunker_melee/position = Vector2(0, 5250)
-nodes/ready_throw_melee/node = SubResource("AnimationNodeAnimation_dm2u7")
+nodes/ready_throw_melee/node = SubResource("AnimationNodeAnimation_tfh0k")
 nodes/ready_throw_melee/position = Vector2(0, 5320)
-nodes/cheer_melee/node = SubResource("AnimationNodeAnimation_kenwl")
+nodes/cheer_melee/node = SubResource("AnimationNodeAnimation_t56dl")
 nodes/cheer_melee/position = Vector2(0, 5390)
-nodes/wall_lean_left_melee/node = SubResource("AnimationNodeAnimation_xd15o")
+nodes/wall_lean_left_melee/node = SubResource("AnimationNodeAnimation_igule")
 nodes/wall_lean_left_melee/position = Vector2(0, 5460)
-nodes/wall_lean_right_melee/node = SubResource("AnimationNodeAnimation_j2r3r")
+nodes/wall_lean_right_melee/node = SubResource("AnimationNodeAnimation_ifygp")
 nodes/wall_lean_right_melee/position = Vector2(0, 5530)
-nodes/crouch_lean_left_melee/node = SubResource("AnimationNodeAnimation_yu42r")
+nodes/crouch_lean_left_melee/node = SubResource("AnimationNodeAnimation_xjg2o")
 nodes/crouch_lean_left_melee/position = Vector2(0, 5600)
-nodes/crouch_lean_right_melee/node = SubResource("AnimationNodeAnimation_t56dl")
+nodes/crouch_lean_right_melee/node = SubResource("AnimationNodeAnimation_l7qye")
 nodes/crouch_lean_right_melee/position = Vector2(0, 5670)
-nodes/guard_melee/node = SubResource("AnimationNodeAnimation_vkb81")
+nodes/guard_melee/node = SubResource("AnimationNodeAnimation_5ivmy")
 nodes/guard_melee/position = Vector2(0, 5740)
-nodes/guard_low_melee/node = SubResource("AnimationNodeAnimation_5wclr")
+nodes/guard_low_melee/node = SubResource("AnimationNodeAnimation_mpmxl")
 nodes/guard_low_melee/position = Vector2(0, 5810)
-nodes/stand_great/node = SubResource("AnimationNodeAnimation_hol0h")
+nodes/stand_great/node = SubResource("AnimationNodeAnimation_ta72c")
 nodes/stand_great/position = Vector2(0, 5880)
-nodes/crouch_great/node = SubResource("AnimationNodeAnimation_8wb4l")
+nodes/crouch_great/node = SubResource("AnimationNodeAnimation_aqshq")
 nodes/crouch_great/position = Vector2(0, 5950)
-nodes/wall_great/node = SubResource("AnimationNodeAnimation_aflma")
+nodes/wall_great/node = SubResource("AnimationNodeAnimation_pk42d")
 nodes/wall_great/position = Vector2(0, 6020)
-nodes/hunker_great/node = SubResource("AnimationNodeAnimation_xgh8s")
+nodes/hunker_great/node = SubResource("AnimationNodeAnimation_jbu8v")
 nodes/hunker_great/position = Vector2(0, 6090)
-nodes/ready_throw_great/node = SubResource("AnimationNodeAnimation_rbrlg")
+nodes/ready_throw_great/node = SubResource("AnimationNodeAnimation_2ujar")
 nodes/ready_throw_great/position = Vector2(0, 6160)
-nodes/cheer_great/node = SubResource("AnimationNodeAnimation_e71lr")
+nodes/cheer_great/node = SubResource("AnimationNodeAnimation_meoiq")
 nodes/cheer_great/position = Vector2(0, 6230)
-nodes/wall_lean_left_great/node = SubResource("AnimationNodeAnimation_lxr1s")
+nodes/wall_lean_left_great/node = SubResource("AnimationNodeAnimation_voaaq")
 nodes/wall_lean_left_great/position = Vector2(0, 6300)
-nodes/wall_lean_right_great/node = SubResource("AnimationNodeAnimation_r7c5f")
+nodes/wall_lean_right_great/node = SubResource("AnimationNodeAnimation_y656m")
 nodes/wall_lean_right_great/position = Vector2(0, 6370)
-nodes/crouch_lean_left_great/node = SubResource("AnimationNodeAnimation_6j8oa")
+nodes/crouch_lean_left_great/node = SubResource("AnimationNodeAnimation_8q8ye")
 nodes/crouch_lean_left_great/position = Vector2(0, 6440)
-nodes/crouch_lean_right_great/node = SubResource("AnimationNodeAnimation_meoiq")
+nodes/crouch_lean_right_great/node = SubResource("AnimationNodeAnimation_ceyqo")
 nodes/crouch_lean_right_great/position = Vector2(0, 6510)
-nodes/guard_great/node = SubResource("AnimationNodeAnimation_r1qm8")
+nodes/guard_great/node = SubResource("AnimationNodeAnimation_w5agf")
 nodes/guard_great/position = Vector2(0, 6580)
-nodes/guard_low_great/node = SubResource("AnimationNodeAnimation_2wdyq")
+nodes/guard_low_great/node = SubResource("AnimationNodeAnimation_ili5e")
 nodes/guard_low_great/position = Vector2(0, 6650)
-nodes/stand_unarmed/node = SubResource("AnimationNodeAnimation_4akp2")
+nodes/stand_unarmed/node = SubResource("AnimationNodeAnimation_rkyl5")
 nodes/stand_unarmed/position = Vector2(0, 6720)
-nodes/crouch_unarmed/node = SubResource("AnimationNodeAnimation_phigg")
+nodes/crouch_unarmed/node = SubResource("AnimationNodeAnimation_hxtyf")
 nodes/crouch_unarmed/position = Vector2(0, 6790)
-nodes/wall_unarmed/node = SubResource("AnimationNodeAnimation_ud5lx")
+nodes/wall_unarmed/node = SubResource("AnimationNodeAnimation_fh2ru")
 nodes/wall_unarmed/position = Vector2(0, 6860)
-nodes/hunker_unarmed/node = SubResource("AnimationNodeAnimation_ya0wp")
+nodes/hunker_unarmed/node = SubResource("AnimationNodeAnimation_0r5td")
 nodes/hunker_unarmed/position = Vector2(0, 6930)
-nodes/ready_throw_unarmed/node = SubResource("AnimationNodeAnimation_jx4yy")
+nodes/ready_throw_unarmed/node = SubResource("AnimationNodeAnimation_4utl7")
 nodes/ready_throw_unarmed/position = Vector2(0, 7000)
-nodes/cheer_unarmed/node = SubResource("AnimationNodeAnimation_1j2n3")
+nodes/cheer_unarmed/node = SubResource("AnimationNodeAnimation_78gom")
 nodes/cheer_unarmed/position = Vector2(0, 7070)
-nodes/wall_lean_left_unarmed/node = SubResource("AnimationNodeAnimation_uho01")
+nodes/wall_lean_left_unarmed/node = SubResource("AnimationNodeAnimation_t01kk")
 nodes/wall_lean_left_unarmed/position = Vector2(0, 7140)
-nodes/wall_lean_right_unarmed/node = SubResource("AnimationNodeAnimation_351xe")
+nodes/wall_lean_right_unarmed/node = SubResource("AnimationNodeAnimation_lkjct")
 nodes/wall_lean_right_unarmed/position = Vector2(0, 7210)
-nodes/crouch_lean_left_unarmed/node = SubResource("AnimationNodeAnimation_fq42d")
+nodes/crouch_lean_left_unarmed/node = SubResource("AnimationNodeAnimation_yegid")
 nodes/crouch_lean_left_unarmed/position = Vector2(0, 7280)
-nodes/crouch_lean_right_unarmed/node = SubResource("AnimationNodeAnimation_78gom")
+nodes/crouch_lean_right_unarmed/node = SubResource("AnimationNodeAnimation_6tacl")
 nodes/crouch_lean_right_unarmed/position = Vector2(0, 7350)
-nodes/guard_unarmed/node = SubResource("AnimationNodeAnimation_w5agf")
+nodes/guard_unarmed/node = SubResource("AnimationNodeAnimation_fuqw7")
 nodes/guard_unarmed/position = Vector2(0, 7420)
-nodes/guard_low_unarmed/node = SubResource("AnimationNodeAnimation_mfhgp")
+nodes/guard_low_unarmed/node = SubResource("AnimationNodeAnimation_ya0wp")
 nodes/guard_low_unarmed/position = Vector2(0, 7490)
 nodes/aim_rifle/node = SubResource("AnimationNodeAnimation_vnop0")
 nodes/aim_rifle/position = Vector2(0, 7560)
-nodes/overwatch_rifle/node = SubResource("AnimationNodeAnimation_fx4sc")
+nodes/overwatch_rifle/node = SubResource("AnimationNodeAnimation_jqgne")
 nodes/overwatch_rifle/position = Vector2(0, 7630)
-nodes/overwatch_crouch_rifle/node = SubResource("AnimationNodeAnimation_fuqw7")
+nodes/overwatch_crouch_rifle/node = SubResource("AnimationNodeAnimation_3btly")
 nodes/overwatch_crouch_rifle/position = Vector2(0, 7700)
 nodes/aim_pistol/node = SubResource("AnimationNodeAnimation_eqlch")
 nodes/aim_pistol/position = Vector2(0, 7770)
-nodes/overwatch_pistol/node = SubResource("AnimationNodeAnimation_3ht6r")
+nodes/overwatch_pistol/node = SubResource("AnimationNodeAnimation_2pg78")
 nodes/overwatch_pistol/position = Vector2(0, 7840)
-nodes/overwatch_crouch_pistol/node = SubResource("AnimationNodeAnimation_2k631")
+nodes/overwatch_crouch_pistol/node = SubResource("AnimationNodeAnimation_uvrtn")
 nodes/overwatch_crouch_pistol/position = Vector2(0, 7910)
 nodes/aim_shotgun/node = SubResource("AnimationNodeAnimation_iuawu")
 nodes/aim_shotgun/position = Vector2(0, 7980)
-nodes/overwatch_shotgun/node = SubResource("AnimationNodeAnimation_jbu8v")
+nodes/overwatch_shotgun/node = SubResource("AnimationNodeAnimation_dm2u7")
 nodes/overwatch_shotgun/position = Vector2(0, 8050)
-nodes/overwatch_crouch_shotgun/node = SubResource("AnimationNodeAnimation_dml2r")
+nodes/overwatch_crouch_shotgun/node = SubResource("AnimationNodeAnimation_v322y")
 nodes/overwatch_crouch_shotgun/position = Vector2(0, 8120)
 nodes/aim_sniper/node = SubResource("AnimationNodeAnimation_hggne")
 nodes/aim_sniper/position = Vector2(0, 8190)
-nodes/overwatch_sniper/node = SubResource("AnimationNodeAnimation_dnwjb")
+nodes/overwatch_sniper/node = SubResource("AnimationNodeAnimation_a7inj")
 nodes/overwatch_sniper/position = Vector2(0, 8260)
-nodes/overwatch_crouch_sniper/node = SubResource("AnimationNodeAnimation_1i5i5")
+nodes/overwatch_crouch_sniper/node = SubResource("AnimationNodeAnimation_h6fjo")
 nodes/overwatch_crouch_sniper/position = Vector2(0, 8330)
 nodes/aim_lmg/node = SubResource("AnimationNodeAnimation_d14qk")
 nodes/aim_lmg/position = Vector2(0, 8400)
-nodes/overwatch_lmg/node = SubResource("AnimationNodeAnimation_ewy7o")
+nodes/overwatch_lmg/node = SubResource("AnimationNodeAnimation_rbrlg")
 nodes/overwatch_lmg/position = Vector2(0, 8470)
-nodes/overwatch_crouch_lmg/node = SubResource("AnimationNodeAnimation_b0fx7")
+nodes/overwatch_crouch_lmg/node = SubResource("AnimationNodeAnimation_jh3ih")
 nodes/overwatch_crouch_lmg/position = Vector2(0, 8540)
 nodes/aim_hmg/node = SubResource("AnimationNodeAnimation_kwhx3")
 nodes/aim_hmg/position = Vector2(0, 8610)
-nodes/overwatch_hmg/node = SubResource("AnimationNodeAnimation_rfi2s")
+nodes/overwatch_hmg/node = SubResource("AnimationNodeAnimation_6qorg")
 nodes/overwatch_hmg/position = Vector2(0, 8680)
-nodes/overwatch_crouch_hmg/node = SubResource("AnimationNodeAnimation_nxf0g")
+nodes/overwatch_crouch_hmg/node = SubResource("AnimationNodeAnimation_p5250")
 nodes/overwatch_crouch_hmg/position = Vector2(0, 8750)
-nodes/ready_sword/node = SubResource("AnimationNodeAnimation_6qorg")
+nodes/ready_sword/node = SubResource("AnimationNodeAnimation_gi85h")
 nodes/ready_sword/position = Vector2(0, 8820)
-nodes/ready_axe/node = SubResource("AnimationNodeAnimation_jh3ih")
+nodes/ready_axe/node = SubResource("AnimationNodeAnimation_g3n7w")
 nodes/ready_axe/position = Vector2(0, 8890)
-nodes/ready_hammer/node = SubResource("AnimationNodeAnimation_h6fjo")
+nodes/ready_hammer/node = SubResource("AnimationNodeAnimation_3ndpk")
 nodes/ready_hammer/position = Vector2(0, 8960)
-nodes/ready_greatsword/node = SubResource("AnimationNodeAnimation_v322y")
+nodes/ready_greatsword/node = SubResource("AnimationNodeAnimation_3leqn")
 nodes/ready_greatsword/position = Vector2(0, 9030)
-nodes/ready_great_axe/node = SubResource("AnimationNodeAnimation_uvrtn")
+nodes/ready_great_axe/node = SubResource("AnimationNodeAnimation_u7yb3")
 nodes/ready_great_axe/position = Vector2(0, 9100)
-nodes/ready_great_hammer/node = SubResource("AnimationNodeAnimation_3btly")
+nodes/ready_great_hammer/node = SubResource("AnimationNodeAnimation_eiojm")
 nodes/ready_great_hammer/position = Vector2(0, 9170)
-nodes/down_gun/node = SubResource("AnimationNodeAnimation_yegid")
+nodes/down_gun/node = SubResource("AnimationNodeAnimation_7osm6")
 nodes/down_gun/position = Vector2(0, 9240)
-nodes/down_blade/node = SubResource("AnimationNodeAnimation_cvjxi")
+nodes/down_blade/node = SubResource("AnimationNodeAnimation_bjjxk")
 nodes/down_blade/position = Vector2(0, 9310)
-nodes/down_unarmed/node = SubResource("AnimationNodeAnimation_ceyqo")
+nodes/down_unarmed/node = SubResource("AnimationNodeAnimation_bi2mg")
 nodes/down_unarmed/position = Vector2(0, 9380)
-nodes/stance/node = SubResource("AnimationNodeTransition_fddn3")
+nodes/stance/node = SubResource("AnimationNodeTransition_lb2do")
 nodes/stance/position = Vector2(300, 0)
-nodes/run/node = SubResource("AnimationNodeTransition_wncsx")
+nodes/run/node = SubResource("AnimationNodeTransition_lb8qn")
 nodes/run/position = Vector2(300, 9530)
-nodes/run_rifle/node = SubResource("AnimationNodeBlendSpace2D_mufah")
+nodes/run_rifle/node = SubResource("AnimationNodeBlendSpace2D_dk7jw")
 nodes/run_rifle/position = Vector2(0, 9490)
-nodes/run_pistol/node = SubResource("AnimationNodeBlendSpace2D_rpg8w")
+nodes/run_pistol/node = SubResource("AnimationNodeBlendSpace2D_3v3pq")
 nodes/run_pistol/position = Vector2(0, 9560)
-nodes/run_shotgun/node = SubResource("AnimationNodeBlendSpace2D_0sl3c")
+nodes/run_shotgun/node = SubResource("AnimationNodeBlendSpace2D_pahep")
 nodes/run_shotgun/position = Vector2(0, 9630)
-nodes/run_sniper/node = SubResource("AnimationNodeBlendSpace2D_6lhx3")
+nodes/run_sniper/node = SubResource("AnimationNodeBlendSpace2D_wbm53")
 nodes/run_sniper/position = Vector2(0, 9700)
-nodes/run_lmg/node = SubResource("AnimationNodeBlendSpace2D_tfh0k")
+nodes/run_lmg/node = SubResource("AnimationNodeBlendSpace2D_vgymf")
 nodes/run_lmg/position = Vector2(0, 9770)
-nodes/run_hmg/node = SubResource("AnimationNodeBlendSpace2D_3ndpk")
+nodes/run_hmg/node = SubResource("AnimationNodeBlendSpace2D_18ueo")
 nodes/run_hmg/position = Vector2(0, 9840)
-nodes/run_melee/node = SubResource("AnimationNodeAnimation_an7gd")
+nodes/run_melee/node = SubResource("AnimationNodeAnimation_jn6ov")
 nodes/run_melee/position = Vector2(0, 9910)
-nodes/run_great/node = SubResource("AnimationNodeAnimation_fjnej")
+nodes/run_great/node = SubResource("AnimationNodeAnimation_dul6u")
 nodes/run_great/position = Vector2(0, 9980)
-nodes/run_unarmed/node = SubResource("AnimationNodeAnimation_hp1lw")
+nodes/run_unarmed/node = SubResource("AnimationNodeAnimation_u5wr3")
 nodes/run_unarmed/position = Vector2(0, 10050)
-nodes/run_scale/node = SubResource("AnimationNodeTimeScale_6oxvd")
+nodes/run_scale/node = SubResource("AnimationNodeTimeScale_4akp2")
 nodes/run_scale/position = Vector2(500, 9530)
-nodes/move/node = SubResource("AnimationNodeBlend2_umtva")
+nodes/move/node = SubResource("AnimationNodeBlend2_icn4e")
 nodes/move/position = Vector2(700, 200)
-nodes/hop_pose/node = SubResource("AnimationNodeAnimation_54t1r")
+nodes/hop_pose/node = SubResource("AnimationNodeAnimation_fx4sc")
 nodes/hop_pose/position = Vector2(700, 400)
-nodes/hop/node = SubResource("AnimationNodeBlend2_ili5e")
+nodes/hop/node = SubResource("AnimationNodeBlend2_3ht6r")
 nodes/hop/position = Vector2(900, 200)
-nodes/fall_pose/node = SubResource("AnimationNodeAnimation_yldto")
+nodes/fall_pose/node = SubResource("AnimationNodeAnimation_ngsbx")
 nodes/fall_pose/position = Vector2(900, 400)
 nodes/air/node = SubResource("AnimationNodeBlend2_fgct5")
 nodes/air/position = Vector2(1100, 200)
-nodes/throw_rifle_clip/node = SubResource("AnimationNodeAnimation_kd60q")
+nodes/throw_rifle_clip/node = SubResource("AnimationNodeAnimation_ljsqa")
 nodes/throw_rifle_clip/position = Vector2(1100, 450)
-nodes/throw_melee_clip/node = SubResource("AnimationNodeAnimation_p7iri")
+nodes/throw_melee_clip/node = SubResource("AnimationNodeAnimation_ws0ir")
 nodes/throw_melee_clip/position = Vector2(1100, 520)
-nodes/throw_great_clip/node = SubResource("AnimationNodeAnimation_0ly5g")
+nodes/throw_great_clip/node = SubResource("AnimationNodeAnimation_vvkxe")
 nodes/throw_great_clip/position = Vector2(1100, 590)
-nodes/throw_unarmed_clip/node = SubResource("AnimationNodeAnimation_mypgy")
+nodes/throw_unarmed_clip/node = SubResource("AnimationNodeAnimation_t5fak")
 nodes/throw_unarmed_clip/position = Vector2(1100, 660)
-nodes/throw_pistol_clip/node = SubResource("AnimationNodeAnimation_s4ens")
+nodes/throw_pistol_clip/node = SubResource("AnimationNodeAnimation_nh8q7")
 nodes/throw_pistol_clip/position = Vector2(1100, 730)
-nodes/throw_shotgun_clip/node = SubResource("AnimationNodeAnimation_buniw")
+nodes/throw_shotgun_clip/node = SubResource("AnimationNodeAnimation_pasy8")
 nodes/throw_shotgun_clip/position = Vector2(1100, 800)
-nodes/throw_sniper_clip/node = SubResource("AnimationNodeAnimation_rkyl5")
+nodes/throw_sniper_clip/node = SubResource("AnimationNodeAnimation_351xe")
 nodes/throw_sniper_clip/position = Vector2(1100, 870)
-nodes/throw_lmg_clip/node = SubResource("AnimationNodeAnimation_dke74")
+nodes/throw_lmg_clip/node = SubResource("AnimationNodeAnimation_j2r3r")
 nodes/throw_lmg_clip/position = Vector2(1100, 940)
-nodes/throw_hmg_clip/node = SubResource("AnimationNodeAnimation_07sig")
+nodes/throw_hmg_clip/node = SubResource("AnimationNodeAnimation_focli")
 nodes/throw_hmg_clip/position = Vector2(1100, 1010)
-nodes/draw_sword_clip/node = SubResource("AnimationNodeAnimation_eaay1")
+nodes/draw_sword_clip/node = SubResource("AnimationNodeAnimation_hsw6h")
 nodes/draw_sword_clip/position = Vector2(1100, 1080)
-nodes/stow_sword_clip/node = SubResource("AnimationNodeAnimation_u7a4j")
+nodes/stow_sword_clip/node = SubResource("AnimationNodeAnimation_aflma")
 nodes/stow_sword_clip/position = Vector2(1100, 1150)
-nodes/parry_sword_clip/node = SubResource("AnimationNodeAnimation_8e10g")
+nodes/parry_sword_clip/node = SubResource("AnimationNodeAnimation_kfmeb")
 nodes/parry_sword_clip/position = Vector2(1100, 1220)
-nodes/draw_axe_clip/node = SubResource("AnimationNodeAnimation_jnacp")
+nodes/draw_axe_clip/node = SubResource("AnimationNodeAnimation_iopkd")
 nodes/draw_axe_clip/position = Vector2(1100, 1290)
-nodes/stow_axe_clip/node = SubResource("AnimationNodeAnimation_bi5bj")
+nodes/stow_axe_clip/node = SubResource("AnimationNodeAnimation_mypgy")
 nodes/stow_axe_clip/position = Vector2(1100, 1360)
-nodes/parry_axe_clip/node = SubResource("AnimationNodeAnimation_y3d12")
+nodes/parry_axe_clip/node = SubResource("AnimationNodeAnimation_ygf2w")
 nodes/parry_axe_clip/position = Vector2(1100, 1430)
-nodes/draw_hammer_clip/node = SubResource("AnimationNodeAnimation_5aj0r")
+nodes/draw_hammer_clip/node = SubResource("AnimationNodeAnimation_r1qm8")
 nodes/draw_hammer_clip/position = Vector2(1100, 1500)
-nodes/stow_hammer_clip/node = SubResource("AnimationNodeAnimation_pahep")
+nodes/stow_hammer_clip/node = SubResource("AnimationNodeAnimation_81scj")
 nodes/stow_hammer_clip/position = Vector2(1100, 1570)
-nodes/parry_hammer_clip/node = SubResource("AnimationNodeAnimation_8n2nd")
+nodes/parry_hammer_clip/node = SubResource("AnimationNodeAnimation_ql5h6")
 nodes/parry_hammer_clip/position = Vector2(1100, 1640)
-nodes/draw_greatsword_clip/node = SubResource("AnimationNodeAnimation_k7k1c")
+nodes/draw_greatsword_clip/node = SubResource("AnimationNodeAnimation_0n4w2")
 nodes/draw_greatsword_clip/position = Vector2(1100, 1710)
-nodes/stow_greatsword_clip/node = SubResource("AnimationNodeAnimation_c8vgp")
+nodes/stow_greatsword_clip/node = SubResource("AnimationNodeAnimation_5fod6")
 nodes/stow_greatsword_clip/position = Vector2(1100, 1780)
-nodes/parry_greatsword_clip/node = SubResource("AnimationNodeAnimation_r53bq")
+nodes/parry_greatsword_clip/node = SubResource("AnimationNodeAnimation_jx4yy")
 nodes/parry_greatsword_clip/position = Vector2(1100, 1850)
-nodes/draw_great_axe_clip/node = SubResource("AnimationNodeAnimation_hj522")
+nodes/draw_great_axe_clip/node = SubResource("AnimationNodeAnimation_qynhd")
 nodes/draw_great_axe_clip/position = Vector2(1100, 1920)
-nodes/stow_great_axe_clip/node = SubResource("AnimationNodeAnimation_88615")
+nodes/stow_great_axe_clip/node = SubResource("AnimationNodeAnimation_1qmq6")
 nodes/stow_great_axe_clip/position = Vector2(1100, 1990)
-nodes/parry_great_axe_clip/node = SubResource("AnimationNodeAnimation_t48yt")
+nodes/parry_great_axe_clip/node = SubResource("AnimationNodeAnimation_4jfo4")
 nodes/parry_great_axe_clip/position = Vector2(1100, 2060)
-nodes/draw_great_hammer_clip/node = SubResource("AnimationNodeAnimation_l7qye")
+nodes/draw_great_hammer_clip/node = SubResource("AnimationNodeAnimation_khv3r")
 nodes/draw_great_hammer_clip/position = Vector2(1100, 2130)
-nodes/stow_great_hammer_clip/node = SubResource("AnimationNodeAnimation_co1yo")
+nodes/stow_great_hammer_clip/node = SubResource("AnimationNodeAnimation_utbbx")
 nodes/stow_great_hammer_clip/position = Vector2(1100, 2200)
-nodes/parry_great_hammer_clip/node = SubResource("AnimationNodeAnimation_1fh6p")
+nodes/parry_great_hammer_clip/node = SubResource("AnimationNodeAnimation_p0q2v")
 nodes/parry_great_hammer_clip/position = Vector2(1100, 2270)
-nodes/strike_shortsword_clip/node = SubResource("AnimationNodeAnimation_mb0ua")
+nodes/strike_shortsword_clip/node = SubResource("AnimationNodeAnimation_qm30f")
 nodes/strike_shortsword_clip/position = Vector2(1100, 2340)
-nodes/strike_longsword_clip/node = SubResource("AnimationNodeAnimation_eir0r")
+nodes/strike_longsword_clip/node = SubResource("AnimationNodeAnimation_p62vj")
 nodes/strike_longsword_clip/position = Vector2(1100, 2410)
-nodes/strike_greatsword_clip/node = SubResource("AnimationNodeAnimation_u5wr3")
+nodes/strike_greatsword_clip/node = SubResource("AnimationNodeAnimation_ac3at")
 nodes/strike_greatsword_clip/position = Vector2(1100, 2480)
-nodes/strike_handaxe_clip/node = SubResource("AnimationNodeAnimation_4a7m3")
+nodes/strike_handaxe_clip/node = SubResource("AnimationNodeAnimation_xd15o")
 nodes/strike_handaxe_clip/position = Vector2(1100, 2550)
-nodes/strike_battle_axe_clip/node = SubResource("AnimationNodeAnimation_fk268")
+nodes/strike_battle_axe_clip/node = SubResource("AnimationNodeAnimation_cba8i")
 nodes/strike_battle_axe_clip/position = Vector2(1100, 2620)
-nodes/strike_great_axe_clip/node = SubResource("AnimationNodeAnimation_srlq3")
+nodes/strike_great_axe_clip/node = SubResource("AnimationNodeAnimation_lxr1s")
 nodes/strike_great_axe_clip/position = Vector2(1100, 2690)
-nodes/strike_light_hammer_clip/node = SubResource("AnimationNodeAnimation_7nxv6")
+nodes/strike_light_hammer_clip/node = SubResource("AnimationNodeAnimation_okabc")
 nodes/strike_light_hammer_clip/position = Vector2(1100, 2760)
-nodes/strike_warhammer_clip/node = SubResource("AnimationNodeAnimation_q1k7w")
+nodes/strike_warhammer_clip/node = SubResource("AnimationNodeAnimation_lemqb")
 nodes/strike_warhammer_clip/position = Vector2(1100, 2830)
-nodes/strike_great_hammer_clip/node = SubResource("AnimationNodeAnimation_wbm53")
+nodes/strike_great_hammer_clip/node = SubResource("AnimationNodeAnimation_nndy6")
 nodes/strike_great_hammer_clip/position = Vector2(1100, 2900)
-nodes/fall_back_gun_clip/node = SubResource("AnimationNodeAnimation_6tacl")
+nodes/fall_back_gun_clip/node = SubResource("AnimationNodeAnimation_2wdyq")
 nodes/fall_back_gun_clip/position = Vector2(1100, 2970)
-nodes/fall_forward_gun_clip/node = SubResource("AnimationNodeAnimation_l37iq")
+nodes/fall_forward_gun_clip/node = SubResource("AnimationNodeAnimation_5wclr")
 nodes/fall_forward_gun_clip/position = Vector2(1100, 3040)
-nodes/fall_low_gun_clip/node = SubResource("AnimationNodeAnimation_oycc6")
+nodes/fall_low_gun_clip/node = SubResource("AnimationNodeAnimation_gegx6")
 nodes/fall_low_gun_clip/position = Vector2(1100, 3110)
-nodes/get_up_gun_clip/node = SubResource("AnimationNodeAnimation_khv3r")
+nodes/get_up_gun_clip/node = SubResource("AnimationNodeAnimation_rggol")
 nodes/get_up_gun_clip/position = Vector2(1100, 3180)
-nodes/fall_back_blade_clip/node = SubResource("AnimationNodeAnimation_7eqyb")
+nodes/fall_back_blade_clip/node = SubResource("AnimationNodeAnimation_errhj")
 nodes/fall_back_blade_clip/position = Vector2(1100, 3250)
-nodes/fall_forward_blade_clip/node = SubResource("AnimationNodeAnimation_vugmt")
+nodes/fall_forward_blade_clip/node = SubResource("AnimationNodeAnimation_dluts")
 nodes/fall_forward_blade_clip/position = Vector2(1100, 3320)
-nodes/fall_low_blade_clip/node = SubResource("AnimationNodeAnimation_ac8ig")
+nodes/fall_low_blade_clip/node = SubResource("AnimationNodeAnimation_4s20d")
 nodes/fall_low_blade_clip/position = Vector2(1100, 3390)
-nodes/get_up_blade_clip/node = SubResource("AnimationNodeAnimation_qynhd")
+nodes/get_up_blade_clip/node = SubResource("AnimationNodeAnimation_xswyy")
 nodes/get_up_blade_clip/position = Vector2(1100, 3460)
-nodes/fall_back_unarmed_clip/node = SubResource("AnimationNodeAnimation_hhci8")
+nodes/fall_back_unarmed_clip/node = SubResource("AnimationNodeAnimation_wgls1")
 nodes/fall_back_unarmed_clip/position = Vector2(1100, 3530)
-nodes/fall_forward_unarmed_clip/node = SubResource("AnimationNodeAnimation_ngw10")
+nodes/fall_forward_unarmed_clip/node = SubResource("AnimationNodeAnimation_jjb7r")
 nodes/fall_forward_unarmed_clip/position = Vector2(1100, 3600)
-nodes/fall_low_unarmed_clip/node = SubResource("AnimationNodeAnimation_hxtyf")
+nodes/fall_low_unarmed_clip/node = SubResource("AnimationNodeAnimation_mjkgi")
 nodes/fall_low_unarmed_clip/position = Vector2(1100, 3670)
-nodes/get_up_unarmed_clip/node = SubResource("AnimationNodeAnimation_0n4w2")
+nodes/get_up_unarmed_clip/node = SubResource("AnimationNodeAnimation_xmx62")
 nodes/get_up_unarmed_clip/position = Vector2(1100, 3740)
 nodes/act_pick/node = SubResource("AnimationNodeTransition_6fgkl")
 nodes/act_pick/position = Vector2(1300, 450)
 nodes/act/node = SubResource("AnimationNodeOneShot_a0lv5")
 nodes/act/position = Vector2(1500, 200)
-nodes/reload_rifle_clip/node = SubResource("AnimationNodeAnimation_asyqt")
+nodes/reload_rifle_clip/node = SubResource("AnimationNodeAnimation_tjn80")
 nodes/reload_rifle_clip/position = Vector2(1500, 650)
-nodes/reload_pistol_clip/node = SubResource("AnimationNodeAnimation_dtaa6")
+nodes/reload_pistol_clip/node = SubResource("AnimationNodeAnimation_71g6f")
 nodes/reload_pistol_clip/position = Vector2(1500, 720)
-nodes/reload_shotgun_clip/node = SubResource("AnimationNodeAnimation_ooeiw")
+nodes/reload_shotgun_clip/node = SubResource("AnimationNodeAnimation_7eoyf")
 nodes/reload_shotgun_clip/position = Vector2(1500, 790)
-nodes/reload_sniper_clip/node = SubResource("AnimationNodeAnimation_t3axe")
+nodes/reload_sniper_clip/node = SubResource("AnimationNodeAnimation_mufah")
 nodes/reload_sniper_clip/position = Vector2(1500, 860)
-nodes/reload_lmg_clip/node = SubResource("AnimationNodeAnimation_kfmeb")
+nodes/reload_lmg_clip/node = SubResource("AnimationNodeAnimation_u18dq")
 nodes/reload_lmg_clip/position = Vector2(1500, 930)
-nodes/reload_hmg_clip/node = SubResource("AnimationNodeAnimation_ql5h6")
+nodes/reload_hmg_clip/node = SubResource("AnimationNodeAnimation_rpg8w")
 nodes/reload_hmg_clip/position = Vector2(1500, 1000)
-nodes/change_weapon_clip/node = SubResource("AnimationNodeAnimation_vorme")
+nodes/change_weapon_clip/node = SubResource("AnimationNodeAnimation_fq42d")
 nodes/change_weapon_clip/position = Vector2(1500, 1070)
-nodes/upper_pick/node = SubResource("AnimationNodeTransition_5fod6")
+nodes/upper_pick/node = SubResource("AnimationNodeTransition_bejhi")
 nodes/upper_pick/position = Vector2(1700, 650)
-nodes/upper/node = SubResource("AnimationNodeOneShot_utbbx")
+nodes/upper/node = SubResource("AnimationNodeOneShot_qri5c")
 nodes/upper/position = Vector2(1700, 200)
-nodes/carry_steel_clip/node = SubResource("AnimationNodeAnimation_6pck7")
+nodes/carry_steel_clip/node = SubResource("AnimationNodeAnimation_7nu1j")
 nodes/carry_steel_clip/position = Vector2(1300, 1250)
-nodes/carry_low_steel_clip/node = SubResource("AnimationNodeAnimation_h2tuw")
+nodes/carry_low_steel_clip/node = SubResource("AnimationNodeAnimation_4sdyv")
 nodes/carry_low_steel_clip/position = Vector2(1300, 1320)
-nodes/guard_steel_clip/node = SubResource("AnimationNodeAnimation_rggol")
+nodes/guard_steel_clip/node = SubResource("AnimationNodeAnimation_b0fx7")
 nodes/guard_steel_clip/position = Vector2(1300, 1390)
-nodes/guard_low_steel_clip/node = SubResource("AnimationNodeAnimation_ngsbx")
+nodes/guard_low_steel_clip/node = SubResource("AnimationNodeAnimation_0nnh4")
 nodes/guard_low_steel_clip/position = Vector2(1300, 1460)
-nodes/plant_steel_clip/node = SubResource("AnimationNodeAnimation_0r5td")
+nodes/plant_steel_clip/node = SubResource("AnimationNodeAnimation_dtaa6")
 nodes/plant_steel_clip/position = Vector2(1300, 1530)
-nodes/carry_tower_clip/node = SubResource("AnimationNodeAnimation_kgpsw")
+nodes/carry_tower_clip/node = SubResource("AnimationNodeAnimation_nxldi")
 nodes/carry_tower_clip/position = Vector2(1300, 1600)
-nodes/carry_low_tower_clip/node = SubResource("AnimationNodeAnimation_vdlde")
+nodes/carry_low_tower_clip/node = SubResource("AnimationNodeAnimation_f7h01")
 nodes/carry_low_tower_clip/position = Vector2(1300, 1670)
-nodes/guard_tower_clip/node = SubResource("AnimationNodeAnimation_xmx62")
+nodes/guard_tower_clip/node = SubResource("AnimationNodeAnimation_2k631")
 nodes/guard_tower_clip/position = Vector2(1300, 1740)
-nodes/guard_low_tower_clip/node = SubResource("AnimationNodeAnimation_0cse3")
+nodes/guard_low_tower_clip/node = SubResource("AnimationNodeAnimation_q3t8a")
 nodes/guard_low_tower_clip/position = Vector2(1300, 1810)
-nodes/plant_tower_clip/node = SubResource("AnimationNodeAnimation_d7bi6")
+nodes/plant_tower_clip/node = SubResource("AnimationNodeAnimation_asyqt")
 nodes/plant_tower_clip/position = Vector2(1300, 1880)
-nodes/shield_pick/node = SubResource("AnimationNodeTransition_r4pp6")
+nodes/shield_pick/node = SubResource("AnimationNodeTransition_7nxv6")
 nodes/shield_pick/position = Vector2(1500, 1250)
-nodes/shield/node = SubResource("AnimationNodeBlend2_thxev")
+nodes/shield/node = SubResource("AnimationNodeBlend2_4a7m3")
 nodes/shield/position = Vector2(1800, 200)
-nodes/use_medkit_clip/node = SubResource("AnimationNodeAnimation_81scj")
+nodes/use_medkit_clip/node = SubResource("AnimationNodeAnimation_3k8fj")
 nodes/use_medkit_clip/position = Vector2(1700, 850)
-nodes/use_medkit_self_clip/node = SubResource("AnimationNodeAnimation_a164s")
+nodes/use_medkit_self_clip/node = SubResource("AnimationNodeAnimation_ud5lx")
 nodes/use_medkit_self_clip/position = Vector2(1700, 920)
-nodes/pump_shotgun_clip/node = SubResource("AnimationNodeAnimation_vdsjx")
+nodes/pump_shotgun_clip/node = SubResource("AnimationNodeAnimation_h13gr")
 nodes/pump_shotgun_clip/position = Vector2(1700, 990)
-nodes/raise_shield_clip/node = SubResource("AnimationNodeAnimation_7mufs")
+nodes/raise_shield_clip/node = SubResource("AnimationNodeAnimation_lespl")
 nodes/raise_shield_clip/position = Vector2(1700, 1060)
-nodes/take_shield_clip/node = SubResource("AnimationNodeAnimation_ta72c")
+nodes/take_shield_clip/node = SubResource("AnimationNodeAnimation_r7c5f")
 nodes/take_shield_clip/position = Vector2(1700, 1130)
-nodes/stow_shield_clip/node = SubResource("AnimationNodeAnimation_owsvc")
+nodes/stow_shield_clip/node = SubResource("AnimationNodeAnimation_a164s")
 nodes/stow_shield_clip/position = Vector2(1700, 1200)
-nodes/toss_medkit_clip/node = SubResource("AnimationNodeAnimation_1qmq6")
+nodes/toss_medkit_clip/node = SubResource("AnimationNodeAnimation_f35nn")
 nodes/toss_medkit_clip/position = Vector2(1700, 1270)
-nodes/point_out_clip/node = SubResource("AnimationNodeAnimation_flfyd")
+nodes/point_out_clip/node = SubResource("AnimationNodeAnimation_ooeiw")
 nodes/point_out_clip/position = Vector2(1700, 1340)
-nodes/stabilize_clip/node = SubResource("AnimationNodeAnimation_jn6ov")
+nodes/stabilize_clip/node = SubResource("AnimationNodeAnimation_mb0ua")
 nodes/stabilize_clip/position = Vector2(1700, 1410)
-nodes/devote_clip/node = SubResource("AnimationNodeAnimation_dcygw")
+nodes/devote_clip/node = SubResource("AnimationNodeAnimation_yldto")
 nodes/devote_clip/position = Vector2(1700, 1480)
-nodes/left_pick/node = SubResource("AnimationNodeTransition_52t5e")
+nodes/left_pick/node = SubResource("AnimationNodeTransition_7mufs")
 nodes/left_pick/position = Vector2(1900, 850)
-nodes/left/node = SubResource("AnimationNodeOneShot_d31xj")
+nodes/left/node = SubResource("AnimationNodeOneShot_vdsjx")
 nodes/left/position = Vector2(1950, 200)
-nodes/fire_rifle_clip/node = SubResource("AnimationNodeAnimation_7osm6")
+nodes/body_use_medkit_clip/node = SubResource("AnimationNodeAnimation_pta4p")
+nodes/body_use_medkit_clip/position = Vector2(1700, 1650)
+nodes/body_use_medkit_self_clip/node = SubResource("AnimationNodeAnimation_yu42r")
+nodes/body_use_medkit_self_clip/position = Vector2(1700, 1720)
+nodes/body_toss_medkit_clip/node = SubResource("AnimationNodeAnimation_8aj0w")
+nodes/body_toss_medkit_clip/position = Vector2(1700, 1790)
+nodes/body_point_out_clip/node = SubResource("AnimationNodeAnimation_e71lr")
+nodes/body_point_out_clip/position = Vector2(1700, 1860)
+nodes/body_stabilize_clip/node = SubResource("AnimationNodeAnimation_8wb4l")
+nodes/body_stabilize_clip/position = Vector2(1700, 1930)
+nodes/body_devote_clip/node = SubResource("AnimationNodeAnimation_kgpsw")
+nodes/body_devote_clip/position = Vector2(1700, 2000)
+nodes/body_pump_shotgun_clip/node = SubResource("AnimationNodeAnimation_ljvel")
+nodes/body_pump_shotgun_clip/position = Vector2(1700, 2070)
+nodes/body_raise_shield_clip/node = SubResource("AnimationNodeAnimation_v2b8a")
+nodes/body_raise_shield_clip/position = Vector2(1700, 2140)
+nodes/body_take_shield_clip/node = SubResource("AnimationNodeAnimation_6j8oa")
+nodes/body_take_shield_clip/position = Vector2(1700, 2210)
+nodes/body_stow_shield_clip/node = SubResource("AnimationNodeAnimation_313vj")
+nodes/body_stow_shield_clip/position = Vector2(1700, 2280)
+nodes/body_change_weapon_clip/node = SubResource("AnimationNodeAnimation_6pck7")
+nodes/body_change_weapon_clip/position = Vector2(1700, 2350)
+nodes/body_reload_rifle_clip/node = SubResource("AnimationNodeAnimation_kvmw2")
+nodes/body_reload_rifle_clip/position = Vector2(1700, 2420)
+nodes/body_reload_pistol_clip/node = SubResource("AnimationNodeAnimation_w01s4")
+nodes/body_reload_pistol_clip/position = Vector2(1700, 2490)
+nodes/body_reload_shotgun_clip/node = SubResource("AnimationNodeAnimation_cb8pf")
+nodes/body_reload_shotgun_clip/position = Vector2(1700, 2560)
+nodes/body_reload_sniper_clip/node = SubResource("AnimationNodeAnimation_1j2n3")
+nodes/body_reload_sniper_clip/position = Vector2(1700, 2630)
+nodes/body_reload_lmg_clip/node = SubResource("AnimationNodeAnimation_sqpkr")
+nodes/body_reload_lmg_clip/position = Vector2(1700, 2700)
+nodes/body_reload_hmg_clip/node = SubResource("AnimationNodeAnimation_kenwl")
+nodes/body_reload_hmg_clip/position = Vector2(1700, 2770)
+nodes/body_pick/node = SubResource("AnimationNodeTransition_vorme")
+nodes/body_pick/position = Vector2(1900, 1650)
+nodes/body/node = SubResource("AnimationNodeOneShot_vdlde")
+nodes/body/position = Vector2(2030, 200)
+nodes/fire_rifle_clip/node = SubResource("AnimationNodeAnimation_a4u6v")
 nodes/fire_rifle_clip/position = Vector2(1500, 450)
-nodes/hit_front_clip/node = SubResource("AnimationNodeAnimation_vqy5b")
+nodes/hit_front_clip/node = SubResource("AnimationNodeAnimation_rfi2s")
 nodes/hit_front_clip/position = Vector2(1500, 520)
-nodes/hit_back_clip/node = SubResource("AnimationNodeAnimation_c70fq")
+nodes/hit_back_clip/node = SubResource("AnimationNodeAnimation_dml2r")
 nodes/hit_back_clip/position = Vector2(1500, 590)
-nodes/dodge_clip/node = SubResource("AnimationNodeAnimation_vrmwx")
+nodes/dodge_clip/node = SubResource("AnimationNodeAnimation_w28oe")
 nodes/dodge_clip/position = Vector2(1500, 660)
-nodes/land_clip/node = SubResource("AnimationNodeAnimation_5ivmy")
+nodes/land_clip/node = SubResource("AnimationNodeAnimation_d7bi6")
 nodes/land_clip/position = Vector2(1500, 730)
-nodes/fire_pistol_clip/node = SubResource("AnimationNodeAnimation_bjjxk")
+nodes/fire_pistol_clip/node = SubResource("AnimationNodeAnimation_vkb81")
 nodes/fire_pistol_clip/position = Vector2(1500, 800)
-nodes/fire_shotgun_clip/node = SubResource("AnimationNodeAnimation_bi2mg")
+nodes/fire_shotgun_clip/node = SubResource("AnimationNodeAnimation_sgjwd")
 nodes/fire_shotgun_clip/position = Vector2(1500, 870)
-nodes/fire_sniper_clip/node = SubResource("AnimationNodeAnimation_iopkd")
+nodes/fire_sniper_clip/node = SubResource("AnimationNodeAnimation_yusoq")
 nodes/fire_sniper_clip/position = Vector2(1500, 940)
-nodes/fire_lmg_clip/node = SubResource("AnimationNodeAnimation_afwwu")
+nodes/fire_lmg_clip/node = SubResource("AnimationNodeAnimation_mfhgp")
 nodes/fire_lmg_clip/position = Vector2(1500, 1010)
-nodes/fire_hmg_clip/node = SubResource("AnimationNodeAnimation_w28oe")
+nodes/fire_hmg_clip/node = SubResource("AnimationNodeAnimation_0cse3")
 nodes/fire_hmg_clip/position = Vector2(1500, 1080)
 nodes/block_clip/node = SubResource("AnimationNodeAnimation_5gt4i")
 nodes/block_clip/position = Vector2(1500, 1150)
-nodes/stagger_clip/node = SubResource("AnimationNodeAnimation_61ge1")
+nodes/stagger_clip/node = SubResource("AnimationNodeAnimation_q1k7w")
 nodes/stagger_clip/position = Vector2(1500, 1220)
-nodes/shove_clip/node = SubResource("AnimationNodeAnimation_vgymf")
+nodes/shove_clip/node = SubResource("AnimationNodeAnimation_eir0r")
 nodes/shove_clip/position = Vector2(1500, 1290)
-nodes/rocked_left_clip/node = SubResource("AnimationNodeAnimation_h13gr")
+nodes/rocked_left_clip/node = SubResource("AnimationNodeAnimation_l8r8j")
 nodes/rocked_left_clip/position = Vector2(1500, 1360)
-nodes/rocked_right_clip/node = SubResource("AnimationNodeAnimation_lespl")
+nodes/rocked_right_clip/node = SubResource("AnimationNodeAnimation_7nf1d")
 nodes/rocked_right_clip/position = Vector2(1500, 1430)
-nodes/rocked_down_clip/node = SubResource("AnimationNodeAnimation_rdbq8")
+nodes/rocked_down_clip/node = SubResource("AnimationNodeAnimation_6oxvd")
 nodes/rocked_down_clip/position = Vector2(1500, 1500)
-nodes/sway_clip/node = SubResource("AnimationNodeAnimation_lb2do")
+nodes/sway_clip/node = SubResource("AnimationNodeAnimation_uho01")
 nodes/sway_clip/position = Vector2(1500, 1570)
-nodes/react_pick/node = SubResource("AnimationNodeTransition_p5250")
+nodes/touch_down_clip/node = SubResource("AnimationNodeAnimation_gi8jd")
+nodes/touch_down_clip/position = Vector2(1500, 1640)
+nodes/pull_up_clip/node = SubResource("AnimationNodeAnimation_t3axe")
+nodes/pull_up_clip/position = Vector2(1500, 1710)
+nodes/hit_front_low_clip/node = SubResource("AnimationNodeAnimation_ewy7o")
+nodes/hit_front_low_clip/position = Vector2(1500, 1780)
+nodes/hit_back_low_clip/node = SubResource("AnimationNodeAnimation_1i5i5")
+nodes/hit_back_low_clip/position = Vector2(1500, 1850)
+nodes/dodge_low_clip/node = SubResource("AnimationNodeAnimation_afwwu")
+nodes/dodge_low_clip/position = Vector2(1500, 1920)
+nodes/block_low_clip/node = SubResource("AnimationNodeAnimation_h2tuw")
+nodes/block_low_clip/position = Vector2(1500, 1990)
+nodes/land_low_clip/node = SubResource("AnimationNodeAnimation_flfyd")
+nodes/land_low_clip/position = Vector2(1500, 2060)
+nodes/pull_up_low_clip/node = SubResource("AnimationNodeAnimation_rdbq8")
+nodes/pull_up_low_clip/position = Vector2(1500, 2130)
+nodes/react_pick/node = SubResource("AnimationNodeTransition_fjnej")
 nodes/react_pick/position = Vector2(1700, 450)
-nodes/react/node = SubResource("AnimationNodeOneShot_icn4e")
+nodes/react/node = SubResource("AnimationNodeOneShot_wncsx")
 nodes/react/position = Vector2(2100, 200)
-node_connections = [&"output", 0, &"react", &"stance", 0, &"stand_rifle", &"stance", 1, &"crouch_rifle", &"stance", 2, &"wall_rifle", &"stance", 3, &"hunker_rifle", &"stance", 4, &"ready_throw_rifle", &"stance", 5, &"cheer_rifle", &"stance", 6, &"wall_lean_left_rifle", &"stance", 7, &"wall_lean_right_rifle", &"stance", 8, &"crouch_lean_left_rifle", &"stance", 9, &"crouch_lean_right_rifle", &"stance", 10, &"guard_rifle", &"stance", 11, &"guard_low_rifle", &"stance", 12, &"stand_pistol", &"stance", 13, &"crouch_pistol", &"stance", 14, &"wall_pistol", &"stance", 15, &"hunker_pistol", &"stance", 16, &"ready_throw_pistol", &"stance", 17, &"cheer_pistol", &"stance", 18, &"wall_lean_left_pistol", &"stance", 19, &"wall_lean_right_pistol", &"stance", 20, &"crouch_lean_left_pistol", &"stance", 21, &"crouch_lean_right_pistol", &"stance", 22, &"guard_pistol", &"stance", 23, &"guard_low_pistol", &"stance", 24, &"stand_shotgun", &"stance", 25, &"crouch_shotgun", &"stance", 26, &"wall_shotgun", &"stance", 27, &"hunker_shotgun", &"stance", 28, &"ready_throw_shotgun", &"stance", 29, &"cheer_shotgun", &"stance", 30, &"wall_lean_left_shotgun", &"stance", 31, &"wall_lean_right_shotgun", &"stance", 32, &"crouch_lean_left_shotgun", &"stance", 33, &"crouch_lean_right_shotgun", &"stance", 34, &"guard_shotgun", &"stance", 35, &"guard_low_shotgun", &"stance", 36, &"stand_sniper", &"stance", 37, &"crouch_sniper", &"stance", 38, &"wall_sniper", &"stance", 39, &"hunker_sniper", &"stance", 40, &"ready_throw_sniper", &"stance", 41, &"cheer_sniper", &"stance", 42, &"wall_lean_left_sniper", &"stance", 43, &"wall_lean_right_sniper", &"stance", 44, &"crouch_lean_left_sniper", &"stance", 45, &"crouch_lean_right_sniper", &"stance", 46, &"guard_sniper", &"stance", 47, &"guard_low_sniper", &"stance", 48, &"stand_lmg", &"stance", 49, &"crouch_lmg", &"stance", 50, &"wall_lmg", &"stance", 51, &"hunker_lmg", &"stance", 52, &"ready_throw_lmg", &"stance", 53, &"cheer_lmg", &"stance", 54, &"wall_lean_left_lmg", &"stance", 55, &"wall_lean_right_lmg", &"stance", 56, &"crouch_lean_left_lmg", &"stance", 57, &"crouch_lean_right_lmg", &"stance", 58, &"guard_lmg", &"stance", 59, &"guard_low_lmg", &"stance", 60, &"stand_hmg", &"stance", 61, &"crouch_hmg", &"stance", 62, &"wall_hmg", &"stance", 63, &"hunker_hmg", &"stance", 64, &"ready_throw_hmg", &"stance", 65, &"cheer_hmg", &"stance", 66, &"wall_lean_left_hmg", &"stance", 67, &"wall_lean_right_hmg", &"stance", 68, &"crouch_lean_left_hmg", &"stance", 69, &"crouch_lean_right_hmg", &"stance", 70, &"guard_hmg", &"stance", 71, &"guard_low_hmg", &"stance", 72, &"stand_melee", &"stance", 73, &"crouch_melee", &"stance", 74, &"wall_melee", &"stance", 75, &"hunker_melee", &"stance", 76, &"ready_throw_melee", &"stance", 77, &"cheer_melee", &"stance", 78, &"wall_lean_left_melee", &"stance", 79, &"wall_lean_right_melee", &"stance", 80, &"crouch_lean_left_melee", &"stance", 81, &"crouch_lean_right_melee", &"stance", 82, &"guard_melee", &"stance", 83, &"guard_low_melee", &"stance", 84, &"stand_great", &"stance", 85, &"crouch_great", &"stance", 86, &"wall_great", &"stance", 87, &"hunker_great", &"stance", 88, &"ready_throw_great", &"stance", 89, &"cheer_great", &"stance", 90, &"wall_lean_left_great", &"stance", 91, &"wall_lean_right_great", &"stance", 92, &"crouch_lean_left_great", &"stance", 93, &"crouch_lean_right_great", &"stance", 94, &"guard_great", &"stance", 95, &"guard_low_great", &"stance", 96, &"stand_unarmed", &"stance", 97, &"crouch_unarmed", &"stance", 98, &"wall_unarmed", &"stance", 99, &"hunker_unarmed", &"stance", 100, &"ready_throw_unarmed", &"stance", 101, &"cheer_unarmed", &"stance", 102, &"wall_lean_left_unarmed", &"stance", 103, &"wall_lean_right_unarmed", &"stance", 104, &"crouch_lean_left_unarmed", &"stance", 105, &"crouch_lean_right_unarmed", &"stance", 106, &"guard_unarmed", &"stance", 107, &"guard_low_unarmed", &"stance", 108, &"aim_rifle", &"stance", 109, &"overwatch_rifle", &"stance", 110, &"overwatch_crouch_rifle", &"stance", 111, &"aim_pistol", &"stance", 112, &"overwatch_pistol", &"stance", 113, &"overwatch_crouch_pistol", &"stance", 114, &"aim_shotgun", &"stance", 115, &"overwatch_shotgun", &"stance", 116, &"overwatch_crouch_shotgun", &"stance", 117, &"aim_sniper", &"stance", 118, &"overwatch_sniper", &"stance", 119, &"overwatch_crouch_sniper", &"stance", 120, &"aim_lmg", &"stance", 121, &"overwatch_lmg", &"stance", 122, &"overwatch_crouch_lmg", &"stance", 123, &"aim_hmg", &"stance", 124, &"overwatch_hmg", &"stance", 125, &"overwatch_crouch_hmg", &"stance", 126, &"ready_sword", &"stance", 127, &"ready_axe", &"stance", 128, &"ready_hammer", &"stance", 129, &"ready_greatsword", &"stance", 130, &"ready_great_axe", &"stance", 131, &"ready_great_hammer", &"stance", 132, &"down_gun", &"stance", 133, &"down_blade", &"stance", 134, &"down_unarmed", &"run", 0, &"run_rifle", &"run", 1, &"run_pistol", &"run", 2, &"run_shotgun", &"run", 3, &"run_sniper", &"run", 4, &"run_lmg", &"run", 5, &"run_hmg", &"run", 6, &"run_melee", &"run", 7, &"run_great", &"run", 8, &"run_unarmed", &"run_scale", 0, &"run", &"move", 0, &"stance", &"move", 1, &"run_scale", &"hop", 0, &"move", &"hop", 1, &"hop_pose", &"air", 0, &"hop", &"air", 1, &"fall_pose", &"act_pick", 0, &"throw_rifle_clip", &"act_pick", 1, &"throw_melee_clip", &"act_pick", 2, &"throw_great_clip", &"act_pick", 3, &"throw_unarmed_clip", &"act_pick", 4, &"throw_pistol_clip", &"act_pick", 5, &"throw_shotgun_clip", &"act_pick", 6, &"throw_sniper_clip", &"act_pick", 7, &"throw_lmg_clip", &"act_pick", 8, &"throw_hmg_clip", &"act_pick", 9, &"draw_sword_clip", &"act_pick", 10, &"stow_sword_clip", &"act_pick", 11, &"parry_sword_clip", &"act_pick", 12, &"draw_axe_clip", &"act_pick", 13, &"stow_axe_clip", &"act_pick", 14, &"parry_axe_clip", &"act_pick", 15, &"draw_hammer_clip", &"act_pick", 16, &"stow_hammer_clip", &"act_pick", 17, &"parry_hammer_clip", &"act_pick", 18, &"draw_greatsword_clip", &"act_pick", 19, &"stow_greatsword_clip", &"act_pick", 20, &"parry_greatsword_clip", &"act_pick", 21, &"draw_great_axe_clip", &"act_pick", 22, &"stow_great_axe_clip", &"act_pick", 23, &"parry_great_axe_clip", &"act_pick", 24, &"draw_great_hammer_clip", &"act_pick", 25, &"stow_great_hammer_clip", &"act_pick", 26, &"parry_great_hammer_clip", &"act_pick", 27, &"strike_shortsword_clip", &"act_pick", 28, &"strike_longsword_clip", &"act_pick", 29, &"strike_greatsword_clip", &"act_pick", 30, &"strike_handaxe_clip", &"act_pick", 31, &"strike_battle_axe_clip", &"act_pick", 32, &"strike_great_axe_clip", &"act_pick", 33, &"strike_light_hammer_clip", &"act_pick", 34, &"strike_warhammer_clip", &"act_pick", 35, &"strike_great_hammer_clip", &"act_pick", 36, &"fall_back_gun_clip", &"act_pick", 37, &"fall_forward_gun_clip", &"act_pick", 38, &"fall_low_gun_clip", &"act_pick", 39, &"get_up_gun_clip", &"act_pick", 40, &"fall_back_blade_clip", &"act_pick", 41, &"fall_forward_blade_clip", &"act_pick", 42, &"fall_low_blade_clip", &"act_pick", 43, &"get_up_blade_clip", &"act_pick", 44, &"fall_back_unarmed_clip", &"act_pick", 45, &"fall_forward_unarmed_clip", &"act_pick", 46, &"fall_low_unarmed_clip", &"act_pick", 47, &"get_up_unarmed_clip", &"act", 0, &"air", &"act", 1, &"act_pick", &"upper_pick", 0, &"reload_rifle_clip", &"upper_pick", 1, &"reload_pistol_clip", &"upper_pick", 2, &"reload_shotgun_clip", &"upper_pick", 3, &"reload_sniper_clip", &"upper_pick", 4, &"reload_lmg_clip", &"upper_pick", 5, &"reload_hmg_clip", &"upper_pick", 6, &"change_weapon_clip", &"upper", 0, &"act", &"upper", 1, &"upper_pick", &"shield_pick", 0, &"carry_steel_clip", &"shield_pick", 1, &"carry_low_steel_clip", &"shield_pick", 2, &"guard_steel_clip", &"shield_pick", 3, &"guard_low_steel_clip", &"shield_pick", 4, &"plant_steel_clip", &"shield_pick", 5, &"carry_tower_clip", &"shield_pick", 6, &"carry_low_tower_clip", &"shield_pick", 7, &"guard_tower_clip", &"shield_pick", 8, &"guard_low_tower_clip", &"shield_pick", 9, &"plant_tower_clip", &"shield", 0, &"upper", &"shield", 1, &"shield_pick", &"left_pick", 0, &"use_medkit_clip", &"left_pick", 1, &"use_medkit_self_clip", &"left_pick", 2, &"pump_shotgun_clip", &"left_pick", 3, &"raise_shield_clip", &"left_pick", 4, &"take_shield_clip", &"left_pick", 5, &"stow_shield_clip", &"left_pick", 6, &"toss_medkit_clip", &"left_pick", 7, &"point_out_clip", &"left_pick", 8, &"stabilize_clip", &"left_pick", 9, &"devote_clip", &"left", 0, &"shield", &"left", 1, &"left_pick", &"react_pick", 0, &"fire_rifle_clip", &"react_pick", 1, &"hit_front_clip", &"react_pick", 2, &"hit_back_clip", &"react_pick", 3, &"dodge_clip", &"react_pick", 4, &"land_clip", &"react_pick", 5, &"fire_pistol_clip", &"react_pick", 6, &"fire_shotgun_clip", &"react_pick", 7, &"fire_sniper_clip", &"react_pick", 8, &"fire_lmg_clip", &"react_pick", 9, &"fire_hmg_clip", &"react_pick", 10, &"block_clip", &"react_pick", 11, &"stagger_clip", &"react_pick", 12, &"shove_clip", &"react_pick", 13, &"rocked_left_clip", &"react_pick", 14, &"rocked_right_clip", &"react_pick", 15, &"rocked_down_clip", &"react_pick", 16, &"sway_clip", &"react", 0, &"left", &"react", 1, &"react_pick"]
+node_connections = [&"output", 0, &"react", &"stance", 0, &"stand_rifle", &"stance", 1, &"crouch_rifle", &"stance", 2, &"wall_rifle", &"stance", 3, &"hunker_rifle", &"stance", 4, &"ready_throw_rifle", &"stance", 5, &"cheer_rifle", &"stance", 6, &"wall_lean_left_rifle", &"stance", 7, &"wall_lean_right_rifle", &"stance", 8, &"crouch_lean_left_rifle", &"stance", 9, &"crouch_lean_right_rifle", &"stance", 10, &"guard_rifle", &"stance", 11, &"guard_low_rifle", &"stance", 12, &"stand_pistol", &"stance", 13, &"crouch_pistol", &"stance", 14, &"wall_pistol", &"stance", 15, &"hunker_pistol", &"stance", 16, &"ready_throw_pistol", &"stance", 17, &"cheer_pistol", &"stance", 18, &"wall_lean_left_pistol", &"stance", 19, &"wall_lean_right_pistol", &"stance", 20, &"crouch_lean_left_pistol", &"stance", 21, &"crouch_lean_right_pistol", &"stance", 22, &"guard_pistol", &"stance", 23, &"guard_low_pistol", &"stance", 24, &"stand_shotgun", &"stance", 25, &"crouch_shotgun", &"stance", 26, &"wall_shotgun", &"stance", 27, &"hunker_shotgun", &"stance", 28, &"ready_throw_shotgun", &"stance", 29, &"cheer_shotgun", &"stance", 30, &"wall_lean_left_shotgun", &"stance", 31, &"wall_lean_right_shotgun", &"stance", 32, &"crouch_lean_left_shotgun", &"stance", 33, &"crouch_lean_right_shotgun", &"stance", 34, &"guard_shotgun", &"stance", 35, &"guard_low_shotgun", &"stance", 36, &"stand_sniper", &"stance", 37, &"crouch_sniper", &"stance", 38, &"wall_sniper", &"stance", 39, &"hunker_sniper", &"stance", 40, &"ready_throw_sniper", &"stance", 41, &"cheer_sniper", &"stance", 42, &"wall_lean_left_sniper", &"stance", 43, &"wall_lean_right_sniper", &"stance", 44, &"crouch_lean_left_sniper", &"stance", 45, &"crouch_lean_right_sniper", &"stance", 46, &"guard_sniper", &"stance", 47, &"guard_low_sniper", &"stance", 48, &"stand_lmg", &"stance", 49, &"crouch_lmg", &"stance", 50, &"wall_lmg", &"stance", 51, &"hunker_lmg", &"stance", 52, &"ready_throw_lmg", &"stance", 53, &"cheer_lmg", &"stance", 54, &"wall_lean_left_lmg", &"stance", 55, &"wall_lean_right_lmg", &"stance", 56, &"crouch_lean_left_lmg", &"stance", 57, &"crouch_lean_right_lmg", &"stance", 58, &"guard_lmg", &"stance", 59, &"guard_low_lmg", &"stance", 60, &"stand_hmg", &"stance", 61, &"crouch_hmg", &"stance", 62, &"wall_hmg", &"stance", 63, &"hunker_hmg", &"stance", 64, &"ready_throw_hmg", &"stance", 65, &"cheer_hmg", &"stance", 66, &"wall_lean_left_hmg", &"stance", 67, &"wall_lean_right_hmg", &"stance", 68, &"crouch_lean_left_hmg", &"stance", 69, &"crouch_lean_right_hmg", &"stance", 70, &"guard_hmg", &"stance", 71, &"guard_low_hmg", &"stance", 72, &"stand_melee", &"stance", 73, &"crouch_melee", &"stance", 74, &"wall_melee", &"stance", 75, &"hunker_melee", &"stance", 76, &"ready_throw_melee", &"stance", 77, &"cheer_melee", &"stance", 78, &"wall_lean_left_melee", &"stance", 79, &"wall_lean_right_melee", &"stance", 80, &"crouch_lean_left_melee", &"stance", 81, &"crouch_lean_right_melee", &"stance", 82, &"guard_melee", &"stance", 83, &"guard_low_melee", &"stance", 84, &"stand_great", &"stance", 85, &"crouch_great", &"stance", 86, &"wall_great", &"stance", 87, &"hunker_great", &"stance", 88, &"ready_throw_great", &"stance", 89, &"cheer_great", &"stance", 90, &"wall_lean_left_great", &"stance", 91, &"wall_lean_right_great", &"stance", 92, &"crouch_lean_left_great", &"stance", 93, &"crouch_lean_right_great", &"stance", 94, &"guard_great", &"stance", 95, &"guard_low_great", &"stance", 96, &"stand_unarmed", &"stance", 97, &"crouch_unarmed", &"stance", 98, &"wall_unarmed", &"stance", 99, &"hunker_unarmed", &"stance", 100, &"ready_throw_unarmed", &"stance", 101, &"cheer_unarmed", &"stance", 102, &"wall_lean_left_unarmed", &"stance", 103, &"wall_lean_right_unarmed", &"stance", 104, &"crouch_lean_left_unarmed", &"stance", 105, &"crouch_lean_right_unarmed", &"stance", 106, &"guard_unarmed", &"stance", 107, &"guard_low_unarmed", &"stance", 108, &"aim_rifle", &"stance", 109, &"overwatch_rifle", &"stance", 110, &"overwatch_crouch_rifle", &"stance", 111, &"aim_pistol", &"stance", 112, &"overwatch_pistol", &"stance", 113, &"overwatch_crouch_pistol", &"stance", 114, &"aim_shotgun", &"stance", 115, &"overwatch_shotgun", &"stance", 116, &"overwatch_crouch_shotgun", &"stance", 117, &"aim_sniper", &"stance", 118, &"overwatch_sniper", &"stance", 119, &"overwatch_crouch_sniper", &"stance", 120, &"aim_lmg", &"stance", 121, &"overwatch_lmg", &"stance", 122, &"overwatch_crouch_lmg", &"stance", 123, &"aim_hmg", &"stance", 124, &"overwatch_hmg", &"stance", 125, &"overwatch_crouch_hmg", &"stance", 126, &"ready_sword", &"stance", 127, &"ready_axe", &"stance", 128, &"ready_hammer", &"stance", 129, &"ready_greatsword", &"stance", 130, &"ready_great_axe", &"stance", 131, &"ready_great_hammer", &"stance", 132, &"down_gun", &"stance", 133, &"down_blade", &"stance", 134, &"down_unarmed", &"run", 0, &"run_rifle", &"run", 1, &"run_pistol", &"run", 2, &"run_shotgun", &"run", 3, &"run_sniper", &"run", 4, &"run_lmg", &"run", 5, &"run_hmg", &"run", 6, &"run_melee", &"run", 7, &"run_great", &"run", 8, &"run_unarmed", &"run_scale", 0, &"run", &"move", 0, &"stance", &"move", 1, &"run_scale", &"hop", 0, &"move", &"hop", 1, &"hop_pose", &"air", 0, &"hop", &"air", 1, &"fall_pose", &"act_pick", 0, &"throw_rifle_clip", &"act_pick", 1, &"throw_melee_clip", &"act_pick", 2, &"throw_great_clip", &"act_pick", 3, &"throw_unarmed_clip", &"act_pick", 4, &"throw_pistol_clip", &"act_pick", 5, &"throw_shotgun_clip", &"act_pick", 6, &"throw_sniper_clip", &"act_pick", 7, &"throw_lmg_clip", &"act_pick", 8, &"throw_hmg_clip", &"act_pick", 9, &"draw_sword_clip", &"act_pick", 10, &"stow_sword_clip", &"act_pick", 11, &"parry_sword_clip", &"act_pick", 12, &"draw_axe_clip", &"act_pick", 13, &"stow_axe_clip", &"act_pick", 14, &"parry_axe_clip", &"act_pick", 15, &"draw_hammer_clip", &"act_pick", 16, &"stow_hammer_clip", &"act_pick", 17, &"parry_hammer_clip", &"act_pick", 18, &"draw_greatsword_clip", &"act_pick", 19, &"stow_greatsword_clip", &"act_pick", 20, &"parry_greatsword_clip", &"act_pick", 21, &"draw_great_axe_clip", &"act_pick", 22, &"stow_great_axe_clip", &"act_pick", 23, &"parry_great_axe_clip", &"act_pick", 24, &"draw_great_hammer_clip", &"act_pick", 25, &"stow_great_hammer_clip", &"act_pick", 26, &"parry_great_hammer_clip", &"act_pick", 27, &"strike_shortsword_clip", &"act_pick", 28, &"strike_longsword_clip", &"act_pick", 29, &"strike_greatsword_clip", &"act_pick", 30, &"strike_handaxe_clip", &"act_pick", 31, &"strike_battle_axe_clip", &"act_pick", 32, &"strike_great_axe_clip", &"act_pick", 33, &"strike_light_hammer_clip", &"act_pick", 34, &"strike_warhammer_clip", &"act_pick", 35, &"strike_great_hammer_clip", &"act_pick", 36, &"fall_back_gun_clip", &"act_pick", 37, &"fall_forward_gun_clip", &"act_pick", 38, &"fall_low_gun_clip", &"act_pick", 39, &"get_up_gun_clip", &"act_pick", 40, &"fall_back_blade_clip", &"act_pick", 41, &"fall_forward_blade_clip", &"act_pick", 42, &"fall_low_blade_clip", &"act_pick", 43, &"get_up_blade_clip", &"act_pick", 44, &"fall_back_unarmed_clip", &"act_pick", 45, &"fall_forward_unarmed_clip", &"act_pick", 46, &"fall_low_unarmed_clip", &"act_pick", 47, &"get_up_unarmed_clip", &"act", 0, &"air", &"act", 1, &"act_pick", &"upper_pick", 0, &"reload_rifle_clip", &"upper_pick", 1, &"reload_pistol_clip", &"upper_pick", 2, &"reload_shotgun_clip", &"upper_pick", 3, &"reload_sniper_clip", &"upper_pick", 4, &"reload_lmg_clip", &"upper_pick", 5, &"reload_hmg_clip", &"upper_pick", 6, &"change_weapon_clip", &"upper", 0, &"act", &"upper", 1, &"upper_pick", &"shield_pick", 0, &"carry_steel_clip", &"shield_pick", 1, &"carry_low_steel_clip", &"shield_pick", 2, &"guard_steel_clip", &"shield_pick", 3, &"guard_low_steel_clip", &"shield_pick", 4, &"plant_steel_clip", &"shield_pick", 5, &"carry_tower_clip", &"shield_pick", 6, &"carry_low_tower_clip", &"shield_pick", 7, &"guard_tower_clip", &"shield_pick", 8, &"guard_low_tower_clip", &"shield_pick", 9, &"plant_tower_clip", &"shield", 0, &"upper", &"shield", 1, &"shield_pick", &"left_pick", 0, &"use_medkit_clip", &"left_pick", 1, &"use_medkit_self_clip", &"left_pick", 2, &"pump_shotgun_clip", &"left_pick", 3, &"raise_shield_clip", &"left_pick", 4, &"take_shield_clip", &"left_pick", 5, &"stow_shield_clip", &"left_pick", 6, &"toss_medkit_clip", &"left_pick", 7, &"point_out_clip", &"left_pick", 8, &"stabilize_clip", &"left_pick", 9, &"devote_clip", &"left", 0, &"shield", &"left", 1, &"left_pick", &"body_pick", 0, &"body_use_medkit_clip", &"body_pick", 1, &"body_use_medkit_self_clip", &"body_pick", 2, &"body_toss_medkit_clip", &"body_pick", 3, &"body_point_out_clip", &"body_pick", 4, &"body_stabilize_clip", &"body_pick", 5, &"body_devote_clip", &"body_pick", 6, &"body_pump_shotgun_clip", &"body_pick", 7, &"body_raise_shield_clip", &"body_pick", 8, &"body_take_shield_clip", &"body_pick", 9, &"body_stow_shield_clip", &"body_pick", 10, &"body_change_weapon_clip", &"body_pick", 11, &"body_reload_rifle_clip", &"body_pick", 12, &"body_reload_pistol_clip", &"body_pick", 13, &"body_reload_shotgun_clip", &"body_pick", 14, &"body_reload_sniper_clip", &"body_pick", 15, &"body_reload_lmg_clip", &"body_pick", 16, &"body_reload_hmg_clip", &"body", 0, &"left", &"body", 1, &"body_pick", &"react_pick", 0, &"fire_rifle_clip", &"react_pick", 1, &"hit_front_clip", &"react_pick", 2, &"hit_back_clip", &"react_pick", 3, &"dodge_clip", &"react_pick", 4, &"land_clip", &"react_pick", 5, &"fire_pistol_clip", &"react_pick", 6, &"fire_shotgun_clip", &"react_pick", 7, &"fire_sniper_clip", &"react_pick", 8, &"fire_lmg_clip", &"react_pick", 9, &"fire_hmg_clip", &"react_pick", 10, &"block_clip", &"react_pick", 11, &"stagger_clip", &"react_pick", 12, &"shove_clip", &"react_pick", 13, &"rocked_left_clip", &"react_pick", 14, &"rocked_right_clip", &"react_pick", 15, &"rocked_down_clip", &"react_pick", 16, &"sway_clip", &"react_pick", 17, &"touch_down_clip", &"react_pick", 18, &"pull_up_clip", &"react_pick", 19, &"hit_front_low_clip", &"react_pick", 20, &"hit_back_low_clip", &"react_pick", 21, &"dodge_low_clip", &"react_pick", 22, &"block_low_clip", &"react_pick", 23, &"land_low_clip", &"react_pick", 24, &"pull_up_low_clip", &"react", 0, &"body", &"react", 1, &"react_pick"]
 
-[node name="DarkLegionnaire" type="Node3D" unique_id=1293698410]
+[node name="DarkLegionnaire" type="Node3D" unique_id=1819609562]
 script = ExtResource("1_uvh2o")
 voxel_model = "res://Characters/DarkLegionnaire.vox"
 own_colors = true
 
-[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=508220725]
+[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=1060304893]
 bones/0/name = "Root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -2671,12 +2907,12 @@ bones/28/position = Vector3(-0.15625, -0.3125, 0)
 bones/28/rotation = Quaternion(0, 0, 0, 1)
 bones/28/scale = Vector3(1, 1, 1)
 
-[node name="Body" type="MeshInstance3D" parent="Skeleton3D" unique_id=513858179]
+[node name="Body" type="MeshInstance3D" parent="Skeleton3D" unique_id=1018304492]
 mesh = ExtResource("2_q1djp")
 skin = SubResource("Skin_3wgio")
 skeleton = NodePath("..")
 
-[node name="Aim" type="SkeletonModifier3D" parent="Skeleton3D" unique_id=1900174175]
+[node name="Aim" type="SkeletonModifier3D" parent="Skeleton3D" unique_id=2137493877]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -2695,56 +2931,56 @@ active = true
 influence = 1.0
 script = ExtResource("3_ymowq")
 
-[node name="RightHand" type="BoneAttachment3D" parent="Skeleton3D" unique_id=374540513]
+[node name="RightHand" type="BoneAttachment3D" parent="Skeleton3D" unique_id=497637030]
 bone_name = "RightHand"
 
-[node name="RifleGrip" type="Node3D" parent="Skeleton3D/RightHand" unique_id=1490395409]
+[node name="RifleGrip" type="Node3D" parent="Skeleton3D/RightHand" unique_id=1416730254]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.0625, 0, 0)
 
-[node name="SwordGrip" type="Node3D" parent="Skeleton3D/RightHand" unique_id=406223664]
+[node name="SwordGrip" type="Node3D" parent="Skeleton3D/RightHand" unique_id=644506780]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0625, 0, 0)
 
-[node name="LeftHand" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1239975148]
+[node name="LeftHand" type="BoneAttachment3D" parent="Skeleton3D" unique_id=153143008]
 bone_name = "LeftHand"
 
-[node name="GrenadeGrip" type="Node3D" parent="Skeleton3D/LeftHand" unique_id=483573211]
+[node name="GrenadeGrip" type="Node3D" parent="Skeleton3D/LeftHand" unique_id=1954923839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0625, 0, 0)
 
-[node name="ShieldGrip" type="Node3D" parent="Skeleton3D/LeftHand" unique_id=175041067]
+[node name="ShieldGrip" type="Node3D" parent="Skeleton3D/LeftHand" unique_id=2019360253]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.11875, 0)
 
-[node name="Back" type="BoneAttachment3D" parent="Skeleton3D" unique_id=887138327]
+[node name="Back" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1361778989]
 bone_name = "Chest"
 
-[node name="RifleSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=2070324708]
+[node name="RifleSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=410237616]
 transform = Transform3D(0, 0.86193424, 0.5070201, 0, -0.5070201, 0.86193424, 1, 0, 0, -0.078125, -0.0375, -0.31875)
 
-[node name="SwordSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=438681385]
+[node name="SwordSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=1314687616]
 transform = Transform3D(0, -0.89442724, 0.4472136, 0, -0.44721362, -0.8944272, 1, 0, 0, -0.21875, 0.25, -0.29375)
 
-[node name="GreatSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=472890864]
+[node name="GreatSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=1845841456]
 transform = Transform3D(0, -0.8645072, 0.50262046, 0, -0.50262046, -0.8645072, 1, 0, 0, -0.375, 0.71875, -0.29375)
 
-[node name="ShieldSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=557810965]
+[node name="ShieldSlot" type="Node3D" parent="Skeleton3D/Back" unique_id=1384270155]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.1375, -0.2375)
 
-[node name="Belt" type="BoneAttachment3D" parent="Skeleton3D" unique_id=855917172]
+[node name="Belt" type="BoneAttachment3D" parent="Skeleton3D" unique_id=884974246]
 bone_name = "Hips"
 
-[node name="Grenade1" type="Node3D" parent="Skeleton3D/Belt" unique_id=1200466351]
+[node name="Grenade1" type="Node3D" parent="Skeleton3D/Belt" unique_id=714910824]
 transform = Transform3D(0.72488517, 0.3384398, 0, -0.3384398, 0.72488517, 0, 0, 0, 0.8, 0.1375, 0.09375, -0.35)
 
-[node name="Grenade2" type="Node3D" parent="Skeleton3D/Belt" unique_id=1640960688]
+[node name="Grenade2" type="Node3D" parent="Skeleton3D/Belt" unique_id=1817229939]
 transform = Transform3D(0.72488517, -0.3384398, 0, 0.3384398, 0.72488517, 0, 0, 0, 0.8, -0.1375, 0.09375, -0.35)
 
-[node name="Grenade3" type="Node3D" parent="Skeleton3D/Belt" unique_id=1108710904]
+[node name="Grenade3" type="Node3D" parent="Skeleton3D/Belt" unique_id=584288243]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.09375, -0.3875)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1455879996]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=330396067]
 libraries/ = ExtResource("4_17yip")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1835712714]
-tree_root = SubResource("AnimationNodeBlendTree_pk42d")
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=574431526]
+tree_root = SubResource("AnimationNodeBlendTree_fx4if")
 anim_player = NodePath("../AnimationPlayer")
 parameters/stance/current_state = ""
 parameters/stance/transition_request = ""
@@ -2784,6 +3020,12 @@ parameters/left_pick/current_index = -1
 parameters/left/active = false
 parameters/left/internal_active = false
 parameters/left/request = 0
+parameters/body_pick/current_state = ""
+parameters/body_pick/transition_request = ""
+parameters/body_pick/current_index = -1
+parameters/body/active = false
+parameters/body/internal_active = false
+parameters/body/request = 0
 parameters/react_pick/current_state = ""
 parameters/react_pick/transition_request = ""
 parameters/react_pick/current_index = -1

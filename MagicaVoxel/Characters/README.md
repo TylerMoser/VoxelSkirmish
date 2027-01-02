@@ -24,7 +24,7 @@ dwarves: Initiate, Guildgunner, Breaker and Guardian. The Dark Ones: Cultist, Le
 | `DwarfBreaker/` | **The Breaker**, likewise. The Smith in `Breakers/` with the great ram's horns and beard A |
 | `FreemanInfantry/` | **The Freemen's Infantry**: his `.vox`, the script that draws him and prints his layout, and two pictures. The Militiaman, 1 in `Infantry/` |
 | `FreemanMarksman/` | **Their Marksman**, likewise. The Gamekeeper, 9 in `Marksmen/` |
-| `FreemanRaider/` | **Their Raider**, likewise. The Cuirassier, 6 in `Raiders/` |
+| `FreemanRaider/` | **Their Raider**, likewise. The Cuirassier, 6 in `Raiders/`, without his horsehair and plume |
 | `Freeknight/` | **Their Freeknight**, likewise. The Great Helm, 2 in `Freeknights/` |
 | `DarkCultist/` | **The Dark Ones' Cultist**: his `.vox`, the script that draws him and prints his layout, and two pictures. The Acolyte without his pendant, 21B in `Cultists/` |
 | `DarkLegionnaire/` | **Their Legionnaire**, likewise. The Dark Templar in silver, 3B in `Legionnaires/` |
@@ -70,18 +70,18 @@ its slants and flares come from the rig, not from the drawing.
 
 | | Voxels | Shades | Across, deep, tall | Bones |
 |---|---|---|---|---|
-| Initiate | 1,872 | 18 | 35, 12, 30 | 30 |
-| Guildgunner | 2,389 | 26 | 35, 13, 28 | 33 |
-| Breaker | 2,544 | 26 | 35, 15, 31 | 32 |
-| Guardian | 2,494 | 25 | 35, 12, 29 | 32 |
-| Infantry | 1,630 | 22 | 33, 14, 30 | 27 |
-| Marksman | 1,694 | 22 | 33, 14, 31 | 29 |
-| Raider | 1,829 | 23 | 33, 14, 32 | 30 |
-| Freeknight | 2,250 | 12 | 33, 13, 31 | 29 |
-| Cultist | 1,794 | 12 | 33, 13, 30 | 27 |
-| Legionnaire | 2,179 | 14 | 33, 13, 31 | 29 |
-| Chosen | 2,678 | 28 | 35, 13, 32 | 35 |
-| Lord | 2,550 | 17 | 33, 13, 31 | 29 |
+| Initiate | 1,876 | 18 | 35, 12, 30 | 30 |
+| Guildgunner | 2,395 | 26 | 35, 13, 28 | 33 |
+| Breaker | 2,548 | 26 | 35, 15, 31 | 32 |
+| Guardian | 2,498 | 25 | 35, 12, 29 | 32 |
+| Infantry | 1,634 | 22 | 33, 14, 30 | 27 |
+| Marksman | 1,702 | 22 | 33, 14, 31 | 29 |
+| Raider | 1,750 | 22 | 33, 12, 32 | 29 |
+| Freeknight | 2,252 | 12 | 33, 13, 31 | 29 |
+| Cultist | 1,796 | 12 | 33, 13, 30 | 27 |
+| Legionnaire | 2,185 | 14 | 33, 13, 31 | 29 |
+| Chosen | 2,685 | 28 | 35, 13, 32 | 35 |
+| Lord | 2,556 | 15 | 33, 13, 31 | 29 |
 
 ![The Guardian's poses](DwarfGuardian/Poses.png)
 
@@ -162,6 +162,12 @@ is fetched here as `upstream/claude/happy-cray-yvpnrb`. He was retrieved on 2026
   Chosen was a man once, and has plainly been changed by his god.
 - **Gold is kept for the Dark Ones' Lord.** The Legionnaire's trim is silver for that reason, his buckle too, and the Chosen should have none either.
 
+- **All twelve were touched up by the user by hand** (2027-01-01), and their scripts draw them so, to the voxel: the corners of belts and hems filled
+  in (`dwarves.corners()`), ends of collars and helms' trim that stuck out behind taken off, the Raider's horsehair and plume taken off, the Guardian's hands bare and
+  the gold of his shoulder plates carried further, the Lord's jewels gold. The proposals and their pictures are as they were.
+- **A model changed in MagicaVoxel has to be drawn so by its script as well**, or the next `build.py` undoes it. Compare the two voxel by voxel
+  (`_tools/vox.py`'s `read()`), less whatever was added round the canvas: the rig's regions go by places in the file.
+
 ## Decided without asking
 
 - **All twelve keep their own colours** in every squad. The unit's colour is still on its card and everywhere else on screen.
@@ -172,7 +178,6 @@ is fetched here as `upstream/claude/happy-cray-yvpnrb`. He was retrieved on 2026
 - **His braid swings** as he moves, and stays behind a shield he holds up. So do the Guildgunner's and the Breaker's beards.
 - **The Dark Ones' colours**, until the user says otherwise: worn plum cloth, and a sickly green for their god's mark, an eye with arms
   under it. Blue and green are taken, and blood would not show on red.
-- **The Raider's horsehair swings** as well, behind his head. In the proposals' pictures it was stiff.
 - **The Chosen is never quite still**: the eye on its stalk and the ends of the tentacle writhe, and his claw opens and snaps shut every three to
   six seconds. His claw was one piece in the pictures he was chosen from.
 - **Taking up a Devotion has an animation of its own**, which every figure has: a hand on the heart, the head bowed, then the hand thrown up to the

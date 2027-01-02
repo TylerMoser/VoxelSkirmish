@@ -70,8 +70,14 @@ const HOP_UP := 0.35
 const HOP_DOWN := 0.15
 ## Faster than this across the ground, in cells a second, counts as running.
 const MOVING_SPEED := 0.05
-## How fast the blends between standing, running and falling follow, a second.
+## How fast the blends between standing, running and falling follow, a second; and how fast a run
+## gives way to standing, a little slower for it to be seen to stop.
 const BLEND_RATE := 12.0
+const STOP_RATE := 8.0
+## Going at least this fast across the ground, in cells a second, it pulls up as it stops ([method _pull_up]).
+const PULLS_UP_FROM := 2.5
+## The seconds over which the figures of a side that has won start cheering, each when it likes.
+const CHEERS_WITHIN := 0.5
 ## What [member crumbles_as] and [member gear_wears_as] are unless set: loaded
 ## as it readies, not preloaded, as what breaks it apart
 ## ([TerrainDestruction]) reads them, and a preload here would compile that
@@ -252,8 +258,9 @@ var _easing := false
 var _lean_cover := LineOfSight.Cover.HIGH
 var _leaned_for := 0.0
 var _drawing_back := false
-## Seconds left of the reaction (a flinch, a duck) playing on top of its pose.
+## Seconds left of the reaction (a flinch, a duck) playing on top of its pose, and which it is.
 var _reacting := 0.0
+var _reaction := &""
 
 ## Whether it goes down on one knee to whoever it attends to ([method attend]), and whether its left hand is on them.
 var _kneeling := false
@@ -275,6 +282,8 @@ var _hangs: Array[SkeletonModifier3D] = []
 var _last_position := Vector3.ZERO
 var _speed := 0.0
 var _velocity := Vector3.ZERO
+## How fast it was running until now, which it has yet to pull up from ([method _pull_up]); none once it has.
+var _running := 0.0
 ## The walk it is on: the points, and how far along it is, and whether it
 ## keeps its facing as it goes (stepping out to shoot); and how high it steps
 ## over a piece standing across the edge on the way to each point, in levels,
@@ -373,12 +382,18 @@ func _process(delta: float) -> void:
 	var across := Vector2(moved.x, moved.z)
 	_speed = across.length() / delta if delta > 0.0 else 0.0
 	_velocity = Vector3(moved.x, 0.0, moved.z) / delta if delta > 0.0 else Vector3.ZERO
+	if walking and not strafing and not _falling:
+		_running = maxf(_speed, _running * 0.8)
+	elif not walking:
+		if not halted and not _falling:
+			_pull_up()
+		_running = 0.0
 	if not walking and not halted:
 		_walk.clear()
 		_strafe = false
 		if _falling:
 			_falling = false
-			_react(&"land")
+			_react(_standing_or_low(&"land"))
 
 	var turning_to := _yaw_target
 	if walking and not strafing and not _falling and _speed > MOVING_SPEED:
@@ -600,7 +615,10 @@ func celebrate() -> void:
 	_easing = false
 	_kneeling = false
 	_aim_point = null
-	_set_readiness(Readiness.CHEER)
+	# Not all of them as one.
+	await _after(_show.randf() * CHEERS_WITHIN)
+	if not dead and not down:
+		_set_readiness(Readiness.CHEER)
 
 
 ## Puts away whatever it had ready: lowers its gun, slings its melee weapon, hooks
@@ -1073,12 +1091,13 @@ func flinch(from: Vector3, sweep := Vector3.ZERO) -> void:
 		return
 	var toward := from - global_position
 	var front := global_basis.z
-	_react(&"hit_front" if Vector2(toward.x, toward.z).dot(Vector2(front.x, front.z)) >= 0.0 else &"hit_back")
+	var ahead := Vector2(toward.x, toward.z).dot(Vector2(front.x, front.z)) >= 0.0
+	_react(_standing_or_low(&"hit_front" if ahead else &"hit_back"))
 
 
 ## Takes a hit on its raised shield.
 func block() -> void:
-	_react(&"block")
+	_react(_standing_or_low(&"block"))
 
 
 ## Reels, stunned by a blow.
@@ -1095,13 +1114,13 @@ func shove() -> void:
 
 ## Ducks a round that went wide.
 func dodge() -> void:
-	_react(&"dodge")
+	_react(_standing_or_low(&"dodge"))
 
 
 ## Sways back out of the way of a blow from [param from] in the world that missed it, or ducks
 ## one from behind, which that would take it into.
 func sway(from: Vector3) -> void:
-	_react(&"sway" if (from - global_position).dot(global_basis.z) > 0.0 else &"dodge")
+	_react(&"sway" if (from - global_position).dot(global_basis.z) > 0.0 else _standing_or_low(&"dodge"))
 
 
 ## Struck down, by a hit from [param from] in the world (unknown, infinite, it falls backward): it collapses, whatever it was
@@ -1183,7 +1202,7 @@ func _let_go_of_everything() -> void:
 		_let_go_of_medkit()
 	else:
 		_place_gear()
-	for shot: String in ["upper", "left", "react"]:
+	for shot: String in ["upper", "left", "body", "react"]:
 		_tree.set(StringName("parameters/%s/request" % shot), AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 
@@ -1751,11 +1770,13 @@ func _hop(now: Vector3) -> Vector2:
 		var along := 1.0
 		if span.length_squared() > 1e-6:
 			along = clampf(Vector2(now.x - from.x, now.z - from.z).dot(span) / span.length_squared(), 0.0, 1.0)
-		if along >= 0.999 and _walk_index < _walk.size() - 1:
-			_walk_index += 1
-			continue
 		var rise := to.y - from.y
 		var vault := _vaults[_walk_index] if _walk_index < _vaults.size() else 0.0
+		if along >= 0.999 and _walk_index < _walk.size() - 1:
+			_walk_index += 1
+			if (rise < -0.01 or vault > 0.0) and not _strafe and _reacting <= 0.0:
+				_react(&"touch_down")
+			continue
 		if absf(rise) < 0.01 and vault > 0.0:
 			# Over a fence a level high: up and over its top in the middle of the
 			# step, as a climb up a level, and down the far side.
@@ -1771,13 +1792,18 @@ func _hop(now: Vector3) -> Vector2:
 
 
 func _blend(parameter: StringName, target: float, delta: float) -> void:
-	_blends[parameter] = move_toward(_blends[parameter], target, delta * BLEND_RATE)
+	var rate := STOP_RATE if parameter == &"move" and target < _blends[parameter] else BLEND_RATE
+	_blends[parameter] = move_toward(_blends[parameter], target, delta * rate)
 
 
 func _act(clip: StringName) -> void:
 	var animation := _tree.get_animation(clip)
 	_acting = animation.length if animation != null else 0.0
 	_act_name = clip
+	# What it was still recovering from of its own going about would only spoil it.
+	if _reacting > 0.0 and _reaction in [&"pull_up", &"pull_up_low", &"touch_down"]:
+		_tree.set(&"parameters/react/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+		_reacting = 0.0
 	_tree.set(&"parameters/act_pick/transition_request", String(clip))
 	_tree.set(&"parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
@@ -1790,6 +1816,7 @@ func _act_upper(clip: StringName) -> void:
 	_act_name = clip
 	_tree.set(&"parameters/upper_pick/transition_request", String(clip))
 	_tree.set(&"parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_with_body(clip)
 
 
 ## Plays [param clip] over the left arm alone ([code]left[/code] in the
@@ -1800,6 +1827,34 @@ func _act_left(clip: StringName) -> void:
 	_act_name = clip
 	_tree.set(&"parameters/left_pick/transition_request", String(clip))
 	_tree.set(&"parameters/left/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_with_body(clip)
+
+
+## Has its back go with [param clip], which its arms are about ([code]body[/code] in the tree), but hunkered down or up
+## against a wall, where there is no room for it.
+func _with_body(clip: StringName) -> void:
+	var body := StringName("body_%s" % clip)
+	var pose := String(_base_pose())
+	if not _tree.has_animation(body) or pose.begins_with("hunker_") or pose.begins_with("wall_"):
+		_tree.set(&"parameters/body/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+		return
+	_tree.set(&"parameters/body_pick/transition_request", String(body))
+	_tree.set(&"parameters/body/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+## [param clip], a reaction whose feet are kept where somebody standing has them, or the same from the waist up alone
+## for a figure whose feet are anywhere else, on one knee, braced to shoot or on its way somewhere: its legs would be
+## bent wrong by it. A hit on a raised shield is one of somebody standing guard.
+func _standing_or_low(clip: StringName) -> StringName:
+	var standing := "guard_" if clip == &"block" else "stand_"
+	var pose := String(_base_pose()).replace("guard_low", "low")
+	return clip if pose.begins_with(standing) and _walk.is_empty() else StringName("%s_low" % clip)
+
+
+## Pulls up from a run it has just ended, unless it is about something else already.
+func _pull_up() -> void:
+	if _running >= PULLS_UP_FROM and _reacting <= 0.0 and _acting <= 0.0 and readiness == Readiness.NONE:
+		_react(_standing_or_low(&"pull_up"))
 
 
 func _react(clip: StringName) -> void:
@@ -1807,6 +1862,7 @@ func _react(clip: StringName) -> void:
 		return
 	var animation := _tree.get_animation(clip)
 	_reacting = animation.length if animation != null else 0.0
+	_reaction = clip
 	_tree.set(&"parameters/react_pick/transition_request", String(clip))
 	_tree.set(&"parameters/react/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 

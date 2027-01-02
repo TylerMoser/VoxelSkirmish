@@ -44,7 +44,20 @@ def build():
     beards.braided(m)
     helmets.RAM = HORN
     helmets.ram(m)
+    touches(m)
     return m
+
+
+def touches(m):
+    """What the user changed in him by hand (2027-01-01): bare hands, the gold trim of his shoulder plates carried
+    on at the front and the back, and the corners of his mail filled in."""
+    for (x, y, z), bone in m.bones.items():
+        if 'Hand' in bone and (abs(x), y, z) != (16, 0, 15):  # all but the one inside, which nothing shows
+            m.recolor(x, y, z, dwarf.SKIN)
+    for x in (-7, 7):
+        for y in (-3, 2):
+            m.recolor(x, y, 19, dwarf.GOLD_LIGHT)
+    dwarves.corners(m, '{end}{side}Hem', 6, -4, 3, 6, dwarf.SCALE_LIGHT)
 
 
 def check(m):

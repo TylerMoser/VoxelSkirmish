@@ -23,6 +23,10 @@ NAME = 'DarkLegionnaire'
 def draw():
     m = proposals.dark_templar(trim=human.STEEL_LIGHT)
     human.recast(m, human.BLACK, human.LEATHER_DARK, lambda bone, x, y, z: bone == 'Hips')  # the belt, seen through its buckle
+    for x in (-4, 4):  # two ends of the helm's trim that stuck out behind
+        m.cut(x, 5, 25)
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, human.LEATHER_DARK)
+    human.dwarves.corners(m, '{end}{side}Hem', 5, -3, 3, 6, lambda x, y, z: proposals.PLUM_DEEP if x > 0 > y else proposals.PLUM)
     return m
 
 

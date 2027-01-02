@@ -1,5 +1,6 @@
-"""The Dark Ones' Lord: the Legionnaire with more on him, and in gold, which is kept for him alone; a crown round his helm, jewels in
-it, and his god's eye large on his chest. A man still. The Crowned Helm, 2 of ../Lords. Writes, beside this file:
+"""The Dark Ones' Lord: the Legionnaire with more on him, and in gold, which is kept for him alone; a crown round his helm, and
+his god's eye large on his chest. A man still. The Crowned Helm, 2 of ../Lords, its jewels gold as well (the user's, 2027-01-01). Writes,
+beside this file:
 
     DarkLord.vox   him in the T-pose the game's rig needs, in the Dark Ones' palette (../_tools/palette.py)
     Preview.png   him from four sides, as drawn
@@ -20,14 +21,19 @@ import human  # noqa: E402
 
 NAME = 'DarkLord'
 
-GREEN, VIOLET, GLOW = (162, 204, 86), (132, 96, 136), (166, 208, 90)  # his jewels and his eyes: neither is the mark, nor cloth
+GLOW = (166, 208, 90)  # his eyes, which are not the mark
 
 
 def draw():
     m = proposals.crowned()
-    human.recast(m, proposals.PLUM_LIGHT, VIOLET)
-    human.recast(m, proposals.SICKLY, GREEN, lambda bone, x, y, z: bone == 'Hips' or bone == 'Hat' and z >= 28)
+    human.recast(m, proposals.PLUM_LIGHT, proposals.GOLD)  # the jewels, in his crown and in his buckle
+    human.recast(m, proposals.SICKLY, proposals.GOLD, lambda bone, x, y, z: bone == 'Hat' and z >= 28)
+    human.recast(m, proposals.SICKLY, proposals.GOLD_LIGHT, lambda bone, x, y, z: bone == 'Hips')
     human.recast(m, proposals.SICKLY, GLOW, lambda bone, x, y, z: bone == 'Hat')
+    for x in (-4, 4):  # two ends of the helm's trim that stuck out behind
+        m.cut(x, 5, 25)
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, human.LEATHER_DARK)
+    human.dwarves.corners(m, '{end}{side}Hem', 5, -3, 3, 6, lambda x, y, z: proposals.PLUM if y < 0 else proposals.PLUM_DARK)
     return m
 
 

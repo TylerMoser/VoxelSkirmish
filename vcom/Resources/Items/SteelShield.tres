@@ -16,5 +16,5 @@ display_name = "Steel Shield"
 description = "A soldier's shield of plain steel, light enough to snap up in time. Equipped in a weapon slot, beside any weapon.
 
 While equipped it gives the Raise Shield reaction: when an attack hits, you may raise it for +1 Defense against that hit and every other until the end of the turn. It uses up the one reaction the bearer has each round, and ends any overwatch they were on."
-price = 4
+price = 40
 tags = Array[StringName]([&"shield"])

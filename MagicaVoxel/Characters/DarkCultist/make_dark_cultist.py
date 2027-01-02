@@ -26,6 +26,9 @@ EYE = (42, 36, 44)  # his own: the mark's pupil, drawn in the same dark, is anot
 def draw():
     m = proposals.acolyte(pendant=False)
     human.recast(m, proposals.PUPIL, EYE)
+    for x in (-3, 3):  # two ends of his collar that stuck out behind
+        m.cut(x, 4, 20)
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, proposals.PLUM)  # his robe, round the corners of the rope
     return m
 
 

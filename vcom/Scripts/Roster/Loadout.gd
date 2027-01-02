@@ -28,6 +28,12 @@ func put_on(whom: Character) -> void:
 		whom.set(slot[1], get(slot[1]))
 
 
+## Whether there is a shield in it, of which the computer's units have only so many between them
+## ([code]Campaign.MOST_ENEMY_SHIELDS[/code]).
+func has_shield() -> bool:
+	return weapon_1 is Shield or weapon_2 is Shield
+
+
 ## What it would cost in the shop.
 func price() -> int:
 	var gold := 0

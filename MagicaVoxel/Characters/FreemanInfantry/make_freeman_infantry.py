@@ -24,6 +24,7 @@ NAME = 'FreemanInfantry'
 def draw():
     m = proposals.militiaman()
     human.recast(m, human.BLACK, human.LEATHER_DARK)  # the belt, seen through its buckle
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, human.LEATHER_DARK)  # and round its corners
     return m
 
 

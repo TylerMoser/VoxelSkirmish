@@ -27,7 +27,7 @@ extends RefCounted
 enum Stage { LOBBY, LOADING, BATTLE, OVER }
 
 ## Raised whenever what is said, or a rule both ends have to agree on, changes.
-const VERSION := 33
+const VERSION := 34
 const SEATS := 2
 ## The most characters a player brings: every plot has a start for each ([SquadStart]).
 const MOST_IN_SQUAD := 6

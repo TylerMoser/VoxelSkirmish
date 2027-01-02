@@ -1,5 +1,6 @@
 """The Freemen's Raider, their shock troop: a cuirassier on foot, in a bright breastplate over a blue coat, riding boots to over the
-knee, and a crested helmet with a horse's tail down its back. The Cuirassier, 6 of ../Raiders. Writes, beside this file:
+knee, and a crested helmet. The Cuirassier, 6 of ../Raiders, without his horsehair and his plume (the user's, 2027-01-01). Writes,
+beside this file:
 
     FreemanRaider.vox   him in the T-pose the game's rig needs, in the Freemen's palette (../_tools/palette.py)
     Preview.png   him from four sides, as drawn
@@ -25,16 +26,19 @@ BRIGHT = (228, 228, 224)  # where the steel shines, which was drawn in the white
 
 def draw():
     m = proposals.cuirassier()
-    human.recast(m, proposals.WHITE, BRIGHT, lambda bone, x, y, z: bone in ('Chest', 'Spine') or bone == 'Hat' and x != -5)
-    for at in [at for at, bone in m.bones.items() if bone == 'Hat' and at[1] >= 5]:
-        m.bones[at] = 'Tail'  # the horsehair, which hangs and swings
+    human.recast(m, proposals.WHITE, BRIGHT, lambda bone, x, y, z: bone in ('Chest', 'Spine', 'Hat'))
+    for x, y, z in [at for at, bone in m.bones.items() if bone == 'Hat' and (at[1] >= 5 or at[0] == -5)]:
+        m.cut(x, y, z)  # the horsehair, and the plume at the side
+    for y, z in ((-4, 30), (4, 30), (4, 29)):  # the ends of the crest
+        m.recolor(0, y, z, human.BRASS_LIGHT)
+    human.dwarves.corners(m, 'Hips', 4, -2, 2, 12, human.OCHRE_DARK)  # his sash, round its corners
     return m
 
 
 def layout():
     return human.layout(draw(), 'FREEMAN_RAIDER', """
 [code]Characters/FreemanRaider.vox[/code]: the Freemen's Raider, a cuirassier in a breastplate and a crested
-helmet with a horse's tail ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).""", [
+helmet ([code]MagicaVoxel/Characters/FreemanRaider/[/code] draws him).""", [
         ('The ends of his epaulettes.', ['LeftPauldron', 'RightPauldron']),
         ('His boots, over the knee.', ['LeftUpperLeg', 'RightUpperLeg'])])
 

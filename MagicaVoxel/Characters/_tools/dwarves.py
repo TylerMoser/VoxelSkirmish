@@ -42,6 +42,14 @@ def finish(name, m, layout=None, faction=palette.DWARVEN_GUILDS):
             json.dump({'%d,%d,%d' % tuple(a + b for a, b in zip(at, SHIFT)): bone for at, bone in m.bones.items()}, f)
 
 
+def corners(m, bone, x, front, back, z, color):
+    """A voxel at each corner of him, [x] to either side at [front] and at [back]: the user filled in those that showed as notches
+    in a belt or a hem. In [bone], {end} is Front or Back and {side} Left or Right."""
+    for s in (1, -1):
+        for y, end in ((front, 'Front'), (back, 'Back')):
+            m.put(bone.format(end=end, side=dwarf._side(s)), x * s, x * s, y, y, z, z, color)
+
+
 def regions(m, shared, notes=None):
     """The lines of as few regions as give every voxel to the bone it was drawn for that the layouts it is made from ([shared], by
     their names in VoxelRig.gd) do not: those of each bone under its [notes], or with none, bone by bone."""
